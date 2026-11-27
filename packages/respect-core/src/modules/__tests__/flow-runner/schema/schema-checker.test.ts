@@ -611,6 +611,41 @@ describe('checkSchema', () => {
       expect(schemaCheck?.message).toBe('');
     });
 
+    it('skips a required property that is writeOnly through allOf', () => {
+      const responseSchema =
+        writeOnlyDescriptionOperation.responses['200'].content['application/json'].schema;
+      const writeOnlyThroughAllOfOperation = {
+        ...descriptionOperation,
+        responses: {
+          '200': {
+            description: 'successful operation',
+            content: {
+              'application/json': {
+                schema: {
+                  ...responseSchema,
+                  properties: {
+                    ...responseSchema.properties,
+                    password: { allOf: [{ type: 'string' }, { writeOnly: true }] },
+                  },
+                },
+              },
+            },
+          },
+        },
+      };
+
+      const result = checkSchema({
+        stepCallCtx: stepCallCtxWithoutWriteOnly,
+        descriptionOperation: writeOnlyThroughAllOfOperation,
+        ctx,
+        ajvContext: { apiContext: 'response' },
+      });
+
+      const schemaCheck = result.find((c) => c.name === CHECKS.SCHEMA_CHECK);
+      expect(schemaCheck?.passed).toBe(true);
+      expect(schemaCheck?.message).toBe('');
+    });
+
     it('enforces writeOnly required property when no ajvContext is provided', () => {
       const result = checkSchema({
         stepCallCtx: stepCallCtxWithoutWriteOnly,
@@ -663,6 +698,82 @@ describe('checkSchema', () => {
 
     it('still reports a decimal value that is not a multiple', () => {
       expect(checkPercent(98.85)?.passed).toBe(false);
+    });
+  });
+
+  describe('format validation', () => {
+    const formatDescriptionOperation = {
+      ...descriptionOperation,
+      responses: {
+        '200': {
+          description: 'successful operation',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  createdAt: { type: 'string', format: 'date-time' },
+                  email: { type: 'string', format: 'email' },
+                  count: { type: 'integer', format: 'int32' },
+                  link: { type: 'string', format: 'url' },
+                  phone: { type: 'string', format: 'phone' },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const checkBody = (body: Record<string, unknown>) =>
+      checkSchema({
+        stepCallCtx: {
+          ...stepCallCtx,
+          $response: {
+            body,
+            statusCode: 200,
+            header: new Headers({ 'content-type': 'application/json' }),
+            contentType: 'application/json',
+          },
+        } as unknown as StepCallContext,
+        descriptionOperation: formatDescriptionOperation,
+        ctx,
+      }).find((check) => check.name === CHECKS.SCHEMA_CHECK);
+
+    it('accepts values that match their format', () => {
+      expect(
+        checkBody({ createdAt: '2026-11-20T10:00:00Z', email: 'ada@example.com', count: 3 })?.passed
+      ).toBe(true);
+    });
+
+    it('reports an int32 value out of range', () => {
+      const check = checkBody({ count: 3000000000 });
+      expect(check?.passed).toBe(false);
+      expect(check?.message).toContain('int32');
+    });
+
+    it('accepts local URLs in the url format', () => {
+      for (const link of [
+        'http://localhost:3000/orders/1',
+        'http://127.0.0.1:8080/x',
+        'http://192.168.1.5/x',
+        'http://orders-service:8080/x',
+      ]) {
+        expect(checkBody({ link })?.passed).toBe(true);
+      }
+      for (const link of ['not a url', 'localhost:3000', 'note: call me', 'c:\\temp\\file']) {
+        expect(checkBody({ link })?.passed).toBe(false);
+      }
+    });
+
+    it('ignores formats that ajv-formats does not know', () => {
+      expect(checkBody({ phone: 'call me maybe' })?.passed).toBe(true);
+    });
+
+    it('reports a value that does not match its format', () => {
+      const check = checkBody({ email: 'not-an-email' });
+      expect(check?.passed).toBe(false);
+      expect(check?.message).toContain('email');
     });
   });
 
