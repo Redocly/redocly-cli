@@ -138,4 +138,8 @@ export function collectSecretValues(
       collectSecretValues(ctx, value, inputs, currentPath);
     });
   }
+
+  for (const keyword of ['allOf', 'anyOf', 'oneOf'] as const) {
+    schema[keyword]?.forEach((subschema) => collectSecretValues(ctx, subschema, inputs, path));
+  }
 }
