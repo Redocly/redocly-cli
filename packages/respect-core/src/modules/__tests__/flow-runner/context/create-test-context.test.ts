@@ -947,34 +947,37 @@ describe('storeSecretValues', () => {
     expect(ctx.secretsSet).toEqual(new Set(['secret-token']));
   });
 
-  it.each(['allOf', 'anyOf', 'oneOf'])('should store secret fields under %s', (keyword) => {
-    const ctx = {
-      secretsSet: new Set<string>(),
-    } as unknown as TestContext;
+  it.each(['allOf', 'anyOf', 'oneOf'] as const)(
+    'should store secret fields under %s',
+    (keyword) => {
+      const ctx = {
+        secretsSet: new Set<string>(),
+      } as unknown as TestContext;
 
-    const schema: Oas3_1Schema = {
-      [keyword]: [
-        { type: 'object', properties: { status: { type: 'string' } } },
-        {
-          type: 'object',
-          properties: {
-            user: {
-              type: 'object',
-              properties: { authToken: { type: 'string', format: 'password' } },
+      const schema: Oas3_1Schema = {
+        [keyword]: [
+          { type: 'object', properties: { status: { type: 'string' } } },
+          {
+            type: 'object',
+            properties: {
+              user: {
+                type: 'object',
+                properties: { authToken: { type: 'string', format: 'password' } },
+              },
             },
           },
+        ],
+      };
+
+      const inputs = {
+        user: {
+          authToken: 'secret-token',
         },
-      ],
-    };
+      };
 
-    const inputs = {
-      user: {
-        authToken: 'secret-token',
-      },
-    };
+      collectSecretValues(ctx, schema, inputs);
 
-    collectSecretValues(ctx, schema, inputs);
-
-    expect(ctx.secretsSet).toEqual(new Set(['secret-token']));
-  });
+      expect(ctx.secretsSet).toEqual(new Set(['secret-token']));
+    }
+  );
 });
