@@ -272,5 +272,47 @@ describe('ApiFetcher', () => {
         'https://api.cafe.redocly.com/share/********/orders'
       );
     });
+
+    it.each([
+      { format: 'password', expected: '********' },
+      { format: undefined, expected: 'remember=device-secret; Path=/; HttpOnly' },
+    ])(
+      'should mask a response header described with format $format',
+      async ({ format, expected }) => {
+        const apiFetcher = new ApiFetcher({});
+        const ctx = {
+          options: {
+            logger,
+            fetch: async () =>
+              new Response('{}', {
+                headers: {
+                  'content-type': 'application/json',
+                  'set-cookie': 'remember=device-secret; Path=/; HttpOnly',
+                },
+              }),
+            maxFetchTimeout: 1000,
+          },
+          workflows: [],
+          noSecretsMasking: false,
+          secretsSet: new Set(),
+        } as any;
+        const requestData = {
+          serverUrl: { url: 'https://api.example.com' },
+          path: '/auth/verify',
+          method: 'post' as OperationMethod,
+          parameters: [],
+          requestBody: undefined,
+          openapiOperation: {
+            responses: {
+              '200': { headers: { 'Set-Cookie': { schema: { type: 'string', format } } } },
+            },
+          },
+        } as any;
+
+        await apiFetcher.fetchResult({ ctx, step: {} as any, requestData, workflowId: 'test' });
+
+        expect(apiFetcher.getVerboseResponseLogs()?.headerParams?.['set-cookie']).toBe(expected);
+      }
+    );
   });
 });

@@ -3,7 +3,10 @@ import { bgRed, inverse } from 'colorette';
 
 import { UnexpectedError, StatusCodeError } from '../modules/checks/checks.js';
 import { resolvePath } from '../modules/context-parser/index.js';
-import { getResponseSchema } from '../modules/description-parser/index.js';
+import {
+  getResponseHeadersSchema,
+  getResponseSchema,
+} from '../modules/description-parser/index.js';
 import { collectSecretValues, type RequestData } from '../modules/flow-runner/index.js';
 import { resolveSecurityScheme } from '../modules/flow-runner/resolve-security-scheme.js';
 import {
@@ -457,6 +460,16 @@ export class ApiFetcher implements IFetcher {
 
     collectSecretValues(ctx, responseSchema, transformedBody);
 
+    const responseHeaders = Object.fromEntries(fetchResult.headers?.entries() || []);
+    collectSecretValues(
+      ctx,
+      getResponseHeadersSchema({
+        statusCode: fetchResult.status,
+        descriptionResponses: openapiOperation?.responses,
+      }),
+      responseHeaders
+    );
+
     const foundResponseBodySecrets = findPotentiallySecretObjectFields(transformedBody);
     for (const secretItem of foundResponseBodySecrets) {
       ctx.secretsSet.add(secretItem);
@@ -470,7 +483,6 @@ export class ApiFetcher implements IFetcher {
         })
       : transformedBody;
 
-    const responseHeaders = Object.fromEntries(fetchResult.headers?.entries() || []);
     const foundResponseHeadersSecrets = findPotentiallySecretObjectFields(responseHeaders);
 
     for (const secretItem of foundResponseHeadersSecrets) {

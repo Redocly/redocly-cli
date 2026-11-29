@@ -1,4 +1,4 @@
-import type { Oas3Responses } from '@redocly/openapi-core';
+import { isRef, type Oas3Responses } from '@redocly/openapi-core';
 
 import { resolveContentByType } from './resolve-content-by-type.js';
 
@@ -27,4 +27,29 @@ export function getResponseSchema({
   const response = responseKey ? descriptionResponses[responseKey] : undefined;
 
   return resolveContentByType(response?.content, contentType)?.schema;
+}
+
+// Header names are case-insensitive, and fetch reports them in lowercase.
+export function getResponseHeadersSchema({
+  statusCode,
+  descriptionResponses,
+}: {
+  statusCode: number;
+  descriptionResponses?: Oas3Responses;
+}) {
+  if (!descriptionResponses) return undefined;
+
+  const responseKey = getResponseKeyByStatusCode(descriptionResponses, statusCode);
+  const headers = responseKey ? descriptionResponses[responseKey]?.headers : undefined;
+  if (!headers) return undefined;
+
+  return {
+    type: 'object',
+    properties: Object.fromEntries(
+      Object.entries(headers).map(([name, header]) => [
+        name.toLowerCase(),
+        isRef(header) ? undefined : header.schema,
+      ])
+    ),
+  };
 }
