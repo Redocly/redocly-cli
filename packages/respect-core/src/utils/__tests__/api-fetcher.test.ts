@@ -314,5 +314,46 @@ describe('ApiFetcher', () => {
         expect(apiFetcher.getVerboseResponseLogs()?.headerParams?.['set-cookie']).toBe(expected);
       }
     );
+
+    it('should mask every Set-Cookie of a response, not only the last', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const ctx = {
+        options: {
+          logger,
+          fetch: async () =>
+            new Response('{}', {
+              headers: [
+                ['content-type', 'application/json'],
+                ['set-cookie', 'remember=device-secret; Path=/'],
+                ['set-cookie', 'theme=dark; Path=/'],
+              ],
+            }),
+          maxFetchTimeout: 1000,
+        },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as any;
+      const requestData = {
+        serverUrl: { url: 'https://api.example.com' },
+        path: '/auth/verify',
+        method: 'post' as OperationMethod,
+        parameters: [],
+        requestBody: undefined,
+        openapiOperation: {
+          responses: {
+            '200': {
+              headers: { 'Set-Cookie': { schema: { type: 'string', format: 'password' } } },
+            },
+          },
+        },
+      } as any;
+
+      await apiFetcher.fetchResult({ ctx, step: {} as any, requestData, workflowId: 'test' });
+
+      expect(ctx.secretsSet).toEqual(
+        new Set(['remember=device-secret; Path=/', 'theme=dark; Path=/'])
+      );
+    });
   });
 });

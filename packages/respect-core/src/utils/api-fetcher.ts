@@ -460,15 +460,14 @@ export class ApiFetcher implements IFetcher {
 
     collectSecretValues(ctx, responseSchema, transformedBody);
 
-    const responseHeaders = Object.fromEntries(fetchResult.headers?.entries() || []);
-    collectSecretValues(
-      ctx,
-      getResponseHeadersSchema({
-        statusCode: fetchResult.status,
-        descriptionResponses: openapiOperation?.responses,
-      }),
-      responseHeaders
-    );
+    const responseHeadersSchema = getResponseHeadersSchema({
+      statusCode: fetchResult.status,
+      descriptionResponses: openapiOperation?.responses,
+    });
+    // Each `Set-Cookie` is its own entry, which `Object.fromEntries` would collapse to the last one.
+    for (const [name, value] of fetchResult.headers?.entries() || []) {
+      collectSecretValues(ctx, responseHeadersSchema, { [name]: value });
+    }
 
     const foundResponseBodySecrets = findPotentiallySecretObjectFields(transformedBody);
     for (const secretItem of foundResponseBodySecrets) {
@@ -483,6 +482,7 @@ export class ApiFetcher implements IFetcher {
         })
       : transformedBody;
 
+    const responseHeaders = Object.fromEntries(fetchResult.headers?.entries() || []);
     const foundResponseHeadersSecrets = findPotentiallySecretObjectFields(responseHeaders);
 
     for (const secretItem of foundResponseHeadersSecrets) {
