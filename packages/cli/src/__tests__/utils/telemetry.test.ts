@@ -1,9 +1,9 @@
 import type { ArazzoDefinition } from '@redocly/openapi-core';
-import { existsSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { ANONYMOUS_ID_CACHE_FILE } from '../../utils/constants.js';
+import { ANONYMOUS_ID_CACHE_FILE, ANONYMOUS_ID_FILE } from '../../utils/constants.js';
 import {
   collectXSecurityAuthTypes,
   cacheAnonymousId,
@@ -244,20 +244,38 @@ describe('collectCriterionObjectTypes', () => {
 });
 
 describe('cacheAnonymousId and getCachedAnonymousId', () => {
-  const anonymousIdFile = join(tmpdir(), ANONYMOUS_ID_CACHE_FILE);
+  let sandboxDir: string;
+  let anonymousIdFile: string;
+  let temporaryAnonymousIdFile: string;
 
   beforeEach(() => {
-    if (existsSync(anonymousIdFile)) {
-      unlinkSync(anonymousIdFile);
-    }
+    sandboxDir = mkdtempSync(join(tmpdir(), 'redocly-cli-anonymous-id-'));
+    const homeDir = join(sandboxDir, 'home');
+    const temporaryDir = join(sandboxDir, 'tmp');
+    mkdirSync(homeDir);
+    mkdirSync(temporaryDir);
+    anonymousIdFile = join(homeDir, '.redocly', ANONYMOUS_ID_FILE);
+    temporaryAnonymousIdFile = join(temporaryDir, ANONYMOUS_ID_CACHE_FILE);
+
     vi.unstubAllEnvs();
+    vi.stubEnv('HOME', homeDir);
+    vi.stubEnv('USERPROFILE', homeDir);
+    vi.stubEnv('TMPDIR', temporaryDir);
+    vi.stubEnv('TEMP', temporaryDir);
+    vi.stubEnv('TMP', temporaryDir);
   });
 
   afterEach(() => {
-    if (existsSync(anonymousIdFile)) {
-      unlinkSync(anonymousIdFile);
-    }
+    rmSync(sandboxDir, { recursive: true, force: true });
     vi.unstubAllEnvs();
+  });
+
+  it('should move the anonymous ID from the temporary folder to the home folder', () => {
+    vi.stubEnv('CI', '');
+    writeFileSync(temporaryAnonymousIdFile, 'ann_test123');
+
+    expect(getCachedAnonymousId()).toBe('ann_test123');
+    expect(readFileSync(anonymousIdFile, 'utf-8')).toBe('ann_test123');
   });
 
   it('should cache and retrieve anonymous ID if it is not in CI', () => {
