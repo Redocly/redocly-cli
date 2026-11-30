@@ -4,6 +4,7 @@ import Ajv, {
   type ValidateFunction,
 } from '@redocly/ajv/dist/2020.js';
 import { isPlainObject, toAjvSchema } from '@redocly/openapi-core';
+import addFormats from 'ajv-formats';
 import { blue, dim, red, green } from 'colorette';
 
 import {
@@ -40,6 +41,14 @@ const ajvOptions = {
 const ajvStrict = new (Ajv as any)(ajvOptions);
 // Header values are strings, so they are coerced to the type in their schema, for example `10` to an integer.
 const ajvHeaders = new (Ajv as any)({ ...ajvOptions, coerceTypes: 'array' });
+for (const ajv of [ajvStrict, ajvHeaders]) {
+  // The same formats as the lint rules in openapi-core, for body values and header values.
+  // TypeScript sees the default import of the CommonJS `ajv-formats` as the module object, so the call needs a cast.
+  (addFormats as any)(ajv);
+  // The `url` format from `ajv-formats` accepts only public host names, so `http://localhost:3000/x` fails it.
+  // Respect often runs against a local server, so any URL with a host passes.
+  ajv.addFormat('url', (value: string) => URL.canParse(value) && new URL(value).host !== '');
+}
 // A header schema is compiled once per header name, since the name is part of the wrapper schema.
 const headerValidators = new WeakMap<
   object,
