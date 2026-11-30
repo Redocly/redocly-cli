@@ -307,7 +307,7 @@ describe('cacheAnonymousId and getCachedAnonymousId', () => {
   });
 
   it('should keep the anonymous ID that an earlier version stored in the temporary folder', () => {
-    vi.stubEnv('CI', '');
+    process.env.CI = '';
     const temporaryAnonymousIdFile = join(sandboxDir, ANONYMOUS_ID_CACHE_FILE);
     writeFileSync(temporaryAnonymousIdFile, 'ann_test123');
 
