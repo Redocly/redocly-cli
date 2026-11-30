@@ -1,5 +1,18 @@
 # @redocly/respect-core
 
+## 2.86.0
+
+### Minor Changes
+
+- Added the `RESPONSE_HEADER_CHECK` check to Respect to verify that responses include the required headers and that header values match the API description.
+  To relax the check, use `--severity RESPONSE_HEADER_CHECK=warn` or `--severity RESPONSE_HEADER_CHECK=off`.
+
+### Patch Changes
+
+- Fixed an issue where `lint` reported false `outputs-defined` errors and `respect` didn't run an Arazzo description when two workflows had steps with the same `stepId`.
+  Two workflows can use the same `stepId` without false errors, and the rule reports a reference to a step of another workflow.
+- Updated @redocly/openapi-core to v2.86.0.
+
 ## 2.85.0
 
 ### Minor Changes

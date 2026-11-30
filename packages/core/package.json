@@ -1,6 +1,6 @@
 {
   "name": "@redocly/openapi-core",
-  "version": "2.85.0",
+  "version": "2.86.0",
   "description": "",
   "type": "module",
   "types": "lib/index.d.ts",
