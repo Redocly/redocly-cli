@@ -1493,6 +1493,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "codeSamples": "GrpcCodeSamples",
       "downloadUrls": "DownloadUrlList",
+      "feedback": "Feedback",
       "generatedSamplesMaxDepth": [Function],
       "hideDownloadButtons": {
         "type": "boolean",
@@ -3278,6 +3279,33 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "supportDesks": "PlatformAgentSupportDesks",
     },
     "required": undefined,
+  },
+  "PlatformAgentChangelogDuty": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "disabled": {
+        "type": "boolean",
+      },
+      "mcpServers": [Function],
+      "name": {
+        "enum": [
+          "changelog",
+        ],
+        "type": "string",
+      },
+      "rules": {
+        "type": "string",
+      },
+      "sourceRepositories": [Function],
+      "trigger": [Function],
+    },
+    "required": [
+      "name",
+    ],
   },
   "PlatformAgentClearFeedSupportDesk": {
     "additionalProperties": undefined,
