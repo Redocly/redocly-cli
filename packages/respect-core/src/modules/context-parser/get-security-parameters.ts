@@ -16,9 +16,10 @@ export function getSecurityParameter(
 ): ParameterWithIn | undefined {
   // YAML can give a value as a number, and the secrets are strings.
   if (isApiKeyAuth(security)) {
-    const { apiKey } = security.values;
+    // The parameter gets the same string, so the masking finds it in every output.
+    const apiKey = String(security.values.apiKey);
 
-    ctx.secretsSet.add(String(apiKey));
+    ctx.secretsSet.add(apiKey);
 
     return {
       in: security.scheme.in,
