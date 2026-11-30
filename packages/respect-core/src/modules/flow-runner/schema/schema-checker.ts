@@ -1,5 +1,6 @@
 import Ajv, { type JSONSchemaType, type Context as AjvContext } from '@redocly/ajv/dist/2020.js';
 import { isPlainObject, toAjvSchema } from '@redocly/openapi-core';
+import addFormats from 'ajv-formats';
 import { blue, dim, red, green } from 'colorette';
 
 import {
@@ -33,9 +34,19 @@ const ajvStrict = new (Ajv as any)({
   verbose: true,
   defaultUnevaluatedProperties: false,
 });
+// The same formats as the lint rules in openapi-core.
+// TypeScript sees the default import of the CommonJS `ajv-formats` as the module object, so the call needs a cast.
+(addFormats as any)(ajvStrict);
+// The `url` format from `ajv-formats` accepts only public host names, so `http://localhost:3000/x` fails it.
+// Respect often runs against a local server, so any URL with a host passes.
+ajvStrict.addFormat('url', (value: string) => URL.canParse(value) && new URL(value).host !== '');
 
-// Ajv keeps a compiled schema by the object it gets, so a schema is converted only once.
-const ajvSchemas = new WeakMap<object, unknown>();
+// Ajv keeps a compiled schema by the object it gets, so a schema is converted only once per target.
+const ajvSchemas = {
+  request: new WeakMap<object, unknown>(),
+  response: new WeakMap<object, unknown>(),
+  none: new WeakMap<object, unknown>(),
+};
 
 export function checkSchema({
   stepCallCtx,
@@ -85,11 +96,13 @@ function checkSchemaFromDescription({
 
   if (schemaFromDescription) {
     try {
+      const target = ajvContext?.apiContext;
+      const convertedSchemas = ajvSchemas[target ?? 'none'];
       // A boolean schema has nothing to convert.
-      if (isPlainObject(schemaFromDescription) && !ajvSchemas.has(schemaFromDescription)) {
-        ajvSchemas.set(schemaFromDescription, toAjvSchema(schemaFromDescription));
+      if (isPlainObject(schemaFromDescription) && !convertedSchemas.has(schemaFromDescription)) {
+        convertedSchemas.set(schemaFromDescription, toAjvSchema(schemaFromDescription, { target }));
       }
-      const schema = ajvSchemas.get(schemaFromDescription) ?? schemaFromDescription;
+      const schema = convertedSchemas.get(schemaFromDescription) ?? schemaFromDescription;
       const validate = ajvStrict.compile(schema as JSONSchemaType<unknown>);
       checks.push({
         name: CHECKS.SCHEMA_CHECK,
