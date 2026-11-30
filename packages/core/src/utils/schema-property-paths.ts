@@ -1,6 +1,29 @@
 import { isPlainObject } from './is-plain-object.js';
 import { isPropertyExcludedFromTarget, type MessageTarget } from './to-ajv-schema.js';
 
+interface SchemaWalk {
+  schema: unknown;
+  target: MessageTarget;
+  // the path of the schema in the value it describes
+  path: string;
+  paths: Set<string>;
+  ancestors: Set<object>;
+  // when false, only the properties of the schema itself are listed
+  nested: boolean;
+  // the schemas that led to a recursion
+  recursiveSchemas: Set<object>;
+}
+
+interface ValueWalk {
+  value: unknown;
+  schema: unknown;
+  target: MessageTarget;
+  // the path of the value in the body
+  path: string;
+  paths: Set<string>;
+  ancestors: Set<object>;
+}
+
 /**
  * Returns the path of every property that a dereferenced schema documents for a request or a response.
  * A path is relative to the value the schema describes, and `[]` marks the items of an array,
@@ -11,7 +34,15 @@ import { isPropertyExcludedFromTarget, type MessageTarget } from './to-ajv-schem
  */
 export function getSchemaPropertyPaths(schema: unknown, target: MessageTarget): Set<string> {
   const paths = new Set<string>();
-  collectSchemaPropertyPaths(schema, target, '', paths, new Set(), true, new Set());
+  collectSchemaPropertyPaths({
+    schema,
+    target,
+    path: '',
+    paths,
+    ancestors: new Set(),
+    nested: true,
+    recursiveSchemas: new Set(),
+  });
   return paths;
 }
 
@@ -21,7 +52,15 @@ export function getSchemaPropertyPaths(schema: unknown, target: MessageTarget): 
  */
 export function getSchemaPropertyNames(schema: unknown, target: MessageTarget): Set<string> {
   const names = new Set<string>();
-  collectSchemaPropertyPaths(schema, target, '', names, new Set(), false, new Set());
+  collectSchemaPropertyPaths({
+    schema,
+    target,
+    path: '',
+    paths: names,
+    ancestors: new Set(),
+    nested: false,
+    recursiveSchemas: new Set(),
+  });
   return names;
 }
 
@@ -37,20 +76,13 @@ export function getValuePropertyPaths(
   target: MessageTarget
 ): Set<string> {
   const paths = new Set<string>();
-  collectValuePropertyPaths(value, schema, target, '', paths, new Set());
+  collectValuePropertyPaths({ value, schema, target, path: '', paths, ancestors: new Set() });
   return paths;
 }
 
 // Returns whether the walk met a recursion in the schema or below it.
-function collectSchemaPropertyPaths(
-  schema: unknown,
-  target: MessageTarget,
-  path: string,
-  paths: Set<string>,
-  ancestors: Set<object>,
-  nested: boolean,
-  recursiveSchemas: Set<object>
-): boolean {
+function collectSchemaPropertyPaths(walk: SchemaWalk): boolean {
+  const { schema, target, path, paths, ancestors, nested, recursiveSchemas } = walk;
   if (!isPlainObject(schema)) {
     return false;
   }
@@ -64,15 +96,12 @@ function collectSchemaPropertyPaths(
   let isRecursive = recursiveSchemas.has(schema);
   const followNested = nested && !isRecursive;
   const collect = (childSchema: unknown, childPath: string) => {
-    const isChildRecursive = collectSchemaPropertyPaths(
-      childSchema,
-      target,
-      childPath,
-      paths,
-      ancestors,
-      followNested,
-      recursiveSchemas
-    );
+    const isChildRecursive = collectSchemaPropertyPaths({
+      ...walk,
+      schema: childSchema,
+      path: childPath,
+      nested: followNested,
+    });
     isRecursive ||= isChildRecursive;
   };
   ancestors.add(schema);
@@ -110,14 +139,8 @@ function collectSchemaPropertyPaths(
   return isRecursive;
 }
 
-function collectValuePropertyPaths(
-  value: unknown,
-  schema: unknown,
-  target: MessageTarget,
-  path: string,
-  paths: Set<string>,
-  ancestors: Set<object>
-): void {
+function collectValuePropertyPaths(walk: ValueWalk): void {
+  const { value, schema, target, path, paths, ancestors } = walk;
   if (!isPlainObject(schema) || ancestors.has(schema)) {
     return;
   }
@@ -126,7 +149,7 @@ function collectValuePropertyPaths(
   for (const branches of [schema.allOf, schema.oneOf, schema.anyOf]) {
     if (Array.isArray(branches)) {
       for (const branch of branches) {
-        collectValuePropertyPaths(value, branch, target, path, paths, ancestors);
+        collectValuePropertyPaths({ ...walk, schema: branch });
       }
     }
   }
@@ -138,20 +161,23 @@ function collectValuePropertyPaths(
       }
       const propertyPath = path ? `${path}.${name}` : name;
       paths.add(propertyPath);
-      collectValuePropertyPaths(
-        value[name],
-        propertySchema,
-        target,
-        propertyPath,
-        paths,
-        ancestors
-      );
+      collectValuePropertyPaths({
+        ...walk,
+        value: value[name],
+        schema: propertySchema,
+        path: propertyPath,
+      });
     }
   }
 
   if (isPlainObject(schema.items) && Array.isArray(value)) {
     for (const element of value) {
-      collectValuePropertyPaths(element, schema.items, target, `${path}[]`, paths, ancestors);
+      collectValuePropertyPaths({
+        ...walk,
+        value: element,
+        schema: schema.items,
+        path: `${path}[]`,
+      });
     }
   }
 
