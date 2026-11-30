@@ -25,7 +25,7 @@ import { Writable } from 'node:stream';
 import { performance } from 'perf_hooks';
 
 import { outputExtensions, type Totals, type Entrypoint, type OutputExtension } from '../types.js';
-import { validatePathCasing } from './validate-path-casing.js';
+import { validateEachPathCasing } from './validate-path-casing.js';
 
 export type ExitCode = 0 | 1 | 2;
 
@@ -39,10 +39,7 @@ export async function getFallbackApisOrExit(
     ? fallbackToAllDefinitions(config)
     : await expandGlobsInEntrypoints(argsApis!, config);
 
-  const folderEntries = new Map<string, string[]>();
-  for (const { path } of res) {
-    if (!isAbsoluteUrl(path)) validatePathCasing(path, folderEntries);
-  }
+  validateEachPathCasing(res.map(({ path }) => path).filter((path) => !isAbsoluteUrl(path)));
 
   const filteredInvalidEntrypoints = res.filter(({ path }) => !isApiPathValid(path));
   if (isNotEmptyArray(filteredInvalidEntrypoints)) {

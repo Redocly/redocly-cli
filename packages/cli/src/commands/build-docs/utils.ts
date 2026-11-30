@@ -1,10 +1,4 @@
-import {
-  HandledError,
-  checkPathCasing,
-  isPlainObject,
-  logger,
-  type Config,
-} from '@redocly/openapi-core';
+import { HandledError, isPlainObject, logger, type Config } from '@redocly/openapi-core';
 import { default as handlebars } from 'handlebars';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
@@ -67,11 +61,7 @@ export function getRedocOptions(
 function parseJsonOrFile(value: string, specType: SpecType): unknown {
   try {
     return JSON.parse(
-      existsSync(value) &&
-        checkPathCasing(value, process.cwd()) === undefined &&
-        lstatSync(value).isFile()
-        ? readFileSync(value, 'utf-8')
-        : value
+      existsSync(value) && lstatSync(value).isFile() ? readFileSync(value, 'utf-8') : value
     );
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

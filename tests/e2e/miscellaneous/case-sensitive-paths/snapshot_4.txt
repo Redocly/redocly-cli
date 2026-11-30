@@ -1,5 +1,23 @@
 
-'Openapi.yaml' doesn't match the letter case on disk: use 'openapi.yaml' instead of 'Openapi.yaml'.
+redocly split [api]
 
+Split an API description into a multi-file structure.
+
+Positionals:
+  api  API description file that you want to split           [string] [required]
+
+Options:
+  --help                          Show help.                           [boolean]
+  --outDir                        Output directory where files will be saved.
+                                                             [string] [required]
+  --separator                     File path separator used while splitting.
+                                                         [string] [default: "_"]
+  --file-name-conflicts-severity  Severity level for file name conflicts.
+                             [choices: "warn", "error", "off"] [default: "warn"]
+  --config                        Path to the config file.              [string]
+  --lint-config                   Severity level for config file linting.
+                             [choices: "warn", "error", "off"] [default: "warn"]
+
+'Openapi.yaml' doesn't match the letter case on disk: use 'openapi.yaml' instead of 'Openapi.yaml'.
 
 Exit code: 1

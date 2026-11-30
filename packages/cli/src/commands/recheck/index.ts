@@ -1,7 +1,6 @@
 import {
   AbortFlowError,
   BaseResolver,
-  checkPathCasing,
   isAbsoluteUrl,
   isPlainObject,
   isString,
@@ -171,8 +170,7 @@ async function runAction(
       // An alias from the `apis` block names an API, whatever the extension of its root.
       // An existing file or folder with the same name wins over the alias.
       const isAlias =
-        config.resolvedConfig.apis?.[requestedPath] !== undefined &&
-        (!existsSync(requestedPath) || checkPathCasing(requestedPath, process.cwd()) !== undefined);
+        config.resolvedConfig.apis?.[requestedPath] !== undefined && !existsSync(requestedPath);
       if (isAlias) {
         apiPaths.push(validatePathCasing(getAliasOrPath(config, requestedPath).path));
       } else if (
@@ -181,7 +179,7 @@ async function runAction(
       ) {
         apiPaths.push(requestedPath);
       } else {
-        roots.push(validatePathCasing(requestedPath));
+        roots.push(requestedPath);
       }
     }
   }
