@@ -14,7 +14,7 @@ import { execSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import * as os from 'node:os';
-import { homedir, tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { ulid } from 'ulid';
 import type { Arguments } from 'yargs';
@@ -27,7 +27,7 @@ import type {
   EjectGeneratorTelemetry,
   GenerateClientTelemetry,
 } from './client-generator-telemetry.js';
-import { ANONYMOUS_ID_CACHE_FILE, ANONYMOUS_ID_FILE } from './constants.js';
+import { ANONYMOUS_ID_CACHE_FILE } from './constants.js';
 import { findAliasesByRoot, getAliasOrPath, type ExitCode } from './miscellaneous.js';
 import { respondWithinMs } from './network-check.js';
 import { version } from './package.js';
@@ -500,7 +500,7 @@ export const cacheAnonymousId = (anonymousId: string): void => {
   }
 
   try {
-    const anonymousIdFile = join(homedir(), '.redocly', ANONYMOUS_ID_FILE);
+    const anonymousIdFile = join(homedir(), '.redocly', ANONYMOUS_ID_CACHE_FILE);
     mkdirSync(dirname(anonymousIdFile), { recursive: true });
     writeFileSync(anonymousIdFile, anonymousId);
   } catch (e) {
@@ -515,23 +515,13 @@ export const getCachedAnonymousId = (): string | undefined => {
   }
 
   try {
-    const anonymousIdFile = join(homedir(), '.redocly', ANONYMOUS_ID_FILE);
+    const anonymousIdFile = join(homedir(), '.redocly', ANONYMOUS_ID_CACHE_FILE);
 
-    if (existsSync(anonymousIdFile)) {
-      return readFileSync(anonymousIdFile).toString().trim();
-    }
-
-    // Earlier versions kept the ID in the temporary folder, which the operating system cleans.
-    const temporaryAnonymousIdFile = join(tmpdir(), ANONYMOUS_ID_CACHE_FILE);
-
-    if (!existsSync(temporaryAnonymousIdFile)) {
+    if (!existsSync(anonymousIdFile)) {
       return;
     }
 
-    const anonymousId = readFileSync(temporaryAnonymousIdFile).toString().trim();
-    cacheAnonymousId(anonymousId);
-
-    return anonymousId;
+    return readFileSync(anonymousIdFile).toString().trim();
   } catch (e) {
     return;
   }
