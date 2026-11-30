@@ -1,5 +1,8 @@
 ---
 tocMaxDepth: 2
+seo:
+  title: Redocly CLI v2
+  description: Use Redocly CLI v2 to lint, split, bundle, and transform OpenAPI descriptions, build API docs, check Markdown with Recheck, and generate TypeScript SDK clients.
 ---
 
 # Redocly CLI

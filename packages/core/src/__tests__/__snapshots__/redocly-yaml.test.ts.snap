@@ -1493,11 +1493,13 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "codeSamples": "GrpcCodeSamples",
       "downloadUrls": "DownloadUrlList",
+      "feedback": "Feedback",
       "generatedSamplesMaxDepth": [Function],
       "hideDownloadButtons": {
         "type": "boolean",
       },
       "importPaths": [Function],
+      "info": "GraphQLInfo",
       "jsonSamplesExpandLevel": [Function],
       "layout": {
         "enum": [
@@ -3238,7 +3240,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "agent": "PlatformAgent",
-      "aiReadiness": "Platform.aiReadiness",
+      "aiReadiness": "PlatformAiReadiness",
       "ignoreLinkChecker": {
         "type": "boolean",
       },
@@ -3250,25 +3252,6 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "boolean",
       },
       "jobs": "PlatformJobList",
-    },
-    "required": undefined,
-  },
-  "Platform.aiReadiness": {
-    "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
-    "description": undefined,
-    "documentationLink": undefined,
-    "items": undefined,
-    "properties": {
-      "disabled": {
-        "type": "boolean",
-      },
-      "ignore": {
-        "items": {
-          "type": "string",
-        },
-        "type": "array",
-      },
     },
     "required": undefined,
   },
@@ -3296,6 +3279,62 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "supportDesks": "PlatformAgentSupportDesks",
     },
     "required": undefined,
+  },
+  "PlatformAgentChangelogDuty": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "disabled": {
+        "type": "boolean",
+      },
+      "mcpServers": [Function],
+      "name": {
+        "enum": [
+          "changelog",
+        ],
+        "type": "string",
+      },
+      "rules": {
+        "type": "string",
+      },
+      "sourceRepositories": [Function],
+      "trigger": [Function],
+    },
+    "required": [
+      "name",
+    ],
+  },
+  "PlatformAgentClearFeedSupportDesk": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "apiToken": {
+        "pattern": "^\\{\\{\\s*process\\.env\\.[A-Za-z0-9_]+\\s*\\}\\}$",
+        "type": "string",
+      },
+      "disabled": {
+        "type": "boolean",
+      },
+      "provider": {
+        "const": "clearfeed",
+        "type": "string",
+      },
+      "webhookSecret": {
+        "pattern": "^\\{\\{\\s*process\\.env\\.[A-Za-z0-9_]+\\s*\\}\\}$",
+        "type": "string",
+      },
+    },
+    "required": [
+      "provider",
+      "apiToken",
+      "webhookSecret",
+    ],
   },
   "PlatformAgentContentChangeTrigger": {
     "additionalProperties": undefined,
@@ -3398,6 +3437,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "disabled": {
         "type": "boolean",
       },
+      "mcpServers": [Function],
       "name": {
         "enum": [
           "discovery",
@@ -3433,6 +3473,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "disabled": {
         "type": "boolean",
       },
+      "mcpServers": [Function],
       "name": {
         "enum": [
           "feedback",
@@ -3467,6 +3508,64 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "event",
     ],
   },
+  "PlatformAgentFrontSupportDesk": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "apiSecret": {
+        "pattern": "^\\{\\{\\s*process\\.env\\.[A-Za-z0-9_]+\\s*\\}\\}$",
+        "type": "string",
+      },
+      "apiToken": {
+        "pattern": "^\\{\\{\\s*process\\.env\\.[A-Za-z0-9_]+\\s*\\}\\}$",
+        "type": "string",
+      },
+      "disabled": {
+        "type": "boolean",
+      },
+      "provider": {
+        "const": "front",
+        "type": "string",
+      },
+    },
+    "required": [
+      "provider",
+      "apiToken",
+      "apiSecret",
+    ],
+  },
+  "PlatformAgentIntercomSupportDesk": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "accessToken": {
+        "pattern": "^\\{\\{\\s*process\\.env\\.[A-Za-z0-9_]+\\s*\\}\\}$",
+        "type": "string",
+      },
+      "clientSecret": {
+        "pattern": "^\\{\\{\\s*process\\.env\\.[A-Za-z0-9_]+\\s*\\}\\}$",
+        "type": "string",
+      },
+      "disabled": {
+        "type": "boolean",
+      },
+      "provider": {
+        "const": "intercom",
+        "type": "string",
+      },
+    },
+    "required": [
+      "provider",
+      "accessToken",
+      "clientSecret",
+    ],
+  },
   "PlatformAgentMcpServer": {
     "additionalProperties": undefined,
     "deprecatedProperties": undefined,
@@ -3476,6 +3575,14 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "description": {
         "type": "string",
+      },
+      "excludedTools": {
+        "items": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string",
+        },
+        "type": "array",
       },
       "headers": "PlatformAgentMcpServerHeaders",
       "type": {
@@ -3621,6 +3728,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "disabled": {
         "type": "boolean",
       },
+      "mcpServers": [Function],
       "name": {
         "enum": [
           "seo",
@@ -3684,6 +3792,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "disabled": {
         "type": "boolean",
       },
+      "mcpServers": [Function],
       "name": {
         "enum": [
           "supportConversations",
@@ -3700,40 +3809,8 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "name",
     ],
   },
-  "PlatformAgentSupportDesk": {
-    "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
-    "description": undefined,
-    "documentationLink": undefined,
-    "items": undefined,
-    "properties": {
-      "apiToken": {
-        "pattern": "^\\{\\{\\s*process\\.env\\.[A-Za-z0-9_]+\\s*\\}\\}$",
-        "type": "string",
-      },
-      "disabled": {
-        "type": "boolean",
-      },
-      "provider": {
-        "enum": [
-          "front",
-          "clearfeed",
-        ],
-        "type": "string",
-      },
-      "signingSecret": {
-        "pattern": "^\\{\\{\\s*process\\.env\\.[A-Za-z0-9_]+\\s*\\}\\}$",
-        "type": "string",
-      },
-    },
-    "required": [
-      "provider",
-      "apiToken",
-      "signingSecret",
-    ],
-  },
   "PlatformAgentSupportDesks": {
-    "additionalProperties": "PlatformAgentSupportDesk",
+    "additionalProperties": [Function],
     "deprecatedProperties": undefined,
     "description": undefined,
     "documentationLink": undefined,
@@ -3762,6 +3839,25 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "required": [
       "name",
     ],
+  },
+  "PlatformAiReadiness": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "disabled": {
+        "type": "boolean",
+      },
+      "ignore": {
+        "items": {
+          "type": "string",
+        },
+        "type": "array",
+      },
+    },
+    "required": undefined,
   },
   "PlatformIgnoreLint": {
     "additionalProperties": {
@@ -6112,6 +6208,10 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "expand": "rootRedoclyConfigSchema.codeSnippet.expand",
+      "previewLines": {
+        "minimum": 0,
+        "type": "integer",
+      },
       "report": "rootRedoclyConfigSchema.codeSnippet.report",
     },
     "required": undefined,
@@ -8797,6 +8897,10 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "expand": "rootRedoclyConfigSchema.env_additionalProperties.codeSnippet.expand",
+      "previewLines": {
+        "minimum": 0,
+        "type": "integer",
+      },
       "report": "rootRedoclyConfigSchema.env_additionalProperties.codeSnippet.report",
     },
     "required": undefined,
@@ -11593,6 +11697,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "name": {
         "type": "string",
       },
+      "nameTranslationKey": {
+        "type": "string",
+      },
     },
     "required": [
       "name",
@@ -13398,6 +13505,13 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
+      "chevronPosition": {
+        "enum": [
+          "left",
+          "right",
+        ],
+        "type": "string",
+      },
       "hide": {
         "type": "boolean",
       },
@@ -13949,6 +14063,10 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "expand": "rootRedoclyConfigSchema.env_additionalProperties.theme.codeSnippet.expand",
+      "previewLines": {
+        "minimum": 0,
+        "type": "integer",
+      },
       "report": "rootRedoclyConfigSchema.env_additionalProperties.theme.codeSnippet.report",
     },
     "required": undefined,
@@ -16341,6 +16459,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "name": {
         "type": "string",
       },
+      "nameTranslationKey": {
+        "type": "string",
+      },
     },
     "required": [
       "name",
@@ -17651,6 +17772,13 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
+      "chevronPosition": {
+        "enum": [
+          "left",
+          "right",
+        ],
+        "type": "string",
+      },
       "hide": {
         "type": "boolean",
       },
@@ -18964,6 +19092,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "name": {
+        "type": "string",
+      },
+      "nameTranslationKey": {
         "type": "string",
       },
     },
@@ -20771,6 +20902,13 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
+      "chevronPosition": {
+        "enum": [
+          "left",
+          "right",
+        ],
+        "type": "string",
+      },
       "hide": {
         "type": "boolean",
       },

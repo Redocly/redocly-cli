@@ -167,11 +167,14 @@ rules:
   spec-action-mutually-exclusive-fields: warn
   spec-action-stepId-defined: warn
   spec-action-workflowId-defined: warn
+  spec-no-invalid-runtime-expressions: warn
   spec-outputs-invalid-map-name: warn
   spec-querystring-parameters: warn
   spec-sourceDescriptions-defined: warn
+  spec-step-dependsOn-defined: warn
   spec-step-mutually-exclusive-fields: warn
   spec-step-operationId-resolved: warn
+  spec-step-parameters-in-required: warn
   spec-step-workflowId-defined: warn
   stepId-unique: error
   struct: error
@@ -394,6 +397,7 @@ rules:
   no-mixed-number-range-constraints: warn
   no-required-schema-properties-undefined: warn
   no-schema-type-mismatch: error
+  no-step-requestBody-with-workflowId: warn
   no-unsafe-markdown: warn
   outputs-defined: warn
   parameters-unique: error
@@ -404,11 +408,14 @@ rules:
   spec-action-mutually-exclusive-fields: error
   spec-action-stepId-defined: error
   spec-action-workflowId-defined: error
+  spec-no-invalid-runtime-expressions: error
   spec-outputs-invalid-map-name: error
   spec-querystring-parameters: error
   spec-sourceDescriptions-defined: error
+  spec-step-dependsOn-defined: error
   spec-step-mutually-exclusive-fields: error
   spec-step-operationId-resolved: error
+  spec-step-parameters-in-required: error
   spec-step-workflowId-defined: error
   step-onFailure-unique: warn
   step-onSuccess-unique: warn
