@@ -166,6 +166,11 @@ export const OrderStatus = {
     canceled: "canceled"
 } as const;
 
+/**
+ * Order priority, from 1 (low) to 3 (high).
+ */
+export type OrderPriority = 1 | 2 | 3;
+
 export type Order = {
     /**
      * Order ID. Unique identifier prefixed with `ord_`.
@@ -191,6 +196,11 @@ export type Order = {
      * @minimum 0
      */
     readonly totalPrice?: number;
+    priority?: OrderPriority;
+    /**
+     * Customer rating of the order.
+     */
+    rating?: 1 | 2 | 3 | 4 | 5;
     /**
      * Created date.
      * @format date-time
