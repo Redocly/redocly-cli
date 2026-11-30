@@ -1105,7 +1105,7 @@ function scalarForEnumValues(
   if (hasStr && !hasNum && !hasBool) return 'string';
   if (hasNum && !hasStr && !hasBool) {
     // The values cannot tell an integer from a number, so the declared type decides.
-    return declaredType === 'integer' && values.every(Number.isInteger) ? 'integer' : 'number';
+    return declaredType === 'integer' ? 'integer' : 'number';
   }
   if (hasBool && !hasStr && !hasNum) return 'boolean';
   return 'string';

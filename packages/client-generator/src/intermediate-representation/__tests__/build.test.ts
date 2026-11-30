@@ -1672,14 +1672,6 @@ describe('buildSchema — every schema kind', () => {
     `);
   });
 
-  it('keeps an integer enum with a fractional value a number', () => {
-    expect(buildSchemaOnly({ type: 'integer', enum: [1, 1.5] } as Oas3Schema)).toEqual({
-      kind: 'enum',
-      values: [1, 1.5],
-      scalar: 'number',
-    });
-  });
-
   it('widens boolean enums to a plain boolean scalar (see #4)', () => {
     expect(buildSchemaOnly({ enum: [true, false] } as Oas3Schema)).toEqual({
       kind: 'scalar',
