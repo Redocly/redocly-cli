@@ -384,25 +384,16 @@ By default, you can access the docs preview at http://localhost:4000 or http://1
 > Currently, the custom Markdoc tags used in the main website are not available in the local preview version, and links that point to the wider website do show as errors when using a local platform.
 > Pull request workflows generate full previews: you will be able to check if everything is in good shape before we review and merge your changes.
 
-### Prose linting
+### Markdown and prose linting
 
 We are proud of our docs.
-When you open a pull request, we lint the prose using [Vale](https://vale.sh/).
-You can also install this tool locally and run it from the root of the project with:
+When you open a pull request, we check the Markdown formatting and the prose using `redocly recheck`.
+The configuration is in `docs/redocly.yaml`.
+To run the same check locally, from the root of the project:
 
 ```bash
-vale README.md docs/ .changeset
-```
-
-The configuration is in `.vale.ini` in the root of the project.
-
-### Markdown linting
-
-We use [Markdownlint](https://github.com/DavidAnson/markdownlint-cli2) to check that the Markdown in our docs is well formatted (config: `.markdownlint.yaml`).
-The checks run on pull requests; locally, from the repository root:
-
-```bash
-npx markdownlint-cli2 "docs/**/*.md"
+npm run compile
+node packages/cli/bin/cli.js recheck --config docs/redocly.yaml docs cookbook README.md .changeset
 ```
 
 > Note that formatter also runs and reformats Markdown files.
