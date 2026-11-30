@@ -50,6 +50,7 @@ try {
       `--target=${target}`,
       '--splitting',
       '--define=REDOCLY_STANDALONE_BINARY=true',
+      '--define=process.env.REDOCLY_ENVIRONMENT="binary"',
       // The CLI loads .env itself and has no use for bunfig.toml.
       '--no-compile-autoload-dotenv',
       '--no-compile-autoload-bunfig',
