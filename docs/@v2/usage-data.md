@@ -26,7 +26,7 @@ When a command is run, the following data is collected:
 - for `bundle`: how many overlays are applied (never their paths or contents), and how many bundles replace an earlier bundle at the same path
 - for `introspect-mcp`: the MCP protocol version of the server — never its URL or command
 - platform (Linux, macOS, Windows)
-- anonymous ID (a randomly generated identifier that doesn't contain personal information, stored in the `~/.redocly/anonymous-id` file)
+- anonymous ID (a randomly generated identifier that doesn't contain personal information, stored in the `~/.redocly/redocly-cli-anonymous-id` file)
 - command execution time
 - whether the CLI runs from a released build or development build
 

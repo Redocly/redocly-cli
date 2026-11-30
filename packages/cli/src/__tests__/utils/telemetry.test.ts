@@ -1,5 +1,5 @@
 import type { ArazzoDefinition } from '@redocly/openapi-core';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -244,21 +244,38 @@ describe('collectCriterionObjectTypes', () => {
 });
 
 describe('cacheAnonymousId and getCachedAnonymousId', () => {
-  let homeDir: string;
+  let sandboxDir: string;
   let anonymousIdFile: string;
+  let temporaryAnonymousIdFile: string;
 
   beforeEach(() => {
-    homeDir = mkdtempSync(join(tmpdir(), 'redocly-cli-home-'));
+    sandboxDir = mkdtempSync(join(tmpdir(), 'redocly-cli-anonymous-id-'));
+    const homeDir = join(sandboxDir, 'home');
+    const temporaryDir = join(sandboxDir, 'tmp');
+    mkdirSync(homeDir);
+    mkdirSync(temporaryDir);
     anonymousIdFile = join(homeDir, '.redocly', ANONYMOUS_ID_CACHE_FILE);
+    temporaryAnonymousIdFile = join(temporaryDir, ANONYMOUS_ID_CACHE_FILE);
 
     vi.unstubAllEnvs();
     vi.stubEnv('HOME', homeDir);
     vi.stubEnv('USERPROFILE', homeDir);
+    vi.stubEnv('TMPDIR', temporaryDir);
+    vi.stubEnv('TEMP', temporaryDir);
+    vi.stubEnv('TMP', temporaryDir);
   });
 
   afterEach(() => {
-    rmSync(homeDir, { recursive: true, force: true });
+    rmSync(sandboxDir, { recursive: true, force: true });
     vi.unstubAllEnvs();
+  });
+
+  it('should keep the anonymous ID that an earlier version stored in the temporary folder', () => {
+    vi.stubEnv('CI', '');
+    writeFileSync(temporaryAnonymousIdFile, 'ann_test123');
+
+    expect(getCachedAnonymousId()).toBe('ann_test123');
+    expect(readFileSync(anonymousIdFile, 'utf-8')).toBe('ann_test123');
   });
 
   it('should cache and retrieve anonymous ID if it is not in CI', () => {
