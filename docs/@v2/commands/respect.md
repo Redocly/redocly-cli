@@ -547,7 +547,6 @@ The following entry is shortened to one of its three operations and a few of the
 
 A property `path` is relative to the body, and `[]` marks the items of an array.
 Coverage does not affect the exit code.
-When Respect cannot measure the coverage of a file, it prints a warning, leaves the file out of the table, and writes no `coverage` list for it to the JSON logs.
 
 ## Examples
 

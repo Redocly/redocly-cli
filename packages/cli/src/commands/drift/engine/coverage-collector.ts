@@ -1,13 +1,15 @@
 import {
+  addCoverageEntry,
+  getCoverageTotals,
   getSchemaPropertyPaths,
   getValuePropertyPaths,
   isPlainObject,
   isPropertyExcludedFromTarget,
+  markCoverageEntry,
+  type CoverageEntries,
 } from '@redocly/openapi-core';
 
 import type {
-  CoverageCount,
-  CoverageItem,
   CoverageOperationReport,
   CoverageSummary,
   MatchedOperation,
@@ -19,14 +21,9 @@ import { isJsonMime, pickSchemaByMime } from '../utils/http.js';
 import { resolveResponseKey } from '../utils/openapi.js';
 import { getActualParameterValue } from '../utils/parameters.js';
 
-interface CoverageEntry {
-  item: CoverageItem;
-  covered: boolean;
-}
-
 interface OperationCoverageState {
   operation: OpenApiOperation;
-  entries: Map<string, CoverageEntry>;
+  entries: CoverageEntries;
 }
 
 interface CoverageCollectorOptions {
@@ -34,39 +31,12 @@ interface CoverageCollectorOptions {
   ignoreCookies: boolean;
 }
 
-function entryKey(item: CoverageItem): string {
-  switch (item.kind) {
-    case 'operation':
-      return 'operation';
-    case 'parameter':
-      return `parameter:${item.in}:${item.name}`;
-    case 'response':
-      return `response:${item.status}`;
-    case 'property':
-      return `property:${item.target}:${item.status ?? ''}:${item.path}`;
-  }
-}
-
-function addEntry(entries: Map<string, CoverageEntry>, item: CoverageItem): void {
-  const key = entryKey(item);
-  if (!entries.has(key)) {
-    entries.set(key, { item, covered: false });
-  }
-}
-
-function markEntry(entries: Map<string, CoverageEntry>, item: CoverageItem): void {
-  const entry = entries.get(entryKey(item));
-  if (entry) {
-    entry.covered = true;
-  }
-}
-
 function createOperationState(
   operation: OpenApiOperation,
   ignoreCookies: boolean
 ): OperationCoverageState {
-  const entries = new Map<string, CoverageEntry>();
-  addEntry(entries, { kind: 'operation' });
+  const entries: CoverageEntries = new Map();
+  addCoverageEntry(entries, { kind: 'operation' });
 
   for (const parameter of operation.requestParameters) {
     if (ignoreCookies && parameter.in === 'cookie') {
@@ -78,24 +48,24 @@ function createOperationState(
       .map(([key]) => `${parameter.name}.${key}`);
 
     for (const name of formKeyNames.length > 0 ? formKeyNames : [parameter.name]) {
-      addEntry(entries, { kind: 'parameter', name, in: parameter.in });
+      addCoverageEntry(entries, { kind: 'parameter', name, in: parameter.in });
     }
   }
 
   for (const [mime, schema] of Object.entries(operation.requestBodyContent)) {
     if (isJsonMime(mime)) {
       for (const path of getSchemaPropertyPaths(schema, 'request')) {
-        addEntry(entries, { kind: 'property', target: 'request', path });
+        addCoverageEntry(entries, { kind: 'property', target: 'request', path });
       }
     }
   }
 
   for (const status of operation.responseStatuses) {
-    addEntry(entries, { kind: 'response', status });
+    addCoverageEntry(entries, { kind: 'response', status });
     for (const [mime, schema] of Object.entries(operation.responseBodyContent[status] ?? {})) {
       if (isJsonMime(mime)) {
         for (const path of getSchemaPropertyPaths(schema, 'response')) {
-          addEntry(entries, { kind: 'property', target: 'response', status, path });
+          addCoverageEntry(entries, { kind: 'property', target: 'response', status, path });
         }
       }
     }
@@ -106,22 +76,6 @@ function createOperationState(
 
 function hasJsonBody(exchange: NormalizedExchange): boolean {
   return exchange.request.bodyJson !== undefined || exchange.response?.bodyJson !== undefined;
-}
-
-function countByKind(states: OperationCoverageState[], kind: CoverageItem['kind']): CoverageCount {
-  const count = { covered: 0, total: 0 };
-  for (const state of states) {
-    for (const entry of state.entries.values()) {
-      if (entry.item.kind !== kind) {
-        continue;
-      }
-      count.total += 1;
-      if (entry.covered) {
-        count.covered += 1;
-      }
-    }
-  }
-  return count;
 }
 
 function toOperationReport(state: OperationCoverageState): CoverageOperationReport {
@@ -175,17 +129,17 @@ export class CoverageCollector {
     const { operation, pathParams } = matchedOperation;
     const { entries } = state;
 
-    markEntry(entries, { kind: 'operation' });
+    markCoverageEntry(entries, { kind: 'operation' });
 
     for (const parameter of operation.requestParameters) {
       const actualValue = getActualParameterValue(parameter, exchange.request, pathParams, cookies);
       if (actualValue === undefined) {
         continue;
       }
-      markEntry(entries, { kind: 'parameter', name: parameter.name, in: parameter.in });
+      markCoverageEntry(entries, { kind: 'parameter', name: parameter.name, in: parameter.in });
       if (parameter.formSchema && isPlainObject(actualValue)) {
         for (const key of Object.keys(actualValue)) {
-          markEntry(entries, {
+          markCoverageEntry(entries, {
             kind: 'parameter',
             name: `${parameter.name}.${key}`,
             in: parameter.in,
@@ -201,7 +155,7 @@ export class CoverageCollector {
       );
       const { bodyJson } = exchange.request;
       for (const path of getValuePropertyPaths(bodyJson, requestSchema, 'request')) {
-        markEntry(entries, { kind: 'property', target: 'request', path });
+        markCoverageEntry(entries, { kind: 'property', target: 'request', path });
       }
     }
 
@@ -214,7 +168,7 @@ export class CoverageCollector {
     if (status === undefined) {
       return;
     }
-    markEntry(entries, { kind: 'response', status });
+    markCoverageEntry(entries, { kind: 'response', status });
 
     if (response.bodyJson !== undefined) {
       const responseSchema = pickSchemaByMime(
@@ -222,7 +176,7 @@ export class CoverageCollector {
         response.contentType
       );
       for (const path of getValuePropertyPaths(response.bodyJson, responseSchema, 'response')) {
-        markEntry(entries, { kind: 'property', target: 'response', status, path });
+        markCoverageEntry(entries, { kind: 'property', target: 'response', status, path });
       }
     }
   }
@@ -236,12 +190,7 @@ export class CoverageCollector {
 
     return {
       exchanges: this.exchanges,
-      totals: {
-        operations: countByKind(states, 'operation'),
-        parameters: countByKind(states, 'parameter'),
-        properties: countByKind(states, 'property'),
-        responses: countByKind(states, 'response'),
-      },
+      totals: getCoverageTotals(states.map(({ entries }) => entries)),
       operations: states.map(toOperationReport),
     };
   }

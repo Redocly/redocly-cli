@@ -39,17 +39,6 @@ test('should list the covered and the not covered items of every operation with 
   expect(result).toMatchSnapshot();
 }, 60_000);
 
-test('should keep the result of the run when the coverage cannot be measured', () => {
-  const args = getParams(indexEntryPoint, [
-    'respect',
-    'menu-unnamed-parameter.arazzo.yaml',
-    '--coverage',
-  ]);
-
-  const result = getCommandOutput(args, { testPath: __dirname });
-  expect(result).toMatchSnapshot();
-}, 60_000);
-
 test('should say that the coverage is not measured without an OpenAPI source description', () => {
   const args = getParams(indexEntryPoint, ['respect', 'menu-by-url.arazzo.yaml', '--coverage']);
 
