@@ -1103,8 +1103,10 @@ function scalarForEnumValues(
       );
   }
   if (hasStr && !hasNum && !hasBool) return 'string';
-  // The values cannot tell an integer from a number, so the declared type decides.
-  if (hasNum && !hasStr && !hasBool) return declaredType === 'integer' ? 'integer' : 'number';
+  if (hasNum && !hasStr && !hasBool) {
+    // The values cannot tell an integer from a number, so the declared type decides.
+    return declaredType === 'integer' && values.every(Number.isInteger) ? 'integer' : 'number';
+  }
   if (hasBool && !hasStr && !hasNum) return 'boolean';
   return 'string';
 }
