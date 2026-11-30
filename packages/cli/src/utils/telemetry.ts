@@ -27,7 +27,7 @@ import type {
   EjectGeneratorTelemetry,
   GenerateClientTelemetry,
 } from './client-generator-telemetry.js';
-import { ANONYMOUS_ID_CACHE_FILE } from './constants.js';
+import { ANONYMOUS_ID_CACHE_FILE, REDOCLY_HOME_FOLDER } from './constants.js';
 import { findAliasesByRoot, getAliasOrPath, type ExitCode } from './miscellaneous.js';
 import { respondWithinMs } from './network-check.js';
 import { version } from './package.js';
@@ -500,7 +500,7 @@ export const cacheAnonymousId = (anonymousId: string): void => {
   }
 
   try {
-    const anonymousIdFile = join(homedir(), '.redocly', ANONYMOUS_ID_CACHE_FILE);
+    const anonymousIdFile = join(homedir(), REDOCLY_HOME_FOLDER, ANONYMOUS_ID_CACHE_FILE);
     mkdirSync(dirname(anonymousIdFile), { recursive: true });
     writeFileSync(anonymousIdFile, anonymousId);
   } catch (e) {
@@ -515,7 +515,7 @@ export const getCachedAnonymousId = (): string | undefined => {
   }
 
   try {
-    const anonymousIdFile = join(homedir(), '.redocly', ANONYMOUS_ID_CACHE_FILE);
+    const anonymousIdFile = join(homedir(), REDOCLY_HOME_FOLDER, ANONYMOUS_ID_CACHE_FILE);
 
     if (existsSync(anonymousIdFile)) {
       return readFileSync(anonymousIdFile).toString().trim();

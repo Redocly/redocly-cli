@@ -7,7 +7,7 @@ import * as process from 'node:process';
 import { compare, valid } from 'semver';
 
 import { renderBanner } from './banner.js';
-import { DEFAULT_FETCH_TIMEOUT } from './constants.js';
+import { DEFAULT_FETCH_TIMEOUT, REDOCLY_HOME_FOLDER } from './constants.js';
 import { cleanColors } from './miscellaneous.js';
 import { version, name } from './package.js';
 import { isStandaloneBinary } from './platform.js';
@@ -28,7 +28,7 @@ const ANNOUNCEMENT = [
 const ANNOUNCEMENT_TEXT = cleanColors(ANNOUNCEMENT.join('\n'));
 
 const VERSION_CACHE_FILE = 'redocly-cli-version';
-const SHOWN_ANNOUNCEMENT_FILE = join(homedir(), '.redocly', 'announcement');
+const SHOWN_ANNOUNCEMENT_FILE = join(homedir(), REDOCLY_HOME_FOLDER, 'announcement');
 const INTERVAL_TO_CHECK = 1000 * 60 * 60 * 12;
 const SHOULD_NOT_NOTIFY =
   process.env.NODE_ENV === 'test' ||
