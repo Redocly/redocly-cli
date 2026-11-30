@@ -37,6 +37,13 @@ describe('score', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('score should report invalid YAML without a stack trace', async () => {
+    const testPath = join(folderPath, 'score-invalid-yaml');
+    const args = getParams(indexEntryPoint, ['score', 'openapi.yaml']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   test('score should add recommendations to JSON output', async () => {
     const testPath = join(folderPath, 'score-recommendations-json');
     const args = getParams(indexEntryPoint, ['score', 'cafe.yaml', '--format=json']);

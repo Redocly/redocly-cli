@@ -15,7 +15,11 @@ import * as colors from 'colorette';
 import { performance } from 'perf_hooks';
 
 import { renderBanner } from '../../utils/banner.js';
-import { getFallbackApisOrExit, printExecutionTime } from '../../utils/miscellaneous.js';
+import {
+  getFallbackApisOrExit,
+  handleError,
+  printExecutionTime,
+} from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { collectMetrics } from './collect-metrics.js';
 import { computeDependencyDepths } from './collectors/dependency-graph.js';
@@ -49,7 +53,9 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
   }
   const [{ path }] = await getFallbackApisOrExit([api], config);
   const externalRefResolver = new BaseResolver(config.resolve);
-  const { bundle: document } = await bundle({ config, ref: path });
+  const { bundle: document } = await bundle({ config, ref: path }).catch((error) =>
+    handleError(error, path)
+  );
   collectSpecData?.(document);
 
   const specVersion = detectSpec(document.parsed);
