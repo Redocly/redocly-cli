@@ -1022,7 +1022,7 @@ function buildSchema(
     if (nonNullValues.length === 0) {
       return withMetadata({ kind: 'null', description: schema.description }, metadata);
     }
-    const scalar = scalarForEnumValues(nonNullValues, location);
+    const scalar = scalarForEnumValues(nonNullValues, rawType, location);
     // A boolean `enum` conveys no useful narrowing: `[true, false]` is just `boolean`, and a
     // single-value `[false]`/`[true]` is a spec quirk, not an intended literal type. Widen to
     // `boolean` so a normal boolean field never becomes a literal. (`const: false` stays a
@@ -1085,7 +1085,11 @@ function buildSchema(
   return withMetadata({ kind: 'unknown', description: schema.description }, metadata);
 }
 
-function scalarForEnumValues(values: unknown[], location: string): ScalarKind {
+function scalarForEnumValues(
+  values: unknown[],
+  declaredType: string | undefined,
+  location: string
+): ScalarKind {
   let hasStr = false;
   let hasNum = false;
   let hasBool = false;
@@ -1099,7 +1103,8 @@ function scalarForEnumValues(values: unknown[], location: string): ScalarKind {
       );
   }
   if (hasStr && !hasNum && !hasBool) return 'string';
-  if (hasNum && !hasStr && !hasBool) return 'number';
+  // The values cannot tell an integer from a number, so the declared type decides.
+  if (hasNum && !hasStr && !hasBool) return declaredType === 'integer' ? 'integer' : 'number';
   if (hasBool && !hasStr && !hasNum) return 'boolean';
   return 'string';
 }
