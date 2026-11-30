@@ -328,14 +328,7 @@ export class ApiFetcher implements IFetcher {
       // FETCH WITH DIGEST AUTH
       // Digest auth perform two requests to establish the connection
       // We need to wait for the second request to complete before returning the response
-      // The challenge request must not carry an Authorization header resolved earlier
-      const challengeHeaders = { ...headers };
-      delete challengeHeaders.authorization;
-
-      const first401Result = await customFetch(urlToFetch, {
-        ...fetchParams,
-        headers: challengeHeaders,
-      });
+      const first401Result = await customFetch(urlToFetch, fetchParams);
       const body401 = await first401Result.text();
       const wwwAuthenticateHeader = first401Result.headers.get('www-authenticate');
 

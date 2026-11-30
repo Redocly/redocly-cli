@@ -79,10 +79,7 @@ export async function resolveXSecurityParameters({
 
     // The last entry that sets the Authorization header wins
     if (scheme.type === 'http' && scheme.scheme?.toLowerCase() === 'digest') {
-      digestCredentials = {
-        username: values.username as string,
-        password: values.password as string,
-      };
+      digestCredentials = { username: values.username, password: values.password };
     } else if (param?.in === 'header' && param.name.toLowerCase() === 'authorization') {
       digestCredentials = undefined;
     }

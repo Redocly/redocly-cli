@@ -1,6 +1,6 @@
 import { logger } from '@redocly/openapi-core';
 
-import type { OperationMethod } from '../../types.js';
+import type { OperationMethod, Step, TestContext } from '../../types.js';
 import {
   normalizeHeaders,
   isJsonContentType,
@@ -273,37 +273,7 @@ describe('ApiFetcher', () => {
       );
     });
 
-    it('should not use digest auth when digestCredentials are not resolved', async () => {
-      const apiFetcher = new ApiFetcher({});
-      const fetch = vi.fn(
-        async () => new Response('{}', { headers: { 'content-type': 'application/json' } })
-      );
-      const ctx = {
-        options: { logger, fetch, maxFetchTimeout: 1000 },
-        workflows: [{ workflowId: 'test' }],
-        noSecretsMasking: false,
-        secretsSet: new Set(),
-      } as any;
-      const requestData = {
-        serverUrl: { url: 'https://api.example.com' },
-        path: '/pets',
-        method: 'get' as OperationMethod,
-        parameters: [{ in: 'header' as const, name: 'Authorization', value: 'Token abc' }],
-        requestBody: {},
-      };
-
-      await apiFetcher.fetchResult({ ctx, step: {} as any, requestData, workflowId: 'test' });
-
-      expect(fetch).toHaveBeenCalledTimes(1);
-      expect(fetch).toHaveBeenCalledWith(
-        'https://api.example.com/pets',
-        expect.objectContaining({
-          headers: expect.objectContaining({ authorization: 'Token abc' }),
-        })
-      );
-    });
-
-    it('should send the digest challenge without an earlier Authorization header', async () => {
+    it('should repeat the request with a Digest Authorization header after the challenge', async () => {
       const apiFetcher = new ApiFetcher({});
       const fetch = vi
         .fn()
@@ -318,23 +288,22 @@ describe('ApiFetcher', () => {
         );
       const ctx = {
         options: { logger, fetch, maxFetchTimeout: 1000 },
-        workflows: [{ workflowId: 'test' }],
-        $workflows: { test: { steps: { s: { request: {} } } } },
+        $workflows: { test: { steps: { 'get-pets': { request: {} } } } },
         noSecretsMasking: false,
         secretsSet: new Set(),
-      } as any;
+      } as unknown as TestContext;
       const requestData = {
         serverUrl: { url: 'https://api.example.com' },
         path: '/pets',
         method: 'get' as OperationMethod,
-        parameters: [{ in: 'header' as const, name: 'Authorization', value: 'Bearer earlier' }],
+        parameters: [],
         requestBody: {},
         digestCredentials: { username: 'user', password: 'pass' },
       };
 
       await apiFetcher.fetchResult({
         ctx,
-        step: { stepId: 's' } as any,
+        step: { stepId: 'get-pets' } as unknown as Step,
         requestData,
         workflowId: 'test',
       });

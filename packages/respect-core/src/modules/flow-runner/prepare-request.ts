@@ -194,16 +194,24 @@ export async function prepareRequest(
   const evaluatedParameters = dropGeneratedQueryConflicts(
     joinParameters(parameters, xSecurityParameters),
     generatedParameters
-  ).map((parameter) => {
-    return {
-      ...parameter,
-      value: evaluateRuntimeExpressionPayload({
-        payload: parameter.value,
-        context: expressionContext,
-        logger: ctx.options.logger,
-      }),
-    };
-  });
+  )
+    // Digest sets its own Authorization header after the challenge
+    .filter(
+      (parameter) =>
+        !digestCredentials ||
+        parameter.in !== 'header' ||
+        parameter.name.toLowerCase() !== 'authorization'
+    )
+    .map((parameter) => {
+      return {
+        ...parameter,
+        value: evaluateRuntimeExpressionPayload({
+          payload: parameter.value,
+          context: expressionContext,
+          logger: ctx.options.logger,
+        }),
+      };
+    });
 
   validateQuerystringParameter(evaluatedParameters, stepId);
 
