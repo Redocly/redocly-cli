@@ -29,6 +29,7 @@ When a command is run, the following data is collected:
 - anonymous ID (a randomly generated identifier that doesn't contain personal information, stored in the `~/.redocly/redocly-cli-anonymous-id` file)
 - command execution time
 - whether the CLI runs from a released build or development build
+- whether the CLI runs as a standalone binary
 
 Values such as file names, organization IDs, and URLs are removed, replaced by just "URL" or "file", etc.
 
