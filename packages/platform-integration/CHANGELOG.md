@@ -1,5 +1,12 @@
 # @redocly/platform-integration
 
+## 2.86.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.79.2.
+- Updated @redocly/openapi-core to v2.86.0.
+
 ## 2.85.0
 
 ### Patch Changes
