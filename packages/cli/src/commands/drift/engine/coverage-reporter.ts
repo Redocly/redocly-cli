@@ -1,6 +1,7 @@
+import type { CoverageCount } from '@redocly/openapi-core';
 import { bold, cyan, green, red, yellow } from 'colorette';
 
-import type { CoverageCount, CoverageSummary, MatchMode } from '../types/index.js';
+import type { CoverageSummary, MatchMode } from '../types/index.js';
 
 const BAR_WIDTH = 20;
 

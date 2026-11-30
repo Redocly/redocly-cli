@@ -78,6 +78,10 @@ paths:
           required: true
           schema:
             type: string
+        # a parameter without a name is not counted
+        - in: header
+          schema:
+            type: string
       responses:
         '204':
           description: Order deleted.

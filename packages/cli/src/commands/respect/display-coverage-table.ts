@@ -1,8 +1,6 @@
-import { type LoggerInterface } from '@redocly/openapi-core';
+import { type CoverageCount, type CoverageItem, type LoggerInterface } from '@redocly/openapi-core';
 import {
   calculateCoverage,
-  type CoverageCount,
-  type CoverageItem,
   type OperationCoverage,
   type RunFileResult,
   type SourceDescriptionCoverage,
@@ -10,13 +8,7 @@ import {
 import { bold, gray, green, red, yellow } from 'colorette';
 import * as path from 'node:path';
 
-interface Cell {
-  text: string;
-  paint: (text: string) => string;
-}
-
-// a missing cell is rendered empty
-type Row = (Cell | undefined)[];
+import { plain, renderTable, type Cell, type Row } from './render-table.js';
 
 interface ItemGroup {
   title: string;
@@ -29,22 +21,16 @@ export function displayCoverageTable(
   logger: LoggerInterface,
   verbose?: boolean
 ) {
-  // a file whose coverage could not be measured got a warning during the run, and is left out
-  const measuredFiles = filesResult.filter(({ coverage }) => coverage);
-  if (measuredFiles.length === 0) {
-    return;
-  }
-
-  const sections = measuredFiles.map(({ file, coverage = [] }) => ({
+  const sections = filesResult.map(({ file, coverage = [] }) => ({
     title: path.basename(file),
     descriptions: coverage.map((description) => ({ label: description.name, description })),
   }));
 
-  if (measuredFiles.length > 1) {
+  if (filesResult.length > 1) {
     // several files can use the same API description, so it is measured again for all of them together
     sections.push({
       title: 'All files',
-      descriptions: calculateCoverage(measuredFiles).map((description) => ({
+      descriptions: calculateCoverage(filesResult).map((description) => ({
         label: description.url,
         description,
       })),
@@ -81,33 +67,6 @@ export function displayCoverageTable(
   }
 
   logger.output(output);
-}
-
-function plain(text: string): string {
-  return text;
-}
-
-function renderTable(headers: string[], rows: Row[]): string {
-  const widths = headers.map((header, columnIndex) =>
-    Math.max(header.length, ...rows.map((row) => row[columnIndex]?.text.length ?? 0))
-  );
-  const line = (left: string, middle: string, right: string) =>
-    gray(`${left}${widths.map((width) => '─'.repeat(width + 2)).join(middle)}${right}`);
-
-  let output = `${line('┌', '┬', '┐')}\n`;
-  output += `${gray(`│${headers.map((header, columnIndex) => ` ${header.padEnd(widths[columnIndex])} `).join('│')}│`)}\n`;
-  output += `${line('├', '┼', '┤')}\n`;
-  for (const row of rows) {
-    const cells = widths.map((width, columnIndex) => {
-      const { text, paint } = row[columnIndex] ?? { text: '', paint: plain };
-      // pad the text first, then add the colors
-      return ` ${paint(text.padEnd(width))} `;
-    });
-    output += `${gray('│')}${cells.join(gray('│'))}${gray('│')}\n`;
-  }
-  output += `${line('└', '┴', '┘')}\n`;
-
-  return output;
 }
 
 function formatCount({ covered, total }: CoverageCount): Cell {

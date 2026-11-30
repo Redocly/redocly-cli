@@ -15,6 +15,16 @@ export {
   getSchemaPropertyPaths,
   getValuePropertyPaths,
 } from './utils/schema-property-paths.js';
+export {
+  addCoverageEntry,
+  getCoverageTotals,
+  markCoverageEntry,
+  type CoverageCount,
+  type CoverageEntries,
+  type CoverageEntry,
+  type CoverageItem,
+  type CoverageTotals,
+} from './utils/coverage-entries.js';
 export { capitalize } from './utils/capitalize.js';
 export { readFileFromUrl } from './utils/read-file-from-url.js';
 export { slash } from './utils/slash.js';

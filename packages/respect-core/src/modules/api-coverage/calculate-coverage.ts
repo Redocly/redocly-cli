@@ -1,11 +1,16 @@
 import {
+  addCoverageEntry,
   BaseResolver,
+  getCoverageTotals,
   getSchemaPropertyNames,
   getSchemaPropertyPaths,
   getValuePropertyPaths,
   isAbsoluteUrl,
   isPlainObject,
   isRef,
+  markCoverageEntry,
+  type CoverageEntries,
+  type CoverageEntry,
   type Oas3Operation,
   type Oas3Parameter,
   type Oas3PathItem,
@@ -13,8 +18,6 @@ import {
 import { relative } from 'node:path';
 
 import type {
-  CoverageCount,
-  CoverageItem,
   RunFileResult,
   SourceDescription,
   SourceDescriptionCoverage,
@@ -33,18 +36,13 @@ import {
 } from '../description-parser/index.js';
 import { isWorkflowExecutionResult } from '../flow-runner/runner.js';
 
-interface CoverageEntry {
-  item: CoverageItem;
-  covered: boolean;
-  // the keys of a query string that cover a query or querystring parameter; without them, any key does
-  queryKeys?: string[];
-}
-
 interface OperationState {
   method: string;
   path: string;
   operationId?: string;
-  entries: Map<string, CoverageEntry>;
+  entries: CoverageEntries;
+  // the keys of a query string that cover a query or querystring parameter; without them, any key does
+  queryKeys: Map<CoverageEntry, string[]>;
 }
 
 interface DescriptionState {
@@ -139,7 +137,7 @@ function addDescriptions(ctx: TestContext, descriptions: Map<string, Description
             method: method.toUpperCase(),
             path,
             operationId: operation.operationId,
-            entries: createOperationEntries(operation, pathItem),
+            ...createOperationEntries(operation, pathItem),
           });
         }
       }
@@ -164,19 +162,21 @@ function resolveSourceDescriptionUrl(sourceDescription: SourceDescription, ctx: 
 function createOperationEntries(
   operation: Oas3Operation,
   pathItem: Oas3PathItem
-): Map<string, CoverageEntry> {
-  const entries = new Map<string, CoverageEntry>();
-  addEntry(entries, { kind: 'operation' });
+): Pick<OperationState, 'entries' | 'queryKeys'> {
+  const entries: CoverageEntries = new Map();
+  const queryKeys = new Map<CoverageEntry, string[]>();
+  addCoverageEntry(entries, { kind: 'operation' });
 
-  // the definition of an operation overrides the one of its path, and the first definition is kept
-  const parameters = [...(operation.parameters ?? []), ...(pathItem.parameters ?? [])];
-  const queryParameterNames = parameters.flatMap((parameter) =>
-    !isRef(parameter) && parameter.in === 'query' ? [parameter.name] : []
+  // the definition of an operation overrides the one of its path, and the first definition is kept;
+  // a parameter without a name cannot be sent, so it is not counted
+  const parameters = [...(operation.parameters ?? []), ...(pathItem.parameters ?? [])].flatMap(
+    (parameter) => (!isRef(parameter) && parameter?.name ? [parameter] : [])
   );
+  const queryParameterNames = parameters
+    .filter((parameter) => parameter.in === 'query')
+    .map(({ name }) => name);
   for (const parameter of parameters) {
-    if (!isRef(parameter)) {
-      addParameterEntries(entries, parameter, queryParameterNames);
-    }
+    addParameterEntries({ entries, queryKeys }, parameter, queryParameterNames);
   }
 
   // a response or a media type without a value is parsed as `null`
@@ -189,7 +189,7 @@ function createOperationEntries(
         ? getSchemaPropertyNames(mediaTypeObject?.schema, 'request')
         : [];
     for (const path of paths) {
-      addEntry(entries, { kind: 'property', target: 'request', path });
+      addCoverageEntry(entries, { kind: 'property', target: 'request', path });
     }
   }
 
@@ -197,21 +197,21 @@ function createOperationEntries(
     if (!RESPONSE_KEY.test(status)) {
       continue;
     }
-    addEntry(entries, { kind: 'response', status });
+    addCoverageEntry(entries, { kind: 'response', status });
     for (const [mediaType, mediaTypeObject] of Object.entries(response?.content ?? {})) {
       if (describesJson(mediaType)) {
         for (const path of getSchemaPropertyPaths(mediaTypeObject?.schema, 'response')) {
-          addEntry(entries, { kind: 'property', target: 'response', status, path });
+          addCoverageEntry(entries, { kind: 'property', target: 'response', status, path });
         }
       }
     }
   }
 
-  return entries;
+  return { entries, queryKeys };
 }
 
 function addParameterEntries(
-  entries: Map<string, CoverageEntry>,
+  { entries, queryKeys }: Pick<OperationState, 'entries' | 'queryKeys'>,
   parameter: Oas3Parameter,
   queryParameterNames: string[]
 ): void {
@@ -225,6 +225,16 @@ function addParameterEntries(
   ) {
     return;
   }
+  const addParameter = (parameterName: string, keys?: string[]) => {
+    const entry = addCoverageEntry(entries, {
+      kind: 'parameter',
+      in: location,
+      name: parameterName,
+    });
+    if (entry && keys) {
+      queryKeys.set(entry, keys);
+    }
+  };
 
   if (location === 'querystring') {
     const [mediaType, mediaTypeObject] = Object.entries(parameter.content ?? {})[0] ?? [];
@@ -234,7 +244,7 @@ function addParameterEntries(
         : [];
     // each key of a form-urlencoded query string counts as a parameter of its own
     for (const key of keys) {
-      addEntry(entries, { kind: 'parameter', in: location, name: `${name}.${key}` }, [key]);
+      addParameter(`${name}.${key}`, [key]);
     }
     if (keys.length > 0) {
       return;
@@ -249,11 +259,7 @@ function addParameterEntries(
         (key) => !queryParameterNames.includes(key)
       )
     : [];
-  addEntry(
-    entries,
-    { kind: 'parameter', in: location, name },
-    location === 'query' ? [name, ...propertyKeys] : undefined
-  );
+  addParameter(name, location === 'query' ? [name, ...propertyKeys] : undefined);
 }
 
 function recordStep(
@@ -276,14 +282,15 @@ function recordStep(
     return;
   }
 
-  const entries = descriptions
+  const operationState = descriptions
     .get(resolveSourceDescriptionUrl(sourceDescription, ctx))
-    ?.operations.get(`${operation.method.toLowerCase()} ${operation.path}`)?.entries;
-  if (!entries) {
+    ?.operations.get(`${operation.method.toLowerCase()} ${operation.path}`);
+  if (!operationState) {
     return;
   }
+  const { entries } = operationState;
 
-  markEntry(entries, { kind: 'operation' });
+  markCoverageEntry(entries, { kind: 'operation' });
 
   const sentQueryKeys = Array.from(new URL(response.requestUrl).searchParams.keys());
   for (const entry of entries.values()) {
@@ -291,7 +298,7 @@ function recordStep(
       continue;
     }
     const { name } = entry.item;
-    const { queryKeys } = entry;
+    const queryKeys = operationState.queryKeys.get(entry);
     switch (entry.item.in) {
       case 'path':
         entry.covered ||= request.path?.[name] !== undefined;
@@ -323,14 +330,14 @@ function recordStep(
       ? getFormFieldNames(request.body)
       : [];
   for (const path of requestPaths) {
-    markEntry(entries, { kind: 'property', target: 'request', path });
+    markCoverageEntry(entries, { kind: 'property', target: 'request', path });
   }
 
   const status = getResponseKeyByStatusCode(operation.responses ?? {}, response.statusCode);
   if (!status) {
     return;
   }
-  markEntry(entries, { kind: 'response', status });
+  markCoverageEntry(entries, { kind: 'response', status });
 
   if (response.contentType && isJsonContentType(response.contentType)) {
     const responseSchema = getResponseSchema({
@@ -339,33 +346,8 @@ function recordStep(
       descriptionResponses: operation.responses,
     });
     for (const path of getValuePropertyPaths(response.body, responseSchema, 'response')) {
-      markEntry(entries, { kind: 'property', target: 'response', status, path });
+      markCoverageEntry(entries, { kind: 'property', target: 'response', status, path });
     }
-  }
-}
-
-function entryKey(item: CoverageItem): string {
-  switch (item.kind) {
-    case 'operation':
-      return 'operation';
-    case 'parameter':
-      // header names are case-insensitive
-      return `parameter:${item.in}:${item.in === 'header' ? item.name.toLowerCase() : item.name}`;
-    case 'response':
-      return `response:${item.status}`;
-    case 'property':
-      return `property:${item.target}:${item.status ?? ''}:${item.path}`;
-  }
-}
-
-function addEntry(
-  entries: Map<string, CoverageEntry>,
-  item: CoverageItem,
-  queryKeys?: string[]
-): void {
-  const key = entryKey(item);
-  if (!entries.has(key)) {
-    entries.set(key, { item, covered: false, queryKeys });
   }
 }
 
@@ -391,42 +373,15 @@ function getFormFieldNames(body: unknown): string[] {
   return keys.map((key) => key.split('[')[0]);
 }
 
-function markEntry(entries: Map<string, CoverageEntry>, item: CoverageItem): void {
-  const entry = entries.get(entryKey(item));
-  if (entry) {
-    entry.covered = true;
-  }
-}
-
-function countByKind(operations: OperationState[], kind: CoverageItem['kind']): CoverageCount {
-  const count = { covered: 0, total: 0 };
-  for (const { entries } of operations) {
-    for (const entry of entries.values()) {
-      if (entry.item.kind !== kind) {
-        continue;
-      }
-      count.total += 1;
-      if (entry.covered) {
-        count.covered += 1;
-      }
-    }
-  }
-  return count;
-}
-
 function toSourceDescriptionCoverage(description: DescriptionState): SourceDescriptionCoverage {
   const operations = Array.from(description.operations.values());
 
   return {
     name: description.name,
     url: description.url,
-    totals: {
-      operations: countByKind(operations, 'operation'),
-      parameters: countByKind(operations, 'parameter'),
-      properties: countByKind(operations, 'property'),
-      responses: countByKind(operations, 'response'),
-    },
-    operations: operations.map(({ entries, ...operation }) => {
+    totals: getCoverageTotals(operations.map(({ entries }) => entries)),
+    operations: operations.map(({ method, path, operationId, entries }) => {
+      const operation = { method, path, operationId };
       const items = Array.from(entries.values());
       const covered = items.filter((entry) => entry.covered).map(({ item }) => item);
       const missing = items.filter((entry) => !entry.covered).map(({ item }) => item);
