@@ -122,15 +122,6 @@ export const OutputsDefined: Arazzo1Rule = () => {
   }
 
   return {
-    Step: {
-      enter(step, { report: _report, location: _location }: UserContext) {
-        if (!step.outputs) return;
-        const keys = Object.keys(step.outputs);
-        workflowStepOutputs?.set(step.stepId, keys);
-        allStepOutputs.set(step.stepId, [...(allStepOutputs.get(step.stepId) ?? []), ...keys]);
-      },
-    },
-
     Workflow: {
       enter(workflow, { report: _report, location: _location }: UserContext) {
         workflowStepOutputs = new Map<string, string[]>();
@@ -139,6 +130,17 @@ export const OutputsDefined: Arazzo1Rule = () => {
       },
       leave() {
         workflowStepOutputs = undefined;
+      },
+      // Nested, so the walker visits a step that two workflows share through $ref in each of them
+      Step(step) {
+        if (!step.outputs) return;
+        const keys = Object.keys(step.outputs);
+        workflowStepOutputs?.set(step.stepId, keys);
+        const knownKeys = allStepOutputs.get(step.stepId) ?? [];
+        allStepOutputs.set(step.stepId, [
+          ...knownKeys,
+          ...keys.filter((key) => !knownKeys.includes(key)),
+        ]);
       },
     },
 

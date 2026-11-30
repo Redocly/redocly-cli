@@ -1005,12 +1005,14 @@ describe('Arazzo outputs-defined', () => {
                   - reference: $components.successActions.end-on-last-page
                 outputs:
                   hasNextPage: $response.body#/page/hasNextPage
+                  limit: $response.body#/page/limit
           - workflowId: get-menu-cursor
             steps:
               - stepId: list-menu-items
                 operationId: cafe-api.listMenuItems
                 outputs:
                   endCursor: $response.body#/page/endCursor
+                  limit: $response.body#/page/limit
         components:
           successActions:
             end-on-last-page:
@@ -1039,12 +1041,50 @@ describe('Arazzo outputs-defined', () => {
               "source": "arazzo.yaml",
             },
           ],
-          "message": "Output key "total" is not defined in step "list-menu-items". Available outputs: [ hasNextPage, endCursor ].",
+          "message": "Output key "total" is not defined in step "list-menu-items". Available outputs: [ hasNextPage, limit, endCursor ].",
           "ruleId": "outputs-defined",
           "severity": "error",
           "suggest": [],
         },
       ]
     `);
+  });
+
+  it('should NOT report a step that two workflows share through $ref', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                outputs:
+                  hasNextPage: $response.body#/page/hasNextPage
+            outputs:
+              hasNextPage: $steps.list-menu-items.outputs.hasNextPage
+          - workflowId: list-menu-again
+            steps:
+              - $ref: '#/workflows/0/steps/0'
+            outputs:
+              hasNextPage: $steps.list-menu-items.outputs.hasNextPage
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'outputs-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
   });
 });
