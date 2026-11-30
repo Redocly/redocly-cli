@@ -82,7 +82,7 @@ It is a file of the change: when the user staged the files, ask them to stage it
 - Write one sentence in the past tense from the user's point of view: "Added …", "Fixed … so that …".
   Add a short **Note** only when the user has to change something to keep an existing flow working, and say what.
   A Note that repeats the sentence, such as "lint now reports …" after "Added the … rule", is noise.
-- Changes to docs, tests, CI, or AI instructions need no changeset.
+- A refactor and changes to docs, tests, CI, or AI instructions need no changeset.
   The PR then gets the `no changeset needed` label (step 7).
 
 ## 5. Commit
