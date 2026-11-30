@@ -17,6 +17,7 @@ Key directories:
 - `src/decorators/` — Built-in decorators for transforming API descriptions.
 - `src/bundle/` — Bundling logic that resolves `$ref` across multiple files.
 - `src/resolve.ts` — Document resolution for multi-file specs (local and remote).
+- `src/runtime-expressions/` — The PEG grammar and the generated parser of Arazzo runtime expressions, used by the Arazzo rules and by Respect.
 - `src/types/` — TypeScript type definitions for OAS2, OAS3, AsyncAPI, Arazzo.
 
 ## `packages/cli` (@redocly/cli)
@@ -32,9 +33,12 @@ Uses yargs for argument parsing.
 
 API contract testing framework.
 Validates real API responses against OpenAPI/Arazzo specs.
+This package is also used outside this repository: Replay runs it in the browser and imports the `./run` and `./runtime-expressions` subpaths.
+An export without an importer in this repository can still be in use.
 
 - `src/run.ts` — Test execution logic.
 - `src/modules/` — Core testing modules, including runtime expression evaluation.
+- `src/modules/logger-output/` — The console output, the totals, and the mapping of the run results to the JSON logs.
 
 ## `packages/platform-integration` (@redocly/platform-integration)
 

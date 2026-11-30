@@ -21,7 +21,7 @@ import { isBinaryContentType } from './binary-content-type-checker.js';
 import { generateDigestAuthHeader } from './digest-auth/generate-digest-auth-header.js';
 import { parseWwwAuthenticateHeader } from './digest-auth/parse-www-authenticate-header.js';
 import { isEmpty } from './is-empty.js';
-import { buildQueryString } from './url-encoding.js';
+import { buildQueryString, encodeQuerystring } from './url-encoding.js';
 
 interface IFetcher {
   verboseLogs?: VerboseLog;
@@ -142,6 +142,7 @@ export class ApiFetcher implements IFetcher {
       parameters,
       requestBody,
       openapiOperation,
+      querystringMediaType,
       digestCredentials,
     } = requestData;
     if (!serverUrl?.url) {
@@ -175,7 +176,12 @@ export class ApiFetcher implements IFetcher {
       }
     }
 
-    const queryString = buildQueryString(searchParams);
+    // prepareRequest lets through one querystring parameter at most, with a string value and no query parameters
+    const querystring = parameters.find((parameter) => parameter.in === 'querystring')?.value;
+    const queryString =
+      typeof querystring === 'string'
+        ? encodeQuerystring(querystring, querystringMediaType)
+        : buildQueryString(searchParams);
 
     if ((isPlainObject(requestBody) || Array.isArray(requestBody)) && !headers['content-type']) {
       headers['content-type'] = 'application/json';
@@ -280,11 +286,16 @@ export class ApiFetcher implements IFetcher {
       noSecretsMasking: ctx.noSecretsMasking,
       secretsSet: ctx.secretsSet,
     });
+    const maskedServerUrl = conditionallyMaskSecrets({
+      value: resolvedServerUrl,
+      noSecretsMasking: ctx.noSecretsMasking,
+      secretsSet: ctx.secretsSet,
+    });
 
     // Start of the verbose logs
     this.initVerboseLogs({
       headerParams: maskedHeaderParams,
-      host: resolvedServerUrl,
+      host: maskedServerUrl,
       method: method.toUpperCase() as OperationMethod,
       path: maskedPathParams || '',
       body: maskedBody,
@@ -311,6 +322,8 @@ export class ApiFetcher implements IFetcher {
       }),
     };
 
+    step.requestSent = true;
+
     if (digestCredentials) {
       // FETCH WITH DIGEST AUTH
       // Digest auth perform two requests to establish the connection
@@ -330,7 +343,7 @@ export class ApiFetcher implements IFetcher {
         this.initVerboseResponseLogs({
           body: body401,
           method,
-          host: serverUrl.url,
+          host: maskedServerUrl,
           path: pathWithSearchParams || '',
           statusCode: first401Result.status,
           responseTime: 0,
@@ -345,7 +358,7 @@ export class ApiFetcher implements IFetcher {
         this.initVerboseResponseLogs({
           body: body401,
           method,
-          host: serverUrl.url,
+          host: maskedServerUrl,
           path: pathWithSearchParams || '',
           statusCode: first401Result.status,
           responseTime: 0,
@@ -473,7 +486,7 @@ export class ApiFetcher implements IFetcher {
         ? JSON.stringify(maskedResponseBody)
         : maskedResponseBody,
       method,
-      host: serverUrl.url,
+      host: maskedServerUrl,
       path: pathWithSearchParams || '',
       statusCode: fetchResult.status,
       responseTime,

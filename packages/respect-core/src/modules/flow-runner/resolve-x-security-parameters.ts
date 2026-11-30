@@ -1,6 +1,7 @@
 import type { ExtendedSecurity, Oas3SecurityScheme } from '@redocly/openapi-core';
 
 import type { Step, RuntimeExpressionContext, TestContext } from '../../types.js';
+import { getOAuth2AccessToken } from '../../utils/oauth2/get-oauth2-access-token.js';
 import { getSecurityParameter } from '../context-parser/get-security-parameters.js';
 import type { ParameterWithIn } from '../context-parser/index.js';
 import type { OperationDetails } from '../description-parser/get-operation-from-description.js';
@@ -10,19 +11,21 @@ import { validateXSecurityParameters } from './validate-x-security-parameters.js
 
 export type DigestCredentials = { username: string; password: string };
 
-export function resolveXSecurityParameters({
+export async function resolveXSecurityParameters({
   ctx,
   runtimeContext,
   step,
   operation,
+  serverUrl,
   workflowLevelXSecurityParameters,
 }: {
   ctx: TestContext;
   runtimeContext: RuntimeExpressionContext;
   step: Step;
   operation?: OperationDetails & { securitySchemes: Record<string, Oas3SecurityScheme> };
+  serverUrl?: string;
   workflowLevelXSecurityParameters?: ExtendedSecurity[];
-}): { parameters: ParameterWithIn[]; digestCredentials?: DigestCredentials } {
+}): Promise<{ parameters: ParameterWithIn[]; digestCredentials?: DigestCredentials }> {
   const stepXSecurity = step['x-security'] as ExtendedSecurity[] | undefined;
   const workflowLevelXSecurity = workflowLevelXSecurityParameters as ExtendedSecurity[] | undefined;
 
@@ -59,7 +62,15 @@ export function resolveXSecurityParameters({
       })
     );
 
-    const resolvedSecurity = validateXSecurityParameters({ scheme, values });
+    const resolvedSecurity =
+      scheme.type === 'oauth2'
+        ? {
+            scheme,
+            values: {
+              accessToken: await getOAuth2AccessToken({ ctx, scheme, values, serverUrl }),
+            },
+          }
+        : validateXSecurityParameters({ scheme, values });
     const param = getSecurityParameter(resolvedSecurity, ctx);
 
     if (param) {

@@ -1,3 +1,4 @@
+import { isPlainObject } from '@redocly/openapi-core';
 import { blue, white, bold, red } from 'colorette';
 
 import type {
@@ -7,7 +8,6 @@ import type {
   Parameter,
   OnSuccessObject,
   OnFailureObject,
-  RuntimeExpressionContext,
   ResolvedParameter,
   ExecutedStepsCount,
 } from '../../types.js';
@@ -26,13 +26,19 @@ import {
   printUnknownStep,
 } from '../logger-output/helpers.js';
 import { calculateTotals } from '../logger-output/index.js';
-import { evaluateRuntimeExpressionPayload } from '../runtime-expressions/index.js';
-import { Timer } from '../timeout-timer/timer.js';
+import {
+  evaluateRuntimeExpressionPayload,
+  isSelectorObject,
+} from '../runtime-expressions/index.js';
 import { callAPIAndAnalyzeResults } from './call-api-and-analyze-results.js';
+import { createRuntimeExpressionCtx } from './context/index.js';
 import { prepareRequest, type RequestData } from './prepare-request.js';
 import { resolveActionInputs } from './resolve-action-inputs.js';
 import { runWorkflow, resolveWorkflowContext } from './runner.js';
 import { checkCriteria } from './success-criteria/index.js';
+
+// the expressions that read the request or the response of a step
+const REQUEST_EXPRESSION = /\$(statusCode|response|request|url|method)\b/;
 
 // oxlint-disable-next-line sonarjs/cognitive-complexity
 export async function runStep({
@@ -56,8 +62,16 @@ export async function runStep({
   retryingStepIds?: string[];
   executedStepsCount: ExecutedStepsCount;
 }): Promise<{ shouldEnd: boolean } | void> {
+  const { executionDeadline } = ctx.options;
+  if (executionDeadline !== undefined && Date.now() >= executionDeadline) {
+    return endStepAtExecutionTimeout(step, ctx, retriesLeft);
+  }
+
   step = { ...step }; // shallow copy step to avoid mutating the original step
   step.retriesLeft = retriesLeft;
+  // a retry copies the previous attempt, which has sent its request
+  step.requestSent = false;
+
   const workflow = ctx.workflows.find((w) => w.workflowId === workflowId);
   const { stepId, onFailure, onSuccess, workflowId: targetWorkflowRef, parameters } = step;
 
@@ -107,14 +121,12 @@ export async function runStep({
     };
     const workflowInputParameters = resolvedParameters
       ? Object.fromEntries(
-          resolvedParameters.filter(isParameterWithoutIn).map((parameter) => [
-            parameter.name,
-            getValueFromContext({
-              value: parameter.value,
-              ctx: ctxWithInputs,
-              logger: ctx.options.logger,
-            }),
-          ])
+          resolvedParameters
+            .filter(isParameterWithoutIn)
+            .map((parameter) => [
+              parameter.name,
+              evaluateWorkflowInput(parameter.value, ctxWithInputs),
+            ])
         )
       : undefined;
 
@@ -131,32 +143,69 @@ export async function runStep({
 
     ctx.executedSteps.push(stepWorkflowResult);
 
+    const childWorkflowFailed = calculateTotals([stepWorkflowResult]).steps.failed > 0;
+    // the step and its actions read the outputs of the workflow it calls as `$outputs`
+    const childWorkflowOutputs = workflowCtx.$outputs?.[targetWorkflow.workflowId] || {};
+    const stepCtx = { ...ctxWithInputs, $outputs: childWorkflowOutputs };
+
+    // a new list, so a retry does not keep the checks of the previous attempt
+    step.checks = [];
     const outputs: Record<string, any> = {};
-    if (step?.outputs) {
-      try {
-        for (const [outputKey, outputValue] of Object.entries(step.outputs)) {
-          // need to partially emulate $outputs context
-          outputs[outputKey] = evaluateRuntimeExpressionPayload({
-            payload: outputValue,
-            context: {
-              $outputs: workflowCtx.$outputs?.[targetWorkflow.workflowId] || {},
-            } as RuntimeExpressionContext,
-            logger: ctx.options.logger,
-          });
+    try {
+      // a failed child workflow has already failed the step, and its outputs can be unset
+      if (step.successCriteria && !childWorkflowFailed) {
+        for (const criterion of step.successCriteria) {
+          const [requestExpression] =
+            REQUEST_EXPRESSION.exec([criterion.condition, criterion.context].join(' ')) || [];
+
+          if (requestExpression) {
+            step.checks.push({
+              name: CHECKS.SUCCESS_CRITERIA_CHECK,
+              passed: false,
+              message: `${requestExpression} has no value in a step that calls a workflow, because the step sends no request. Check the outputs of the called workflow with $outputs instead.`,
+              severity: ctx.severity['SUCCESS_CRITERIA_CHECK'],
+              condition: criterion.condition,
+            });
+          } else {
+            step.checks.push(
+              ...checkCriteria({ workflowId, step, criteria: [criterion], ctx: stepCtx })
+            );
+          }
         }
-      } catch (error: any) {
-        const failedCall: Check = {
-          name: CHECKS.UNEXPECTED_ERROR,
-          message: error.message,
-          passed: false,
-          severity: ctx.severity['UNEXPECTED_ERROR'],
-        };
-        step.checks.push(failedCall);
-        // register the step so the failed check is displayed and counted in the totals
-        ctx.executedSteps.push(step);
-        printUnknownStep(step, ctx.options.logger);
       }
 
+      for (const [outputKey, outputValue] of Object.entries(step.outputs || {})) {
+        try {
+          const [requestExpression] = REQUEST_EXPRESSION.exec(JSON.stringify(outputValue)) || [];
+          if (requestExpression) {
+            throw new Error(
+              `${requestExpression} has no value in a step that calls a workflow, because the step sends no request. Read the outputs of the called workflow with $outputs instead.`
+            );
+          }
+          outputs[outputKey] = evaluateRuntimeExpressionPayload({
+            payload: outputValue,
+            context: stepCtx,
+            logger: ctx.options.logger,
+          });
+        } catch (error) {
+          // a failed child workflow has already failed the step, and its outputs can be unset
+          if (childWorkflowFailed) continue;
+          const reason = error instanceof Error ? error.message : String(error);
+          throw new Error(`Failed to resolve output "${outputKey}": ${reason}`);
+        }
+      }
+    } catch (error: any) {
+      // an invalid criterion or an output without a value fails the step
+      const failedCall: Check = {
+        name: CHECKS.UNEXPECTED_ERROR,
+        message: error.message,
+        passed: false,
+        severity: ctx.severity['UNEXPECTED_ERROR'],
+      };
+      step.checks.push(failedCall);
+    }
+
+    if (step.outputs) {
       // save local $steps context
       ctx.$steps[stepId] = {
         outputs,
@@ -172,10 +221,18 @@ export async function runStep({
       }
     }
 
-    const childWorkflowFailed = calculateTotals([stepWorkflowResult]).steps.failed > 0;
+    if (step.checks.length) {
+      // register the step so its checks are displayed and counted in the totals
+      ctx.executedSteps.push(step);
+      printUnknownStep(step, ctx.options.logger);
+    }
 
-    if (childWorkflowFailed) {
-      const result = await runActions(failureActionsToRun, 'failure', executedStepsCount);
+    const stepFailed =
+      childWorkflowFailed ||
+      !step.checks.every((check) => check.passed || ['off', 'warn'].includes(check.severity));
+
+    if (stepFailed) {
+      const result = await runActions(failureActionsToRun, 'failure', executedStepsCount, stepCtx);
       if (result?.retriesLeft && result.retriesLeft > 0) {
         return result.stepResult;
       }
@@ -184,8 +241,8 @@ export async function runStep({
       }
     }
 
-    if (successActionsToRun.length && !childWorkflowFailed) {
-      const result = await runActions(successActionsToRun, 'success', executedStepsCount);
+    if (successActionsToRun.length && !stepFailed) {
+      const result = await runActions(successActionsToRun, 'success', executedStepsCount, stepCtx);
       if (result?.shouldEnd) {
         return { shouldEnd: true };
       }
@@ -202,19 +259,6 @@ export async function runStep({
       message: `Max steps (${ctx.options.maxSteps}) reached`,
       passed: false,
       severity: ctx.severity['MAX_STEPS_REACHED_ERROR'],
-    });
-    return { shouldEnd: true };
-  }
-
-  if (
-    ctx.options.executionTimeout &&
-    Timer.getInstance(ctx.options.executionTimeout).isTimedOut()
-  ) {
-    step.checks.push({
-      name: CHECKS.GLOBAL_TIMEOUT_ERROR,
-      message: `Global Respect timer reached`,
-      passed: false,
-      severity: ctx.severity['GLOBAL_TIMEOUT_ERROR'],
     });
     return { shouldEnd: true };
   }
@@ -306,7 +350,15 @@ export async function runStep({
   async function runActions(
     actions: OnFailureObject[] | OnSuccessObject[] = [],
     kind: 'failure' | 'success',
-    executedStepsCount: ExecutedStepsCount
+    executedStepsCount: ExecutedStepsCount,
+    // the context the criteria and the parameters of the actions are evaluated in
+    expressionCtx: TestContext = {
+      ...ctx,
+      $inputs: {
+        ...ctx.$inputs,
+        ...(workflowId ? ctx.$workflows[workflowId]?.inputs : {}),
+      },
+    }
   ): Promise<{
     retriesLeft?: number;
     shouldEnd?: boolean;
@@ -348,10 +400,15 @@ export async function runStep({
         workflowId: workflowId,
         step,
         criteria,
-        ctx,
+        ctx: expressionCtx,
       }).every((check) => check.passed);
 
       if (matchesCriteria) {
+        // the `workflowId` and the `stepId` of an `end` action are not relevant, so they are not resolved
+        if (type === 'end') {
+          return { shouldEnd: true };
+        }
+
         const targetWorkflow = action.workflowId
           ? resolveWorkflowReference({ ref: action.workflowId, ctx })
           : undefined;
@@ -390,7 +447,17 @@ export async function runStep({
           }
 
           if (retryAfter) {
-            await delay(retryAfter);
+            const retryWait =
+              executionDeadline === undefined
+                ? retryAfter
+                : Math.min(retryAfter, Math.max(executionDeadline - Date.now(), 0) / 1000);
+            await delay(retryWait);
+            if (retryWait < retryAfter) {
+              return {
+                stepResult: endStepAtExecutionTimeout(step, ctx, retriesLeft),
+                retriesLeft: actionRetriesLeft,
+              };
+            }
           }
 
           if (targetWorkflow || targetStep) {
@@ -405,7 +472,7 @@ export async function runStep({
           if (targetWorkflow) {
             let inputs: Record<string, unknown> | undefined;
             try {
-              inputs = resolveActionInputs({ action, ctx, step, workflowId });
+              inputs = resolveActionInputs({ action, ctx: expressionCtx, step, workflowId });
             } catch (error) {
               return failStepWithActionError(
                 error instanceof Error ? error.message : String(error)
@@ -455,8 +522,6 @@ export async function runStep({
             }),
             retriesLeft: actionRetriesLeft,
           };
-        } else if (type === 'end') {
-          return { shouldEnd: true };
         } else if (type === 'goto') {
           if (!targetWorkflow && !targetStep) {
             return failStepWithActionError(
@@ -475,7 +540,7 @@ export async function runStep({
 
           let inputs: Record<string, unknown> | undefined;
           try {
-            inputs = resolveActionInputs({ action, ctx, step, workflowId });
+            inputs = resolveActionInputs({ action, ctx: expressionCtx, step, workflowId });
           } catch (error) {
             return failStepWithActionError(error instanceof Error ? error.message : String(error));
           }
@@ -501,4 +566,48 @@ export async function runStep({
       return { shouldEnd: true };
     }
   }
+}
+
+function endStepAtExecutionTimeout(
+  step: Step,
+  ctx: TestContext,
+  retriesLeft: number | undefined
+): { shouldEnd: boolean } {
+  const timeoutCheck: Check = {
+    name: CHECKS.GLOBAL_TIMEOUT_ERROR,
+    message: `Global Respect timer reached`,
+    passed: false,
+    severity: ctx.severity['GLOBAL_TIMEOUT_ERROR'],
+  };
+  if (ctx.executedSteps.includes(step)) {
+    // the attempt that sent the request is registered and printed: it becomes the result of the step
+    step.retriesLeft = retriesLeft;
+    step.checks.push(timeoutCheck);
+    printUnknownStep({ ...step, checks: [timeoutCheck] }, ctx.options.logger);
+  } else {
+    const timedOutStep = { ...step, retriesLeft, checks: [...step.checks, timeoutCheck] };
+    ctx.executedSteps.push(timedOutStep);
+    printUnknownStep(timedOutStep, ctx.options.logger);
+  }
+  return { shouldEnd: true };
+}
+
+// Only a Selector Object, also one nested in an object or a list, goes to the evaluator that
+// supports it. Every other value is evaluated as before.
+function evaluateWorkflowInput(value: unknown, ctx: TestContext): unknown {
+  if (isSelectorObject(value)) {
+    return evaluateRuntimeExpressionPayload({
+      payload: value,
+      context: createRuntimeExpressionCtx({ ctx }),
+      logger: ctx.options.logger,
+    });
+  } else if (Array.isArray(value)) {
+    return value.map((item) => evaluateWorkflowInput(item, ctx));
+  } else if (isPlainObject(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, evaluateWorkflowInput(item, ctx)])
+    );
+  }
+
+  return getValueFromContext({ value, ctx, logger: ctx.options.logger });
 }

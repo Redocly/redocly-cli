@@ -11,7 +11,7 @@ describe('resolveXSecurityParameters', () => {
     },
   } as TestContext;
 
-  it('should resolve x-security parameters', () => {
+  it('should resolve x-security parameters', async () => {
     const runtimeContext = {
       $steps: {
         basicAuth: {
@@ -38,7 +38,7 @@ describe('resolveXSecurityParameters', () => {
       ],
     } as unknown as Step;
 
-    const { parameters } = resolveXSecurityParameters({
+    const { parameters } = await resolveXSecurityParameters({
       ctx,
       runtimeContext,
       step,
@@ -55,7 +55,7 @@ describe('resolveXSecurityParameters', () => {
     });
   });
 
-  it('should merge x-security schemes on workflow level to steps', () => {
+  it('should merge x-security schemes on workflow level to steps', async () => {
     const runtimeContext = {
       $steps: {
         basicAuth: {
@@ -135,7 +135,7 @@ describe('resolveXSecurityParameters', () => {
       securitySchemes: { MuseumPlaceholderAuth: { type: 'http', scheme: 'basic' } },
     } as any;
 
-    const { parameters } = resolveXSecurityParameters({
+    const { parameters } = await resolveXSecurityParameters({
       ctx,
       runtimeContext,
       step,
@@ -195,39 +195,39 @@ describe('resolveXSecurityParameters', () => {
       $inputs: { password: 'from-input' },
     } as unknown as RuntimeExpressionContext;
 
-    it('should return digest credentials when digest is the only scheme', () => {
+    it('should return digest credentials when digest is the only scheme', async () => {
       const step = { stepId: 's', 'x-security': [digest('user', 'pass')] } as unknown as Step;
-      const result = resolveXSecurityParameters({ ctx, runtimeContext, step });
+      const result = await resolveXSecurityParameters({ ctx, runtimeContext, step });
       expect(result.parameters).toEqual([]);
       expect(result.digestCredentials).toEqual({ username: 'user', password: 'pass' });
     });
 
-    it('should return digest credentials when digest comes after bearer', () => {
+    it('should return digest credentials when digest comes after bearer', async () => {
       const step = {
         stepId: 's',
         'x-security': [bearer('token'), digest('user', 'pass')],
       } as unknown as Step;
-      const result = resolveXSecurityParameters({ ctx, runtimeContext, step });
+      const result = await resolveXSecurityParameters({ ctx, runtimeContext, step });
       expect(result.digestCredentials).toEqual({ username: 'user', password: 'pass' });
     });
 
-    it('should not return digest credentials when a later scheme sets Authorization', () => {
+    it('should not return digest credentials when a later scheme sets Authorization', async () => {
       const step = {
         stepId: 's',
         'x-security': [digest('user', 'pass'), bearer('token')],
       } as unknown as Step;
-      const result = resolveXSecurityParameters({ ctx, runtimeContext, step });
+      const result = await resolveXSecurityParameters({ ctx, runtimeContext, step });
       expect(result.digestCredentials).toBeUndefined();
     });
 
-    it('should not return digest credentials when none is configured', () => {
+    it('should not return digest credentials when none is configured', async () => {
       const step = { stepId: 's', 'x-security': [bearer('token')] } as unknown as Step;
-      expect(resolveXSecurityParameters({ ctx, runtimeContext, step }).digestCredentials).toBe(
-        undefined
-      );
+      expect(
+        (await resolveXSecurityParameters({ ctx, runtimeContext, step })).digestCredentials
+      ).toBe(undefined);
     });
 
-    it('should not leak the first call credentials into a reused workflow', () => {
+    it('should not leak the first call credentials into a reused workflow', async () => {
       const workflowLevelXSecurityParameters = [
         {
           scheme: { type: 'http', scheme: 'digest' },
@@ -235,13 +235,13 @@ describe('resolveXSecurityParameters', () => {
         },
       ] as any;
       const step = { stepId: 's' } as unknown as Step;
-      const first = resolveXSecurityParameters({
+      const first = await resolveXSecurityParameters({
         ctx,
         runtimeContext,
         step,
         workflowLevelXSecurityParameters,
       });
-      const second = resolveXSecurityParameters({
+      const second = await resolveXSecurityParameters({
         ctx,
         runtimeContext: { $inputs: { password: 'second' } } as unknown as RuntimeExpressionContext,
         step,
@@ -257,7 +257,7 @@ describe('resolveXSecurityParameters', () => {
     });
   });
 
-  it('should throw when schemeName is provided but scheme cannot be resolved', () => {
+  it('should throw when schemeName is provided but scheme cannot be resolved', async () => {
     const runtimeContext = {} as RuntimeExpressionContext;
     const step = {
       stepId: 'getPet',
@@ -271,8 +271,8 @@ describe('resolveXSecurityParameters', () => {
       $sourceDescriptions: { 'museum-api': { components: { securitySchemes: {} } } },
     };
 
-    expect(() => resolveXSecurityParameters({ ctx: ctxWithSources, runtimeContext, step })).toThrow(
-      'Security scheme "$sourceDescriptions.museum-api.Missing" not found'
-    );
+    await expect(
+      resolveXSecurityParameters({ ctx: ctxWithSources, runtimeContext, step })
+    ).rejects.toThrow('Security scheme "$sourceDescriptions.museum-api.Missing" not found');
   });
 });

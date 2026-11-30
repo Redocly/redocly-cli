@@ -20,11 +20,13 @@ Read `redocly.yaml` first. It tells you:
 - Which decorators transform the output at bundle time.
 
 A command run (like lint or bundle) with no API argument applies to every entry in `apis`.
+`build-docs`, `stats`, `score`, and `scorecard-classic` process one API, so always pass it: `redocly build-docs my-api`.
 Point at a different config with `--config <path>`.
 
 ## Quick reference
 
 Install: `npm i @redocly/cli@latest`, or run without installing: `npx @redocly/cli@latest <command>`. Docker image: `redocly/cli`.
+Standalone binaries that need no Node.js, with a `SHA256SUMS` file, are attached to each `@redocly/cli@<version>` GitHub release.
 
 | Command              | Purpose                                                                                                           | Group                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------- |
@@ -42,7 +44,7 @@ Install: `npm i @redocly/cli@latest`, or run without installing: `npx @redocly/c
 | `drift`              | Report differences between recorded traffic and an OpenAPI description, with optional `--coverage` [experimental] | API testing and drift |
 | `generate-spec`      | Infer an OpenAPI 3.2 description from recorded traffic; `--openapi-version 3.1` targets 3.1 [experimental]        | API testing and drift |
 | `stats`              | Count operations, schemas, refs, and other metrics                                                                | Quality reports       |
-| `score`              | Score an OpenAPI description for AI-agent readiness [experimental]                                                | Quality reports       |
+| `score`              | Score an OpenAPI description for AI-agent readiness and rank the edits that raise it [experimental]               | Quality reports       |
 | `generate-client`    | Generate a typed, zero-dependency TypeScript client [experimental]                                                | SDK generation        |
 | `eject-generator`    | Copy a built-in generator into the repo to edit it [experimental]                                                 | SDK generation        |
 | `check-config`       | Lint `redocly.yaml` itself                                                                                        | Redocly configuration |
@@ -228,6 +230,9 @@ Inputs that don't match a workflow's `inputs` schema produce a warning before th
 - `bundle` and `join` differ: `bundle` collapses one multi-file API into one file; `join` merges separate APIs into one description.
 - `respect` currently covers only synchronous HTTP flow.
 - A `respect` step that lists any `parameters` takes no parameters from the API description; list every required one.
+- An `in: querystring` parameter of a `respect` step needs `arazzo: 1.1.0` and sets the whole query string; it cannot be combined with `in: query` parameters.
+- `respect` evaluates an Arazzo 1.1.0 Selector Object (`context`, `selector`, `type`) in `outputs`, parameter values, request body payloads, and replacement values, for the `jsonpath` and `jsonpointer` types only; a `jsonpath` selector with a filter, a wildcard, or a slice gives a list, so read one item with a JSON Pointer such as `$steps.<stepId>.outputs.<name>#/0`.
+- A `jsonpath` criterion of a `respect` step queries its `context` value when the condition starts with a member name, as in `$.items[?(@.id == 1)]`, the same way as a selector; any other condition tests the `context` value itself, so filter the items of a list with `$[*][?(@.id == 1)]` in a criterion and with `$[?(@.id == 1)]` in a selector; with `type: { type: jsonpath, version: rfc9535 }` in an Arazzo 1.1.0 description, every condition of the criterion queries the `context` value as a selector does.
 - Any `redocly.yaml` in the working directory configures every command — a stray one changes lint results silently.
 - `--extends` on the command line sets the base ruleset for that run; useful for a quick `--extends=spec` conformance check.
 - `bundle` takes a URL: `redocly bundle https://example.com/openapi.yaml -o openapi.yaml` fetches a remote description and its `$ref`s into one local file, with no `curl`. It also fetches `externalValue` URLs and writes no output when one is unreachable; add `--force` to write it anyway.

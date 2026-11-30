@@ -1,6 +1,9 @@
 import {
   isPlainObject,
   type ExtendedSecurity,
+  type LoggerInterface,
+  type Oas3MediaType,
+  type Oas3Parameter,
   type Oas3SecurityScheme,
 } from '@redocly/openapi-core';
 
@@ -10,10 +13,15 @@ import {
   type Parameter,
   type PublicStep,
   type OperationMethod,
+  type RuntimeExpressionContext,
 } from '../../types.js';
+import { isJSON } from '../../utils/is-json.js';
+import { isFormUrlencoded } from '../../utils/url-encoding.js';
 import {
+  createFormData,
   parseRequestBody,
   resolveReusableComponentItem,
+  resolvePath,
   isParameterWithIn,
   handlePayloadReplacements,
   type ParameterWithIn,
@@ -40,6 +48,8 @@ export type RequestData = {
   path: string;
   method: OperationMethod;
   parameters: ParameterWithIn[];
+  // the media type the API description gives to the `querystring` parameter of the operation
+  querystringMediaType?: string;
   requestBody: any;
   openapiOperation?: OperationDetails & { securitySchemes?: Record<string, Oas3SecurityScheme> };
   digestCredentials?: DigestCredentials;
@@ -100,13 +110,15 @@ export async function prepareRequest(
     // encoding: stepRequestBodyEncoding,
     contentType: stepRequestBodyContentType,
     replacements,
-  } = await parseRequestBody(step['requestBody'], ctx);
+  } = await parseRequestBody(step['requestBody'], ctx, requestDataFromOpenAPI?.contentType);
 
   const requestBody =
     stepRequestBodyPayload !== undefined
       ? stepRequestBodyPayload
       : requestDataFromOpenAPI?.requestBody;
   const contentType = stepRequestBodyContentType || requestDataFromOpenAPI?.contentType;
+  // if step.parameters is defined, we do not auto-populate parameters from the openapi operation
+  const generatedParameters = step.parameters ? [] : requestDataFromOpenAPI?.parameters || [];
   const parameters = joinParameters(
     // order is important here, the last one wins
     isPlainObject(requestBody) || Array.isArray(requestBody)
@@ -114,8 +126,7 @@ export async function prepareRequest(
       : [],
     serverUrl?.parameters || [],
     requestDataFromOpenAPI?.contentTypeParameters || [],
-    // if step.parameters is defined, we do not auto-populate parameters from the openapi operation
-    step.parameters ? [] : requestDataFromOpenAPI?.parameters || [],
+    generatedParameters,
     resolveParameters(workflowLevelParameters, ctx),
     stepRequestBodyContentType
       ? [{ in: 'header', name: 'content-type', value: stepRequestBodyContentType }]
@@ -161,17 +172,29 @@ export async function prepareRequest(
 
   const workflowLevelXSecurityParameters = activeWorkflow?.['x-security'] || [];
 
-  const { parameters: xSecurityParameters, digestCredentials } = resolveXSecurityParameters({
+  const { parameters: xSecurityParameters, digestCredentials } = await resolveXSecurityParameters({
     ctx: ctxWithInputs,
     runtimeContext: expressionContext,
     step,
     operation: openapiOperation as OperationDetails & {
       securitySchemes: Record<string, Oas3SecurityScheme>;
     },
+    // A relative `tokenUrl` is resolved against the server URL, so its variables are set first.
+    serverUrl: resolvePath(
+      serverUrl?.url,
+      evaluateRuntimeExpressionPayload({
+        payload: groupParametersValuesByName(parameters, 'path'),
+        context: expressionContext,
+        logger: ctx.options.logger,
+      })
+    ),
     workflowLevelXSecurityParameters: workflowLevelXSecurityParameters as ExtendedSecurity[],
   });
 
-  const evaluatedParameters = joinParameters(parameters, xSecurityParameters).map((parameter) => {
+  const evaluatedParameters = dropGeneratedQueryConflicts(
+    joinParameters(parameters, xSecurityParameters),
+    generatedParameters
+  ).map((parameter) => {
     return {
       ...parameter,
       value: evaluateRuntimeExpressionPayload({
@@ -182,17 +205,38 @@ export async function prepareRequest(
     };
   });
 
+  validateQuerystringParameter(evaluatedParameters, stepId);
+
+  const describedParameters: Oas3Parameter[] = [
+    ...(openapiOperation?.parameters || []),
+    ...(openapiOperation?.pathParameters || []),
+  ];
+  const [querystringMediaType, querystringMediaTypeObject] =
+    Object.entries(
+      describedParameters.find((parameter) => parameter.in === 'querystring')?.content || {}
+    )[0] || [];
+  collectQuerystringSecrets(
+    ctx,
+    evaluatedParameters,
+    querystringMediaType,
+    querystringMediaTypeObject
+  );
+
   for (const param of openapiOperation?.parameters || []) {
     const { schema, name } = param;
     collectSecretValues(ctx, schema, groupParametersValuesByName(parameters, param.in), [name]);
   }
 
-  const evaluatedBody = evaluateRuntimeExpressionPayload({
-    payload: requestBody,
-    context: expressionContext,
-    contentType,
-    logger: ctx.options.logger,
-  });
+  const evaluatedHeaders = groupParametersValuesByName(evaluatedParameters, 'header');
+  // The request is sent with the content type of this header, so it decides how the body is encoded.
+  const evaluatedBody = String(evaluatedHeaders['content-type']).includes('multipart/form-data')
+    ? evaluateMultipartPayload(requestBody, expressionContext, ctx.options.logger)
+    : evaluateRuntimeExpressionPayload({
+        payload: requestBody,
+        context: expressionContext,
+        contentType,
+        logger: ctx.options.logger,
+      });
 
   if (replacements && (isPlainObject(evaluatedBody) || Array.isArray(evaluatedBody))) {
     handlePayloadReplacements({
@@ -213,7 +257,7 @@ export async function prepareRequest(
   // set evaluated values to the context
   ctx.$workflows[workflowName].steps[stepId].request = {
     body: evaluatedBody,
-    header: groupParametersValuesByName(evaluatedParameters, 'header'),
+    header: evaluatedHeaders,
     path: groupParametersValuesByName(evaluatedParameters, 'path'),
     query: groupParametersValuesByName(evaluatedParameters, 'query'),
     url: serverUrl?.url && path ? `${serverUrl?.url}${path}` : serverUrl?.url,
@@ -225,6 +269,7 @@ export async function prepareRequest(
     path,
     method,
     parameters: extractCookieParametersFromHeaderParameters(evaluatedParameters),
+    querystringMediaType,
     requestBody: evaluatedBody,
     openapiOperation,
     digestCredentials,
@@ -246,6 +291,109 @@ function joinParameters(...parameters: ParameterWithIn[][]): ParameterWithIn[] {
   return Object.values(parameterMap);
 }
 
+// A request has one query string, so the query and querystring parameters generated
+// from the API description give way to the ones the Arazzo description sets.
+function dropGeneratedQueryConflicts(
+  parameters: ParameterWithIn[],
+  generatedParameters: ParameterWithIn[]
+): ParameterWithIn[] {
+  const explicitLocations = new Set(
+    parameters
+      .filter((parameter) => !generatedParameters.includes(parameter))
+      .map((parameter) => parameter.in)
+  );
+  const hasExplicitQuery = explicitLocations.has('query');
+  const hasExplicitQuerystring = explicitLocations.has('querystring');
+
+  return parameters.filter(
+    (parameter) =>
+      !generatedParameters.includes(parameter) ||
+      !(
+        (parameter.in === 'querystring' && (hasExplicitQuery || hasExplicitQuerystring)) ||
+        (parameter.in === 'query' && hasExplicitQuerystring)
+      )
+  );
+}
+
+// Password fields of a described query string are secrets, the same as password query parameters.
+function collectQuerystringSecrets(
+  ctx: TestContext,
+  parameters: ParameterWithIn[],
+  mediaType?: string,
+  mediaTypeObject?: Oas3MediaType
+) {
+  const querystring = parameters.find((parameter) => parameter.in === 'querystring')?.value;
+
+  if (typeof querystring !== 'string' || !mediaType) {
+    return;
+  }
+  if (isFormUrlencoded(mediaType)) {
+    const schema = mediaTypeObject?.schema;
+    const properties =
+      isPlainObject(schema) && isPlainObject(schema.properties) ? schema.properties : {};
+
+    // Every name-value pair is checked on its own: an array property repeats its name
+    // for each item, and an object is serialized as JSON.
+    for (const pair of querystring.split('&')) {
+      const [[name, value] = []] = new URLSearchParams(pair);
+      if (name === undefined || value === undefined) {
+        continue;
+      }
+
+      const propertySchema = properties[name];
+      const parsedValue = isJSON(value) ? JSON.parse(value) : value;
+
+      collectSecretValues(
+        ctx,
+        {
+          type: 'object',
+          properties: {
+            [name]:
+              isPlainObject(propertySchema) && isPlainObject(propertySchema.items)
+                ? propertySchema.items
+                : propertySchema,
+          },
+        },
+        { [name]: isPlainObject(parsedValue) ? parsedValue : value }
+      );
+
+      // The query string is sent and logged as written, so the secret is masked in that form too.
+      if (ctx.secretsSet.has(value)) {
+        ctx.secretsSet.add(pair.slice(pair.indexOf('=') + 1));
+      }
+    }
+  } else if (isJSON(querystring)) {
+    collectSecretValues(ctx, mediaTypeObject?.schema, JSON.parse(querystring));
+  }
+}
+
+// A querystring parameter is the whole query string, so a request takes only one and no query parameters.
+function validateQuerystringParameter(parameters: ParameterWithIn[], stepId: string) {
+  const querystringParameters = parameters.filter((parameter) => parameter.in === 'querystring');
+  const [querystringParameter] = querystringParameters;
+
+  if (!querystringParameter) {
+    return;
+  }
+  if (querystringParameters.length > 1) {
+    throw new Error(
+      `A request accepts only one "querystring" parameter, but step ${stepId} has ${querystringParameters.length}: ${querystringParameters
+        .map((parameter) => parameter.name)
+        .join(', ')}.`
+    );
+  }
+  if (parameters.some((parameter) => parameter.in === 'query')) {
+    throw new Error(
+      `The "querystring" parameter ${querystringParameter.name} of step ${stepId} cannot be combined with "query" parameters, because it sets the whole query string.`
+    );
+  }
+  if (typeof querystringParameter.value !== 'string') {
+    throw new Error(
+      `The value of the "querystring" parameter ${querystringParameter.name} of step ${stepId} must be a string with the whole query string.`
+    );
+  }
+}
+
 function groupParametersValuesByName(
   parameters: ParameterWithIn[],
   inValue: 'header' | 'query' | 'path' | 'cookie'
@@ -259,6 +407,18 @@ function groupParametersValuesByName(
     },
     {} as Record<string, string | number | boolean>
   );
+}
+
+// A multipart payload is evaluated as data and then encoded, so the form holds the evaluated values.
+// Only an object becomes a form: no payload sends no body, and any other payload is sent as it is.
+function evaluateMultipartPayload(
+  payload: unknown,
+  context: RuntimeExpressionContext,
+  logger: LoggerInterface
+): unknown {
+  const evaluatedPayload = evaluateRuntimeExpressionPayload({ payload, context, logger });
+
+  return isPlainObject(evaluatedPayload) ? createFormData(evaluatedPayload) : evaluatedPayload;
 }
 
 function resolveParameters(parameters: Parameter[], ctx: TestContext): ParameterWithIn[] {

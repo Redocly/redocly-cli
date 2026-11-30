@@ -574,7 +574,6 @@ describe('createTestContext', () => {
       verbose: false,
       maxSteps: 2000,
       maxFetchTimeout: 40_000,
-      executionTimeout: 3_600_000,
       config: await createConfig({}),
       requestFileLoader: {
         getFileBody: async (filePath: string) => {
@@ -627,7 +626,6 @@ describe('createTestContext', () => {
       verbose: false,
       maxSteps: 2000,
       maxFetchTimeout: 40_000,
-      executionTimeout: 3_600_000,
       config: await createConfig({}),
       requestFileLoader: {
         getFileBody: async (filePath: string) => {
@@ -867,6 +865,31 @@ describe('storeSecretValues', () => {
         nested: {
           password: 'nested-password',
         },
+      },
+    };
+
+    collectSecretValues(ctx, schema, inputs);
+
+    expect(ctx.secretsSet).toEqual(new Set(['password', 'nested-password']));
+  });
+
+  it('should store secret fields of a recursive schema', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    // A dereferenced `$ref` is a copy of its target, so the copy shares `properties` with the target.
+    const properties = {
+      password: { type: 'string', format: 'password' },
+      nested: {},
+    };
+    const schema = { type: 'object', properties };
+    properties.nested = { ...schema };
+
+    const inputs = {
+      password: 'password',
+      nested: {
+        password: 'nested-password',
       },
     };
 

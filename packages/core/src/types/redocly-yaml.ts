@@ -183,13 +183,25 @@ const builtInArazzo1Rules = [
   'stepId-unique',
   'sourceDescription-name-unique',
   'sourceDescriptions-not-empty',
+  'spec-action-mutually-exclusive-fields',
+  'spec-action-stepId-defined',
+  'spec-action-workflowId-defined',
+  'spec-no-invalid-runtime-expressions',
+  'spec-outputs-invalid-map-name',
+  'spec-sourceDescriptions-defined',
+  'spec-querystring-parameters',
+  'spec-step-dependsOn-defined',
   'spec-step-mutually-exclusive-fields',
+  'spec-step-operationId-resolved',
+  'spec-step-parameters-in-required',
+  'spec-step-workflowId-defined',
   'workflow-dependsOn',
   'outputs-defined',
   'parameters-unique',
   'step-onSuccess-unique',
   'step-onFailure-unique',
   'requestBody-replacements-unique',
+  'no-step-requestBody-with-workflowId',
   'no-criteria-xpath',
   'criteria-unique',
   'no-x-security-scheme-name-without-openapi',
@@ -446,6 +458,9 @@ const Rules: NodeType = {
   description:
     'The rules configuration blocks set up linting rules and their severity. You can configure built-in rules, add configurable rules, and rules from plugins.',
   documentationLink: 'https://redocly.com/docs/cli/configuration/reference/rules#rules',
+  deprecatedProperties: {
+    'no-example-value-and-externalValue': { replacement: 'spec-example-values' },
+  },
   additionalProperties: (value: unknown, key: string) => {
     if (key.startsWith('rule/')) {
       if (typeof value === 'string') {

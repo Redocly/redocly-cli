@@ -7,7 +7,6 @@ import {
 
 import { runTestFile } from './modules/flow-runner/index.js';
 import { displayErrors, displaySummary, calculateTotals } from './modules/logger-output/index.js';
-import { Timer } from './modules/timeout-timer/timer.js';
 import { type ExecutedStepsCount, type RunFileResult, type RunOptions } from './types.js';
 
 export type RespectOptions = {
@@ -37,27 +36,14 @@ export async function run(options: RespectOptions): Promise<RunFileResult[]> {
   const executedStepsCount = { value: 0 };
   const { files, executionTimeout, collectSpecData } = options;
 
-  // Don't create a timer if executionTimeout is not set
-  if (executionTimeout) {
-    Timer.reset();
-    Timer.getInstance(executionTimeout);
-  }
+  const executionDeadline = executionTimeout ? Date.now() + executionTimeout : undefined;
 
   const testsRunProblemsStatus: boolean[] = [];
   const runAllFilesResult = [];
 
   for (const path of files) {
-    // The runner mutates the parsed Arazzo document in place (adds `workflow.time`
-    // and `step.checks`). When `externalRefResolver` is shared across files, its
-    // cache would return those mutated documents to the lint pass of subsequent
-    // files (e.g. ones previously executed via `$sourceDescriptions.*` workflow
-    // references), producing false "property is not expected here" struct errors.
-    // Clear the cache between files so each file starts from freshly parsed
-    // documents while preserving the resolver's transport config (proxy, mTLS, etc).
-    options.externalRefResolver?.cache.clear();
-
     const result = await runFile({
-      options: { ...options, file: path },
+      options: { ...options, file: path, executionDeadline },
       startedAt: performance.now(),
       collectSpecData,
       executedStepsCount,
