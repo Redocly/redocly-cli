@@ -7,6 +7,25 @@ toc:
 
 <!-- do-not-remove -->
 
+## 2.86.0 (2026-11-30)
+
+### Minor Changes
+
+- Added the `RESPONSE_HEADER_CHECK` check to Respect to verify that responses include the required headers and that header values match the API description.
+  To relax the check, use `--severity RESPONSE_HEADER_CHECK=warn` or `--severity RESPONSE_HEADER_CHECK=off`.
+
+### Patch Changes
+
+- Fixed an issue where `lint` reported false `outputs-defined` errors and `respect` didn't run an Arazzo description when two workflows had steps with the same `stepId`.
+  Two workflows can use the same `stepId` without false errors, and the rule reports a reference to a step of another workflow.
+- Fixed an issue where the `generate-client` command typed an `enum` of `type: integer` as a floating-point number in the `php`, `java`, `python`, and `go` clients.
+  The `php` and `java` clients generate a native enum for a schema in `components` that is an integer `enum`.
+- Fixed an issue where the `php` client of the `generate-client` command failed with the `could not be converted to string` error when a path parameter was an enum.
+- Updated @redocly/client-generator to v0.10.9.
+- Updated @redocly/openapi-core to v2.86.0.
+- Updated @redocly/platform-integration to v2.86.0.
+- Updated @redocly/respect-core to v2.86.0.
+
 ## 2.85.0 (2026-11-30)
 
 ### Minor Changes
