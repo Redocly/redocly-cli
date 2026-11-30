@@ -926,35 +926,36 @@ describe('Arazzo outputs-defined', () => {
       ]
     `);
   });
+
   it('should check step outputs within the workflow when two workflows share a stepId', async () => {
     const document = parseYamlToDocument(
       outdent`
         arazzo: '1.0.1'
         info:
-          title: Cool API
+          title: Redocly Cafe
           version: 1.0.0
         sourceDescriptions:
-          - name: museum-api
+          - name: cafe-api
             type: openapi
-            url: openapi.yaml
+            url: cafe.yaml
         workflows:
-          - workflowId: first
+          - workflowId: list-menu
             steps:
-              - stepId: list-items
-                operationId: museum-api.listItems
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
                 outputs:
-                  items: $response.body
+                  hasNextPage: $response.body#/page/hasNextPage
             outputs:
-              items: $steps.list-items.outputs.items
-          - workflowId: second
+              hasNextPage: $steps.list-menu-items.outputs.hasNextPage
+          - workflowId: get-menu-cursor
             steps:
-              - stepId: list-items
-                operationId: museum-api.listItems
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
                 outputs:
-                  count: $response.body#/length
+                  endCursor: $response.body#/page/endCursor
             outputs:
-              count: $steps.list-items.outputs.count
-              items: $steps.list-items.outputs.items
+              endCursor: $steps.list-menu-items.outputs.endCursor
+              hasNextPage: $steps.list-menu-items.outputs.hasNextPage
       `,
       'arazzo.yaml'
     );
@@ -970,12 +971,75 @@ describe('Arazzo outputs-defined', () => {
         {
           "location": [
             {
-              "pointer": "#/workflows/1/outputs/items",
+              "pointer": "#/workflows/1/outputs/hasNextPage",
               "reportOnKey": false,
               "source": "arazzo.yaml",
             },
           ],
-          "message": "Output key "items" is not defined in step "list-items". Available outputs: [ count ].",
+          "message": "Output key "hasNextPage" is not defined in step "list-menu-items". Available outputs: [ endCursor ].",
+          "ruleId": "outputs-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should check a reusable action against the steps of every workflow', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                onSuccess:
+                  - reference: $components.successActions.end-on-last-page
+                outputs:
+                  hasNextPage: $response.body#/page/hasNextPage
+          - workflowId: get-menu-cursor
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                outputs:
+                  endCursor: $response.body#/page/endCursor
+        components:
+          successActions:
+            end-on-last-page:
+              name: end-on-last-page
+              type: end
+              criteria:
+                - condition: $steps.list-menu-items.outputs.hasNextPage == false
+                - condition: $steps.list-menu-items.outputs.total == 0
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'outputs-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/components/successActions/end-on-last-page/criteria/1/",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "Output key "total" is not defined in step "list-menu-items". Available outputs: [ hasNextPage, endCursor ].",
           "ruleId": "outputs-defined",
           "severity": "error",
           "suggest": [],

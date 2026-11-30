@@ -4,22 +4,17 @@ import type { UserContext } from '../../walk.js';
 
 export const OutputsDefined: Arazzo1Rule = () => {
   const definedWorkflowOutputs = new Map<string, string[]>();
-  // stepId is unique only within a workflow, so step outputs are kept per workflow
-  const definedStepOutputsByWorkflow = new Map<string, Map<string, string[]>>();
-  // Used for expressions outside a workflow, such as reusable components
-  const definedStepOutputs = new Map<string, string[]>();
-  let currentWorkflowId: string | undefined;
+  // stepId is unique only within a workflow, so each workflow has its own step outputs
+  let workflowStepOutputs: Map<string, string[]> | undefined;
+  // A reusable object in components belongs to no workflow, so its expressions are checked against the steps of every workflow
+  const allStepOutputs = new Map<string, string[]>();
 
   // Store validation tasks to run after all outputs are collected
   const deferredValidationTasks: Array<() => void> = [];
 
   function deferCheck(value: unknown, ctx: UserContext) {
-    const workflowId = currentWorkflowId;
+    const stepOutputs = workflowStepOutputs ?? allStepOutputs;
     deferredValidationTasks.push(() => {
-      const stepOutputs =
-        workflowId === undefined
-          ? definedStepOutputs
-          : (definedStepOutputsByWorkflow.get(workflowId) ?? new Map<string, string[]>());
       checkRuntimeExpressions(value, ctx, stepOutputs);
     });
   }
@@ -131,26 +126,19 @@ export const OutputsDefined: Arazzo1Rule = () => {
       enter(step, { report: _report, location: _location }: UserContext) {
         if (!step.outputs) return;
         const keys = Object.keys(step.outputs);
-        definedStepOutputs.set(step.stepId, keys);
-        if (currentWorkflowId !== undefined) {
-          let stepOutputs = definedStepOutputsByWorkflow.get(currentWorkflowId);
-          if (!stepOutputs) {
-            stepOutputs = new Map<string, string[]>();
-            definedStepOutputsByWorkflow.set(currentWorkflowId, stepOutputs);
-          }
-          stepOutputs.set(step.stepId, keys);
-        }
+        workflowStepOutputs?.set(step.stepId, keys);
+        allStepOutputs.set(step.stepId, [...(allStepOutputs.get(step.stepId) ?? []), ...keys]);
       },
     },
 
     Workflow: {
       enter(workflow, { report: _report, location: _location }: UserContext) {
-        currentWorkflowId = workflow.workflowId;
+        workflowStepOutputs = new Map<string, string[]>();
         if (!workflow.outputs) return;
         definedWorkflowOutputs.set(workflow.workflowId, Object.keys(workflow.outputs));
       },
       leave() {
-        currentWorkflowId = undefined;
+        workflowStepOutputs = undefined;
       },
     },
 

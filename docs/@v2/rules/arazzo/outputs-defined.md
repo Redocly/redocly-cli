@@ -10,6 +10,10 @@ The output value should be defined before usage.
 
 In Arazzo, every `outputs` mapping—linking a friendly name to a dynamic output value—must be explicitly defined before it is referenced or used elsewhere in the description.
 
+A `stepId` is unique only within its workflow, so the rule looks up a `$steps.<stepId>.outputs.<name>` expression in the workflow that contains it.
+Two workflows can use the same `stepId`, and the rule reports a reference to a step of another workflow.
+A reusable success or failure action in `components` belongs to no workflow, so the rule accepts an output that a step with that `stepId` defines in any workflow.
+
 ## Configuration
 
 | Option   | Type   | Description                                             |
