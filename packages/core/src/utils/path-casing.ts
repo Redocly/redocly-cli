@@ -44,3 +44,8 @@ export function checkPathCasing(
   }
   return undefined;
 }
+
+// For a file that is looked up by name: a name on disk in another letter case is not a match.
+export function hasExactCasing(filePath: string, baseFolder: string): boolean {
+  return checkPathCasing(filePath, baseFolder) === undefined;
+}

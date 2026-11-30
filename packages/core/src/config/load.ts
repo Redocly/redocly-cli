@@ -9,7 +9,7 @@ import {
   type Document,
   type ResolvedRefMap,
 } from '../resolve.js';
-import { checkPathCasing } from '../utils/path-casing.js';
+import { hasExactCasing } from '../utils/path-casing.js';
 import { resolveConfig } from './config-resolvers.js';
 import { Config } from './config.js';
 import { CONFIG_FILE_NAME, IGNORE_FILE } from './constants.js';
@@ -45,7 +45,7 @@ export async function loadIgnoreConfig(
   if (
     fs?.existsSync &&
     !isAbsoluteUrl(ignorePath) &&
-    (!fs.existsSync(ignorePath) || checkPathCasing(ignorePath, configDir) !== undefined)
+    (!fs.existsSync(ignorePath) || !hasExactCasing(ignorePath, configDir))
   ) {
     return {};
   }
@@ -112,8 +112,7 @@ export async function loadConfig(
 export function findConfig(dir?: string): string | undefined {
   if (!fs?.existsSync) return;
   const configPath = dir ? path.resolve(dir, CONFIG_FILE_NAME) : CONFIG_FILE_NAME;
-  return fs.existsSync(configPath) &&
-    checkPathCasing(configPath, path.dirname(configPath)) === undefined
+  return fs.existsSync(configPath) && hasExactCasing(configPath, path.dirname(configPath))
     ? configPath
     : undefined;
 }

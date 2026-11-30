@@ -19,7 +19,7 @@ import { isDefined } from '../utils/is-defined.js';
 import { isNotString } from '../utils/is-not-string.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
 import { isString } from '../utils/is-string.js';
-import { checkPathCasing } from '../utils/path-casing.js';
+import { hasExactCasing } from '../utils/path-casing.js';
 import { resolveRelativePath } from '../utils/yaml-fs-helper.js';
 import { defaultPlugin } from './builtIn.js';
 import { CONFIG_FILE_NAME, DEFAULT_CONFIG, DEFAULT_PROJECT_PLUGIN_PATHS } from './constants.js';
@@ -160,10 +160,7 @@ export async function resolveConfig({
 function getDefaultPluginPath(configDir: string): string | undefined {
   for (const pluginPath of DEFAULT_PROJECT_PLUGIN_PATHS) {
     const absolutePluginPath = path.resolve(configDir, pluginPath);
-    if (
-      fs.existsSync(absolutePluginPath) &&
-      checkPathCasing(absolutePluginPath, configDir) === undefined
-    ) {
+    if (fs.existsSync(absolutePluginPath) && hasExactCasing(absolutePluginPath, configDir)) {
       return pluginPath;
     }
   }
