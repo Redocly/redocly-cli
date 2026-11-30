@@ -110,3 +110,42 @@ describe('generate-client php generator, parameter names an SDK cannot take lite
     expect(lint.status, `${lint.stdout}\n${lint.stderr}`).toBe(0);
   });
 });
+
+describe('generate-client php generator, an enum as a path parameter', () => {
+  const spec = join(__dirname, '../fixtures/enum-path-param.yaml');
+  let dir: string;
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'php-enum-path-'));
+    await generateClient({
+      api: spec,
+      output: join(dir, 'client.ts'),
+      generators: ['php'],
+    });
+  });
+
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('sends the value of the enum in the path', async () => {
+    const server = await MockServer.start(spec, {
+      handlers: {
+        getTable: () => ({ status: 200, body: { number: 25 } }),
+      },
+    });
+    try {
+      const result = await runCommand('php', [
+        join(__dirname, 'consumer/enum_path_param.php'),
+        dir,
+        server.url,
+      ]);
+      expect(result.status, `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`).toBe(0);
+      expect(result.stdout).toContain('PHP_ENUM_PATH_OK');
+      expect(server.requests.map((request) => request.url)).toEqual(['/tables/25']);
+      expect(server.handlerErrors).toEqual([]);
+    } finally {
+      await server.close();
+    }
+  });
+});
