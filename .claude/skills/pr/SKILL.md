@@ -1,6 +1,6 @@
 ---
 name: pr
-description: Open a draft pull request in the Redocly CLI repository from a branch without a PR, or a new branch from main — commit the staged files, or the files of the change when nothing is staged, check the changeset, and fill the PR template without removing any of its sections. Use whenever the user asks to open, create, or prepare a PR or draft PR, push work for review, or ship a change, even if they do not say "draft".
+description: Open a draft pull request in the Redocly CLI repository from a branch without a PR, or a new branch from main, or update an open one — commit the staged files, or the files of the change when nothing is staged, check the changeset, and fill the PR template without removing any of its sections. Use whenever the user asks to open, create, prepare, or update a PR or draft PR, push work for review, or ship a change, even if they do not say "draft".
 ---
 
 # Open a draft pull request
@@ -114,7 +114,7 @@ Keep `## Screenshots (optional)` even when it stays empty.
   The reader knows Redocly CLI but has not read this code.
   Describe the changes, and keep the section short:
   - One sentence on why: the current limit or bug that users have.
-  - One sentence on what changes, at the level of commands, options, rules, and output.
+  - One bullet for each important change, at the level of commands, options, rules, and output.
   - A bullet only for a major decision that the code does not show.
     A decision that follows the existing approach is obvious, so it stays out.
   - Leave out the background that does not explain the problem, and what the reader can read in the code, such as the details of the implementation.
