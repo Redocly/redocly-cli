@@ -259,10 +259,7 @@ describe('cacheAnonymousId and getCachedAnonymousId', () => {
 
     vi.unstubAllEnvs();
     vi.stubEnv('HOME', homeDir);
-    vi.stubEnv('USERPROFILE', homeDir);
     vi.stubEnv('TMPDIR', temporaryDir);
-    vi.stubEnv('TEMP', temporaryDir);
-    vi.stubEnv('TMP', temporaryDir);
   });
 
   afterEach(() => {
