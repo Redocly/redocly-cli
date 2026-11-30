@@ -160,6 +160,7 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   - `CONTENT_TYPE_CHECK`: Verifies if the `Content-Type` matches what is defined in the provided OpenAPI description.
   - `RESPONSE_HEADER_CHECK`: Verifies if the response includes the headers marked as `required` in the provided OpenAPI description, and if every described header that the response includes matches its schema.
     A header described as an array is read as a comma-separated list, as the `simple` style serializes it.
+    Header values are checked against the same formats as `SCHEMA_CHECK`, for example `format: uuid` on an `X-Request-ID` header.
     Headers described as objects or with `content` are checked for presence only.
 
   The following severity values are available:

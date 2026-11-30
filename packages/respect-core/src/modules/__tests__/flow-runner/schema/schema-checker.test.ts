@@ -713,6 +713,7 @@ describe('checkSchema', () => {
             'X-Ids': { schema: { type: 'array', items: { type: 'integer' }, minItems: 2 } },
             'X-Point': { schema: { type: 'object' } },
             'X-Meta': { content: { 'application/json': { schema: { type: 'object' } } } },
+            'X-Trace-ID': { schema: { type: 'string', format: 'uuid' } },
             'Content-Type': { required: true, schema: { type: 'string' } },
           },
           content: { 'application/json': { schema: { type: 'object' } } },
@@ -758,6 +759,20 @@ describe('checkSchema', () => {
       expect(check?.passed).toBe(false);
       expect(check?.message).toContain('X-Rate-Limit-Remaining');
       expect(check?.message).toContain('must be integer');
+    });
+
+    it('checks header values against their format', () => {
+      expect(
+        checkHeaders(200, {
+          'x-request-id': 'abc',
+          'x-trace-id': '3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+        })?.passed
+      ).toBe(true);
+
+      const check = checkHeaders(200, { 'x-request-id': 'abc', 'x-trace-id': 'not-a-uuid' });
+      expect(check?.passed).toBe(false);
+      expect(check?.message).toContain('X-Trace-ID');
+      expect(check?.message).toContain('must match format "uuid"');
     });
 
     it('splits an array header on commas', () => {
