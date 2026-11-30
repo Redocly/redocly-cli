@@ -1,3 +1,4 @@
+import type { ResolvedSecurity } from '@redocly/openapi-core';
 import { describe, it, expect } from 'vitest';
 
 import type { TestContext } from '../../../types.js';
@@ -139,5 +140,19 @@ describe('getSecurityParameter', () => {
     );
 
     expect(result).toBeUndefined();
+  });
+
+  it.each([
+    { scheme: { type: 'apiKey', in: 'header', name: 'X-API-KEY' }, values: { apiKey: 1234567890 } },
+    { scheme: { type: 'http', scheme: 'bearer' }, values: { token: 1234567890 } },
+    { scheme: { type: 'openIdConnect' }, values: { accessToken: 1234567890 } },
+    { scheme: { type: 'oauth2' }, values: { accessToken: 1234567890 } },
+  ])('should record a numeric value of the $scheme.type scheme as a string secret', (security) => {
+    const localCtx = { secretsSet: new Set() } as TestContext;
+
+    // the values are typed as strings, but YAML can give a number
+    getSecurityParameter(security as unknown as ResolvedSecurity, localCtx);
+
+    expect(localCtx.secretsSet).toEqual(new Set(['1234567890']));
   });
 });
