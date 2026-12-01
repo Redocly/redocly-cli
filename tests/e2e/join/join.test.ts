@@ -58,27 +58,19 @@ describe('join', () => {
     });
   });
 
-  test('prefix-components-with-info-prop with component names that look prefixed', async () => {
-    const testPath = join(__dirname, 'prefix-components-with-prefixed-names');
-    const args = getParams(indexEntryPoint, [
-      'join',
-      ...entrypoints,
-      '--prefix-components-with-info-prop=x-prefix',
-    ]);
-    const result = getCommandOutput(args, { testPath });
-    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
-  });
-
-  test('prefix-components-with-info-prop with the same prefix and component name in two files', async () => {
-    const testPath = join(__dirname, 'fails-if-prefixed-component-conflicts');
-    const args = getParams(indexEntryPoint, [
-      'join',
-      ...entrypoints,
-      '--prefix-components-with-info-prop=x-prefix',
-    ]);
-    const result = getCommandOutput(args, { testPath });
-    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
-  });
+  test.each(['prefix-components-with-prefixed-names', 'fails-if-prefixed-component-conflicts'])(
+    'prefix-components-with-info-prop: %s',
+    async (dir) => {
+      const testPath = join(__dirname, dir);
+      const args = getParams(indexEntryPoint, [
+        'join',
+        ...entrypoints,
+        '--prefix-components-with-info-prop=x-prefix',
+      ]);
+      const result = getCommandOutput(args, { testPath });
+      await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+    }
+  );
 
   describe('with metadata', () => {
     test('with metadata', async () => {
