@@ -68,12 +68,11 @@ exports[`should list the covered and the not covered items of every operation wi
 │ ✓ menu-errors.arazzo.yaml                                       │ 1          │ 1       │ -       │ -        │
 └─────────────────────────────────────────────────────────────────┴────────────┴─────────┴─────────┴──────────┘
  
-┌─────────────────────────┬────────────┬────────────┬───────────────────┬────────────────┐
-│ API coverage            │ Operations │ Parameters │ Schema properties │ Response codes │
-├─────────────────────────┼────────────┼────────────┼───────────────────┼────────────────┤
-│ menu-errors.arazzo.yaml │            │            │                   │                │
-│   menu-api              │ 66% (2/3)  │ 50% (2/4)  │ 47% (8/17)        │ 40% (2/5)      │
-└─────────────────────────┴────────────┴────────────┴───────────────────┴────────────────┘
+API coverage of menu-api (menu-errors.arazzo.yaml)
+  operations         █████████████░░░░░░░   66%     2/3
+  parameters         ██████████░░░░░░░░░░   50%     2/4
+  schema properties  █████████░░░░░░░░░░░   47%    8/17
+  response codes     ████████░░░░░░░░░░░░   40%     2/5
 
 ┌─────────────────────────────────────────────────────────┬─────────────────────────┬───────────────────┬───────────────────┐
 │ Operations of menu-api                                  │ Items                   │ Covered           │ Not covered       │
@@ -155,18 +154,35 @@ exports[`should measure a description that several files use for all of them tog
 │ ✓ menu-errors.arazzo.yaml                                       │ 1          │ 1       │ -       │ -        │
 └─────────────────────────────────────────────────────────────────┴────────────┴─────────┴─────────┴──────────┘
  
-┌─────────────────────────┬────────────┬────────────┬───────────────────┬────────────────┐
-│ API coverage            │ Operations │ Parameters │ Schema properties │ Response codes │
-├─────────────────────────┼────────────┼────────────┼───────────────────┼────────────────┤
-│ menu.arazzo.yaml        │            │            │                   │                │
-│   cafe-menu             │ 33% (1/3)  │ 25% (1/4)  │ 29% (5/17)        │ 20% (1/5)      │
-│   cafe-orders           │ 0% (0/3)   │ 0% (0/2)   │ 0% (0/16)         │ 0% (0/4)       │
-│ menu-errors.arazzo.yaml │            │            │                   │                │
-│   menu-api              │ 66% (2/3)  │ 50% (2/4)  │ 47% (8/17)        │ 40% (2/5)      │
-│ All files               │            │            │                   │                │
-│   cafe-menu.yaml        │ 66% (2/3)  │ 50% (2/4)  │ 76% (13/17)       │ 60% (3/5)      │
-│   cafe-orders.yaml      │ 0% (0/3)   │ 0% (0/2)   │ 0% (0/16)         │ 0% (0/4)       │
-└─────────────────────────┴────────────┴────────────┴───────────────────┴────────────────┘
+API coverage of cafe-menu (menu.arazzo.yaml)
+  operations         ██████░░░░░░░░░░░░░░   33%     1/3
+  parameters         █████░░░░░░░░░░░░░░░   25%     1/4
+  schema properties  █████░░░░░░░░░░░░░░░   29%    5/17
+  response codes     ████░░░░░░░░░░░░░░░░   20%     1/5
+
+API coverage of cafe-orders (menu.arazzo.yaml)
+  operations         ░░░░░░░░░░░░░░░░░░░░    0%     0/3
+  parameters         ░░░░░░░░░░░░░░░░░░░░    0%     0/2
+  schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
+  response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
+
+API coverage of menu-api (menu-errors.arazzo.yaml)
+  operations         █████████████░░░░░░░   66%     2/3
+  parameters         ██████████░░░░░░░░░░   50%     2/4
+  schema properties  █████████░░░░░░░░░░░   47%    8/17
+  response codes     ████████░░░░░░░░░░░░   40%     2/5
+
+API coverage of cafe-menu.yaml (All files)
+  operations         █████████████░░░░░░░   66%      2/3
+  parameters         ██████████░░░░░░░░░░   50%      2/4
+  schema properties  ███████████████░░░░░   76%    13/17
+  response codes     ████████████░░░░░░░░   60%      3/5
+
+API coverage of cafe-orders.yaml (All files)
+  operations         ░░░░░░░░░░░░░░░░░░░░    0%     0/3
+  parameters         ░░░░░░░░░░░░░░░░░░░░    0%     0/2
+  schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
+  response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
 
   Operations of cafe-menu.yaml that no step called:
     POST /menu (createMenuItem)
@@ -237,13 +253,17 @@ exports[`should show the coverage of every OpenAPI source description with --cov
 │ ✓ menu.arazzo.yaml                                       │ 1          │ 1       │ -       │ -        │
 └──────────────────────────────────────────────────────────┴────────────┴─────────┴─────────┴──────────┘
  
-┌──────────────────┬────────────┬────────────┬───────────────────┬────────────────┐
-│ API coverage     │ Operations │ Parameters │ Schema properties │ Response codes │
-├──────────────────┼────────────┼────────────┼───────────────────┼────────────────┤
-│ menu.arazzo.yaml │            │            │                   │                │
-│   cafe-menu      │ 33% (1/3)  │ 25% (1/4)  │ 29% (5/17)        │ 20% (1/5)      │
-│   cafe-orders    │ 0% (0/3)   │ 0% (0/2)   │ 0% (0/16)         │ 0% (0/4)       │
-└──────────────────┴────────────┴────────────┴───────────────────┴────────────────┘
+API coverage of cafe-menu (menu.arazzo.yaml)
+  operations         ██████░░░░░░░░░░░░░░   33%     1/3
+  parameters         █████░░░░░░░░░░░░░░░   25%     1/4
+  schema properties  █████░░░░░░░░░░░░░░░   29%    5/17
+  response codes     ████░░░░░░░░░░░░░░░░   20%     1/5
+
+API coverage of cafe-orders (menu.arazzo.yaml)
+  operations         ░░░░░░░░░░░░░░░░░░░░    0%     0/3
+  parameters         ░░░░░░░░░░░░░░░░░░░░    0%     0/2
+  schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
+  response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
 
   Operations of cafe-menu that no step called:
     POST /menu (createMenuItem)

@@ -414,23 +414,41 @@ Coverage tells you how much of the API description those requests reached.
 Use it to find the operations, parameters, and responses that no workflow tests yet.
 Respect measures coverage the same way test runners measure code coverage: each documented item is either covered by at least one step or missing.
 
-With `--coverage`, the command prints a table after the summary.
-The table has a row for every OpenAPI source description of every Arazzo file.
-Below the table, the command lists the operations of each description that no step called.
+With `--coverage`, the command prints the coverage of every OpenAPI source description of every Arazzo file after the summary.
+For each category, a line shows a bar, the percentage, and the number of covered items out of the documented ones.
+A category without documented items shows `n/a`.
+Below, the command lists the operations of each description that no step called.
 
 ```bash
-┌─────────────────────────┬────────────┬────────────┬───────────────────┬────────────────┐
-│ API coverage            │ Operations │ Parameters │ Schema properties │ Response codes │
-├─────────────────────────┼────────────┼────────────┼───────────────────┼────────────────┤
-│ menu.arazzo.yaml        │            │            │                   │                │
-│   cafe-menu             │ 33% (1/3)  │ 25% (1/4)  │ 29% (5/17)        │ 20% (1/5)      │
-│   cafe-orders           │ 0% (0/3)   │ 0% (0/2)   │ 0% (0/16)         │ 0% (0/4)       │
-│ menu-errors.arazzo.yaml │            │            │                   │                │
-│   menu-api              │ 66% (2/3)  │ 50% (2/4)  │ 47% (8/17)        │ 40% (2/5)      │
-│ All files               │            │            │                   │                │
-│   cafe-menu.yaml        │ 66% (2/3)  │ 50% (2/4)  │ 76% (13/17)       │ 60% (3/5)      │
-│   cafe-orders.yaml      │ 0% (0/3)   │ 0% (0/2)   │ 0% (0/16)         │ 0% (0/4)       │
-└─────────────────────────┴────────────┴────────────┴───────────────────┴────────────────┘
+API coverage of cafe-menu (menu.arazzo.yaml)
+  operations         ██████░░░░░░░░░░░░░░   33%     1/3
+  parameters         █████░░░░░░░░░░░░░░░   25%     1/4
+  schema properties  █████░░░░░░░░░░░░░░░   29%    5/17
+  response codes     ████░░░░░░░░░░░░░░░░   20%     1/5
+
+API coverage of cafe-orders (menu.arazzo.yaml)
+  operations         ░░░░░░░░░░░░░░░░░░░░    0%     0/3
+  parameters         ░░░░░░░░░░░░░░░░░░░░    0%     0/2
+  schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
+  response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
+
+API coverage of menu-api (menu-errors.arazzo.yaml)
+  operations         █████████████░░░░░░░   66%     2/3
+  parameters         ██████████░░░░░░░░░░   50%     2/4
+  schema properties  █████████░░░░░░░░░░░   47%    8/17
+  response codes     ████████░░░░░░░░░░░░   40%     2/5
+
+API coverage of cafe-menu.yaml (All files)
+  operations         █████████████░░░░░░░   66%      2/3
+  parameters         ██████████░░░░░░░░░░   50%      2/4
+  schema properties  ███████████████░░░░░   76%    13/17
+  response codes     ████████████░░░░░░░░   60%      3/5
+
+API coverage of cafe-orders.yaml (All files)
+  operations         ░░░░░░░░░░░░░░░░░░░░    0%     0/3
+  parameters         ░░░░░░░░░░░░░░░░░░░░    0%     0/2
+  schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
+  response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
 
   Operations of cafe-menu.yaml that no step called:
     POST /menu (createMenuItem)
@@ -448,9 +466,9 @@ Below the table, the command lists the operations of each description that no st
 | Schema properties | Every property reachable from the JSON request and response body schemas, and every field of a form or multipart request body. | A step sent the property in a request body or received it in a JSON response.        |
 | Response codes    | Every response of an operation.                                                                                                | A step received the status. Status ranges such as `4XX` and `default` count as well. |
 
-The rows of a file show its OpenAPI source descriptions by name.
+A heading names an OpenAPI source description and, in parentheses, the Arazzo file that uses it.
 When a step calls a workflow from another Arazzo file, Respect measures the OpenAPI source descriptions of that file too.
-When you run several files, the `All files` rows measure each API description once for all the files that use it.
+When you run several files, the `All files` blocks measure each API description once for all the files that use it.
 The requests of different files add up there.
 
 With `--verbose`, the command prints a table for every API description in place of the list of operations.
@@ -509,7 +527,7 @@ Keep the following in mind when you read the numbers:
   Where they appear again, the properties nested in them are not counted.
 
 With `--coverage` and `--json-output` together, the JSON logs of each file get a `coverage` list with an entry for every API description.
-An entry holds the same totals as the table and, for every operation, the items the steps covered and the items they missed.
+An entry holds the same totals as the terminal output and, for every operation, the items the steps covered and the items they missed.
 For an operation that no step called, `missing` lists the parameters and the response codes, and `missingProperties` gives the number of schema properties.
 The `url` of a description in a local file is its path from the working directory.
 The following entry is shortened to one of its three operations and a few of the items:
