@@ -1,4 +1,4 @@
-import { type CoverageItem, type LoggerInterface } from '@redocly/openapi-core';
+import { type LoggerInterface } from '@redocly/openapi-core';
 import {
   calculateCoverage,
   type OperationCoverage,
@@ -9,13 +9,7 @@ import { bold, green, isColorSupported, red } from 'colorette';
 import * as path from 'node:path';
 
 import { renderCoverageOverview } from '../../utils/render-coverage-overview.js';
-import { plain, renderTable, type Cell, type Row } from './render-table.js';
-
-interface ItemGroup {
-  title: string;
-  // the name of an item that belongs to the group
-  nameOf: (item: CoverageItem) => string | undefined;
-}
+import { renderTable, type Cell, type Row } from './render-table.js';
 
 export function displayCoverageTable(
   filesResult: RunFileResult[],
@@ -87,10 +81,14 @@ function formatNotCoveredOperations(label: string, description: SourceDescriptio
 function formatOperationsDetails(label: string, description: SourceDescriptionCoverage): string {
   const rows = description.operations.flatMap(formatOperationRows);
 
-  return `\n${renderTable([`Operations of ${label}`, 'Items', 'Covered', 'Not covered'], rows)}`;
+  return `\n${renderTable(
+    [`Operations of ${label}`, 'Parameters', 'Response codes', 'Schema properties'],
+    rows,
+    { groupHeader: { title: 'Not covered', firstColumn: 1 } }
+  )}`;
 }
 
-// The covered and the not covered items of an operation side by side, group by group.
+// The not covered parameters, response codes, and schema properties of an operation, side by side.
 function formatOperationRows(operation: OperationCoverage): Row[] {
   const { covered, missing, missingProperties = 0 } = operation;
   const isCalled = covered.some((item) => item.kind === 'operation');
@@ -99,55 +97,24 @@ function formatOperationRows(operation: OperationCoverage): Row[] {
     paint: isCalled ? green : red,
   };
 
-  const statuses = [...covered, ...missing]
-    .flatMap((item) => (item.kind === 'response' ? [item.status] : []))
-    .sort();
-  const requestProperties: ItemGroup = {
-    title: 'Request properties',
-    nameOf: (item) =>
-      item.kind === 'property' && item.target === 'request' ? item.path : undefined,
-  };
-  const responseProperties = statuses.map((status): ItemGroup => ({
-    title: `Response ${status} properties`,
-    nameOf: (item) => (item.kind === 'property' && item.status === status ? item.path : undefined),
-  }));
-  const groups: ItemGroup[] = [
-    {
-      title: 'Parameters',
-      nameOf: (item) => (item.kind === 'parameter' ? `${item.name} (${item.in})` : undefined),
-    },
-    requestProperties,
-    {
-      title: 'Response codes',
-      nameOf: (item) => (item.kind === 'response' ? item.status : undefined),
-    },
-    ...responseProperties,
-  ];
-
-  const rows: Row[] = [];
-  for (const { title, nameOf } of groups) {
-    const coveredNames = covered.flatMap((item) => nameOf(item) ?? []);
-    const missingNames = missing.flatMap((item) => nameOf(item) ?? []);
-
-    for (let index = 0; index < Math.max(coveredNames.length, missingNames.length); index++) {
-      rows.push([
-        rows.length === 0 ? operationCell : undefined,
-        index === 0 ? { text: title, paint: plain } : undefined,
-        { text: coveredNames[index] ?? '', paint: green },
-        { text: missingNames[index] ?? '', paint: red },
-      ]);
-    }
-  }
-
+  const parameters = missing.flatMap((item) =>
+    item.kind === 'parameter' ? [`${item.name} (${item.in})`] : []
+  );
+  const responses = missing.flatMap((item) => (item.kind === 'response' ? [item.status] : []));
+  // a property is followed by the response code of its body, or by `request`
+  const properties = missing.flatMap((item) =>
+    item.kind === 'property' ? [`${item.path} (${item.status ?? item.target})`] : []
+  );
   // the properties of an operation that no step called are counted instead of being listed
   if (missingProperties > 0) {
-    rows.push([
-      rows.length === 0 ? operationCell : undefined,
-      { text: 'Schema properties', paint: plain },
-      undefined,
-      { text: `${missingProperties} not covered`, paint: red },
-    ]);
+    properties.push(`all ${missingProperties}`);
   }
 
-  return rows.length > 0 ? rows : [[operationCell]];
+  const columns = [parameters, responses, properties];
+  const rowCount = Math.max(1, ...columns.map((names) => names.length));
+
+  return Array.from({ length: rowCount }, (_, rowIndex) => [
+    rowIndex === 0 ? operationCell : undefined,
+    ...columns.map((names) => ({ text: names[rowIndex] ?? '', paint: red })),
+  ]);
 }

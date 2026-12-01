@@ -240,7 +240,7 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 
   `npx @redocly/cli@latest respect test-file.yaml --coverage`
 
-  Add `--verbose` to list the covered and the not covered items of every operation:
+  Add `--verbose` to list the not covered parameters, response codes, and schema properties of every operation:
 
   `npx @redocly/cli@latest respect test-file.yaml --coverage --verbose`
 
@@ -472,34 +472,26 @@ When you run several files, the `All files` blocks measure each API description 
 The requests of different files add up there.
 
 With `--verbose`, the command prints a table for every API description in place of the list of operations.
-The table shows the covered and the not covered parameters, response codes, and schema properties of every operation that a step called.
-Every item of an operation that no step called is missing.
-For such an operation, the table lists the parameters and the response codes, and gives the number of schema properties.
+The table has a row for every operation and, under `Not covered`, the parameters, the response codes, and the schema properties of the operation that no step covered.
+A schema property is followed by the response code of its body, or by `request` when it belongs to the request body.
+Every item of an operation that no step called is not covered.
+For such an operation, the table lists the parameters and the response codes, and gives the number of schema properties, for example `all 2`.
 
 ```bash
-┌─────────────────────────────────────────────────────────┬─────────────────────────┬───────────────────┬───────────────────┐
-│ Operations of menu-api                                  │ Items                   │ Covered           │ Not covered       │
-├─────────────────────────────────────────────────────────┼─────────────────────────┼───────────────────┼───────────────────┤
-│ ✓ GET /menu (listMenuItems)                             │ Parameters              │ limit (query)     │ search (query)    │
-│                                                         │ Response codes          │ 400               │ 200               │
-│                                                         │ Response 200 properties │                   │ object            │
-│                                                         │                         │                   │ items             │
-│                                                         │                         │                   │ items[].id        │
-│                                                         │                         │                   │ items[].name      │
-│                                                         │                         │                   │ items[].price     │
-│                                                         │ Response 400 properties │ type              │ details           │
-│                                                         │                         │ title             │                   │
-│                                                         │                         │ status            │                   │
-│                                                         │                         │ instance          │                   │
-│ x POST /menu (createMenuItem)                           │ Response codes          │                   │ 201               │
-│                                                         │ Schema properties       │                   │ 2 not covered     │
-│ ✓ GET /menu-item-images/{menuItemId} (getMenuItemPhoto) │ Parameters              │ menuItemId (path) │ photoSize (query) │
-│                                                         │ Response codes          │ 404               │ 200               │
-│                                                         │ Response 404 properties │ type              │ details           │
-│                                                         │                         │ title             │                   │
-│                                                         │                         │ status            │                   │
-│                                                         │                         │ instance          │                   │
-└─────────────────────────────────────────────────────────┴─────────────────────────┴───────────────────┴───────────────────┘
+┌─────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────┐
+│ Operations of menu-api                                  │ Not covered                                              │
+│                                                         ├───────────────────┬────────────────┬─────────────────────┤
+│                                                         │ Parameters        │ Response codes │ Schema properties   │
+├─────────────────────────────────────────────────────────┼───────────────────┼────────────────┼─────────────────────┤
+│ ✓ GET /menu (listMenuItems)                             │ search (query)    │ 200            │ object (200)        │
+│                                                         │                   │                │ items (200)         │
+│                                                         │                   │                │ items[].id (200)    │
+│                                                         │                   │                │ items[].name (200)  │
+│                                                         │                   │                │ items[].price (200) │
+│                                                         │                   │                │ details (400)       │
+│ x POST /menu (createMenuItem)                           │                   │ 201            │ all 2               │
+│ ✓ GET /menu-item-images/{menuItemId} (getMenuItemPhoto) │ photoSize (query) │ 200            │ details (404)       │
+└─────────────────────────────────────────────────────────┴───────────────────┴────────────────┴─────────────────────┘
 ```
 
 Keep the following in mind when you read the numbers:

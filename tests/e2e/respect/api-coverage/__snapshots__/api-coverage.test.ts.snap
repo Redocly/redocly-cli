@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`should list the covered and the not covered items of every operation with --verbose 1`] = `
+exports[`should list the not covered items of every operation of every description with --verbose 1`] = `
 "──────────────────────────────────────────────────────────────────────────────── 
  
   Running workflow menu-errors.arazzo.yaml / menu-errors 
@@ -74,29 +74,37 @@ API coverage of menu-api (menu-errors.arazzo.yaml)
   schema properties  █████████░░░░░░░░░░░   47%    8/17
   response codes     ████████░░░░░░░░░░░░   40%     2/5
 
-┌─────────────────────────────────────────────────────────┬─────────────────────────┬───────────────────┬───────────────────┐
-│ Operations of menu-api                                  │ Items                   │ Covered           │ Not covered       │
-├─────────────────────────────────────────────────────────┼─────────────────────────┼───────────────────┼───────────────────┤
-│ ✓ GET /menu (listMenuItems)                             │ Parameters              │ limit (query)     │ search (query)    │
-│                                                         │ Response codes          │ 400               │ 200               │
-│                                                         │ Response 200 properties │                   │ object            │
-│                                                         │                         │                   │ items             │
-│                                                         │                         │                   │ items[].id        │
-│                                                         │                         │                   │ items[].name      │
-│                                                         │                         │                   │ items[].price     │
-│                                                         │ Response 400 properties │ type              │ details           │
-│                                                         │                         │ title             │                   │
-│                                                         │                         │ status            │                   │
-│                                                         │                         │ instance          │                   │
-│ x POST /menu (createMenuItem)                           │ Response codes          │                   │ 201               │
-│                                                         │ Schema properties       │                   │ 2 not covered     │
-│ ✓ GET /menu-item-images/{menuItemId} (getMenuItemPhoto) │ Parameters              │ menuItemId (path) │ photoSize (query) │
-│                                                         │ Response codes          │ 404               │ 200               │
-│                                                         │ Response 404 properties │ type              │ details           │
-│                                                         │                         │ title             │                   │
-│                                                         │                         │ status            │                   │
-│                                                         │                         │ instance          │                   │
-└─────────────────────────────────────────────────────────┴─────────────────────────┴───────────────────┴───────────────────┘
+API coverage of orders-api (menu-errors.arazzo.yaml)
+  operations         ░░░░░░░░░░░░░░░░░░░░    0%     0/3
+  parameters         ░░░░░░░░░░░░░░░░░░░░    0%     0/2
+  schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
+  response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
+
+┌─────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────┐
+│ Operations of menu-api                                  │ Not covered                                              │
+│                                                         ├───────────────────┬────────────────┬─────────────────────┤
+│                                                         │ Parameters        │ Response codes │ Schema properties   │
+├─────────────────────────────────────────────────────────┼───────────────────┼────────────────┼─────────────────────┤
+│ ✓ GET /menu (listMenuItems)                             │ search (query)    │ 200            │ object (200)        │
+│                                                         │                   │                │ items (200)         │
+│                                                         │                   │                │ items[].id (200)    │
+│                                                         │                   │                │ items[].name (200)  │
+│                                                         │                   │                │ items[].price (200) │
+│                                                         │                   │                │ details (400)       │
+│ x POST /menu (createMenuItem)                           │                   │ 201            │ all 2               │
+│ ✓ GET /menu-item-images/{menuItemId} (getMenuItemPhoto) │ photoSize (query) │ 200            │ details (404)       │
+└─────────────────────────────────────────────────────────┴───────────────────┴────────────────┴─────────────────────┘
+
+┌────────────────────────────────────────┬─────────────────────────────────────────────────────┐
+│ Operations of orders-api               │ Not covered                                         │
+│                                        ├────────────────┬────────────────┬───────────────────┤
+│                                        │ Parameters     │ Response codes │ Schema properties │
+├────────────────────────────────────────┼────────────────┼────────────────┼───────────────────┤
+│ x GET /orders (listOrders)             │ limit (query)  │ 200            │ all 3             │
+│ x POST /orders (createOrder)           │                │ 201            │ all 11            │
+│                                        │                │ 400            │                   │
+│ x GET /orders/{orderId} (getOrderById) │ orderId (path) │ 200            │ all 2             │
+└────────────────────────────────────────┴────────────────┴────────────────┴───────────────────┘
  
 
 
@@ -171,6 +179,12 @@ API coverage of menu-api (menu-errors.arazzo.yaml)
   parameters         ██████████░░░░░░░░░░   50%     2/4
   schema properties  █████████░░░░░░░░░░░   47%    8/17
   response codes     ████████░░░░░░░░░░░░   40%     2/5
+
+API coverage of orders-api (menu-errors.arazzo.yaml)
+  operations         ░░░░░░░░░░░░░░░░░░░░    0%     0/3
+  parameters         ░░░░░░░░░░░░░░░░░░░░    0%     0/2
+  schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
+  response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
 
 API coverage of cafe-menu.yaml (All files)
   operations         █████████████░░░░░░░   66%      2/3

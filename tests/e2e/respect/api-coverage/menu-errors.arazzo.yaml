@@ -8,12 +8,15 @@ sourceDescriptions:
   - name: menu-api
     type: openapi
     url: ./cafe-menu.yaml
+  - name: orders-api
+    type: openapi
+    url: ./cafe-orders.yaml
 
 workflows:
   - workflowId: menu-errors
     steps:
       - stepId: list-menu-items-with-invalid-limit
-        operationId: listMenuItems
+        operationId: $sourceDescriptions.menu-api.listMenuItems
         parameters:
           - in: query
             name: limit
@@ -21,7 +24,7 @@ workflows:
         successCriteria:
           - condition: $statusCode == 400
       - stepId: get-photo-of-unknown-menu-item
-        operationId: getMenuItemPhoto
+        operationId: $sourceDescriptions.menu-api.getMenuItemPhoto
         parameters:
           - in: path
             name: menuItemId
