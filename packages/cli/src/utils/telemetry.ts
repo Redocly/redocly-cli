@@ -1,4 +1,4 @@
-import { CloudEvents, type EventPayload, type EventType } from '@redocly/cli-otel';
+import { CloudEvents, type EventPayload } from '@redocly/cli-otel';
 import {
   ConfigTypes,
   getMajorSpecVersion,
@@ -112,13 +112,13 @@ export async function sendTelemetry({
 
     const majorSpecVersion = getMajorSpecVersion(spec_version as SpecVersion);
     const apiArguments = args.apis ?? (args.api === undefined ? [] : [args.api]);
-    const eventData: EventPayload<EventType> = [
+    const eventData: EventPayload<'com.redocly.command.ran'> = [
       {
-        id: command,
+        id: String(command),
         object: 'command',
         uri: `urn:redocly:cli:command:${command}`,
         logged_in: logged_in ? 'yes' : 'no',
-        command,
+        command: String(command),
         ...cleanArgs(args, process.argv.slice(2), optionAliases),
         node_version: process.version,
         npm_version: getNpmVersion(),

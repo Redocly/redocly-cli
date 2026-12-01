@@ -486,7 +486,7 @@ describe('telemetry default sink', () => {
           id: 'getOrder',
           object: 'operation',
           uri: `${sdkUri}:operation:getOrder`,
-          window_ms: sent['cloudevents.event_data.operation.window_ms'],
+          window_ms: Number(sent['cloudevents.event_data.operation.window_ms']),
           calls: 1,
           attempts: 1,
           duration_sum_ms: 10,
@@ -507,7 +507,7 @@ describe('telemetry default sink', () => {
       ],
     });
     const expected = processCloudEventAttributes(
-      { ...event, id: sent['cloudevents.event_id'] },
+      { ...event, id: String(sent['cloudevents.event_id']) },
       new Date(String(sent['cloudevents.event_time']))
     );
     // `toEqual` skips the attributes that the mapper leaves undefined, such as `env`.
