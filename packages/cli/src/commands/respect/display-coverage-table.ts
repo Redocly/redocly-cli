@@ -9,7 +9,7 @@ import { bold, green, isColorSupported, red } from 'colorette';
 import * as path from 'node:path';
 
 import { renderCoverageOverview } from '../../utils/render-coverage-overview.js';
-import { renderTable, type Cell, type Row } from './render-table.js';
+import { renderTable, type Row } from './render-table.js';
 
 export function displayCoverageTable(
   filesResult: RunFileResult[],
@@ -79,23 +79,25 @@ function formatNotCoveredOperations(label: string, description: SourceDescriptio
 }
 
 function formatOperationsDetails(label: string, description: SourceDescriptionCoverage): string {
-  const rows = description.operations.flatMap(formatOperationRows);
+  const rows = description.operations.map(formatOperationRow);
 
   return `\n${renderTable(
     [`Operations of ${label}`, 'Parameters', 'Response codes', 'Schema properties'],
     rows,
-    { groupHeader: { title: 'Not covered', firstColumn: 1 } }
+    { groupHeader: { title: 'Not covered', firstColumn: 1 }, maxWidth: process.stdout.columns }
   )}`;
 }
 
 // The not covered parameters, response codes, and schema properties of an operation, side by side.
-function formatOperationRows(operation: OperationCoverage): Row[] {
-  const { covered, missing, missingProperties = 0 } = operation;
+function formatOperationRow(operation: OperationCoverage): Row {
+  const { method, path: operationPath, operationId, covered, missing } = operation;
+  const { missingProperties = 0 } = operation;
   const isCalled = covered.some((item) => item.kind === 'operation');
-  const operationCell: Cell = {
-    text: `${isCalled ? '✓' : 'x'} ${formatOperation(operation)}`,
-    paint: isCalled ? green : red,
-  };
+  // the operationId has a line of its own, so a long one does not widen the table
+  const operationLines = [
+    `${isCalled ? '✓' : 'x'} ${method} ${operationPath}`,
+    ...(operationId ? [`  ${operationId}`] : []),
+  ];
 
   const parameters = missing.flatMap((item) =>
     item.kind === 'parameter' ? [`${item.name} (${item.in})`] : []
@@ -110,11 +112,8 @@ function formatOperationRows(operation: OperationCoverage): Row[] {
     properties.push(`all ${missingProperties}`);
   }
 
-  const columns = [parameters, responses, properties];
-  const rowCount = Math.max(1, ...columns.map((names) => names.length));
-
-  return Array.from({ length: rowCount }, (_, rowIndex) => [
-    rowIndex === 0 ? operationCell : undefined,
-    ...columns.map((names) => ({ text: names[rowIndex] ?? '', paint: red })),
-  ]);
+  return [
+    { text: operationLines.join('\n'), paint: isCalled ? green : red },
+    ...[parameters, responses, properties].map((names) => ({ text: names.join('\n'), paint: red })),
+  ];
 }
