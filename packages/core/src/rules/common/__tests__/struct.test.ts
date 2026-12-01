@@ -646,7 +646,9 @@ describe('Oas3.1 struct', () => {
     const results = await lintDocument({
       externalRefResolver: new BaseResolver(),
       document,
-      config: await createConfig({ rules: { struct: 'error' } }),
+      config: await createConfig({
+        rules: { struct: 'error', 'nullable-type-sibling': 'error' },
+      }),
     });
 
     expect(replaceSourceWithRef(results)).toEqual([]);
