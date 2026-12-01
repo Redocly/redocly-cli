@@ -20,6 +20,8 @@ import type { UserContext } from '../../walk.js';
 type AnyOas3Definition = Oas3Definition | Oas3_1Definition | Oas3_2Definition;
 
 const COMPONENT_NAME_PATTERN = new RegExp(`^[${COMPONENT_NAME_CHARS}]+$`);
+// the characters that RFC 3986 allows in a URI reference
+const URI_REFERENCE_PATTERN = /^[\w\-.~:/?#[\]@!$&'()*+,;=%]+$/;
 
 export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
   exceptions?: { path: string; methods?: string[] }[];
@@ -41,8 +43,14 @@ export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
       leave(root: Oas2Definition | AnyOas3Definition, { report, specVersion }: UserContext) {
         for (const [name, scheme] of referencedSchemes.entries()) {
           if (scheme.defined) continue;
-          // OpenAPI 3.2 also accepts the URI of a Security Scheme Object, and such a name cannot be a component name
-          if (specVersion === 'oas3_2' && !COMPONENT_NAME_PATTERN.test(name)) continue;
+          // In OpenAPI 3.2, a name that cannot be a component name but can be a URI is the URI of a Security Scheme Object
+          if (
+            specVersion === 'oas3_2' &&
+            !COMPONENT_NAME_PATTERN.test(name) &&
+            URI_REFERENCE_PATTERN.test(name)
+          ) {
+            continue;
+          }
           for (const reportedFromLocation of scheme.from) {
             report({
               message: `There is no \`${name}\` security scheme defined.`,
