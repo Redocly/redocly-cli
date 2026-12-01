@@ -1,5 +1,92 @@
 # @redocly/respect-core
 
+## 2.86.0
+
+### Minor Changes
+
+- Added the `RESPONSE_HEADER_CHECK` check to Respect to verify that responses include the required headers and that header values match the API description.
+  To relax the check, use `--severity RESPONSE_HEADER_CHECK=warn` or `--severity RESPONSE_HEADER_CHECK=off`.
+
+### Patch Changes
+
+- Fixed an issue where `lint` reported false `outputs-defined` errors and `respect` didn't run an Arazzo description when two workflows had steps with the same `stepId`.
+  Two workflows can use the same `stepId` without false errors, and the rule reports a reference to a step of another workflow.
+- Updated @redocly/openapi-core to v2.86.0.
+
+## 2.85.0
+
+### Minor Changes
+
+- Added the `no-step-requestBody-with-workflowId` rule for Arazzo descriptions.
+  It reports the `requestBody` of a step that uses `workflowId`, because a request body is only passed to an operation.
+- Added the `spec-no-invalid-runtime-expressions` rule for Arazzo descriptions.
+  It reports an invalid runtime expression in the `outputs` of a workflow or a step, in the `context` of a criterion or a selector, in the `reference` of a reusable object, and in the `operationPath` or the `channelPath` of a step.
+- Added the `spec-step-dependsOn-defined` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step whose `dependsOn` list has a value that does not reference a defined step.
+- Added `format` validation to the response schema checks in Respect, using the same formats as the lint rules.
+  For example, a response value with `format: date-time` that is not a valid date-time fails the schema check.
+
+### Patch Changes
+
+- Fixed an issue where Respect could take a long time to evaluate a string with many unclosed `$faker` calls.
+- Fixed an issue where Respect failed with the `Maximum call stack size exceeded` error when more than one Arazzo file in a run used the same OpenAPI description with a recursive schema.
+- Fixed an issue where Respect failed with the `Maximum call stack size exceeded` error when a workflow `inputs` schema was recursive.
+- Fixed an issue where Respect did not evaluate a runtime expression with a name that starts with a digit, an underscore, or a hyphen, such as `$inputs._token`, or an `$inputs` expression with a JSON Pointer, such as `$inputs.customer#/name`.
+- Fixed an issue where Respect didn't evaluate runtime expressions with characters that the Arazzo specification allows in JSON Pointers or query and path parameter names.
+- Updated @redocly/openapi-core to v2.85.0.
+
+## 2.84.0
+
+### Minor Changes
+
+- Added support for the OAuth2 `clientCredentials` and `password` flows to the `x-security` extension in Respect.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule didn't report an Arazzo criterion that has a `type` and no `context`.
+- Fixed an issue where the `struct` rule reported an Arazzo request body that had no `payload`, even though the field was optional.
+- Fixed an issue where Respect failed steps that called a workflow from a previously run Arazzo description with `Property time is not expected here` and `Property checks is not expected here` errors.
+- Fixed an issue where the Respect schema check failed with the `Ajv error: Maximum call stack size exceeded` message when a response schema had a discriminator with many values.
+- Fixed an issue where the Respect schema check failed with the `Ajv error: discriminator: requires oneOf or anyOf composite keyword` message when a response schema had a `discriminator` without `oneOf` or `anyOf`.
+  Respect checks such a response against the rest of the schema.
+- Fixed an issue where Respect ignored the `rfc9535` version of a `jsonpath` criterion.
+  A criterion with `type: { type: jsonpath, version: rfc9535 }` queries its `context` value the same way as a Selector Object, so `$[?(@.category == "dessert")]` filters the items of a list.
+- Fixed an issue where Respect failed a step with the `Maximum call stack size exceeded` error when a request or a response was described with a recursive schema.
+  Respect checks a response against a recursive schema instead of skipping the schema check with a warning.
+- Fixed an issue where the Respect schema check failed with the `must have required property` message when a response did not have a required property that is marked `writeOnly` through `allOf`.
+- Updated @redocly/openapi-core to v2.84.0.
+
+## 2.83.0
+
+### Minor Changes
+
+- Added the `spec-step-parameters-in-required` rule for Arazzo descriptions.
+  It reports a step or workflow parameter without the `in` field, unless it only reaches steps that use `workflowId`.
+- Added support for Arazzo 1.1.0 Selector Objects with a `jsonpath` or `jsonpointer` type to the `respect` command.
+  A Selector Object in step or workflow `outputs`, a parameter value, a request body payload, or a replacement value gives the data that the selector picks from its `context`.
+
+### Patch Changes
+
+- Fixed an issue where the `criteria` of a success or failure action in `respect` could not read the workflow inputs.
+  A condition such as `$inputs.flag == true` was always false, so the action never ran.
+- Fixed an issue where a `jsonpath` criterion always failed when its condition started with a member name, as in `$.items[?(@.category == "dessert")]`.
+  Respect applies such a condition to the `context` value, the same way as a Selector Object.
+- Fixed an issue where a `jsonpath` success criterion did not match when its condition had a runtime expression inside quotes, as in `$[?(@.status == "{$inputs.expectedStatus}")]`.
+- Fixed an issue where `respect` sent `[object Object]` instead of a form when a step did not set `contentType: multipart/form-data` in its `requestBody`, and the content type came from the OpenAPI operation or from a `Content-Type` header parameter.
+  A `$file(...)` reference in the payload of such a step is loaded as a file when the request body of the operation is `multipart/form-data`.
+- Fixed an issue where `respect` sent `[object Object]` in a `multipart/form-data` request body when a runtime expression gave an object.
+  The object is sent as `parent[child]` fields and a list as repeated fields, the same way as values written in the description.
+  A payload that a runtime expression sets as a whole is sent as a form.
+- Fixed an issue where `respect` reported `Invalid JSON Pointer` for a valid replacement `target` when the replacement `value` could not be evaluated.
+  The step fails with the error of the value.
+- Fixed an issue where Respect failed a step that calls a workflow with `workflowId` when the step's `outputs` used `$inputs`, `$steps`, or `$workflows`.
+  The expressions also work in the `selector` of a Selector Object, for example `{$inputs.name}`.
+- Improved the error that Respect reports when an output of a step that calls a workflow with `workflowId` fails to resolve: the message now names the output.
+- Fixed an issue where Respect reported an extra `unexpected error` for a step that calls a workflow with `workflowId` when the called workflow failed and left a value that the `outputs` of the step read unset.
+- Fixed an issue where Respect did not explain why an output of a step that calls a workflow with `workflowId` had no value when it read the request or the response, as in `$response.body` or `$statusCode`.
+  The step now fails with a message that says it sends no request, the same as for its success criteria.
+- Updated @redocly/openapi-core to v2.83.0.
+
 ## 2.82.0
 
 ### Minor Changes

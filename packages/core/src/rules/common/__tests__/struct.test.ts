@@ -608,6 +608,52 @@ describe('Oas3.1 struct', () => {
     `);
   });
 
+  it('should not report on boolean schemas', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            get:
+              parameters:
+                - name: filter
+                  in: query
+                  schema: true
+              responses:
+                '200':
+                  description: OK
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/OrderMetadata'
+        components:
+          schemas:
+            OrderMetadata: true
+            Order:
+              type: object
+              not: false
+              allOf:
+                - true
+              $defs:
+                Unavailable: false
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        rules: { struct: 'error', 'nullable-type-sibling': 'error' },
+      }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
   it('should flag invalid dependentSchemas', async () => {
     const document = parseYamlToDocument(
       outdent`
@@ -653,6 +699,41 @@ describe('Oas3.1 struct', () => {
         },
       ]
     `);
+  });
+});
+
+describe('Oas3.2 struct', () => {
+  it('should not report on a cookie parameter with the cookie style', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /menu:
+            get:
+              operationId: listMenuItems
+              parameters:
+                - name: preferences
+                  in: cookie
+                  style: cookie
+                  schema:
+                    type: string
+              responses:
+                '200':
+                  description: OK
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
   });
 });
 
@@ -1074,5 +1155,280 @@ describe('Arazzo struct', () => {
         },
       ]
     `);
+  });
+
+  it('should report a criterion that has a type and no context', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.0.1
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                successCriteria:
+                  - condition: $statusCode == 200
+                  - context: $response.body
+                    condition: $.items[?(@.category == 'beverage')]
+                    type: jsonpath
+                  - condition: ^200$
+                    type: regex
+                  - condition: $statusCode == 200
+                    type: simple
+                onFailure:
+                  - name: stop
+                    type: end
+                    criteria:
+                      - condition: $.title
+                        type:
+                          type: jsonpath
+                          version: draft-goessner-dispatch-jsonpath-00
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/0/successCriteria/2",
+              "reportOnKey": true,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The field \`context\` must be present on this level.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/0/successCriteria/3",
+              "reportOnKey": true,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The field \`context\` must be present on this level.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/0/onFailure/0/criteria/0",
+              "reportOnKey": true,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The field \`context\` must be present on this level.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should report a criterion that has a type and no context in Arazzo 1.1.0', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.0
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                successCriteria:
+                  - condition: $.items[?(@.category == 'beverage')]
+                    type:
+                      type: jsonpath
+                      version: rfc9535
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/0/successCriteria/0",
+              "reportOnKey": true,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The field \`context\` must be present on this level.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should not report a request body that has replacements and no payload', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.0.1
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                requestBody:
+                  contentType: application/json
+                  replacements:
+                    - target: /customerName
+                      value: $inputs.customerName
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should not report a request body that has replacements and no payload in Arazzo 1.1.0', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.0
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                requestBody:
+                  contentType: application/json
+                  replacements:
+                    - target: /orderItems/0/menuItemId
+                      value:
+                        context: $inputs.menuItem
+                        selector: $.id
+                        type:
+                          type: jsonpath
+                          version: rfc9535
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should not report replacements with literal values of any type in Arazzo 1.1.0', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.0
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                requestBody:
+                  contentType: application/json
+                  replacements:
+                    - target: /count
+                      value: 42
+                    - target: /price
+                      value: 12.5
+                    - target: /enabled
+                      value: true
+                    - target: /disabled
+                      value: false
+                    - target: /items
+                      value:
+                        - 1
+                        - two
+                        - null
+                        - nested: true
+                    - target: /metadata
+                      value:
+                        label: example
+                        count: 42
+                    - target: /emptyArray
+                      value: []
+                    - target: /emptyObject
+                      value: {}
+                    - target: /optional
+                      value: null
+                    - target: /status
+                      value: completed
+                    - target: /customerName
+                      value: $inputs.customerName
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
   });
 });
