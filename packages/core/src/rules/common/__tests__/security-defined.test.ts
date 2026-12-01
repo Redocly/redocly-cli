@@ -324,4 +324,114 @@ describe('Oas3 security-defined', () => {
       ]
     `);
   });
+
+  it('should report a security requirement named with a URI in OpenAPI 3.1', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            post:
+              operationId: createOrder
+              security:
+                - './security.yaml#/components/securitySchemes/apiKey': []
+              responses:
+                '201':
+                  description: Created
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'security-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/post/security/0/.~1security.yaml#~1components~1securitySchemes~1apiKey",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "There is no \`./security.yaml#/components/securitySchemes/apiKey\` security scheme defined.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/security-defined",
+          "ruleId": "security-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+});
+
+describe('Oas3.2 security-defined', () => {
+  it('should not report on a security requirement named with the URI of a security scheme', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            post:
+              operationId: createOrder
+              security:
+                - './security.yaml#/components/securitySchemes/apiKey': []
+                - bearerAuth: []
+                - bearer auth: []
+              responses:
+                '201':
+                  description: Created
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'security-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/post/security/1/bearerAuth",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "There is no \`bearerAuth\` security scheme defined.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/security-defined",
+          "ruleId": "security-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/post/security/2/bearer auth",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "There is no \`bearer auth\` security scheme defined.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/security-defined",
+          "ruleId": "security-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
 });
