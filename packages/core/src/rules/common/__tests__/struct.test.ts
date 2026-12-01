@@ -752,6 +752,54 @@ describe('Oas3.2 struct', () => {
 
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
+
+  it('should report allowReserved in a Header Object', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  description: OK
+                  headers:
+                    X-Rate-Limit-Remaining:
+                      schema:
+                        type: integer
+                      allowReserved: true
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/get/responses/200/headers/X-Rate-Limit-Remaining/allowReserved",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Property \`allowReserved\` is not expected here.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
 });
 
 describe('AsyncAPI bindings struct', () => {

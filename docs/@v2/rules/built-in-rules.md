@@ -71,6 +71,7 @@ The rules list is split into sections.
 - [path-declaration-must-exist](./oas/path-declaration-must-exist.md): Paths must define template variables where placeholders are needed
 - [path-not-include-query](./oas/path-not-include-query.md): No query parameters in path declarations (declare them as parameters with `in: query`)
 - [path-parameters-defined](./oas/path-parameters-defined.md): Path template variables must be defined as parameters
+- [spec-no-invalid-parameter-combinations](./oas/spec-no-invalid-parameter-combinations.md): Ensures that Parameter and Header objects have valid combinations of fields
 
 ### Paths
 
@@ -102,7 +103,6 @@ The rules list is split into sections.
 - [spec-discriminator-defaultMapping](./oas/spec-discriminator-defaultMapping.md): Ensures that discriminator objects with optional `propertyName` include a `defaultMapping` field
 - [spec-example-values](./oas/spec-example-values.md): Ensures that example objects have valid field combinations
 - [spec-no-invalid-encoding-combinations](./oas/spec-no-invalid-encoding-combinations.md): Ensures that MediaType objects have valid combinations of encoding fields
-- [spec-no-invalid-parameter-combinations](./oas/spec-no-invalid-parameter-combinations.md): Ensures that Parameter and Header objects have valid combinations of fields
 - [required-string-property-missing-min-length](./oas/required-string-property-missing-min-length.md): All required properties of type string must have a `minLength` configured
 
 ### Servers
