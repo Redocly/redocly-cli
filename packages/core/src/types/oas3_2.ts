@@ -225,7 +225,12 @@ const Parameter: NodeType = {
         'cookie',
       ],
       description:
-        'Describes how the parameter value is serialized depending on the type of the parameter value. Default (based on value of in): for query - form; for path - simple; for header - simple; for cookie - form.',
+        'Describes how the parameter value will be serialized depending on the type of the parameter value. The default depends on the value of in: "form" for "query" and "cookie", and "simple" for "path" and "header". "cookie" parameters SHOULD use the "cookie" style; the "form" default is kept for compatibility.',
+    },
+    explode: {
+      type: 'boolean',
+      description:
+        'When this is true, parameter values of type array or object generate separate parameters for each value of the array or key-value pair of the map. For other types of parameters, or when style is "deepObject", this field has no effect. When style is "form" or "cookie", the default value is true. For all other styles, the default value is false.',
     },
   },
 };
