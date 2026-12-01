@@ -5,7 +5,7 @@ import {
   type RunFileResult,
   type SourceDescriptionCoverage,
 } from '@redocly/respect-core';
-import { bold, green, isColorSupported, red } from 'colorette';
+import { green, isColorSupported, red } from 'colorette';
 import * as path from 'node:path';
 
 import { renderCoverageOverview } from '../../utils/render-coverage-overview.js';
@@ -52,30 +52,15 @@ export function displayCoverageTable(
     )
     .join('\n');
 
-  for (const { label, description } of totalDescriptions) {
-    output += verbose
-      ? formatOperationsDetails(label, description)
-      : formatNotCoveredOperations(label, description);
+  if (verbose) {
+    for (const { label, description } of totalDescriptions) {
+      output += formatOperationsDetails(label, description);
+    }
+  } else {
+    output += '\n  Run with --verbose to see what is not covered in every operation.\n';
   }
 
   logger.output(output);
-}
-
-function formatOperation({ method, path: operationPath, operationId }: OperationCoverage): string {
-  return `${method} ${operationPath}${operationId ? ` (${operationId})` : ''}`;
-}
-
-function formatNotCoveredOperations(label: string, description: SourceDescriptionCoverage): string {
-  const notCovered = description.operations.filter(({ missing }) =>
-    missing.some((item) => item.kind === 'operation')
-  );
-  if (notCovered.length === 0) {
-    return '';
-  }
-
-  const lines = notCovered.map((operation) => `    ${formatOperation(operation)}`);
-
-  return `\n  Operations of ${bold(label)} that no step called:\n${lines.join('\n')}\n`;
 }
 
 function formatOperationsDetails(label: string, description: SourceDescriptionCoverage): string {
@@ -95,7 +80,7 @@ function formatOperationRow(operation: OperationCoverage): Row {
   const isCalled = covered.some((item) => item.kind === 'operation');
   // the operationId has a line of its own, so a long one does not widen the table
   const operationLines = [
-    `${isCalled ? '✓' : 'x'} ${method} ${operationPath}`,
+    `${isCalled ? '✓' : 'x'} ${operationPath} ${method}`,
     ...(operationId ? [`  ${operationId}`] : []),
   ];
 
