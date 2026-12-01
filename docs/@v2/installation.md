@@ -1,3 +1,9 @@
+---
+seo:
+  title: Install Redocly CLI v2
+  description: Install Redocly CLI v2 locally with npm, run commands with npx, download standalone binaries, use Docker images, and configure proxy environment variables.
+---
+
 # Install Redocly CLI
 
 Choose the most appropriate installation method for your needs:
