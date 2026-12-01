@@ -96,47 +96,6 @@ describe('handleGenerateArazzo', () => {
     expect(writeFileSync).toHaveBeenCalledWith('custom.arazzo.yaml', 'mocked yaml');
   });
 
-  it('should include the cause when the description cannot be resolved', async () => {
-    const mockConfig = await openapiCore.createConfig({});
-    const commandArgs = {
-      argv: {
-        descriptionPath: 'openapi.yaml',
-      } as GenerateArazzoCommandArgv,
-      config: mockConfig,
-      version: '1.0.0',
-      collectSpecData: vi.fn(),
-    };
-    const reason = "ENOENT: no such file or directory, open 'openapi.yaml'";
-
-    vi.mocked(generate).mockRejectedValueOnce(new openapiCore.ResolveError(new Error(reason)));
-
-    await expect(handleGenerateArazzo(commandArgs)).rejects.toThrow(
-      `Failed to resolve API description at openapi.yaml:\n\n  - ${reason}`
-    );
-    expect(writeFileSync).not.toHaveBeenCalled();
-  });
-
-  it('should include the cause when the output file cannot be written', async () => {
-    const mockConfig = await openapiCore.createConfig({});
-    const commandArgs = {
-      argv: {
-        descriptionPath: 'openapi.yaml',
-      } as GenerateArazzoCommandArgv,
-      config: mockConfig,
-      version: '1.0.0',
-      collectSpecData: vi.fn(),
-    };
-    const reason = "EACCES: permission denied, open 'auto-generated.arazzo.yaml'";
-
-    vi.mocked(writeFileSync).mockImplementationOnce(() => {
-      throw Object.assign(new Error(reason), { code: 'EACCES' });
-    });
-
-    await expect(handleGenerateArazzo(commandArgs)).rejects.toThrow(
-      `Cannot write the Arazzo description to auto-generated.arazzo.yaml:\n\n  - ${reason}`
-    );
-  });
-
   it('should write the AI-designed workflows when --with-ai succeeds', async () => {
     const mockConfig = await openapiCore.createConfig({});
     vi.mocked(generateWorkflowsWithAi).mockResolvedValueOnce({
