@@ -37,13 +37,13 @@ export async function handleStats({ argv, config, collectSpecData }: CommandArgs
   }
   const [{ path }] = await getFallbackApisOrExit([api], config);
   const externalRefResolver = new BaseResolver(config.resolve);
-  let document: Document;
+  let rootDocument: Document;
   try {
-    const bundleResult = await bundle({ config, ref: path });
-    document = bundleResult.bundle;
+    rootDocument = (await externalRefResolver.resolveDocument(null, path, true)) as Document;
   } catch (error) {
     handleError(error, path);
   }
+  const { bundle: document } = await bundle({ config, doc: rootDocument });
   collectSpecData?.(document);
   const specVersion = detectSpec(document.parsed);
   const types = normalizeTypes(config.extendTypes(getTypes(specVersion), specVersion), config);
