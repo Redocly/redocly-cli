@@ -27,6 +27,7 @@ __changesets__.json
 **/.claude/agent-memory-local
 **/.claude/first-run
 **/.claude/assistant-daemon-state.json
+/dist/
 
 tests/lint-output/api-definitions/
 tests/lint-output/specs/

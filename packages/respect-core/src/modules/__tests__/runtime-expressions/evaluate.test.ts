@@ -5,6 +5,7 @@ import { createFaker } from '../../faker.js';
 import {
   evaluateRuntimeExpressionPayload,
   evaluateRuntimeExpression,
+  evaluateSingleRuntimeExpression,
 } from '../../runtime-expressions/index.js';
 
 const faker = createFaker();
@@ -543,7 +544,26 @@ describe('evaluateRuntimeExpressionPayload', () => {
     ).toEqual('123');
   });
 
-  it('should evaluate multipart/form-data payload ', () => {
+  it('should evaluate a name that starts with an underscore or a digit, and an input with a JSON Pointer', () => {
+    const context = {
+      ...runtimeExpressionContext,
+      $inputs: { _token: 'secret', '2fa': '123456', customer: { name: 'Ada' } },
+    };
+
+    expect(
+      evaluateRuntimeExpressionPayload({
+        payload: {
+          token: '$inputs._token',
+          code: '$inputs.2fa',
+          customerName: '$inputs.customer#/name',
+        },
+        context,
+        logger,
+      })
+    ).toEqual({ token: 'secret', code: '123456', customerName: 'Ada' });
+  });
+
+  it('should keep the file references of a multipart/form-data payload', () => {
     const payload = {
       name: 'test',
       singleFile: "$file('./test.yaml')",
@@ -556,11 +576,7 @@ describe('evaluateRuntimeExpressionPayload', () => {
         contentType: 'multipart/form-data',
         logger,
       })
-    ).toEqual({
-      multipleFiles: ['./logo.png', './image.svg'],
-      name: 'test',
-      singleFile: './test.yaml',
-    });
+    ).toEqual(payload);
   });
 
   it('should evaluate payload with different outputs access variations', () => {
@@ -865,5 +881,403 @@ describe('evaluateRuntimeExpression', () => {
 
     expect(evaluateRuntimeExpression('$response.body#/a+b', context, logger)).toEqual(1);
     expect(evaluateRuntimeExpression("$response.body#/it's == 2", context, logger)).toEqual(true);
+  });
+});
+
+describe('evaluateRuntimeExpressionPayload with a Selector Object', () => {
+  const context = {
+    $inputs: { menuItemName: 'tea' },
+    $response: {
+      body: {
+        object: 'list',
+        page: { limit: 10, 'next-page': { 'page-token': 'abc' } },
+        items: [
+          { id: 'prd_0000000000seedtrams0000000', name: 'tiramisu' },
+          { id: 'prd_0000000000seedteabv0000000', name: 'tea' },
+        ],
+      },
+    },
+  } as unknown as RuntimeExpressionContext;
+
+  it('should return the value a singular JSONPath query selects', () => {
+    const payload = { context: '$response.body', selector: '$.items[1].name', type: 'jsonpath' };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual('tea');
+  });
+
+  it('should return every value a JSONPath filter selects, with an embedded expression resolved', () => {
+    const payload = {
+      context: '$response.body',
+      selector: '$.items[?(@.name == {$inputs.menuItemName})].id',
+      type: { type: 'jsonpath', version: 'rfc9535' },
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual([
+      'prd_0000000000seedteabv0000000',
+    ]);
+  });
+
+  it('should insert an embedded expression inside quotes as text', () => {
+    const payload = {
+      inDoubleQuotes: {
+        context: '$response.body',
+        selector: '$.items[?(@.name == "{$inputs.menuItemName}")].id',
+        type: 'jsonpath',
+      },
+      inSingleQuotes: {
+        context: '$response.body',
+        selector: "$.items[?(@.name == '{$inputs.menuItemName}')].id",
+        type: 'jsonpath',
+      },
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual({
+      inDoubleQuotes: ['prd_0000000000seedteabv0000000'],
+      inSingleQuotes: ['prd_0000000000seedteabv0000000'],
+    });
+  });
+
+  it('should resolve embedded expressions inside and outside quotes in one selector', () => {
+    const payload = {
+      context: '$response.body',
+      selector:
+        '$.items[?(@.name != "it\\"s" && @.name == "{$inputs.menuItemName}" && @.name == {$inputs.menuItemName})].id',
+      type: 'jsonpath',
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual([
+      'prd_0000000000seedteabv0000000',
+    ]);
+  });
+
+  it('should escape the quotes of an embedded value inside quotes', () => {
+    const payload = {
+      context: '$inputs.notes',
+      selector: '$[?(@.text == "{$inputs.quotedNote}")].id',
+      type: 'jsonpath',
+    };
+
+    expect(
+      evaluateRuntimeExpressionPayload({
+        payload,
+        context: {
+          ...context,
+          $inputs: {
+            quotedNote: 'a "hot" tea\\',
+            notes: [
+              { id: 1, text: 'a "hot" tea\\' },
+              { id: 2, text: 'a hot tea' },
+            ],
+          },
+        },
+        logger,
+      })
+    ).toEqual([1]);
+  });
+
+  it('should return an empty list when a JSONPath filter selects nothing', () => {
+    const payload = {
+      context: '$response.body',
+      selector: '$.items[?(@.name == "espresso")].id',
+      type: 'jsonpath',
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual([]);
+  });
+
+  it('should return the value a JSON Pointer selects', () => {
+    const payload = { context: '$response.body', selector: '/items/0/id', type: 'jsonpointer' };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual(
+      'prd_0000000000seedtrams0000000'
+    );
+  });
+
+  it('should select by a key that has a hyphen and keep the keys of the selected value', () => {
+    const payload = {
+      token: {
+        context: '$response.body',
+        selector: '/page/next-page/page-token',
+        type: 'jsonpointer',
+      },
+      nextPage: { context: '$response.body', selector: "$.page['next-page']", type: 'jsonpath' },
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual({
+      token: 'abc',
+      nextPage: { 'page-token': 'abc' },
+    });
+  });
+
+  it('should keep a file in a payload', () => {
+    const file = new Blob(['photo']);
+    const payload = {
+      photo: file,
+      name: { context: '$response.body', selector: '$.items[0].name', type: 'jsonpath' },
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual({
+      photo: file,
+      name: 'tiramisu',
+    });
+  });
+
+  it('should evaluate a Selector Object nested in a payload and keep other objects as they are', () => {
+    const payload = {
+      limit: { context: '$response.body', selector: '$.page.limit', type: 'jsonpath' },
+      element: { context: 'page', selector: '.title', type: 'css' },
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual({
+      limit: 10,
+      element: { context: 'page', selector: '.title', type: 'css' },
+    });
+  });
+
+  it('should throw when a singular JSONPath query selects no value', () => {
+    const payload = { context: '$response.body', selector: '$.items[5].name', type: 'jsonpath' };
+
+    expect(() =>
+      evaluateRuntimeExpressionPayload({ payload, context, logger })
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: JSONPath selector "$.items[5].name" selects no value in "$response.body".]`
+    );
+  });
+
+  it('should throw on an invalid JSONPath selector', () => {
+    const payload = { context: '$response.body', selector: '$.items[', type: 'jsonpath' };
+
+    expect(() =>
+      evaluateRuntimeExpressionPayload({ payload, context, logger })
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: Invalid JSONPath selector "$.items[": Expected "'", "*", "-", "0", ":", "?", "\\"", [1-9], or [\\t-\\n\\r ] but end of input found.]`
+    );
+  });
+
+  it('should throw when the context has no value', () => {
+    const payload = { context: '$inputs.missing', selector: '$[*]', type: 'jsonpath' };
+
+    expect(() =>
+      evaluateRuntimeExpressionPayload({ payload, context, logger })
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: Selector context "$inputs.missing" has no value.]`
+    );
+  });
+
+  it('should throw on a selector type that is not supported', () => {
+    const payload = { context: '$response.body', selector: '/list/items', type: 'xpath' };
+
+    expect(() =>
+      evaluateRuntimeExpressionPayload({ payload, context, logger })
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: Selector type "xpath" is not supported. Use "jsonpath" (RFC 9535) or "jsonpointer".]`
+    );
+  });
+
+  it('should throw on a JSONPath version that is not supported', () => {
+    const payload = {
+      context: '$response.body',
+      selector: '$.items[0].name',
+      type: { type: 'jsonpath', version: 'draft-goessner-dispatch-jsonpath-00' },
+    };
+
+    expect(() =>
+      evaluateRuntimeExpressionPayload({ payload, context, logger })
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: Selector type {"type":"jsonpath","version":"draft-goessner-dispatch-jsonpath-00"} is not supported. Use "jsonpath" (RFC 9535) or "jsonpointer".]`
+    );
+  });
+
+  it('should throw on a JSON Pointer version that is not supported', () => {
+    const payload = {
+      context: '$response.body',
+      selector: '/items/0/name',
+      type: { type: 'jsonpointer', version: 'rfc0000' },
+    };
+
+    expect(() =>
+      evaluateRuntimeExpressionPayload({ payload, context, logger })
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: Selector type {"type":"jsonpointer","version":"rfc0000"} is not supported. Use "jsonpath" (RFC 9535) or "jsonpointer".]`
+    );
+  });
+
+  it('should throw on a JSON Pointer that does not start with a slash', () => {
+    const payload = { context: '$response.body', selector: 'items', type: 'jsonpointer' };
+
+    expect(() =>
+      evaluateRuntimeExpressionPayload({ payload, context, logger })
+    ).toThrowErrorMatchingInlineSnapshot(
+      `[Error: Invalid JSON Pointer selector "items". A JSON Pointer is empty or starts with "/".]`
+    );
+  });
+});
+
+describe('a value that holds a single runtime expression', () => {
+  const context = {
+    $request: {
+      query: { $filter: "name eq 'tea'", 'page[size]': 10 },
+      path: { 'user.id': 'usr_1' },
+    },
+    $response: {
+      body: {
+        id: 'ord_1',
+        '@odata.nextLink': 'https://cafe.example/orders?page=2',
+        'hydra:member': [{ id: 'ord_1', owner: 'usr_1' }],
+        'first name': 'Ada',
+        café: 'Redocly Cafe',
+      },
+    },
+    $steps: { 'create-order': { outputs: { order: { id: { value: 7 } } } } },
+  } as unknown as RuntimeExpressionContext;
+
+  it('should read a JSON Pointer token with the characters the Arazzo ABNF allows', () => {
+    const payload = {
+      nextLink: '$response.body#/@odata.nextLink',
+      firstOrderId: '$response.body#/hydra:member/0/id',
+      cafe: '$response.body#/café',
+      firstName: '{$response.body#/first name}',
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual({
+      nextLink: 'https://cafe.example/orders?page=2',
+      firstOrderId: 'ord_1',
+      cafe: 'Redocly Cafe',
+      firstName: 'Ada',
+    });
+  });
+
+  it('should read a JSON Pointer with a dot as a key first, and then as a key with a property', () => {
+    const context = {
+      $response: {
+        body: {
+          'hydra:member': [{ id: 'ord_1' }, { id: 'ord_2' }],
+          'odata.count': 2,
+          items: ['tea'],
+          'items.length': 'key',
+        },
+      },
+    } as unknown as RuntimeExpressionContext;
+    const payload = {
+      memberCount: '$response.body#/hydra:member.length',
+      secondOrderId: '$response.body#/hydra:member.1.id',
+      count: '$response.body#/odata.count',
+      key: '$response.body#/items.length',
+      itemCount: '$response.body#/items/0.length',
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual({
+      memberCount: 2,
+      secondOrderId: 'ord_2',
+      count: 2,
+      key: 'key',
+      itemCount: 3,
+    });
+    expect(evaluateRuntimeExpression('$response.body#/odata.count == 2', context, logger)).toEqual(
+      true
+    );
+    expect(() =>
+      evaluateRuntimeExpressionPayload({
+        payload: '$response.body#/hydra:total.length',
+        context,
+        logger,
+      })
+    ).toThrow(
+      `Error in resolving runtime expression '$response.body#/hydra:total.length': JSON Pointer "/hydra:total.length" reaches no value.`
+    );
+  });
+
+  it('should read a query or a path name up to the end of the expression', () => {
+    const payload = {
+      filter: '$request.query.$filter',
+      pageSize: '$request.query.page[size]',
+      userId: '$request.path.user.id',
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual({
+      filter: "name eq 'tea'",
+      pageSize: 10,
+      userId: 'usr_1',
+    });
+  });
+
+  it('should read the dots of an output name as a property chain before a JSON Pointer', () => {
+    const payload = '$steps.create-order.outputs.order.id#/value';
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual(7);
+  });
+
+  it('should evaluate an embedded expression in a string', () => {
+    const payload = '{$response.body#/@odata.nextLink}&size={$request.query.page[size]}';
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual(
+      'https://cafe.example/orders?page=2&size=10'
+    );
+  });
+
+  it('should evaluate an expression with spaces inside the curly braces', () => {
+    const payload = {
+      firstName: '{ $response.body#/first name }',
+      link: 'next={ $response.body#/@odata.nextLink }',
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual({
+      firstName: 'Ada',
+      link: 'next=https://cafe.example/orders?page=2',
+    });
+  });
+
+  it('should keep a value with a space and an expression that Respect does not support as text', () => {
+    const payload = {
+      message: '$response.body#/id is ready',
+      self: '$self',
+      messagePayload: '$message.payload#/id',
+    };
+
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual({
+      message: 'ord_1 is ready',
+      self: '$self',
+      messagePayload: '$message.payload#/id',
+    });
+  });
+
+  it('should throw for a JSON Pointer that reaches no value', () => {
+    const payload = '$response.body#/@odata.count';
+
+    expect(() => evaluateRuntimeExpressionPayload({ payload, context, logger })).toThrow(
+      `Error in resolving runtime expression '$response.body#/@odata.count': JSON Pointer "/@odata.count" reaches no value.`
+    );
+  });
+
+  it('should evaluate a context, also with a space in a JSON Pointer token', () => {
+    const payload = {
+      byPointer: {
+        context: '$response.body#/hydra:member',
+        selector: '/0/id',
+        type: 'jsonpointer',
+      },
+      byPath: {
+        context: '$response.body',
+        selector: "$['hydra:member'][?@.owner == {$request.path.user.id}].id",
+        type: 'jsonpath',
+      },
+    };
+
+    expect(evaluateSingleRuntimeExpression('$response.body#/first name', context, logger)).toEqual(
+      'Ada'
+    );
+    expect(evaluateRuntimeExpressionPayload({ payload, context, logger })).toEqual({
+      byPointer: 'ord_1',
+      byPath: ['ord_1'],
+    });
+  });
+
+  it('should parse a condition as before', () => {
+    expect(() =>
+      evaluateRuntimeExpression('$response.body#/@odata.count > 0', context, logger)
+    ).toThrow('Runtime expression is not valid: $response.body#/@odata.count > 0');
+    expect(() =>
+      evaluateRuntimeExpression("$request.query.$filter == 'tea'", context, logger)
+    ).toThrow("Runtime expression is not valid: $request.query.$filter == 'tea'");
   });
 });

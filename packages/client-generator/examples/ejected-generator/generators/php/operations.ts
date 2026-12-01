@@ -1,4 +1,4 @@
-// Ejected from @redocly/client-generator@0.10.1 — the built-in "php" generator.
+// Ejected from @redocly/client-generator@0.10.9 — the built-in "php" generator.
 // This file is yours: edit freely; the generated client stays machine-owned and is
 // rebuilt by `redocly generate-client`. Newer generator versions merge in with
 // `redocly eject-generator php --update`.
@@ -15,6 +15,7 @@ import {
   type OperationModel,
   sseResponse,
   uniqueIdentifiers,
+  getOperationId,
 } from '@redocly/client-generator';
 import type { PhpPrinter } from '@redocly/client-generator/printers/php';
 
@@ -26,8 +27,8 @@ import { phpElementType, phpNullable, phpType } from './types.ts';
 const MUTATING = new Set(['post', 'put', 'patch']);
 
 type MethodArgs = {
-  pathArgs: Array<{ php: string; wire: string; type: string }>;
-  /** `value` is the expression to send: a date object formats itself, everything else is the variable. */
+  /** `value` is the expression to send: an enum sends its value, a date object formats itself, everything else is the variable. */
+  pathArgs: Array<{ php: string; wire: string; type: string; value: string }>;
   queryArgs: Array<{ php: string; wire: string; type: string; value: string }>;
   signature: string[];
 };
@@ -60,11 +61,15 @@ export function methodArgs(
     [...op.pathParams, ...op.queryParams].map((param) => param.name),
     { style: 'camel', reserved: PHP, taken: SIGNATURE_ARG_SLOTS }
   );
-  const pathArgs = op.pathParams.map((param, index) => ({
-    php: names[index],
-    wire: param.name,
-    type: phpType(param.schema, model, dateType),
-  }));
+  const pathArgs = op.pathParams.map((param, index) => {
+    const php = names[index];
+    return {
+      php,
+      wire: param.name,
+      type: phpType(param.schema, model, dateType),
+      value: serialization(param.schema, `${'$'}${php}`, model, dateType) ?? `${'$'}${php}`,
+    };
+  });
   const queryArgs = op.queryParams.map((param, index) => {
     const php = names[op.pathParams.length + index];
     return {
@@ -100,7 +105,7 @@ function writeRequestSetup(
   model: ApiModel,
   args: MethodArgs
 ): void {
-  printer.line(`$op = self::OPERATIONS[${phpString(op.specName ?? op.name)}];`);
+  printer.line(`$op = self::OPERATIONS[${phpString(getOperationId(op))}];`);
   printer.line(
     `[$authHeaders, $query, $cookies] = resolveAuth(${phpSecurityArg(op, model)}, $this->config->auth);`
   );
@@ -114,7 +119,7 @@ function writeRequestSetup(
     );
   }
   const pathDict = args.pathArgs
-    .map(({ php, wire }) => `${phpString(wire)} => ${'$'}${php}`)
+    .map(({ wire, value }) => `${phpString(wire)} => ${value}`)
     .join(', ');
   printer.line(`$url = buildUrl($this->config->serverUrl, $op['path'], [${pathDict}]);`);
   printer.line('$requestHeaders = array_merge($authHeaders, $headers ?? []);');

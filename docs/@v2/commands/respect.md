@@ -12,8 +12,14 @@ Use this command to execute API tests described in an Arazzo description.
 
 {% admonition type="warning" name="Important" %}
 The `respect` command supports Arazzo 1.0.1 descriptions.
-Of the features added in Arazzo 1.1.0, it supports only the `parameters` field of success and failure actions and the [`querystring` parameter location](#parameters-with-in-querystring).
-When an action references a workflow with `workflowId`, `respect` passes the action's parameters to that workflow as inputs.
+Of the features added in Arazzo 1.1.0, it supports only these:
+
+- The `parameters` field of success and failure actions.
+  When an action references a workflow with `workflowId`, `respect` passes the action's parameters to that workflow as inputs.
+- The [`querystring` parameter location](#parameters-with-in-querystring).
+- [Selector Objects](#selector-objects) with a `jsonpath` or `jsonpointer` type.
+- The `rfc9535` version of a [`jsonpath` criterion](#jsonpath-criteria).
+
 AsyncAPI source descriptions are not supported either; if you need them, upvote or open an issue in the [Redocly CLI repository](https://github.com/Redocly/redocly-cli/issues).
 {% /admonition %}
 
@@ -127,7 +133,7 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 - --severity
 - string
 - Severity of the check.
-  Customize the severity level of validation checks for status codes, schemas, and content types.
+  Customize the severity level of validation checks for status codes, schemas, content types, and response headers.
   Setting the severity level is useful when:
   - You're actively developing your API and want to temporarily relax validation.
   - You're testing new API behavior that doesn't match the current schema.
@@ -137,8 +143,26 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   The following checks can be configured:
   - `STATUS_CODE_CHECK`: Verifies if the status code returned with API responses matches the statuses described in the provided OpenAPI description.
   - `SCHEMA_CHECK`: Verifies if the response body schema matches what is defined in the provided OpenAPI description.
+    Respect also validates the `format` keyword, with the same formats as the lint rules:
+
+    - date and time: `date`, `time`, `date-time`, `iso-time`, `iso-date-time`, `duration`
+    - URIs and URLs: `uri`, `uri-reference`, `uri-template`, `url`
+    - email and network addresses: `email`, `hostname`, `ipv4`, `ipv6`
+    - JSON Pointers: `json-pointer`, `json-pointer-uri-fragment`, `relative-json-pointer`
+    - integers: `int32`, `int64`
+    - other strings: `byte`, `regex`, `uuid`
+
+    `float`, `double`, `password` and `binary` accept any value, and formats that are not in this list are ignored.
+    Unlike the lint rules, the `url` format accepts any URL with a host, so a URL on `localhost` or a private host is valid.
+    In OpenAPI 3.1 and 3.2, JSON Schema treats `format` as an annotation by default, so this check is stricter than plain JSON Schema validation.
+
   - `SUCCESS_CRITERIA_CHECK`: Verifies if the success criteria defined in the provided Arazzo description has been met.
   - `CONTENT_TYPE_CHECK`: Verifies if the `Content-Type` matches what is defined in the provided OpenAPI description.
+  - `RESPONSE_HEADER_CHECK`: Verifies if the response includes the headers marked as `required` in the provided OpenAPI description.
+    It also verifies if each described header in the response matches its schema.
+    A header described as an array is read as a comma-separated list, as the `simple` style serializes it.
+    Header values are checked against the same formats as `SCHEMA_CHECK`, for example `format: uuid` on an `X-Request-ID` header.
+    Headers described as objects or with `content` are checked for presence only.
 
   The following severity values are available:
   - `error`: Validation failures cause the workflow to fail.
@@ -199,7 +223,7 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 - boolean
 - Disables masking of secrets in the output.
   By default, `respect` masks sensitive information with `********` in both terminal logs and file outputs.
-  Sensitive information includes values described with `format: password`, and tokens and authentication headers from `x-security`.
+  Sensitive information includes values described with `format: password`, tokens and authentication headers from `x-security`, and the credentials and tokens of an OAuth2 token request.
 
   When this flag is set to `true`, the raw (unmasked) data shows in all outputs.
 
@@ -260,6 +284,110 @@ For `application/x-www-form-urlencoded`, an array property repeats its name for 
 The parameters that a workflow or a step sets take priority.
 `respect` does not take a `querystring` parameter from the OpenAPI description when the workflow or the step sets `query` or `querystring` parameters.
 It does not take `query` parameters from the OpenAPI description when the workflow or the step sets a `querystring` parameter.
+
+## Selector Objects
+
+A Selector Object picks a value from structured data, such as a response body.
+`respect` evaluates a Selector Object in these places:
+
+- step and workflow `outputs`
+- the `value` of a parameter of a workflow, a step, or a success or failure action
+- a request body `payload`
+- the `value` of a replacement
+
+A Selector Object in `outputs` needs an Arazzo 1.1.0 description.
+The other places accept a Selector Object in an Arazzo 1.0.1 description too.
+The `context` is a runtime expression that gives the data, and the `selector` picks a value from that data.
+
+```yaml
+steps:
+  - stepId: list-menu-items
+    operationId: listMenuItems
+    outputs:
+      menu: $response.body
+      dessertIds:
+        context: $response.body
+        selector: $.items[?(@.category == "dessert")].id
+        type: jsonpath
+      pageLimit:
+        context: $response.body
+        selector: /page/limit
+        type: jsonpointer
+  - stepId: get-menu-item-photo
+    operationId: getMenuItemPhoto
+    parameters:
+      - in: path
+        name: menuItemId
+        value:
+          context: $steps.list-menu-items.outputs.menu
+          selector: $.items[0].id
+          type: jsonpath
+```
+
+`respect` supports the `jsonpath` selector type, as defined in RFC 9535, and the `jsonpointer` selector type.
+A step with a selector of another type or version fails.
+
+- A `jsonpointer` selector gives the value at the pointer.
+  The pointer is empty or starts with `/`.
+- A `jsonpath` selector that consists only of names and indexes, such as `$.items[0].id`, gives the value it selects.
+- Any other `jsonpath` selector, such as one with a filter, a wildcard, or a slice, gives the list of the values it selects.
+  The result is a list also when the selector selects one value or none.
+  Read an item of that list with a JSON Pointer, as in `$steps.list-menu-items.outputs.dessertIds#/0`.
+
+The step fails when a `jsonpointer` selector, or a `jsonpath` selector of names and indexes, selects no value.
+
+A selector reads the keys of its `context` as they are, so with `context: $response.body` the selector `$['special-note']` selects the `special-note` key.
+An output that a runtime expression saves, such as `menu: $response.body`, has the hyphens in its keys replaced with underscores.
+A selector on that output reads the same key as `$.special_note`, and a `jsonpath` success criterion reads it as `@.special_note`, as in `$[?(@.special_note == "no-sugar")]`.
+
+A `jsonpath` selector can embed runtime expressions in curly braces, for example `$.items[?(@.category == "{$inputs.category}")].id`.
+Inside a quoted string, `respect` inserts the text of the value.
+Outside a quoted string, as in `$.items[?(@.category == {$inputs.category})].id`, it inserts a string value together with its quotes.
+
+A Selector Object has a `context`, a `selector`, and a `type` of `jsonpath`, `xpath`, or `jsonpointer`.
+`respect` reads every object with these fields as a Selector Object.
+A request body cannot send such an object as a literal value.
+
+## JSONPath criteria
+
+A criterion with `type: jsonpath` passes when its `condition` selects at least one value from its `context`.
+
+- A condition that starts with a member name, such as `$.items[?(@.category == "dessert")]`, queries the `context` value, the same way as a [Selector Object](#selector-objects).
+- Any other condition queries a list that holds the `context` value as its only item, so a filter tests the value itself.
+  With `context: $response.body`, the condition `$[?(@.status == 401)]` passes when the response body is an object with that status.
+
+```yaml
+steps:
+  - stepId: list-menu-items
+    operationId: listMenuItems
+    successCriteria:
+      - context: $response.body
+        condition: $.items[?(@.category == "dessert")]
+        type: jsonpath
+    outputs:
+      dessertIds:
+        context: $response.body
+        selector: $.items[?(@.category == "dessert")].id
+        type: jsonpath
+```
+
+The second form is specific to `respect`: in RFC 9535, the root `$` is the `context` value.
+When the `context` is a list, a criterion filters its items with `$[*][?(@.category == "dessert")]`, and a selector filters them with `$[?(@.category == "dessert")]`.
+
+To query the `context` value with every condition, set the `rfc9535` version in the criterion type.
+The criterion then uses the same query as a Selector Object, also when the `context` is a list.
+It needs an Arazzo 1.1.0 description.
+
+```yaml
+successCriteria:
+  - context: $response.body#/items
+    condition: $[?(@.category == "dessert")]
+    type:
+      type: jsonpath
+      version: rfc9535
+```
+
+With this version, a filter such as `$[?(@.status == 401)]` tests the member values of an object `context`, not the object itself.
 
 ## Examples
 
