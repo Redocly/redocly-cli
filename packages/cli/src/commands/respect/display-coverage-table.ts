@@ -1,13 +1,14 @@
-import { type CoverageCount, type CoverageItem, type LoggerInterface } from '@redocly/openapi-core';
+import { type CoverageItem, type LoggerInterface } from '@redocly/openapi-core';
 import {
   calculateCoverage,
   type OperationCoverage,
   type RunFileResult,
   type SourceDescriptionCoverage,
 } from '@redocly/respect-core';
-import { bold, gray, green, red, yellow } from 'colorette';
+import { bold, green, isColorSupported, red } from 'colorette';
 import * as path from 'node:path';
 
+import { renderCoverageOverview } from '../../utils/render-coverage-overview.js';
 import { plain, renderTable, type Cell, type Row } from './render-table.js';
 
 interface ItemGroup {
@@ -45,20 +46,17 @@ export function displayCoverageTable(
     return;
   }
 
-  const rows: Row[] = sections.flatMap(({ title, descriptions }) => [
-    [{ text: title, paint: bold }],
-    ...descriptions.map(({ label, description: { totals } }) => [
-      { text: `  ${label}`, paint: plain },
-      formatCount(totals.operations),
-      formatCount(totals.parameters),
-      formatCount(totals.properties),
-      formatCount(totals.responses),
-    ]),
-  ]);
-  let output = renderTable(
-    ['API coverage', 'Operations', 'Parameters', 'Schema properties', 'Response codes'],
-    rows
-  );
+  let output = sections
+    .flatMap(({ title, descriptions }) =>
+      descriptions.map(({ label, description: { totals } }) =>
+        renderCoverageOverview({
+          heading: `API coverage of ${label} (${title})`,
+          totals,
+          color: isColorSupported,
+        })
+      )
+    )
+    .join('\n');
 
   for (const { label, description } of totalDescriptions) {
     output += verbose
@@ -67,18 +65,6 @@ export function displayCoverageTable(
   }
 
   logger.output(output);
-}
-
-function formatCount({ covered, total }: CoverageCount): Cell {
-  if (total === 0) {
-    return { text: '-', paint: gray };
-  }
-  const percent = Math.floor((covered / total) * 100);
-
-  return {
-    text: `${percent}% (${covered}/${total})`,
-    paint: percent >= 80 ? green : percent >= 50 ? yellow : red,
-  };
 }
 
 function formatOperation({ method, path: operationPath, operationId }: OperationCoverage): string {
