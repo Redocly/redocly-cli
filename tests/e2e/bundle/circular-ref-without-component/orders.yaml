@@ -1,0 +1,10 @@
+post:
+  summary: Create an order
+  operationId: createOrder
+  responses:
+    '201':
+      description: Order created successfully.
+  callbacks:
+    orderCreated:
+      '{$request.body#/callbackUrl}':
+        $ref: orders.yaml
