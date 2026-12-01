@@ -213,6 +213,20 @@ const Parameter: NodeType = {
         'REQUIRED. The location of the parameter. Possible values are "query", "querystring", "header", "path" or "cookie".',
       enum: ['query', 'header', 'path', 'cookie', 'querystring'],
     },
+    style: {
+      enum: [
+        'form',
+        'simple',
+        'label',
+        'matrix',
+        'spaceDelimited',
+        'pipeDelimited',
+        'deepObject',
+        'cookie',
+      ],
+      description:
+        'Describes how the parameter value will be serialized depending on the type of the parameter value. Default values (based on value of in): for query - form; for path - simple; for header - simple; for cookie - form.',
+    },
   },
 };
 
