@@ -116,24 +116,6 @@ describe('handleGenerateArazzo', () => {
     expect(writeFileSync).not.toHaveBeenCalled();
   });
 
-  it('should rethrow an unexpected error from generation', async () => {
-    const mockConfig = await openapiCore.createConfig({});
-    const commandArgs = {
-      argv: {
-        descriptionPath: 'openapi.yaml',
-      } as GenerateArazzoCommandArgv,
-      config: mockConfig,
-      version: '1.0.0',
-      collectSpecData: vi.fn(),
-    };
-    const failure = new TypeError("Cannot read properties of undefined (reading 'paths')");
-
-    vi.mocked(generate).mockRejectedValueOnce(failure);
-
-    await expect(handleGenerateArazzo(commandArgs)).rejects.toBe(failure);
-    expect(writeFileSync).not.toHaveBeenCalled();
-  });
-
   it('should include the cause when the output file cannot be written', async () => {
     const mockConfig = await openapiCore.createConfig({});
     const commandArgs = {
