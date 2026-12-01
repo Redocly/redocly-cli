@@ -80,31 +80,35 @@ API coverage of orders-api (menu-errors.arazzo.yaml)
   schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
   response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
 
-┌─────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────┐
-│ Operations of menu-api                                  │ Not covered                                              │
-│                                                         ├───────────────────┬────────────────┬─────────────────────┤
-│                                                         │ Parameters        │ Response codes │ Schema properties   │
-├─────────────────────────────────────────────────────────┼───────────────────┼────────────────┼─────────────────────┤
-│ ✓ GET /menu (listMenuItems)                             │ search (query)    │ 200            │ object (200)        │
-│                                                         │                   │                │ items (200)         │
-│                                                         │                   │                │ items[].id (200)    │
-│                                                         │                   │                │ items[].name (200)  │
-│                                                         │                   │                │ items[].price (200) │
-│                                                         │                   │                │ details (400)       │
-│ x POST /menu (createMenuItem)                           │                   │ 201            │ all 2               │
-│ ✓ GET /menu-item-images/{menuItemId} (getMenuItemPhoto) │ photoSize (query) │ 200            │ details (404)       │
-└─────────────────────────────────────────────────────────┴───────────────────┴────────────────┴─────────────────────┘
+┌──────────────────────────────────────┬──────────────────────────────────────────────────────────┐
+│ Operations of menu-api               │ Not covered                                              │
+│                                      ├───────────────────┬────────────────┬─────────────────────┤
+│                                      │ Parameters        │ Response codes │ Schema properties   │
+├──────────────────────────────────────┼───────────────────┼────────────────┼─────────────────────┤
+│ ✓ GET /menu                          │ search (query)    │ 200            │ object (200)        │
+│   listMenuItems                      │                   │                │ items (200)         │
+│                                      │                   │                │ items[].id (200)    │
+│                                      │                   │                │ items[].name (200)  │
+│                                      │                   │                │ items[].price (200) │
+│                                      │                   │                │ details (400)       │
+│ x POST /menu                         │                   │ 201            │ all 2               │
+│   createMenuItem                     │                   │                │                     │
+│ ✓ GET /menu-item-images/{menuItemId} │ photoSize (query) │ 200            │ details (404)       │
+│   getMenuItemPhoto                   │                   │                │                     │
+└──────────────────────────────────────┴───────────────────┴────────────────┴─────────────────────┘
 
-┌────────────────────────────────────────┬─────────────────────────────────────────────────────┐
-│ Operations of orders-api               │ Not covered                                         │
-│                                        ├────────────────┬────────────────┬───────────────────┤
-│                                        │ Parameters     │ Response codes │ Schema properties │
-├────────────────────────────────────────┼────────────────┼────────────────┼───────────────────┤
-│ x GET /orders (listOrders)             │ limit (query)  │ 200            │ all 3             │
-│ x POST /orders (createOrder)           │                │ 201            │ all 11            │
-│                                        │                │ 400            │                   │
-│ x GET /orders/{orderId} (getOrderById) │ orderId (path) │ 200            │ all 2             │
-└────────────────────────────────────────┴────────────────┴────────────────┴───────────────────┘
+┌──────────────────────────┬─────────────────────────────────────────────────────┐
+│ Operations of orders-api │ Not covered                                         │
+│                          ├────────────────┬────────────────┬───────────────────┤
+│                          │ Parameters     │ Response codes │ Schema properties │
+├──────────────────────────┼────────────────┼────────────────┼───────────────────┤
+│ x GET /orders            │ limit (query)  │ 200            │ all 3             │
+│   listOrders             │                │                │                   │
+│ x POST /orders           │                │ 201            │ all 11            │
+│   createOrder            │                │ 400            │                   │
+│ x GET /orders/{orderId}  │ orderId (path) │ 200            │ all 2             │
+│   getOrderById           │                │                │                   │
+└──────────────────────────┴────────────────┴────────────────┴───────────────────┘
  
 
 

@@ -473,25 +473,30 @@ The requests of different files add up there.
 
 With `--verbose`, the command prints a table for every API description in place of the list of operations.
 The table has a row for every operation and, under `Not covered`, the parameters, the response codes, and the schema properties of the operation that no step covered.
+The `operationId` of an operation is on the line below its method and path.
 A schema property is followed by the response code of its body, or by `request` when it belongs to the request body.
+In a property, `[]` stands for the items of a list: `items[].id` is the `id` of every item of `items`, and `[].id` is the `id` of every item of a body that is a list itself.
 Every item of an operation that no step called is not covered.
 For such an operation, the table lists the parameters and the response codes, and gives the number of schema properties, for example `all 2`.
+In a terminal that is narrower than the table, long paths and names continue on the next line of their column.
 
 ```bash
-┌─────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────┐
-│ Operations of menu-api                                  │ Not covered                                              │
-│                                                         ├───────────────────┬────────────────┬─────────────────────┤
-│                                                         │ Parameters        │ Response codes │ Schema properties   │
-├─────────────────────────────────────────────────────────┼───────────────────┼────────────────┼─────────────────────┤
-│ ✓ GET /menu (listMenuItems)                             │ search (query)    │ 200            │ object (200)        │
-│                                                         │                   │                │ items (200)         │
-│                                                         │                   │                │ items[].id (200)    │
-│                                                         │                   │                │ items[].name (200)  │
-│                                                         │                   │                │ items[].price (200) │
-│                                                         │                   │                │ details (400)       │
-│ x POST /menu (createMenuItem)                           │                   │ 201            │ all 2               │
-│ ✓ GET /menu-item-images/{menuItemId} (getMenuItemPhoto) │ photoSize (query) │ 200            │ details (404)       │
-└─────────────────────────────────────────────────────────┴───────────────────┴────────────────┴─────────────────────┘
+┌──────────────────────────────────────┬──────────────────────────────────────────────────────────┐
+│ Operations of menu-api               │ Not covered                                              │
+│                                      ├───────────────────┬────────────────┬─────────────────────┤
+│                                      │ Parameters        │ Response codes │ Schema properties   │
+├──────────────────────────────────────┼───────────────────┼────────────────┼─────────────────────┤
+│ ✓ GET /menu                          │ search (query)    │ 200            │ object (200)        │
+│   listMenuItems                      │                   │                │ items (200)         │
+│                                      │                   │                │ items[].id (200)    │
+│                                      │                   │                │ items[].name (200)  │
+│                                      │                   │                │ items[].price (200) │
+│                                      │                   │                │ details (400)       │
+│ x POST /menu                         │                   │ 201            │ all 2               │
+│   createMenuItem                     │                   │                │                     │
+│ ✓ GET /menu-item-images/{menuItemId} │ photoSize (query) │ 200            │ details (404)       │
+│   getMenuItemPhoto                   │                   │                │                     │
+└──────────────────────────────────────┴───────────────────┴────────────────┴─────────────────────┘
 ```
 
 Keep the following in mind when you read the numbers:
