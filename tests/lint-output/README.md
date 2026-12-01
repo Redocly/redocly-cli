@@ -7,6 +7,8 @@ Compares the lint output of two CLI builds on the Rebilly, GitHub, and Okta API 
 
 The [lint output workflow](../../.github/workflows/lint-output.yaml) runs on every pull request to `main` and posts the result as a comment.
 The base is the first parent of the merge commit, and the check fails when the output differs.
+If the pull request changes the output on purpose, add the `intended-lint-change` label.
+The check still fails when a lint run fails.
 
 ## Read the report
 

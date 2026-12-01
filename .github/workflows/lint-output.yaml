@@ -6,6 +6,7 @@ permissions:
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
     branches:
       - main
 
@@ -52,11 +53,11 @@ jobs:
           bash tests/lint-output/run.sh ../base/packages/cli/lib/index.js tests/lint-output/out/base
           bash tests/lint-output/run.sh packages/cli/lib/index.js tests/lint-output/out/head
 
+      # compare.mjs exits with 1 when the output differs and with 2 when a lint run failed.
+      # The last step fails the job, so the report is posted first.
       - name: Compare the output
         id: compare
-        # The last step fails the job, so the report is posted first.
-        continue-on-error: true
-        run: node tests/lint-output/compare.mjs tests/lint-output/out/base tests/lint-output/out/head tests/lint-output/out/report.md
+        run: node tests/lint-output/compare.mjs tests/lint-output/out/base tests/lint-output/out/head tests/lint-output/out/report.md || echo "exit-code=$?" >> "$GITHUB_OUTPUT"
 
       - name: Comment PR
         if: github.event.pull_request.head.repo.full_name == github.repository
@@ -73,6 +74,6 @@ jobs:
           name: lint-output-report
           path: tests/lint-output/out/report.md
 
-      - name: Fail when the output differs or a lint run failed
-        if: steps.compare.outcome == 'failure'
+      - name: Fail when a lint run failed or the output differs without the label
+        if: steps.compare.outputs.exit-code == '2' || (steps.compare.outputs.exit-code == '1' && !contains(github.event.pull_request.labels.*.name, 'intended-lint-change'))
         run: exit 1
