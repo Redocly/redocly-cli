@@ -306,6 +306,7 @@ describe('cacheAnonymousId and getCachedAnonymousId', () => {
     expect(existsSync(anonymousIdFile)).toBe(false);
   });
 
+  // FIXME: remove this test later, together with the fallback that reads the ID from the temporary folder.
   it('should keep the anonymous ID that an earlier version stored in the temporary folder', () => {
     process.env.CI = '';
     const temporaryAnonymousIdFile = join(sandboxDir, ANONYMOUS_ID_CACHE_FILE);
