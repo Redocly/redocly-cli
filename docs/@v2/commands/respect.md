@@ -413,6 +413,7 @@ The checks tell you whether the API responded as described to the requests your 
 Coverage tells you how much of the API description those requests reached.
 Use it to find the operations, parameters, and responses that no workflow tests yet.
 Respect measures coverage the same way test runners measure code coverage: each documented item is either covered by at least one step or missing.
+The [How Respect measures API coverage](../guides/respect-api-coverage.md) guide follows a small example number by number.
 
 With `--coverage`, the command prints the coverage of every OpenAPI source description of every Arazzo file after the summary.
 For each category, a line shows a bar, the percentage, and the number of covered items out of the documented ones.
@@ -459,18 +460,36 @@ API coverage of cafe-orders.yaml (All files)
 | Schema properties | Every property reachable from the JSON request and response body schemas, and every field of a form or multipart request body. | A step sent the property in a request body or received it in a JSON response.        |
 | Response codes    | Every response of an operation.                                                                                                | A step received the status. Status ranges such as `4XX` and `default` count as well. |
 
+Every item belongs to an operation, and the number of a category is the sum of the items of all operations:
+
+- A parameter, a response, or a schema that several operations share counts once for each of them.
+  A schema that several bodies of an operation share counts once for each body.
+- An item is covered only by a step that calls its operation.
+  A `404` response of `GET /orders/{orderId}` does not cover the `404` response of `DELETE /orders/{orderId}`.
+- An item is covered once, no matter how many steps reach it.
+- Every item of an operation that no step called is not covered.
+- The percentage is the number of covered items divided by the number of documented ones, rounded down.
+
+For example, `/orders/{orderId}` defines the `orderId` parameter for the whole path, its `GET` operation adds `fields`, and its `DELETE` operation adds `force`.
+That is four parameters: `orderId` and `fields` for `GET`, and `orderId` and `force` for `DELETE`.
+A step that calls `GET` with `orderId` and `fields` covers two of the four.
+
 A heading names an OpenAPI source description and, in parentheses, the Arazzo file that uses it.
 When a step calls a workflow from another Arazzo file, Respect measures the OpenAPI source descriptions of that file too.
 When you run several files, the `All files` blocks measure each API description once for all the files that use it.
 The requests of different files add up there.
 
 With `--verbose`, the command also prints a table for every API description.
-The table has a row for every operation and, under `Not covered`, the parameters, the response codes, and the schema properties of the operation that no step covered.
+The table has a row for every operation.
+Under `Not covered`, it shows the parameters, the response codes, and the schema properties of the operation that no step covered.
 An operation is shown as its path and method, with its `operationId` on the line below.
-A schema property is followed by the response code of its body, or by `request` when it belongs to the request body.
-In a property, `[]` stands for the items of a list: `items[].id` is the `id` of every item of `items`, and `[].id` is the `id` of every item of a body that is a list itself.
 Every item of an operation that no step called is not covered.
 For such an operation, the table lists the parameters and the response codes, and gives the number of schema properties, for example `all 2`.
+
+A schema property is followed by the response code of its body, or by `request` when it belongs to the request body.
+In a property, `[]` stands for the items of a list.
+For example, `items[].id` is the `id` of every item of `items`.
+A property that starts with `[]`, such as `[].id`, belongs to the items of a body that is a list.
 In a terminal that is narrower than the table, long paths and names continue on the next line of their column.
 
 ```bash
@@ -509,7 +528,8 @@ Keep the following in mind when you read the numbers:
   A `querystring` parameter with any other media type, or with a schema that documents no keys, counts as one parameter.
 - For a form-urlencoded or multipart request body, only the fields of the form are counted, not the properties nested in them.
   Bodies in other formats, such as XML, are not counted.
-- A schema under a media type range, such as `*/*` or `application/*`, is counted as the schema of a JSON body, because the range describes JSON bodies too.
+- A schema under a media type range, such as `*/*` or `application/*`, counts as the schema of a JSON body.
+  The range describes JSON bodies too.
 - Respect collects schema properties from `properties`, `items`, `allOf`, `oneOf`, and `anyOf`.
   Properties marked `readOnly` are not expected in requests and properties marked `writeOnly` are not expected in responses, so they are not counted on that side.
   A schema that references itself is followed for one level of nesting: `cause.title` is counted, and `cause.cause.title` is not.
