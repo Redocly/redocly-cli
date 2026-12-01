@@ -69,6 +69,17 @@ describe('join', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('prefix-components-with-info-prop with the same prefix and component name in two files', async () => {
+    const testPath = join(__dirname, 'fails-if-prefixed-component-conflicts');
+    const args = getParams(indexEntryPoint, [
+      'join',
+      ...entrypoints,
+      '--prefix-components-with-info-prop=x-prefix',
+    ]);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   describe('with metadata', () => {
     test('with metadata', async () => {
       const testPath = join(__dirname, `with-metadata`);
