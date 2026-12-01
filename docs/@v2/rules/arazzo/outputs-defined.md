@@ -1,3 +1,8 @@
+---
+seo:
+  description: Require Arazzo step outputs to be defined before reference with the outputs-defined rule, and configure severity in redocly.yaml.
+---
+
 # outputs-defined
 
 The output value should be defined before usage.

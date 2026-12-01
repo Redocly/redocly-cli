@@ -1,3 +1,9 @@
+---
+seo:
+  title: lint command in Redocly CLI v2
+  description: Validate OpenAPI, AsyncAPI, Arazzo, Open-RPC, and GraphQL descriptions with the Redocly CLI v2 lint command, custom rulesets, ignore files, and output formats.
+---
+
 # `lint`
 
 ## Introduction
