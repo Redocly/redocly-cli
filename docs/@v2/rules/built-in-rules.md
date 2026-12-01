@@ -102,6 +102,7 @@ The rules list is split into sections.
 - [spec-discriminator-defaultMapping](./oas/spec-discriminator-defaultMapping.md): Ensures that discriminator objects with optional `propertyName` include a `defaultMapping` field
 - [spec-example-values](./oas/spec-example-values.md): Ensures that example objects have valid field combinations
 - [spec-no-invalid-encoding-combinations](./oas/spec-no-invalid-encoding-combinations.md): Ensures that MediaType objects have valid combinations of encoding fields
+- [spec-no-invalid-parameter-combinations](./oas/spec-no-invalid-parameter-combinations.md): Ensures that Parameter and Header objects have valid combinations of fields
 - [required-string-property-missing-min-length](./oas/required-string-property-missing-min-length.md): All required properties of type string must have a `minLength` configured
 
 ### Servers

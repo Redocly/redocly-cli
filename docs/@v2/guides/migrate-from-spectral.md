@@ -141,6 +141,7 @@ Check that the Redocly rule supports the specification version you lint: `no-inv
 |                                        | `spec-components-invalid-map-name`                               |
 |                                        | `spec-discriminator-defaultMapping`                              |
 |                                        | `spec-no-invalid-encoding-combinations`                          |
+|                                        | `spec-no-invalid-parameter-combinations`                         |
 |                                        | `spec-no-invalid-tag-parents`                                    |
 |                                        | `spec-querystring-parameters`                                    |
 |                                        | `spec-strict-refs`                                               |
