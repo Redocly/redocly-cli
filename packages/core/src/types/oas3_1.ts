@@ -295,7 +295,6 @@ export const Oas3_1Types = {
   Schema,
   SchemaProperties,
   PatternProperties: SchemaProperties,
-  NamedSchemas: SchemaProperties,
   License,
   Components,
   NamedPathItems: mapOf('PathItem'),

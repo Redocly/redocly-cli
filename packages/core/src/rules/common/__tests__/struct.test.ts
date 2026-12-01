@@ -608,17 +608,37 @@ describe('Oas3.1 struct', () => {
     `);
   });
 
-  it('should not report on boolean schemas in components', async () => {
+  it('should not report on boolean schemas', async () => {
     const document = parseYamlToDocument(
       outdent`
         openapi: 3.1.0
         info:
           title: Redocly Cafe
           version: 1.0.0
+        paths:
+          /orders:
+            get:
+              parameters:
+                - name: filter
+                  in: query
+                  schema: true
+              responses:
+                '200':
+                  description: OK
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/OrderMetadata'
         components:
           schemas:
             OrderMetadata: true
-            Unavailable: false
+            Order:
+              type: object
+              not: false
+              allOf:
+                - true
+              $defs:
+                Unavailable: false
       `,
       'foobar.yaml'
     );
