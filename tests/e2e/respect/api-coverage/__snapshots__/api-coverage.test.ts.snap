@@ -85,15 +85,15 @@ API coverage of orders-api (menu-errors.arazzo.yaml)
 │                                      ├───────────────────┬────────────────┬─────────────────────┤
 │                                      │ Parameters        │ Response codes │ Schema properties   │
 ├──────────────────────────────────────┼───────────────────┼────────────────┼─────────────────────┤
-│ ✓ GET /menu                          │ search (query)    │ 200            │ object (200)        │
+│ ✓ /menu GET                          │ search (query)    │ 200            │ object (200)        │
 │   listMenuItems                      │                   │                │ items (200)         │
 │                                      │                   │                │ items[].id (200)    │
 │                                      │                   │                │ items[].name (200)  │
 │                                      │                   │                │ items[].price (200) │
 │                                      │                   │                │ details (400)       │
-│ x POST /menu                         │                   │ 201            │ all 2               │
+│ x /menu POST                         │                   │ 201            │ all 2               │
 │   createMenuItem                     │                   │                │                     │
-│ ✓ GET /menu-item-images/{menuItemId} │ photoSize (query) │ 200            │ details (404)       │
+│ ✓ /menu-item-images/{menuItemId} GET │ photoSize (query) │ 200            │ details (404)       │
 │   getMenuItemPhoto                   │                   │                │                     │
 └──────────────────────────────────────┴───────────────────┴────────────────┴─────────────────────┘
 
@@ -102,11 +102,11 @@ API coverage of orders-api (menu-errors.arazzo.yaml)
 │                          ├────────────────┬────────────────┬───────────────────┤
 │                          │ Parameters     │ Response codes │ Schema properties │
 ├──────────────────────────┼────────────────┼────────────────┼───────────────────┤
-│ x GET /orders            │ limit (query)  │ 200            │ all 3             │
+│ x /orders GET            │ limit (query)  │ 200            │ all 3             │
 │   listOrders             │                │                │                   │
-│ x POST /orders           │                │ 201            │ all 11            │
+│ x /orders POST           │                │ 201            │ all 11            │
 │   createOrder            │                │ 400            │                   │
-│ x GET /orders/{orderId}  │ orderId (path) │ 200            │ all 2             │
+│ x /orders/{orderId} GET  │ orderId (path) │ 200            │ all 2             │
 │   getOrderById           │                │                │                   │
 └──────────────────────────┴────────────────┴────────────────┴───────────────────┘
  
@@ -202,13 +202,7 @@ API coverage of cafe-orders.yaml (All files)
   schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
   response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
 
-  Operations of cafe-menu.yaml that no step called:
-    POST /menu (createMenuItem)
-
-  Operations of cafe-orders.yaml that no step called:
-    GET /orders (listOrders)
-    POST /orders (createOrder)
-    GET /orders/{orderId} (getOrderById)
+  Run with --verbose to see what is not covered in every operation.
  
 
 
@@ -283,14 +277,7 @@ API coverage of cafe-orders (menu.arazzo.yaml)
   schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
   response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
 
-  Operations of cafe-menu that no step called:
-    POST /menu (createMenuItem)
-    GET /menu-item-images/{menuItemId} (getMenuItemPhoto)
-
-  Operations of cafe-orders that no step called:
-    GET /orders (listOrders)
-    POST /orders (createOrder)
-    GET /orders/{orderId} (getOrderById)
+  Run with --verbose to see what is not covered in every operation.
  
 
 

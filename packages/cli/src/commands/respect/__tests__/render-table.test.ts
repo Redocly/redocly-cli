@@ -12,13 +12,13 @@ describe('renderTable', () => {
       [
         [
           cell(
-            'x GET /orders/{orderId}/items/{orderItemId}/customizations\n  listOrderItemCustomizations'
+            'x /orders/{orderId}/items/{orderItemId}/customizations GET\n  listOrderItemCustomizations'
           ),
           cell('includeUnavailableCustomizations (query)'),
           cell('200\n404'),
           cell('[].menuItem.customizations[].priceAdjustment (200)\ndetails (404)'),
         ],
-        [cell('✓ GET /menu-item-images/{menuItemId}\n  getMenuItemPhoto'), undefined, cell('200')],
+        [cell('✓ /menu-item-images/{menuItemId} GET\n  getMenuItemPhoto'), undefined, cell('200')],
       ],
       { groupHeader: { title: 'Not covered', firstColumn: 1 }, maxWidth: 80 }
     );
@@ -29,16 +29,18 @@ describe('renderTable', () => {
       │   resources/cafe  ├────────────────────┬────────────────┬────────────────────┤
       │   .yaml           │ Parameters         │ Response codes │ Schema properties  │
       ├───────────────────┼────────────────────┼────────────────┼────────────────────┤
-      │ x GET /orders     │ includeUnavailable │ 200            │ [].menuItem        │
+      │ x /orders         │ includeUnavailable │ 200            │ [].menuItem        │
       │   /{orderId}      │   Customizations   │ 404            │   .customizations[ │
       │   /items          │   (query)          │                │   ]                │
       │   /{orderItemId}  │                    │                │   .priceAdjustment │
       │   /customizations │                    │                │   (200)            │
-      │   listOrderItemCu │                    │                │ details (404)      │
+      │   GET             │                    │                │ details (404)      │
+      │   listOrderItemCu │                    │                │                    │
       │   stomizations    │                    │                │                    │
-      │ ✓ GET /menu-item  │                    │ 200            │                    │
+      │ ✓ /menu-item      │                    │ 200            │                    │
       │   -images         │                    │                │                    │
       │   /{menuItemId}   │                    │                │                    │
+      │   GET             │                    │                │                    │
       │   getMenuItemPhot │                    │                │                    │
       │   o               │                    │                │                    │
       └───────────────────┴────────────────────┴────────────────┴────────────────────┘

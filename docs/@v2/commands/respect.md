@@ -417,7 +417,6 @@ Respect measures coverage the same way test runners measure code coverage: each 
 With `--coverage`, the command prints the coverage of every OpenAPI source description of every Arazzo file after the summary.
 For each category, a line shows a bar, the percentage, and the number of covered items out of the documented ones.
 A category without documented items shows `n/a`.
-Below, the command lists the operations of each description that no step called.
 
 ```bash
 API coverage of cafe-menu (menu.arazzo.yaml)
@@ -450,13 +449,7 @@ API coverage of cafe-orders.yaml (All files)
   schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
   response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
 
-  Operations of cafe-menu.yaml that no step called:
-    POST /menu (createMenuItem)
-
-  Operations of cafe-orders.yaml that no step called:
-    GET /orders (listOrders)
-    POST /orders (createOrder)
-    GET /orders/{orderId} (getOrderById)
+  Run with --verbose to see what is not covered in every operation.
 ```
 
 | Category          | Documented items                                                                                                               | Covered when                                                                         |
@@ -471,9 +464,9 @@ When a step calls a workflow from another Arazzo file, Respect measures the Open
 When you run several files, the `All files` blocks measure each API description once for all the files that use it.
 The requests of different files add up there.
 
-With `--verbose`, the command prints a table for every API description in place of the list of operations.
+With `--verbose`, the command also prints a table for every API description.
 The table has a row for every operation and, under `Not covered`, the parameters, the response codes, and the schema properties of the operation that no step covered.
-The `operationId` of an operation is on the line below its method and path.
+An operation is shown as its path and method, with its `operationId` on the line below.
 A schema property is followed by the response code of its body, or by `request` when it belongs to the request body.
 In a property, `[]` stands for the items of a list: `items[].id` is the `id` of every item of `items`, and `[].id` is the `id` of every item of a body that is a list itself.
 Every item of an operation that no step called is not covered.
@@ -486,15 +479,15 @@ In a terminal that is narrower than the table, long paths and names continue on 
 │                                      ├───────────────────┬────────────────┬─────────────────────┤
 │                                      │ Parameters        │ Response codes │ Schema properties   │
 ├──────────────────────────────────────┼───────────────────┼────────────────┼─────────────────────┤
-│ ✓ GET /menu                          │ search (query)    │ 200            │ object (200)        │
+│ ✓ /menu GET                          │ search (query)    │ 200            │ object (200)        │
 │   listMenuItems                      │                   │                │ items (200)         │
 │                                      │                   │                │ items[].id (200)    │
 │                                      │                   │                │ items[].name (200)  │
 │                                      │                   │                │ items[].price (200) │
 │                                      │                   │                │ details (400)       │
-│ x POST /menu                         │                   │ 201            │ all 2               │
+│ x /menu POST                         │                   │ 201            │ all 2               │
 │   createMenuItem                     │                   │                │                     │
-│ ✓ GET /menu-item-images/{menuItemId} │ photoSize (query) │ 200            │ details (404)       │
+│ ✓ /menu-item-images/{menuItemId} GET │ photoSize (query) │ 200            │ details (404)       │
 │   getMenuItemPhoto                   │                   │                │                     │
 └──────────────────────────────────────┴───────────────────┴────────────────┴─────────────────────┘
 ```
