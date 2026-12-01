@@ -149,3 +149,38 @@ describe('generate-client php generator, an enum as a path parameter', () => {
     }
   });
 });
+
+describe('generate-client php generator, a paginated operation under a path parameter', () => {
+  let dir: string;
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'php-page-path-'));
+    await generateClient({
+      api: join(__dirname, '../fixtures/paginated-path-param.yaml'),
+      output: join(dir, 'client.ts'),
+      generators: ['php'],
+    });
+  });
+
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.each(['listOrderItemsPages', 'listOrderItemsItems'])(
+    '%s substitutes the path parameter on every page',
+    async (method) => {
+      const result = await runCommand('php', [
+        '-d',
+        'display_errors=stderr',
+        join(__dirname, 'consumer/paginate_path_param.php'),
+        dir,
+        method,
+      ]);
+      expect(result.status, result.stderr).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual([
+        ['https://api.example.com/orders/ord%2F7/items', null],
+        ['https://api.example.com/orders/ord%2F7/items', 'c2'],
+      ]);
+    }
+  );
+});

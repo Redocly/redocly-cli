@@ -31,6 +31,11 @@ export function writePhpPaginationWrappers(
   const name = ident;
 
   const writeCall = () => {
+    const pathDict = args.pathArgs
+      .map(({ wire, value }) => `${phpString(wire)} => ${value}`)
+      .join(', ');
+    // Capture the serialized path values before assigning request locals.
+    printer.line(`$_pathParams = [${pathDict}];`);
     printer.line(`$op = self::OPERATIONS[${phpString(getOperationId(op))}];`);
     printer.line('$base = [];');
     for (const { php, wire, value } of args.queryArgs) {
@@ -42,16 +47,13 @@ export function writePhpPaginationWrappers(
         '}'
       );
     }
-    const pathDict = args.pathArgs
-      .map(({ wire, value }) => `${phpString(wire)} => ${value}`)
-      .join(', ');
     printer.block(
-      '$call = function (array $params) use ($op, $headers): array {',
+      '$call = function (array $params) use ($op, $_pathParams, $headers): array {',
       () => {
         printer.line(
           `[$authHeaders, $authQuery, $cookies] = resolveAuth(${phpSecurityArg(op, model)}, $this->config->auth);`
         );
-        printer.line(`$url = buildUrl($this->config->serverUrl, $op['path'], [${pathDict}]);`);
+        printer.line("$url = buildUrl($this->config->serverUrl, $op['path'], $_pathParams);");
         printer.line('$requestHeaders = array_merge($authHeaders, $headers ?? []);');
         printer.block(
           'if ($cookies !== []) {',
