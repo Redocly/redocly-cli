@@ -119,9 +119,11 @@ export function collectSecretValues(
   ctx: TestContext,
   schema: InputSchema | Referenced<Oas3Schema | Oas3_1Schema> | undefined,
   inputs: Record<string, any> | undefined,
-  path: string[] = []
+  path: string[] = [],
+  visitedSchemas = new Set<object>()
 ) {
-  if (!schema || isRef(schema) || !inputs) return;
+  if (!schema || isRef(schema) || !inputs || visitedSchemas.has(schema)) return;
+  visitedSchemas.add(schema);
 
   const inputValue = getNestedValue(inputs, path);
 
@@ -139,7 +141,12 @@ export function collectSecretValues(
     });
   }
 
+  // Composition keeps the path, so only the schemas already visited there end a cycle through it.
   for (const keyword of ['allOf', 'anyOf', 'oneOf'] as const) {
-    schema[keyword]?.forEach((subschema) => collectSecretValues(ctx, subschema, inputs, path));
+    const subschemas = schema[keyword];
+    if (!Array.isArray(subschemas)) continue;
+    for (const subschema of subschemas) {
+      collectSecretValues(ctx, subschema, inputs, path, visitedSchemas);
+    }
   }
 }
