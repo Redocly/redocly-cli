@@ -133,7 +133,7 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 - --severity
 - string
 - Severity of the check.
-  Customize the severity level of validation checks for status codes, schemas, and content types.
+  Customize the severity level of validation checks for status codes, schemas, content types, and response headers.
   Setting the severity level is useful when:
   - You're actively developing your API and want to temporarily relax validation.
   - You're testing new API behavior that doesn't match the current schema.
@@ -143,8 +143,26 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   The following checks can be configured:
   - `STATUS_CODE_CHECK`: Verifies if the status code returned with API responses matches the statuses described in the provided OpenAPI description.
   - `SCHEMA_CHECK`: Verifies if the response body schema matches what is defined in the provided OpenAPI description.
+    Respect also validates the `format` keyword, with the same formats as the lint rules:
+
+    - date and time: `date`, `time`, `date-time`, `iso-time`, `iso-date-time`, `duration`
+    - URIs and URLs: `uri`, `uri-reference`, `uri-template`, `url`
+    - email and network addresses: `email`, `hostname`, `ipv4`, `ipv6`
+    - JSON Pointers: `json-pointer`, `json-pointer-uri-fragment`, `relative-json-pointer`
+    - integers: `int32`, `int64`
+    - other strings: `byte`, `regex`, `uuid`
+
+    `float`, `double`, `password` and `binary` accept any value, and formats that are not in this list are ignored.
+    Unlike the lint rules, the `url` format accepts any URL with a host, so a URL on `localhost` or a private host is valid.
+    In OpenAPI 3.1 and 3.2, JSON Schema treats `format` as an annotation by default, so this check is stricter than plain JSON Schema validation.
+
   - `SUCCESS_CRITERIA_CHECK`: Verifies if the success criteria defined in the provided Arazzo description has been met.
   - `CONTENT_TYPE_CHECK`: Verifies if the `Content-Type` matches what is defined in the provided OpenAPI description.
+  - `RESPONSE_HEADER_CHECK`: Verifies if the response includes the headers marked as `required` in the provided OpenAPI description.
+    It also verifies if each described header in the response matches its schema.
+    A header described as an array is read as a comma-separated list, as the `simple` style serializes it.
+    Header values are checked against the same formats as `SCHEMA_CHECK`, for example `format: uuid` on an `X-Request-ID` header.
+    Headers described as objects or with `content` are checked for presence only.
 
   The following severity values are available:
   - `error`: Validation failures cause the workflow to fail.
