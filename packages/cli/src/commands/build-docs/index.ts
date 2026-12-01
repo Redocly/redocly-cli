@@ -12,13 +12,18 @@ import {
   type SpecMajorVersion,
 } from '@redocly/openapi-core';
 import { cyan } from 'colorette';
-import { writeFileSync, mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { convertSwagger2OpenAPI } from 'redoc';
 
 import { renderBanner } from '../../utils/banner.js';
-import { getExecutionTime, getFallbackApisOrExit } from '../../utils/miscellaneous.js';
+import {
+  createParentDirectory,
+  getExecutionTime,
+  getFallbackApisOrExit,
+  handleError,
+} from '../../utils/miscellaneous.js';
 import { redocVersion } from '../../utils/package.js';
 import { isTelemetryEnabled } from '../../utils/telemetry.js';
 import type { CommandArgs } from '../../wrapper.js';
@@ -33,7 +38,7 @@ export const handlerBuildCommand = async ({
   // Remove this banner in the first release after January 31, 2027.
   logger.info(
     renderBanner([
-      'build-docs now renders docs with Redoc 3.',
+      'build-docs renders docs with Redoc 3.',
       'Theme options and custom templates may need updates.',
       `To keep the Redoc 2 output: ${cyan('npx @redocly/cli@v1-archive build-docs <api>')}`,
       `Learn more: ${cyan('https://redocly.com/redoc-ce')}`,
@@ -42,46 +47,70 @@ export const handlerBuildCommand = async ({
 
   const startedAt = performance.now();
 
-  const apis = await getFallbackApisOrExit(argv.api ? [argv.api] : [], config);
-  const { path: pathToApi, alias } = apis[0];
-
-  try {
-    const apiRef = isAbsoluteUrl(pathToApi) ? pathToApi : resolve(pathToApi);
-    const aliasConfig = config.forAlias(alias);
-    const { definition, specType } = await loadDefinition(apiRef, aliasConfig, collectSpecData);
-    for (const optionsKey of ['openapi', 'asyncapi', 'graphql'] as const) {
-      if (optionsKey !== specType && argv[optionsKey] !== undefined) {
-        logger.warn(
-          `Ignoring --${optionsKey} because this API description uses --${specType} options.\n`
-        );
-      }
-    }
-    const redocOptions = getRedocOptions(argv[specType], aliasConfig, specType);
-
-    const options = {
-      output: argv.o,
-      title: argv.title,
-      templateFileName: argv.template,
-      templateOptions: argv.templateOptions || {},
-      redocOptions,
-      redocVersion,
-      disableTelemetry: !isTelemetryEnabled(config),
-      inlineBundle: argv.inlineBundle,
-    };
-
-    const pageHTML = await getPageHTML(definition, options, argv.config);
-
-    mkdirSync(dirname(options.output), { recursive: true });
-    writeFileSync(options.output, pageHTML);
-    const sizeInKiB = Math.ceil(Buffer.byteLength(pageHTML) / 1024);
-    const elapsed = getExecutionTime(startedAt);
-    logger.info(
-      `\n🎉 bundled successfully in: ${options.output} (${sizeInKiB} KiB) [⏱ ${elapsed}].\n`
+  // FIXME: replace this line with `const { api } = argv;` when `getDeprecatedFirstApi` goes.
+  // The first API stays out of `argv`, so the usage data shows that the run had no API argument.
+  const api = argv.api ?? getDeprecatedFirstApi(config);
+  if (api === undefined) {
+    throw new HandledError(
+      'No API to process. Pass an API to the command: `redocly build-docs <api>`.'
     );
-  } catch (error) {
-    throw new HandledError(error instanceof Error ? error.message : String(error));
   }
+  const [{ path: pathToApi, alias }] = await getFallbackApisOrExit([api], config);
+
+  const apiRef = isAbsoluteUrl(pathToApi) ? pathToApi : resolve(pathToApi);
+  const aliasConfig = config.forAlias(alias);
+  const { definition, specType } = await loadDefinition(apiRef, aliasConfig, collectSpecData).catch(
+    (error) => handleError(error, apiRef)
+  );
+  for (const optionsKey of ['openapi', 'asyncapi', 'graphql'] as const) {
+    if (optionsKey !== specType && argv[optionsKey] !== undefined) {
+      logger.warn(
+        `Ignoring --${optionsKey} because this API description uses --${specType} options.\n`
+      );
+    }
+  }
+  const redocOptions = getRedocOptions(argv[specType], aliasConfig, specType);
+
+  const options = {
+    output: argv.o,
+    title: argv.title,
+    templateFileName: argv.template,
+    templateOptions: argv.templateOptions || {},
+    redocOptions,
+    redocVersion,
+    disableTelemetry: !isTelemetryEnabled(config),
+    inlineBundle: argv.inlineBundle,
+  };
+
+  const pageHTML = await getPageHTML(definition, options, argv.config);
+
+  createParentDirectory(options.output);
+  writeFileSync(options.output, pageHTML);
+  const sizeInKiB = Math.ceil(Buffer.byteLength(pageHTML) / 1024);
+  const elapsed = getExecutionTime(startedAt);
+  logger.info(
+    `\n🎉 bundled successfully in: ${options.output} (${sizeInKiB} KiB) [⏱ ${elapsed}].\n`
+  );
 };
+
+// FIXME: remove this function when the deprecation period ends, a week to a month after the release.
+// Before, `build-docs` without an API took the first API of the configuration file.
+// Such a run now fails, because the command processes one API, which the command line names.
+// Until then, it gets the first API as its `api` argument and a deprecation banner.
+// `build-docs`, `stats`, `score`, and `scorecard-classic` each hold a copy of this function.
+function getDeprecatedFirstApi(config: Config): string | undefined {
+  const [firstApi] = Object.keys(config.resolvedConfig.apis ?? {});
+  if (firstApi !== undefined) {
+    logger.info(
+      renderBanner([
+        'Deprecated: build-docs without an API takes the first API of the configuration file.',
+        'A later release requires the API.',
+        `Pass the API: ${cyan('redocly build-docs <api>')}`,
+      ])
+    );
+  }
+  return firstApi;
+}
 
 const unsupportedSpecNames: Partial<Record<SpecMajorVersion, string>> = {
   arazzo1: 'Arazzo',

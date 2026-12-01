@@ -16,13 +16,24 @@ import { NoXSecuritySchemeNameWithoutOpenAPI } from '../respect/no-x-security-sc
 import { XSecuritySchemeNameReference } from '../respect/x-security-scheme-name-reference.js';
 import { XSecuritySchemaRequiredValues } from '../respect/x-security-scheme-required-values.js';
 import { CriteriaUnique } from './criteria-unique.js';
+import { NoStepRequestBodyWithWorkflowId } from './no-step-requestBody-with-workflowId.js';
 import { OutputsDefined } from './outputs-defined.js';
 import { ParametersUnique } from './parameters-unique.js';
 import { RequestBodyReplacementsUnique } from './requestBody-replacements-unique.js';
 import { SourceDescriptionsNameUnique } from './sourceDescriptions-name-unique.js';
 import { SourceDescriptionsNotEmpty } from './sourceDescriptions-not-empty.js';
+import { SpecActionMutuallyExclusiveFields } from './spec-action-mutually-exclusive-fields.js';
+import { SpecActionStepIdDefined } from './spec-action-stepId-defined.js';
+import { SpecActionWorkflowIdDefined } from './spec-action-workflowId-defined.js';
+import { SpecNoInvalidRuntimeExpressions } from './spec-no-invalid-runtime-expressions.js';
+import { SpecOutputsInvalidMapName } from './spec-outputs-invalid-map-name.js';
 import { SpecQuerystringParameters } from './spec-querystring-parameters.js';
+import { SpecSourceDescriptionsDefined } from './spec-sourceDescriptions-defined.js';
+import { SpecStepDependsOnDefined } from './spec-step-dependsOn-defined.js';
 import { SpecStepMutuallyExclusiveFields } from './spec-step-mutually-exclusive-fields.js';
+import { SpecStepOperationIdResolved } from './spec-step-operationId-resolved.js';
+import { SpecStepParametersInRequired } from './spec-step-parameters-in-required.js';
+import { SpecStepWorkflowIdDefined } from './spec-step-workflowId-defined.js';
 import { StepOnFailureUnique } from './step-onFailure-unique.js';
 import { StepOnSuccessUnique } from './step-onSuccess-unique.js';
 import { StepIdUnique } from './stepId-unique.js';
@@ -30,6 +41,7 @@ import { WorkflowDependsOn } from './workflow-dependsOn.js';
 import { WorkflowIdUnique } from './workflowId-unique.js';
 
 export const rules: Arazzo1RuleSet<'built-in'> = {
+  struct: Struct as Arazzo1Rule,
   assertions: Assertions as Arazzo1Rule,
   'criteria-unique': CriteriaUnique,
   'no-criteria-xpath': NoCriteriaXpath,
@@ -39,6 +51,7 @@ export const rules: Arazzo1RuleSet<'built-in'> = {
   'no-mixed-number-range-constraints': NoMixedNumberRangeConstraints as Arazzo1Rule,
   'no-required-schema-properties-undefined': NoRequiredSchemaPropertiesUndefined as Arazzo1Rule,
   'no-schema-type-mismatch': NoSchemaTypeMismatch as Arazzo1Rule,
+  'no-step-requestBody-with-workflowId': NoStepRequestBodyWithWorkflowId,
   'no-unresolved-refs': NoUnresolvedRefs as Arazzo1Rule,
   'no-x-security-both-scheme-and-scheme-name': NoXSecurityBothSchemeAndSchemeName,
   'no-x-security-scheme-name-without-openapi': NoXSecuritySchemeNameWithoutOpenAPI,
@@ -48,12 +61,21 @@ export const rules: Arazzo1RuleSet<'built-in'> = {
   'sourceDescription-name-unique': SourceDescriptionsNameUnique,
   'sourceDescription-type': SourceDescriptionType,
   'sourceDescriptions-not-empty': SourceDescriptionsNotEmpty,
+  'spec-action-mutually-exclusive-fields': SpecActionMutuallyExclusiveFields,
+  'spec-action-stepId-defined': SpecActionStepIdDefined,
+  'spec-action-workflowId-defined': SpecActionWorkflowIdDefined,
+  'spec-no-invalid-runtime-expressions': SpecNoInvalidRuntimeExpressions,
+  'spec-outputs-invalid-map-name': SpecOutputsInvalidMapName,
+  'spec-sourceDescriptions-defined': SpecSourceDescriptionsDefined,
   'spec-querystring-parameters': SpecQuerystringParameters,
+  'spec-step-dependsOn-defined': SpecStepDependsOnDefined,
   'spec-step-mutually-exclusive-fields': SpecStepMutuallyExclusiveFields,
+  'spec-step-operationId-resolved': SpecStepOperationIdResolved,
+  'spec-step-parameters-in-required': SpecStepParametersInRequired,
+  'spec-step-workflowId-defined': SpecStepWorkflowIdDefined,
   'step-onFailure-unique': StepOnFailureUnique,
   'step-onSuccess-unique': StepOnSuccessUnique,
   'stepId-unique': StepIdUnique,
-  struct: Struct as Arazzo1Rule,
   'workflow-dependsOn': WorkflowDependsOn,
   'workflowId-unique': WorkflowIdUnique,
   'x-security-scheme-name-reference': XSecuritySchemeNameReference,

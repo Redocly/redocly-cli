@@ -1,6 +1,7 @@
 ---
 seo:
-  title: API docs
+  title: API documentation with Redocly CLI v2
+  description: Choose between the Redocly platform and open source Redoc with Redocly CLI v2 to preview, build, and publish web-based API reference documentation.
 ---
 
 # API documentation
