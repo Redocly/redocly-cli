@@ -225,7 +225,7 @@ const Parameter: NodeType = {
         'cookie',
       ],
       description:
-        'Describes how the parameter value will be serialized depending on the type of the parameter value. Default values (based on value of in): for query - form; for path - simple; for header - simple; for cookie - form.',
+        'Describes how the parameter value is serialized depending on the type of the parameter value. Default (based on value of in): for query - form; for path - simple; for header - simple; for cookie - form.',
     },
   },
 };
