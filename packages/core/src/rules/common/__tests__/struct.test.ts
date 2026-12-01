@@ -608,6 +608,30 @@ describe('Oas3.1 struct', () => {
     `);
   });
 
+  it('should not report on boolean schemas in components', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        components:
+          schemas:
+            OrderMetadata: true
+            Unavailable: false
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
   it('should flag invalid dependentSchemas', async () => {
     const document = parseYamlToDocument(
       outdent`

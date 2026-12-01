@@ -1562,7 +1562,6 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
   },
   "NamedSchemas": {
     "additionalProperties": [Function],
-    "name": "SchemaMap",
     "properties": {},
   },
   "OAUTH2": {
