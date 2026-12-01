@@ -18,6 +18,7 @@ import { type OasRef, type Oas3Discriminator, type Oas3Example } from '../typing
 import { componentNameFromTitle } from '../utils/component-name-from-title.js';
 import { dequal } from '../utils/dequal.js';
 import { effectiveRefTarget } from '../utils/effective-ref-target.js';
+import { isPlainObject } from '../utils/is-plain-object.js';
 import { makeRefId } from '../utils/make-ref-id.js';
 import { type Oas3Visitor, type Oas2Visitor } from '../visitors.js';
 import { type UserContext, type ResolveResult, type NonUndefined, type Problem } from '../walk.js';
@@ -25,6 +26,13 @@ import { type ComponentNamesStrategy } from './bundle-document.js';
 
 type ComponentTarget = { node: unknown; location: Location };
 type ComponentsGroup = Record<string, unknown>;
+
+function containsNode(tree: unknown, node: unknown, seenNodes = new Set<unknown>()): boolean {
+  if (tree === node) return true;
+  if (!(isPlainObject(tree) || Array.isArray(tree)) || seenNodes.has(tree)) return false;
+  seenNodes.add(tree);
+  return Object.values(tree).some((child) => containsNode(child, node, seenNodes));
+}
 
 export function mapTypeToComponent(typeName: string, version: SpecMajorVersion) {
   switch (version) {
@@ -139,11 +147,22 @@ export function makeBundleVisitor({
   let rootLocation: Location;
 
   const firstSchemaLocationByName = new Map<string, Location>();
+  const componentTypeByExternalNode = new Map<unknown, string>();
 
   const schemaComponentType = mapTypeToComponent('Schema', version)!;
 
   const visitor: Oas3Visitor | Oas2Visitor = {
     ref: {
+      enter(_node, ctx, resolved) {
+        const componentType = mapTypeToComponent(ctx.type.name, version);
+        if (
+          componentType &&
+          resolved.location &&
+          resolved.location.source !== rootDocument.source
+        ) {
+          componentTypeByExternalNode.set(effectiveRefTarget(resolved).node, componentType);
+        }
+      },
       leave(node, ctx, resolved) {
         if (!resolved.location || resolved.node === undefined) {
           reportUnresolvedRef(resolved, ctx.report, ctx.location);
@@ -155,8 +174,9 @@ export function makeBundleVisitor({
         if (
           target.location.source === rootDocument.source &&
           target.location.source === ctx.location.source &&
-          ctx.type.name !== 'scalar' &&
-          !dereference
+          !dereference &&
+          // a copy of a target that contains the $ref would contain itself
+          (ctx.type.name !== 'scalar' || containsNode(target.node, node))
         ) {
           // Normalize explicit self-file refs (api.yaml#/x -> #/x). Already-internal refs
           // stay as authored: rewriting them would collapse $ref chains, and AsyncAPI 3
@@ -174,6 +194,23 @@ export function makeBundleVisitor({
         }
 
         const componentType = mapTypeToComponent(ctx.type.name, version);
+
+        // such a target in another file is referenced as the component that the bundle saves it to
+        if (!componentType && !dereference && containsNode(target.node, node)) {
+          const targetComponentType = componentTypeByExternalNode.get(target.node);
+          if (!targetComponentType) {
+            ctx.report({
+              message: `Can't bundle $ref: its target contains the $ref and is not saved to components.`,
+              location: ctx.location,
+            });
+            return;
+          }
+
+          node.$ref = saveComponent(targetComponentType, target, ctx);
+          resolveBundledComponent(node, resolved, ctx);
+          return;
+        }
+
         if (!componentType) {
           replaceRef(node, target, ctx);
         } else {

@@ -1,0 +1,16 @@
+openapi: 3.1.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders/{orderId}:
+    get:
+      summary: Retrieve an order
+      operationId: getOrderById
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: order.yaml

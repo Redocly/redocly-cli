@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders:
+    $ref: orders.yaml
+components:
+  schemas:
+    Order:
+      $ref: order.yaml
