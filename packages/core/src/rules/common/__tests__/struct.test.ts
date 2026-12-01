@@ -702,6 +702,41 @@ describe('Oas3.1 struct', () => {
   });
 });
 
+describe('Oas3.2 struct', () => {
+  it('should not report on a cookie parameter with the cookie style', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /menu:
+            get:
+              operationId: listMenuItems
+              parameters:
+                - name: preferences
+                  in: cookie
+                  style: cookie
+                  schema:
+                    type: string
+              responses:
+                '200':
+                  description: OK
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+});
+
 describe('AsyncAPI bindings struct', () => {
   it('should not report on valid bindings', async () => {
     const document = parseYamlToDocument(
