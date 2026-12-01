@@ -6,7 +6,7 @@ The `score` command analyzes an OpenAPI description and produces a composite **A
 
 In addition to the top-level score, the command reports normalized subscores, raw metrics for every operation, and a list of **hotspot operations** — the endpoints most likely to cause integration friction — along with human-readable explanations.
 
-Before scoring, the command applies the decorators set at the top level of the [configuration file](../configuration/index.md).
+Before scoring, the command applies the decorators from the [configuration file](../configuration/index.md): those set at the top level and those set for the API in `apis`.
 
 {% admonition type="warning" name="Important" %}
 The `score` command is considered an experimental feature. This means it's still a work in progress and may go through major changes.

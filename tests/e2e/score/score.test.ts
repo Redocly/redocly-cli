@@ -44,6 +44,13 @@ describe('score', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('score should apply the decorators of the API', async () => {
+    const testPath = join(folderPath, 'score-api-decorators');
+    const args = getParams(indexEntryPoint, ['score', 'cafe']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   test('score should add recommendations to JSON output', async () => {
     const testPath = join(folderPath, 'score-recommendations-json');
     const args = getParams(indexEntryPoint, ['score', 'cafe.yaml', '--format=json']);
