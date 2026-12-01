@@ -96,6 +96,7 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 - string
 - Input parameters with values that are mapped to the workflow inputs description.
   Before a workflow runs, `respect` checks its inputs against the workflow's `inputs` schema.
+  Input values are checked against the same formats as `SCHEMA_CHECK`.
   Inputs that don't match the schema produce a warning, and the workflow still runs with the inputs as given.
   For example, the following command maps the "userEmail" and "userPassword" inputs and values to all workflows in the `test.yaml` Arazzo description:
 

@@ -27,7 +27,7 @@ exports[`should warn about inputs that do not match the inputs schema and still 
 └─────────────────────────────────────────────────────────────────────────────┴────────────┴─────────┴─────────┴──────────┘
  
 
-Workflow "search-menu" runs with inputs that don't match its inputs schema: inputs must have required property 'customerName', inputs/limit must be integer.
+Workflow "search-menu" runs with inputs that don't match its inputs schema: inputs must have required property 'customerName', inputs/limit must be integer, inputs/startDate must match format "date".
 
 Exit code: 0"
 `;
