@@ -1,5 +1,14 @@
 # @redocly/client-generator
 
+## 0.10.9
+
+### Patch Changes
+
+- Fixed an issue where the `generate-client` command typed an `enum` of `type: integer` as a floating-point number in the `php`, `java`, `python`, and `go` clients.
+  The `php` and `java` clients generate a native enum for a schema in `components` that is an integer `enum`.
+- Fixed an issue where the `php` client of the `generate-client` command failed with the `could not be converted to string` error when a path parameter was an enum.
+- Updated @redocly/openapi-core to v2.86.0.
+
 ## 0.10.8
 
 ### Patch Changes

@@ -8,7 +8,6 @@ import {
   getResponseSchema,
 } from '../modules/description-parser/index.js';
 import { collectSecretValues, type RequestData } from '../modules/flow-runner/index.js';
-import { resolveSecurityScheme } from '../modules/flow-runner/resolve-security-scheme.js';
 import {
   getVerboseLogs,
   conditionallyMaskSecrets,
@@ -147,6 +146,7 @@ export class ApiFetcher implements IFetcher {
       requestBody,
       openapiOperation,
       querystringMediaType,
+      digestCredentials,
     } = requestData;
     if (!serverUrl?.url) {
       ctx.options.logger.error(bgRed(` No server url provided `));
@@ -325,27 +325,9 @@ export class ApiFetcher implements IFetcher {
       }),
     };
 
-    const workflowLevelXSecurityParameters =
-      ctx.workflows.find((workflow) => workflow.workflowId === workflowId)?.['x-security'] || [];
-
-    const lastDigestSecurityScheme = [
-      ...workflowLevelXSecurityParameters,
-      ...(step['x-security'] || []),
-    ]
-      .reverse()
-      .find((security) => {
-        const scheme = resolveSecurityScheme({
-          ctx,
-          security,
-          operation: openapiOperation,
-        });
-
-        return scheme?.type === 'http' && scheme?.scheme?.toLowerCase() === 'digest';
-      });
-
     step.requestSent = true;
 
-    if (lastDigestSecurityScheme) {
+    if (digestCredentials) {
       // FETCH WITH DIGEST AUTH
       // Digest auth perform two requests to establish the connection
       // We need to wait for the second request to complete before returning the response
@@ -385,12 +367,12 @@ export class ApiFetcher implements IFetcher {
 
       const { realm, nonce, opaque, qop, algorithm } =
         parseWwwAuthenticateHeader(wwwAuthenticateHeader);
-      const { username, password } = lastDigestSecurityScheme.values;
+      const { username, password } = digestCredentials;
       const uri = new URL(urlToFetch).pathname + new URL(urlToFetch).search;
 
       const digestAuthHeader = generateDigestAuthHeader({
-        username: username as string,
-        password: password as string,
+        username,
+        password,
         realm,
         nonce,
         opaque,

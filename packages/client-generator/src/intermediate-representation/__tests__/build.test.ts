@@ -1628,6 +1628,50 @@ describe('buildSchema — every schema kind', () => {
     });
   });
 
+  it('keeps the declared integer type of an enum', () => {
+    const document = parseYaml(outdent`
+      openapi: 3.2.0
+      info:
+        title: Redocly Cafe
+        version: 1.0.0
+      paths: {}
+      components:
+        schemas:
+          Order:
+            type: object
+            properties:
+              tableNumber:
+                type: integer
+                enum: [1, 2, 3]
+    `) as Oas3Definition;
+
+    const { schemas } = buildApiModel(document);
+
+    expect(schemas[0].schema).toMatchInlineSnapshot(`
+      {
+        "description": undefined,
+        "kind": "object",
+        "properties": [
+          {
+            "description": undefined,
+            "name": "tableNumber",
+            "required": false,
+            "schema": {
+              "description": undefined,
+              "kind": "enum",
+              "scalar": "integer",
+              "values": [
+                1,
+                2,
+                3,
+              ],
+            },
+          },
+        ],
+      }
+    `);
+  });
+
   it('widens boolean enums to a plain boolean scalar (see #4)', () => {
     expect(buildSchemaOnly({ enum: [true, false] } as Oas3Schema)).toEqual({
       kind: 'scalar',

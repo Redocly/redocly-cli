@@ -1,4 +1,4 @@
-// Ejected from @redocly/client-generator@0.10.8 — the built-in "php" generator.
+// Ejected from @redocly/client-generator@0.10.9 — the built-in "php" generator.
 // This file is yours: edit freely; the generated client stays machine-owned and is
 // rebuilt by `redocly generate-client`. Newer generator versions merge in with
 // `redocly eject-generator php --update`.
@@ -47,7 +47,7 @@ export function writePhpPaginationWrappers(
       );
     }
     const pathDict = args.pathArgs
-      .map(({ php, wire }) => `${phpString(wire)} => ${'$'}${php}`)
+      .map(({ wire, value }) => `${phpString(wire)} => ${value}`)
       .join(', ');
     printer.block(
       '$call = function (array $params) use ($op, $headers): array {',
