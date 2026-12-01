@@ -193,6 +193,48 @@ describe('call inputs — the merged shape (argsStyle: flat)', () => {
     expect(out).toContain('argsStyle: "flat"');
   });
 
+  it('spreads an allOf body whose $ref member is an omit', () => {
+    const out = emitClientSingleFile(
+      apiModel({
+        schemas: [
+          namedSchema('Pet', {
+            kind: 'object',
+            properties: [
+              { name: 'id', schema: SCALAR, required: true, readOnly: true },
+              { name: 'name', schema: SCALAR, required: true },
+            ],
+          }),
+        ],
+        services: [
+          {
+            name: 'Default',
+            operations: [
+              operation({
+                name: 'createPet',
+                requestBody: {
+                  contentType: 'application/json',
+                  schema: {
+                    kind: 'intersection',
+                    members: [
+                      { kind: 'omit', base: 'Pet', keys: ['id'] },
+                      {
+                        kind: 'object',
+                        properties: [{ name: 'note', schema: SCALAR, required: true }],
+                      },
+                    ],
+                  },
+                  required: true,
+                },
+              }),
+            ],
+          },
+        ],
+      }),
+      { argsStyle: 'flat' }
+    );
+    expect(out).toContain('export type CreatePetVariables = CreatePetBody;');
+  });
+
   it('keeps the `body` key for a body a merged call cannot spread', () => {
     const out = emitFlat({
       name: 'upload',

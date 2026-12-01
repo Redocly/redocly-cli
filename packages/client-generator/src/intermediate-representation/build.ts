@@ -267,7 +267,7 @@ export function buildApiModel(doc: Oas3Definition): ApiModel {
  * returned in responses, so a create body should not demand `id` and a response should
  * not promise `password`. A body that `$ref`s a named schema becomes
  * `Omit<Name, …keys>` (keeping the named type); an inline object has those properties
- * filtered out. Inline arrays, maps, and objects are walked, so a list of `Name` or an
+ * filtered out. Inline arrays, maps, objects, and `allOf` members are walked, so a list of `Name` or an
  * inline `{ data: Name }` wrapper is stripped too; a named schema is never walked into,
  * because its type is shared. Only success responses are stripped: error bodies keep
  * their schema.
@@ -313,6 +313,12 @@ function stripDirectional(
   }
   if (schema.kind === 'record') {
     return { ...schema, value: stripDirectional(schema.value, flag, byName) };
+  }
+  if (schema.kind === 'intersection') {
+    return {
+      ...schema,
+      members: schema.members.map((member) => stripDirectional(member, flag, byName)),
+    };
   }
   if (schema.kind === 'object') {
     const properties = schema.properties

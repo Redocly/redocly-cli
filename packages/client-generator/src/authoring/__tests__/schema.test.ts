@@ -51,6 +51,25 @@ describe('flattenAllOf', () => {
     expect(kind.required).toBe(true);
   });
 
+  it('reads an omit member as its base without the dropped keys', () => {
+    const pet: SchemaModel = {
+      kind: 'object',
+      properties: [
+        { name: 'id', schema: STRING, required: true },
+        { name: 'name', schema: STRING, required: true },
+      ],
+    };
+    const body: SchemaModel = {
+      kind: 'intersection',
+      members: [
+        { kind: 'omit', base: 'Pet', keys: ['id'] },
+        { kind: 'object', properties: [{ name: 'note', schema: STRING, required: true }] },
+      ],
+    };
+    const flat = flattenAllOf(body, model({ Pet: pet }))!;
+    expect(flat.properties.map((property) => property.name)).toEqual(['name', 'note']);
+  });
+
   it('flattens a plain object and nested intersections; bails to undefined on a scalar member', () => {
     const object: SchemaModel = { kind: 'object', properties: [] };
     expect(flattenAllOf(object, model({}))).toEqual({ properties: [], description: undefined });
@@ -155,5 +174,33 @@ describe('schemaAtPointer', () => {
     expect(schemaAtPointer(page, '/missing', m)).toBeUndefined();
     expect(schemaAtPointer(page, 'items', m)).toBeUndefined();
     expect(schemaAtPointer(page, '', m)).toEqual(page);
+  });
+
+  it('steps through an omit member of an intersection into its base', () => {
+    const order: SchemaModel = {
+      kind: 'object',
+      properties: [{ name: 'id', schema: STRING, required: true }],
+    };
+    const page: SchemaModel = {
+      kind: 'object',
+      properties: [
+        {
+          name: 'items',
+          schema: { kind: 'array', items: { kind: 'ref', name: 'Order' } },
+          required: true,
+        },
+        { name: 'secret', schema: STRING, required: false, writeOnly: true },
+      ],
+    };
+    const response: SchemaModel = {
+      kind: 'intersection',
+      members: [
+        { kind: 'omit', base: 'Page', keys: ['secret'] },
+        { kind: 'object', properties: [{ name: 'next', schema: STRING, required: false }] },
+      ],
+    };
+    const m = model({ Order: order, Page: page });
+    expect(schemaAtPointer(response, '/items/0', m)).toEqual(order);
+    expect(schemaAtPointer(response, '/next', m)).toEqual(STRING);
   });
 });

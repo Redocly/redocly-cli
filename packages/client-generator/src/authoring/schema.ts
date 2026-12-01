@@ -43,9 +43,17 @@ export function flattenAllOf(
   if (resolved.kind !== 'intersection') return undefined;
   const merged = new Map<string, PropertyModel>();
   for (const member of resolved.members) {
-    const flat = flattenAllOf(member, model);
+    // An `omit` member is its base without the dropped keys.
+    const flat =
+      member.kind === 'omit'
+        ? flattenAllOf({ kind: 'ref', name: member.base }, model)
+        : flattenAllOf(member, model);
     if (flat === undefined) return undefined;
-    for (const property of flat.properties) merged.set(property.name, property);
+    for (const property of flat.properties) {
+      if (member.kind !== 'omit' || !member.keys.includes(property.name)) {
+        merged.set(property.name, property);
+      }
+    }
   }
   return { properties: [...merged.values()], description: resolved.description };
 }
@@ -116,6 +124,11 @@ function stepIntoSchema(
   if (schema.kind === 'object') return schema.properties.find((p) => p.name === key)?.schema;
   if (schema.kind === 'record') return schema.value;
   if (schema.kind === 'array' && /^(0|[1-9]\d*)$/.test(key)) return schema.items;
+  // An `omit` steps through its base; the dropped keys are never a page's items or cursor.
+  if (schema.kind === 'omit') {
+    const base = deref({ kind: 'ref', name: schema.base }, model);
+    return base && stepIntoSchema(base, key, model);
+  }
   if (schema.kind === 'intersection') {
     let match: SchemaModel | undefined;
     for (const member of schema.members) {

@@ -170,9 +170,15 @@ function mergedBodyProperties(
   // and push a mergeable operation back to the namespaced shape.
   const names = new Set<string>();
   for (const member of resolved.members) {
-    const memberNames = mergedBodyProperties(member, schemas);
+    // An `omit` member is its base without the dropped keys.
+    const memberNames =
+      member.kind === 'omit'
+        ? mergedBodyProperties({ kind: 'ref', name: member.base }, schemas)
+        : mergedBodyProperties(member, schemas);
     if (memberNames === undefined) return undefined;
-    for (const name of memberNames) names.add(name);
+    for (const name of memberNames) {
+      if (member.kind !== 'omit' || !member.keys.includes(name)) names.add(name);
+    }
   }
   return [...names];
 }
