@@ -2,6 +2,7 @@ import Ajv from '@redocly/ajv/dist/2020.js';
 import { toAjvSchema } from '@redocly/openapi-core';
 
 import type { InputSchema } from '../../../types.js';
+import { addRespectFormats } from '../../../utils/ajv-formats.js';
 
 type MappedValue = {
   [key: string]: any;
@@ -27,12 +28,8 @@ export function resolveInputValuesToSchema(
     multipleOfPrecision: 6,
   });
 
-  // Add custom formats
-  ajv.addFormat('password', true);
-  ajv.addFormat('int32', true);
-  ajv.addFormat('int64', true);
-  ajv.addFormat('float', true);
-  ajv.addFormat('double', true);
+  // ajv-formats comparison keywords can fail with @redocly/ajv, so inputs keep ignoring them.
+  addRespectFormats(ajv, { keywords: false });
 
   // The Arazzo description is dereferenced, so a recursive schema holds a copy of itself.
   const validate = ajv.compile(toAjvSchema(schema));
