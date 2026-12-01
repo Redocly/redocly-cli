@@ -310,9 +310,7 @@ if (failedCells > 0) {
 } else if (differingCells > 0) {
   reportLines.push(`⚠️ **The lint output changed** in ${differingCells} of ${cells.length} runs.`);
 } else {
-  reportLines.push(
-    `✅ **No changes.** The two builds report the same problems in ${cells.length} runs.`
-  );
+  reportLines.push('✅ **No changes.**');
 }
 reportLines.push('');
 
