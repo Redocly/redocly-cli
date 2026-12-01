@@ -27,7 +27,7 @@ test('should measure a description that several files use for all of them togeth
   expect(result).toMatchSnapshot();
 }, 60_000);
 
-test('should list the covered and the not covered items of every operation with --verbose', () => {
+test('should list the not covered items of every operation of every description with --verbose', () => {
   const args = getParams(indexEntryPoint, [
     'respect',
     'menu-errors.arazzo.yaml',
