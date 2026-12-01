@@ -1815,4 +1815,188 @@ describe('Oas3 component-name-unique', () => {
       `);
     });
   });
+
+  describe('ignoreCase and ignoreSeparators', () => {
+    it('should report names that differ only in separators by default', async () => {
+      const document = parseYamlToDocument(
+        outdent`
+          openapi: 3.1.0
+          info:
+            title: Redocly Cafe
+            version: 1.0.0
+          paths: {}
+          components:
+            schemas:
+              menu-item:
+                type: object
+              menu_item:
+                type: object
+              menu.item:
+                type: object
+              MenuItem:
+                type: object
+        `,
+        '/foobar.yaml'
+      );
+
+      const results = await lintDocumentForTest({ 'component-name-unique': 'error' }, document, []);
+
+      expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+        [
+          {
+            "location": [
+              {
+                "pointer": "#/components/schemas/menu-item",
+                "reportOnKey": false,
+                "source": "/foobar.yaml",
+              },
+            ],
+            "message": "Component 'schemas/menu-item' is not unique. It is also defined at:
+        - /foobar.yaml#/components/schemas/menu_item
+        - /foobar.yaml#/components/schemas/menu.item",
+            "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
+            "ruleId": "component-name-unique",
+            "severity": "error",
+            "suggest": [],
+          },
+          {
+            "location": [
+              {
+                "pointer": "#/components/schemas/menu_item",
+                "reportOnKey": false,
+                "source": "/foobar.yaml",
+              },
+            ],
+            "message": "Component 'schemas/menu_item' is not unique. It is also defined at:
+        - /foobar.yaml#/components/schemas/menu-item
+        - /foobar.yaml#/components/schemas/menu.item",
+            "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
+            "ruleId": "component-name-unique",
+            "severity": "error",
+            "suggest": [],
+          },
+          {
+            "location": [
+              {
+                "pointer": "#/components/schemas/menu.item",
+                "reportOnKey": false,
+                "source": "/foobar.yaml",
+              },
+            ],
+            "message": "Component 'schemas/menu.item' is not unique. It is also defined at:
+        - /foobar.yaml#/components/schemas/menu-item
+        - /foobar.yaml#/components/schemas/menu_item",
+            "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
+            "ruleId": "component-name-unique",
+            "severity": "error",
+            "suggest": [],
+          },
+        ]
+      `);
+    });
+
+    it('should report names in different files that differ only in letter case with ignoreCase', async () => {
+      const document = parseYamlToDocument(
+        outdent`
+          openapi: 3.1.0
+          info:
+            title: Redocly Cafe
+            version: 1.0.0
+          paths: {}
+          components:
+            schemas:
+              Order:
+                type: object
+                properties:
+                  item:
+                    $ref: '/MenuItem.yaml'
+                  sameItem:
+                    $ref: '/menuitem.yaml'
+        `,
+        '/foobar.yaml'
+      );
+      const additionalDocuments = [
+        {
+          absoluteRef: '/MenuItem.yaml',
+          body: outdent`
+            type: object
+          `,
+        },
+        {
+          absoluteRef: '/menuitem.yaml',
+          body: outdent`
+            type: object
+          `,
+        },
+      ];
+
+      const results = await lintDocumentForTest(
+        { 'component-name-unique': { severity: 'error', ignoreCase: true } },
+        document,
+        additionalDocuments
+      );
+
+      expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+        [
+          {
+            "location": [
+              {
+                "pointer": "#/",
+                "reportOnKey": false,
+                "source": "/MenuItem.yaml",
+              },
+            ],
+            "message": "Component 'schemas/MenuItem' is not unique. It is also defined at:
+        - /menuitem.yaml",
+            "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
+            "ruleId": "component-name-unique",
+            "severity": "error",
+            "suggest": [],
+          },
+          {
+            "location": [
+              {
+                "pointer": "#/",
+                "reportOnKey": false,
+                "source": "/menuitem.yaml",
+              },
+            ],
+            "message": "Component 'schemas/menuitem' is not unique. It is also defined at:
+        - /MenuItem.yaml",
+            "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
+            "ruleId": "component-name-unique",
+            "severity": "error",
+            "suggest": [],
+          },
+        ]
+      `);
+    });
+
+    it('should compare names exactly with an empty ignoreSeparators list', async () => {
+      const document = parseYamlToDocument(
+        outdent`
+          openapi: 3.1.0
+          info:
+            title: Redocly Cafe
+            version: 1.0.0
+          paths: {}
+          components:
+            schemas:
+              menu-item:
+                type: object
+              menu_item:
+                type: object
+        `,
+        '/foobar.yaml'
+      );
+
+      const results = await lintDocumentForTest(
+        { 'component-name-unique': { severity: 'error', ignoreSeparators: [] } },
+        document,
+        []
+      );
+
+      expect(results).toEqual([]);
+    });
+  });
 });

@@ -30,12 +30,15 @@ const TYPE_NAME_TO_OPTION_COMPONENT_NAME: { [key: string]: string } = {
   [TYPE_NAME_REQUEST_BODY]: 'requestBodies',
 };
 
-type ComponentsMapValue = Map<string, Location>;
+type ComponentsMapValue = Map<string, { name: string; location: Location }>;
 
 export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
   const components = new Map<string, ComponentsMapValue>();
   const schemasWithoutTitle = new Map<string, Location>();
   const useTitleStrategy = options.strategy === 'title';
+  const ignoredSeparators: string[] = Array.isArray(options.ignoreSeparators)
+    ? options.ignoreSeparators
+    : ['-', '_', '.'];
   let rootSourceRef: string;
 
   const typeNames: string[] = [];
@@ -84,16 +87,15 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
       leave(root: AnyOas3Definition, ctx: UserContext) {
         components.forEach((entry, key, _) => {
           if (entry.size > 1) {
-            const component = getComponentFromKey(key);
-            const optionComponentName = getOptionComponentNameForTypeName(component.typeName);
+            const optionComponentName = getOptionComponentNameForTypeName(key.split('/')[0]);
             const componentSeverity = optionComponentName ? options[optionComponentName] : null;
-            for (const [absolutePointer, location] of entry) {
+            for (const [absolutePointer, { name, location }] of entry) {
               const definitions = Array.from(entry.keys())
                 .filter((v) => v !== absolutePointer)
                 .map((v) => `- ${v}`)
                 .join('\n');
               const problem: Problem = {
-                message: `Component '${optionComponentName}/${component.componentName}' is not unique. It is also defined at:\n${definitions}`,
+                message: `Component '${optionComponentName}/${name}' is not unique. It is also defined at:\n${definitions}`,
                 location: location,
                 reference: 'https://redocly.com/docs/cli/rules/oas/component-name-unique',
               };
@@ -173,11 +175,18 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
     location: Location,
     reportLocation: Location = location
   ): void {
-    const key = getKeyForComponent(typeName, componentName);
+    let comparedName = componentName;
+    for (const separator of ignoredSeparators) {
+      comparedName = comparedName.replaceAll(separator, '');
+    }
+    if (options.ignoreCase) {
+      comparedName = comparedName.toLowerCase();
+    }
+    const key = getKeyForComponent(typeName, comparedName);
     const entry: ComponentsMapValue = components.get(key) ?? new Map();
     const absoluteLocation = location.absolutePointer.toString();
     if (!entry.has(absoluteLocation)) {
-      entry.set(absoluteLocation, reportLocation);
+      entry.set(absoluteLocation, { name: componentName, location: reportLocation });
     }
     components.set(key, entry);
   }
@@ -207,9 +216,4 @@ function getOptionComponentNameForTypeName(typeName: string): string | null {
 
 function getKeyForComponent(typeName: string, componentName: string): string {
   return `${typeName}/${componentName}`;
-}
-
-function getComponentFromKey(key: string): { typeName: string; componentName: string } {
-  const [typeName, componentName] = key.split('/');
-  return { typeName, componentName };
 }
