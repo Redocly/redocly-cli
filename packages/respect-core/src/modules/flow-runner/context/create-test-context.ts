@@ -1,4 +1,10 @@
-import { isRef, type Oas3Schema, type Oas3_1Schema, type Referenced } from '@redocly/openapi-core';
+import {
+  isPlainObject,
+  isRef,
+  type Oas3Schema,
+  type Oas3_1Schema,
+  type Referenced,
+} from '@redocly/openapi-core';
 import { dirname, resolve } from 'node:path';
 
 import {
@@ -138,6 +144,13 @@ export function collectSecretValues(
     Object.entries(schema.properties).forEach(([key, value]: [string, any]) => {
       const currentPath = [...path, key];
       collectSecretValues(ctx, value, inputs, currentPath);
+    });
+  }
+
+  const items = 'items' in schema ? schema.items : undefined;
+  if (isPlainObject(items) && Array.isArray(inputValue)) {
+    inputValue.forEach((_, index) => {
+      collectSecretValues(ctx, items, inputs, [...path, String(index)]);
     });
   }
 

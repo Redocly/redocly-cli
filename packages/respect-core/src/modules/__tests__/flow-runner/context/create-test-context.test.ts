@@ -1010,4 +1010,39 @@ describe('storeSecretValues', () => {
 
     expect(() => collectSecretValues(ctx, schema, { name: 'x' })).not.toThrow();
   });
+
+  it('should store secret fields inside array items', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      properties: {
+        recoveryCodes: { type: 'array', items: { type: 'string', format: 'password' } },
+        sessions: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              token: { type: 'string', format: 'password' },
+            },
+          },
+        },
+      },
+    };
+
+    const inputs = {
+      recoveryCodes: ['code-1', 'code-2'],
+      sessions: [
+        { name: 'desktop', token: 'token-1' },
+        { name: 'phone', token: 'token-2' },
+      ],
+    };
+
+    collectSecretValues(ctx, schema, inputs);
+
+    expect(ctx.secretsSet).toEqual(new Set(['code-1', 'code-2', 'token-1', 'token-2']));
+  });
 });
