@@ -48,7 +48,9 @@ export function getResponseHeadersSchema({
     properties: Object.fromEntries(
       Object.entries(headers).map(([name, header]) => [
         name.toLowerCase(),
-        isRef(header) ? undefined : header.schema,
+        !header || isRef(header)
+          ? undefined
+          : (header.schema ?? Object.values(header.content ?? {})[0]?.schema),
       ])
     ),
   };

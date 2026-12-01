@@ -1,4 +1,6 @@
-import { getResponseSchema } from '../../description-parser/index.js';
+import type { Oas3Responses } from '@redocly/openapi-core';
+
+import { getResponseHeadersSchema, getResponseSchema } from '../../description-parser/index.js';
 
 describe('getResponseSchema', () => {
   it('should return undefined if descriptionResponses is not provided', () => {
@@ -127,5 +129,30 @@ describe('getResponseSchema', () => {
       },
     });
     expect(result).toBeUndefined();
+  });
+});
+
+describe('getResponseHeadersSchema', () => {
+  it.each([
+    {
+      case: 'a header described with schema',
+      header: { schema: { type: 'string', format: 'password' } },
+      expected: { type: 'string', format: 'password' },
+    },
+    {
+      case: 'a header described with content',
+      header: { content: { 'text/plain': { schema: { type: 'string', format: 'password' } } } },
+      expected: { type: 'string', format: 'password' },
+    },
+    { case: 'an empty header entry', header: null, expected: undefined },
+  ])('should read $case', ({ header, expected }) => {
+    const result = getResponseHeadersSchema({
+      statusCode: 200,
+      descriptionResponses: {
+        200: { headers: { 'Set-Cookie': header } },
+      } as unknown as Oas3Responses,
+    });
+
+    expect(result).toEqual({ type: 'object', properties: { 'set-cookie': expected } });
   });
 });
