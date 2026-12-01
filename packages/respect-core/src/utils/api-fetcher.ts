@@ -449,6 +449,13 @@ export class ApiFetcher implements IFetcher {
     // Each `Set-Cookie` is its own entry, which `Object.fromEntries` would collapse to the last one.
     for (const [name, value] of fetchResult.headers?.entries() || []) {
       collectSecretValues(ctx, responseHeadersSchema, { [name]: value });
+
+      // A later request sends the cookie back as its value alone, without the attributes.
+      if (name === 'set-cookie' && ctx.secretsSet.has(value)) {
+        const [cookie] = value.split(';');
+        const cookieValue = cookie.slice(cookie.indexOf('=') + 1).trim();
+        if (cookieValue) ctx.secretsSet.add(cookieValue);
+      }
     }
 
     const foundResponseBodySecrets = findPotentiallySecretObjectFields(transformedBody);

@@ -352,8 +352,69 @@ describe('ApiFetcher', () => {
       await apiFetcher.fetchResult({ ctx, step: {} as any, requestData, workflowId: 'test' });
 
       expect(ctx.secretsSet).toEqual(
-        new Set(['remember=device-secret; Path=/', 'theme=dark; Path=/'])
+        new Set(['remember=device-secret; Path=/', 'device-secret', 'theme=dark; Path=/', 'dark'])
       );
+    });
+
+    it('should mask a Set-Cookie value when a later request sends the cookie back', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response('{}', {
+            headers: {
+              'content-type': 'application/json',
+              'set-cookie': 'remember=abc123; Path=/; HttpOnly',
+            },
+          })
+        )
+        .mockResolvedValueOnce(
+          new Response('{}', { headers: { 'content-type': 'application/json' } })
+        );
+      const ctx = {
+        options: { logger, fetch, maxFetchTimeout: 1000 },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as unknown as TestContext;
+      const step = {} as unknown as Step;
+      const serverUrl = { url: 'https://api.example.com' };
+      const openapiOperation = {
+        method: 'post' as OperationMethod,
+        path: '/login',
+        descriptionName: 'api',
+        responses: {
+          '200': { headers: { 'Set-Cookie': { schema: { type: 'string', format: 'password' } } } },
+        },
+      };
+
+      await apiFetcher.fetchResult({
+        ctx,
+        step,
+        requestData: {
+          serverUrl,
+          path: '/login',
+          method: 'post' as OperationMethod,
+          parameters: [],
+          requestBody: undefined,
+          openapiOperation,
+        },
+        workflowId: 'test',
+      });
+      await apiFetcher.fetchResult({
+        ctx,
+        step,
+        requestData: {
+          serverUrl,
+          path: '/me',
+          method: 'get' as OperationMethod,
+          parameters: [{ in: 'cookie' as const, name: 'remember', value: 'abc123' }],
+          requestBody: undefined,
+        },
+        workflowId: 'test',
+      });
+
+      expect(apiFetcher.getVerboseLogs()?.headerParams?.cookie).toBe('remember=********');
     });
 
     it('should repeat the request with a Digest Authorization header after the challenge', async () => {
