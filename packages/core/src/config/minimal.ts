@@ -243,6 +243,7 @@ const minimal: RawGovernanceConfig<'built-in'> = {
     'spec-no-invalid-encoding-combinations': 'warn',
     'spec-no-invalid-parameter-combinations': 'warn',
     'spec-no-invalid-tag-parents': 'warn',
+    'spec-no-invalid-xml-combinations': 'warn',
     'spec-querystring-parameters': 'error',
     'spec-ref-siblings': 'off',
     'spec-strict-refs': 'off',

@@ -47,6 +47,7 @@ rules:
   spec-no-invalid-encoding-combinations: warn
   spec-no-invalid-parameter-combinations: warn
   spec-no-invalid-tag-parents: warn
+  spec-no-invalid-xml-combinations: warn
   struct: error
   tag-description: warn
 ```
@@ -236,6 +237,7 @@ rules:
   spec-no-invalid-encoding-combinations: error
   spec-no-invalid-parameter-combinations: warn
   spec-no-invalid-tag-parents: error
+  spec-no-invalid-xml-combinations: error
   spec-ref-siblings: warn
   struct: error
   tag-description: warn

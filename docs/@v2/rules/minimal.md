@@ -48,6 +48,7 @@ Warnings:
 - [spec-no-invalid-parameter-combinations](./oas/spec-no-invalid-parameter-combinations.md)
 - [spec-no-invalid-runtime-expressions](./arazzo/spec-no-invalid-runtime-expressions.md)
 - [spec-no-invalid-tag-parents](./oas/spec-no-invalid-tag-parents.md)
+- [spec-no-invalid-xml-combinations](./oas/spec-no-invalid-xml-combinations.md)
 - [spec-outputs-invalid-map-name](./arazzo/spec-outputs-invalid-map-name.md)
 - [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md)
 - [spec-step-parameters-in-required](./arazzo/spec-step-parameters-in-required.md)
