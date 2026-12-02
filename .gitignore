@@ -28,3 +28,7 @@ __changesets__.json
 **/.claude/first-run
 **/.claude/assistant-daemon-state.json
 /dist/
+
+tests/lint-output/api-definitions/
+tests/lint-output/specs/
+tests/lint-output/out/

@@ -45,6 +45,7 @@ rules:
   spec-components-invalid-map-name: warn
   spec-example-values: warn
   spec-no-invalid-encoding-combinations: warn
+  spec-no-invalid-parameter-combinations: warn
   spec-no-invalid-tag-parents: warn
   struct: error
   tag-description: warn
@@ -80,6 +81,7 @@ rules:
   security-defined: warn
   spec-components-invalid-map-name: warn
   spec-example-values: warn
+  spec-no-invalid-parameter-combinations: warn
   struct: error
   tag-description: warn
 ```
@@ -115,6 +117,7 @@ rules:
   security-defined: warn
   spec-components-invalid-map-name: warn
   spec-example-values: warn
+  spec-no-invalid-parameter-combinations: warn
   struct: error
   tag-description: warn
 ```
@@ -231,6 +234,7 @@ rules:
   spec-discriminator-defaultMapping: warn
   spec-example-values: error
   spec-no-invalid-encoding-combinations: error
+  spec-no-invalid-parameter-combinations: warn
   spec-no-invalid-tag-parents: error
   spec-ref-siblings: warn
   struct: error
@@ -279,6 +283,7 @@ rules:
   security-scopes-defined: warn
   spec-components-invalid-map-name: error
   spec-example-values: error
+  spec-no-invalid-parameter-combinations: warn
   spec-ref-siblings: warn
   struct: error
   tag-description: warn
@@ -326,6 +331,7 @@ rules:
   security-scopes-defined: warn
   spec-components-invalid-map-name: error
   spec-example-values: error
+  spec-no-invalid-parameter-combinations: warn
   spec-ref-siblings: warn
   struct: error
   tag-description: warn

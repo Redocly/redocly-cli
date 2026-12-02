@@ -76,6 +76,7 @@ Warnings:
 - [requestBody-replacements-unique](./arazzo/requestBody-replacements-unique.md)
 - [security-scopes-defined](./common/security-scopes-defined.md)
 - [spec-discriminator-defaultMapping](./oas/spec-discriminator-defaultMapping.md)
+- [spec-no-invalid-parameter-combinations](./oas/spec-no-invalid-parameter-combinations.md)
 - [spec-ref-siblings](./oas/spec-ref-siblings.md)
 - [step-onFailure-unique](./arazzo/step-onFailure-unique.md)
 - [step-onSuccess-unique](./arazzo/step-onSuccess-unique.md)
