@@ -1,0 +1,9 @@
+
+
+  Generating Arazzo description... 
+Failed to resolve API description at missing.yaml:
+
+  - ENOENT: no such file or directory './tests/e2e/generate-arazzo/missing-description/missing.yaml'
+
+
+Exit code: 1
