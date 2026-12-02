@@ -61,7 +61,7 @@ describe('spec-no-invalid-xml-combinations', () => {
               "source": "foobar.yaml",
             },
           ],
-          "message": "The \`attribute\` field must not be used together with \`nodeType\`.",
+          "message": "Remove the deprecated \`attribute\` field, because \`nodeType\` replaces it.",
           "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-invalid-xml-combinations",
           "ruleId": "spec-no-invalid-xml-combinations",
           "severity": "error",
@@ -75,7 +75,7 @@ describe('spec-no-invalid-xml-combinations', () => {
               "source": "foobar.yaml",
             },
           ],
-          "message": "The \`wrapped\` field must not be used together with \`nodeType\`.",
+          "message": "Remove the deprecated \`wrapped\` field, because \`nodeType\` replaces it.",
           "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-invalid-xml-combinations",
           "ruleId": "spec-no-invalid-xml-combinations",
           "severity": "error",
@@ -83,5 +83,38 @@ describe('spec-no-invalid-xml-combinations', () => {
         },
       ]
     `);
+  });
+
+  it('should not report in OpenAPI 3.1, which has no nodeType field', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths: {}
+        components:
+          schemas:
+            MenuItem:
+              type: object
+              properties:
+                id:
+                  type: string
+                  xml:
+                    attribute: true
+                    nodeType: attribute
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        rules: { 'spec-no-invalid-xml-combinations': 'error' },
+      }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
   });
 });

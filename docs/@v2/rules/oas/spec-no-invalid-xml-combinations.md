@@ -31,9 +31,9 @@ The specification does not allow a deprecated field in an XML object that has `n
 This rule reports the following combinations:
 
 - An XML object with both `nodeType` and `attribute`.
-  Use `nodeType: attribute` instead of `attribute: true`.
+  Remove `attribute`, because `nodeType` replaces it: `nodeType: attribute` in place of `attribute: true`.
 - An XML object with both `nodeType` and `wrapped`.
-  Use `nodeType: element` instead of `wrapped: true`.
+  Remove `wrapped`, because `nodeType` replaces it: `nodeType: element` in place of `wrapped: true`.
 
 ## Configuration
 
