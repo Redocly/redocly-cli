@@ -3,7 +3,7 @@ import { outdent } from 'outdent';
 import { parseYamlToDocument, yamlSerializer } from '../../../../../__tests__/utils.js';
 import { bundleDocument } from '../../../../bundle/bundle-document.js';
 import { createConfig } from '../../../../config/index.js';
-import { Oas2Types, Oas3Types } from '../../../../index.js';
+import { Oas2Types, Oas3Types, Oas3_2Types } from '../../../../index.js';
 import { BaseResolver } from '../../../../resolve.js';
 
 describe('oas3 filter-out', () => {
@@ -523,6 +523,59 @@ describe('oas3 filter-out with applyTo: Operation', () => {
           get:
             tags:
               - public
+      components: {}
+
+    `);
+  });
+
+  it('should remove matching operations from additionalOperations', async () => {
+    const testDoc = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        paths:
+          /users:
+            get:
+              x-audience: Public
+              summary: List users
+            additionalOperations:
+              COPY:
+                x-audience: Internal
+                summary: Copy users
+              LINK:
+                x-audience: Public
+                summary: Link users
+          /admin:
+            additionalOperations:
+              PURGE:
+                x-audience: Internal
+                summary: Purge admin data
+      `
+    );
+    const { bundle: res } = await bundleDocument({
+      document: testDoc,
+      externalRefResolver: new BaseResolver(),
+      config: await createConfig({
+        decorators: {
+          'filter-out': {
+            property: 'x-audience',
+            value: ['Internal'],
+            applyTo: 'Operation',
+          },
+        },
+      }),
+      types: Oas3_2Types,
+    });
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.2.0
+      paths:
+        /users:
+          get:
+            x-audience: Public
+            summary: List users
+          additionalOperations:
+            LINK:
+              x-audience: Public
+              summary: Link users
       components: {}
 
     `);
