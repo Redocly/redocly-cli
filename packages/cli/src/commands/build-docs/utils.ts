@@ -109,9 +109,8 @@ export async function getPageHTML(
       ? path.resolve(configPath ? path.dirname(configPath) : '', redocOptions.htmlTemplate)
       : undefined);
 
-  const template = handlebars.compile(
-    customTemplate ? parseTemplate(customTemplate) : DEFAULT_TEMPLATE_SOURCE
-  );
+  const templateSource = customTemplate ? readTemplate(customTemplate) : DEFAULT_TEMPLATE_SOURCE;
+  const template = handlebars.compile(templateSource);
 
   const redocBundleUrl = `https://cdn.redocly.com/redoc/v${redocVersion}/bundles/redoc.standalone.js`;
   const redocScript = inlineBundle
@@ -127,7 +126,7 @@ export async function getPageHTML(
       ? undefined
       : (definition.info as { title?: string } | undefined)?.title;
 
-  return template({
+  const templateData = {
     redocHTML: `
       <div id="redoc">${html}</div>
       <script type="module">
@@ -143,12 +142,19 @@ export async function getPageHTML(
     redocHead,
     title: title || definitionTitle || 'ReDoc documentation',
     templateOptions,
-  });
+  };
+
+  try {
+    return template(templateData);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new HandledError(`Cannot render the template file ${customTemplate}: ${reason}`);
+  }
 }
 
-function parseTemplate(templatePath: string) {
+function readTemplate(templatePath: string): string {
   try {
-    return handlebars.parse(readFileSync(templatePath, 'utf-8'));
+    return readFileSync(templatePath, 'utf-8');
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new HandledError(`Cannot read the template file: ${reason}`);

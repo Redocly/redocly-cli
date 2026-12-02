@@ -10,7 +10,7 @@
     ╚════════════════════════════════════════════════════════════════════════════╝
 
 Prerendering docs
-Cannot read the template file: Parse error on line 6:
+Cannot render the template file invalid.hbs: Parse error on line 6:
 ...}  </body></html>
 --------------------^
 Expecting 'OPEN_INVERSE_CHAIN', 'INVERSE', 'OPEN_ENDBLOCK', got 'EOF'
