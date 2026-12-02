@@ -29,7 +29,7 @@ When a command is run, the following data is collected:
 - anonymous ID (a randomly generated identifier that doesn't contain personal information, stored in the `~/.redocly/redocly-cli-anonymous-id` file)
 - command execution time
 - whether the CLI runs from a released build or development build
-- whether the CLI runs as a standalone binary
+- whether the CLI runs as a standalone binary (a standalone binary always reports `binary` in place of the `REDOCLY_ENVIRONMENT` value)
 
 Values such as file names, organization IDs, and URLs are removed, replaced by just "URL" or "file", etc.
 
@@ -41,4 +41,5 @@ This also turns off Redoc telemetry in pages that you build with [`build-docs`](
 ## Requests to the Redocly platform
 
 The `login`, `push`, and `push-status` commands send the CLI version, the command name, and the value of the `REDOCLY_ENVIRONMENT` environment variable in the `user-agent` header of their requests to Redocly.
+A standalone binary sends `binary` in place of that value.
 The `REDOCLY_TELEMETRY` setting does not apply to this header.
