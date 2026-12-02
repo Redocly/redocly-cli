@@ -31,6 +31,7 @@ import { ANONYMOUS_ID_CACHE_FILE, REDOCLY_HOME_FOLDER } from './constants.js';
 import { findAliasesByRoot, getAliasOrPath, type ExitCode } from './miscellaneous.js';
 import { respondWithinMs } from './network-check.js';
 import { version } from './package.js';
+import { isStandaloneBinary } from './platform.js';
 
 type ArazzoWorkflow = NonNullable<ArazzoDefinition['workflows']>[number];
 type ArazzoSuccessAction = NonNullable<ArazzoWorkflow['successActions']>[number];
@@ -127,7 +128,7 @@ export async function sendTelemetry({
         execution_time,
         metadata: process.env.REDOCLY_CLI_TELEMETRY_METADATA,
         environment_ci: process.env.CI,
-        environment: process.env.REDOCLY_ENVIRONMENT,
+        environment: isStandaloneBinary ? 'binary' : process.env.REDOCLY_ENVIRONMENT,
         has_config: typeof config?.document?.parsed === 'undefined' ? 'no' : 'yes',
         ...describeApiArguments(config, apiArguments),
         spec_version,
