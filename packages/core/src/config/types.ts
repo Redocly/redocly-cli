@@ -74,9 +74,11 @@ export type RawGovernanceConfig<T extends 'built-in' | undefined = undefined> = 
       | 'no-example-value-and-externalValue'
       | 'no-mixed-number-range-constraints'
       | 'spec-no-invalid-tag-parents'
+      | 'spec-no-invalid-xml-combinations'
       | 'spec-no-invalid-encoding-combinations'
       | 'spec-discriminator-defaultMapping'
       | 'spec-querystring-parameters'
+      | 'spec-no-invalid-additionalOperations'
     >,
     RuleConfig,
     T
@@ -87,9 +89,11 @@ export type RawGovernanceConfig<T extends 'built-in' | undefined = undefined> = 
       | 'no-example-value-and-externalValue'
       | 'nullable-type-sibling'
       | 'spec-no-invalid-tag-parents'
+      | 'spec-no-invalid-xml-combinations'
       | 'spec-no-invalid-encoding-combinations'
       | 'spec-discriminator-defaultMapping'
       | 'spec-querystring-parameters'
+      | 'spec-no-invalid-additionalOperations'
     >,
     RuleConfig,
     T
