@@ -56,12 +56,36 @@ function checkMixedUsage(
   }
 }
 
+const fieldsForUseWithSchema = ['schema', 'style', 'explode', 'allowReserved'] as const;
+
 export const SpecQuerystringParameters: Oas3Rule = () => {
   let pathState: QueryState = {};
   let operationState: QueryState = {};
   let pathQuerystringCount = 0;
 
   return {
+    Parameter(parameter: Oas3Parameter, ctx: UserContext) {
+      if (parameter.in !== 'querystring') return;
+
+      if (parameter.content === undefined) {
+        ctx.report({
+          message: 'Parameters with `in: querystring` must use the `content` field.',
+          location: ctx.location,
+          reference: 'https://redocly.com/docs/cli/rules/oas/spec-querystring-parameters',
+        });
+      }
+
+      for (const field of fieldsForUseWithSchema) {
+        if (parameter[field] !== undefined) {
+          ctx.report({
+            message: `The \`${field}\` field must not be used with \`in: querystring\`.`,
+            location: ctx.location.child(field).key(),
+            reference: 'https://redocly.com/docs/cli/rules/oas/spec-querystring-parameters',
+          });
+        }
+      }
+    },
+
     PathItem: {
       enter(pathItem, ctx: UserContext) {
         pathState = {};
