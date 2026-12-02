@@ -82,6 +82,7 @@ The rules list is split into sections.
 - [no-path-trailing-slash](./oas/no-path-trailing-slash.md): No trailing slashes on paths
 - [path-segment-plural](./oas/path-segment-plural.md): All URL segments in a path must be plural (exceptions can be configured)
 - [paths-kebab-case](./oas/paths-kebab-case.md): Paths must be in `kebab-case` format
+- [spec-no-invalid-additionalOperations](./oas/spec-no-invalid-additionalOperations.md): The `additionalOperations` map of a path item must not hold a method that has its own field, such as `GET`
 
 ### Requests, Responses, and Schemas
 
@@ -103,6 +104,7 @@ The rules list is split into sections.
 - [spec-discriminator-defaultMapping](./oas/spec-discriminator-defaultMapping.md): Ensures that discriminator objects with optional `propertyName` include a `defaultMapping` field
 - [spec-example-values](./oas/spec-example-values.md): Ensures that example objects have valid field combinations
 - [spec-no-invalid-encoding-combinations](./oas/spec-no-invalid-encoding-combinations.md): Ensures that MediaType objects have valid combinations of encoding fields
+- [spec-no-invalid-xml-combinations](./oas/spec-no-invalid-xml-combinations.md): Ensures that XML objects do not use `nodeType` together with the deprecated `attribute` or `wrapped` field
 - [required-string-property-missing-min-length](./oas/required-string-property-missing-min-length.md): All required properties of type string must have a `minLength` configured
 
 ### Servers
