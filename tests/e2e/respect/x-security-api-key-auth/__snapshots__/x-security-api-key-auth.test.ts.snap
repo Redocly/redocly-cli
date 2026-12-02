@@ -11,7 +11,7 @@ exports[`should make request with X-API-KEY in header 1`] = `
     Request Headers:
       accept: application/json, application/problem+json
       authorization: Basic Og==
-      x-api-key: "some-api-key" 
+      x-api-key: ******** 
  
 
     Response status code: 200

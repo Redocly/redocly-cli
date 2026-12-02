@@ -38,7 +38,7 @@ describe('resolveXSecurityParameters', () => {
       ],
     } as unknown as Step;
 
-    const parameters = await resolveXSecurityParameters({
+    const { parameters } = await resolveXSecurityParameters({
       ctx,
       runtimeContext,
       step,
@@ -135,7 +135,7 @@ describe('resolveXSecurityParameters', () => {
       securitySchemes: { MuseumPlaceholderAuth: { type: 'http', scheme: 'basic' } },
     } as any;
 
-    const parameters = await resolveXSecurityParameters({
+    const { parameters } = await resolveXSecurityParameters({
       ctx,
       runtimeContext,
       step,

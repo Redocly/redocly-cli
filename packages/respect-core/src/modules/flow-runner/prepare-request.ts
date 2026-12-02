@@ -35,7 +35,10 @@ import {
 import { evaluateRuntimeExpressionPayload } from '../runtime-expressions/index.js';
 import { createRuntimeExpressionCtx, collectSecretValues } from './context/index.js';
 import { getServerUrl } from './get-server-url.js';
-import { resolveXSecurityParameters } from './resolve-x-security-parameters.js';
+import {
+  resolveXSecurityParameters,
+  type DigestCredentials,
+} from './resolve-x-security-parameters.js';
 
 export type RequestData = {
   serverUrl?: {
@@ -49,6 +52,7 @@ export type RequestData = {
   querystringMediaType?: string;
   requestBody: any;
   openapiOperation?: OperationDetails & { securitySchemes?: Record<string, Oas3SecurityScheme> };
+  digestCredentials?: DigestCredentials;
 };
 
 export async function prepareRequest(
@@ -168,7 +172,7 @@ export async function prepareRequest(
 
   const workflowLevelXSecurityParameters = activeWorkflow?.['x-security'] || [];
 
-  const xSecurityParameters = await resolveXSecurityParameters({
+  const { parameters: xSecurityParameters, digestCredentials } = await resolveXSecurityParameters({
     ctx: ctxWithInputs,
     runtimeContext: expressionContext,
     step,
@@ -190,16 +194,24 @@ export async function prepareRequest(
   const evaluatedParameters = dropGeneratedQueryConflicts(
     joinParameters(parameters, xSecurityParameters),
     generatedParameters
-  ).map((parameter) => {
-    return {
-      ...parameter,
-      value: evaluateRuntimeExpressionPayload({
-        payload: parameter.value,
-        context: expressionContext,
-        logger: ctx.options.logger,
-      }),
-    };
-  });
+  )
+    // Digest sets its own Authorization header after the challenge
+    .filter(
+      (parameter) =>
+        !digestCredentials ||
+        parameter.in !== 'header' ||
+        parameter.name.toLowerCase() !== 'authorization'
+    )
+    .map((parameter) => {
+      return {
+        ...parameter,
+        value: evaluateRuntimeExpressionPayload({
+          payload: parameter.value,
+          context: expressionContext,
+          logger: ctx.options.logger,
+        }),
+      };
+    });
 
   validateQuerystringParameter(evaluatedParameters, stepId);
 
@@ -268,6 +280,7 @@ export async function prepareRequest(
     querystringMediaType,
     requestBody: evaluatedBody,
     openapiOperation,
+    digestCredentials,
   };
 }
 

@@ -1,0 +1,50 @@
+
+  Scores
+
+  Agent Readiness:  70.7/100
+  Reachable:        86.9/100 with every safe edit
+
+  Subscores
+
+  Parameter Simplicity     [████████████████████] 100%
+  Schema Simplicity        [███████████████░░░░░] 75%
+  Documentation Quality    [████████████████████] 100%
+  Constraint Clarity       [░░░░░░░░░░░░░░░░░░░░] 0%
+  Example Coverage         [░░░░░░░░░░░░░░░░░░░░] 0%
+  Error Clarity            [████████████████████] 100%
+  Dependency Clarity       [████████████████████] 100%
+  Identifier Clarity       [████████████████████] 100%
+  Polymorphism Clarity     [████████████████████] 100%
+  Discoverability          [████████████████████] 100%
+
+  Raw Metrics Summary
+
+  Total operations: 1
+  Parameters/operation:      avg    0.0  median    0.0  min     0  max     0
+  Schema depth:              avg    2.0  median    2.0  min     2  max     2
+  Polymorphism/operation:    avg    0.0  median    0.0  min     0  max     0
+  Properties/operation:      avg    1.0  median    1.0  min     1  max     1
+  Operations with request examples: 0/1 (0%)
+  Operations with response examples: 0/1 (0%)
+  Operations with description: 1/1 (100%)
+
+  Top 1 Hotspot Operations
+
+  GET /menu (listMenuItems)
+    Agent Readiness: 67.5
+    - Missing response examples
+
+  Recommendations
+
+  +16.2  Add response examples (1 operation)
+  +10.8  Add constraints to schema properties (1 operation)
+         Contract risk: add only the constraints the API already enforces.
+
+
+Document: ./tests/e2e/score/score-api-decorators/openapi.yaml score:
+
+./tests/e2e/score/score-api-decorators/openapi.yaml: score processed in <test>ms
+
+Learn how to improve the score: https://redocly.com/docs/cli/commands/score?source=cli
+
+Exit code: 0
