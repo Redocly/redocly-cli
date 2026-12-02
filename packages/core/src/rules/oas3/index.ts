@@ -64,6 +64,7 @@ import { ResponseMimeType } from './response-mime-type.js';
 import { SpecComponentsInvalidMapName } from './spec-components-invalid-map-name.js';
 import { SpecDiscriminatorDefaultMapping } from './spec-discriminator-defaultMapping.js';
 import { SpecExampleValues } from './spec-example-values.js';
+import { SpecNoInvalidAdditionalOperations } from './spec-no-invalid-additionalOperations.js';
 import { SpecNoInvalidEncodingCombinations } from './spec-no-invalid-encoding-combinations.js';
 import { SpecNoInvalidParameterCombinations } from './spec-no-invalid-parameter-combinations.js';
 import { SpecNoInvalidTagParents } from './spec-no-invalid-tag-parents.js';
@@ -139,6 +140,7 @@ export const rules: Oas3RuleSet<'built-in'> = {
   'spec-no-invalid-parameter-combinations': SpecNoInvalidParameterCombinations,
   'spec-discriminator-defaultMapping': SpecDiscriminatorDefaultMapping,
   'spec-example-values': SpecExampleValues,
+  'spec-no-invalid-additionalOperations': SpecNoInvalidAdditionalOperations,
   'spec-querystring-parameters': SpecQuerystringParameters,
   'spec-ref-siblings': SpecRefSiblings as Oas3Rule,
 };
