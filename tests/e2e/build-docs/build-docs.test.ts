@@ -16,6 +16,37 @@ const indexEntryPoint = join(process.cwd(), 'packages/cli/lib/index.js');
 describe('build-docs', () => {
   const folderPath = __dirname;
 
+  test('build docs reports a missing template file without a stack trace', async () => {
+    const testPath = join(folderPath, 'simple-build-docs');
+    const args = getParams(indexEntryPoint, ['build-docs', 'pets.yaml', '--template=missing.hbs']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(
+      join(testPath, 'missing-template-snapshot.txt')
+    );
+  });
+
+  test('build docs reports a template syntax error without a stack trace', async () => {
+    const testPath = join(folderPath, 'simple-build-docs');
+    const args = getParams(indexEntryPoint, ['build-docs', 'pets.yaml', '--template=invalid.hbs']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(
+      join(testPath, 'invalid-template-snapshot.txt')
+    );
+  });
+
+  test('build docs reports a missing template helper without a stack trace', async () => {
+    const testPath = join(folderPath, 'simple-build-docs');
+    const args = getParams(indexEntryPoint, [
+      'build-docs',
+      'pets.yaml',
+      '--template=missing-helper.hbs',
+    ]);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(
+      join(testPath, 'missing-helper-snapshot.txt')
+    );
+  });
+
   test('build docs for an AsyncAPI description', async () => {
     const testPath = join(folderPath, 'asyncapi-build-docs');
     const args = getParams(indexEntryPoint, ['build-docs', 'asyncapi.yaml']);

@@ -358,6 +358,69 @@ describe('Oas3 struct', () => {
       ]
     `);
   });
+
+  it('should report the fields that a Header Object does not allow', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.0.4
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  description: OK
+                  headers:
+                    X-Rate-Limit-Remaining:
+                      schema:
+                        type: integer
+                      allowReserved: true
+                      allowEmptyValue: true
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/get/responses/200/headers/X-Rate-Limit-Remaining/allowReserved",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Property \`allowReserved\` is not expected here.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/get/responses/200/headers/X-Rate-Limit-Remaining/allowEmptyValue",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Property \`allowEmptyValue\` is not expected here.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
 });
 
 describe('Oas3.1 struct', () => {
@@ -608,6 +671,52 @@ describe('Oas3.1 struct', () => {
     `);
   });
 
+  it('should not report on boolean schemas', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            get:
+              parameters:
+                - name: filter
+                  in: query
+                  schema: true
+              responses:
+                '200':
+                  description: OK
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/OrderMetadata'
+        components:
+          schemas:
+            OrderMetadata: true
+            Order:
+              type: object
+              not: false
+              allOf:
+                - true
+              $defs:
+                Unavailable: false
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        rules: { struct: 'error', 'nullable-type-sibling': 'error' },
+      }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
   it('should flag invalid dependentSchemas', async () => {
     const document = parseYamlToDocument(
       outdent`
@@ -647,6 +756,127 @@ describe('Oas3.1 struct', () => {
             },
           ],
           "message": "Expected type \`SchemaMap\` (object) but got \`array\`",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+});
+
+describe('Oas3.2 struct', () => {
+  it('should not report on a cookie parameter with the cookie style', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /menu:
+            get:
+              operationId: listMenuItems
+              parameters:
+                - name: preferences
+                  in: cookie
+                  style: cookie
+                  schema:
+                    type: string
+              responses:
+                '200':
+                  description: OK
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should report allowReserved in a Header Object', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  description: OK
+                  headers:
+                    X-Rate-Limit-Remaining:
+                      schema:
+                        type: integer
+                      allowReserved: true
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/get/responses/200/headers/X-Rate-Limit-Remaining/allowReserved",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Property \`allowReserved\` is not expected here.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should report an openapi field that is not a version number', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.x
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths: {}
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/openapi",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "The "openapi" field must match the pattern "^3\\.2\\.\\d+(-.+)?$".",
           "ruleId": "struct",
           "severity": "error",
           "suggest": [],
@@ -1349,5 +1579,97 @@ describe('Arazzo struct', () => {
     });
 
     expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should report an arazzo field that is not a version number', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.0.x
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/arazzo",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The "arazzo" field must match the pattern "^1\\.0\\.\\d+(-.+)?$".",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should report an arazzo field that is not a version number in Arazzo 1.1', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.x
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/arazzo",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The "arazzo" field must match the pattern "^1\\.1\\.\\d+(-.+)?$".",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
   });
 });

@@ -1,5 +1,28 @@
 # @redocly/respect-core
 
+## 2.87.0
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report an `arazzo` field that was not a version number of the Arazzo specification, such as `1.0.x`.
+- Fixed an issue where a digest security scheme ignored the order of `x-security` entries.
+  The scheme overrode the `Authorization` header set by a later entry, and its first request sent the `Authorization` header set by an earlier entry or by a parameter.
+- Fixed an issue where Respect failed with `r.trim is not a function` when a bearer, OAuth2, or OpenID Connect token in `x-security` was written as a number.
+- Updated @redocly/openapi-core to v2.87.0.
+
+## 2.86.0
+
+### Minor Changes
+
+- Added the `RESPONSE_HEADER_CHECK` check to Respect to verify that responses include the required headers and that header values match the API description.
+  To relax the check, use `--severity RESPONSE_HEADER_CHECK=warn` or `--severity RESPONSE_HEADER_CHECK=off`.
+
+### Patch Changes
+
+- Fixed an issue where `lint` reported false `outputs-defined` errors and `respect` didn't run an Arazzo description when two workflows had steps with the same `stepId`.
+  Two workflows can use the same `stepId` without false errors, and the rule reports a reference to a step of another workflow.
+- Updated @redocly/openapi-core to v2.86.0.
+
 ## 2.85.0
 
 ### Minor Changes

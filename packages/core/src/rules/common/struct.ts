@@ -28,7 +28,7 @@ export const Struct:
     // oxlint-disable-next-line sonarjs/cognitive-complexity
     any(
       node: any,
-      { report, type, location, rawLocation, key, resolve, ignoreNextVisitorsOnNode }
+      { report, type, location, rawLocation, key, resolve, specVersion, ignoreNextVisitorsOnNode }
     ) {
       const nodeType = oasTypeOf(node);
       const refLocation = rawLocation !== location ? rawLocation : undefined;
@@ -47,6 +47,12 @@ export const Struct:
           });
         }
         return;
+      } else if (
+        nodeType === 'boolean' &&
+        type.name === 'Schema' &&
+        (specVersion === 'oas3_1' || specVersion === 'oas3_2')
+      ) {
+        return; // OpenAPI 3.1 and 3.2 accept `true` and `false` as a Schema Object
       } else if (nodeType !== 'object') {
         if (type !== SpecExtension) {
           // do not validate unknown extensions structure
@@ -189,6 +195,19 @@ export const Struct:
               });
             }
           }
+        }
+
+        // A type built from a JSON Schema keeps `pattern` as a string, and struct does not check it.
+        if (
+          propSchema.pattern instanceof RegExp &&
+          typeof propValue === 'string' &&
+          !propSchema.pattern.test(propValue)
+        ) {
+          report({
+            message: `The "${propName}" field must match the pattern "${propSchema.pattern.source}".`,
+            from: refLocation,
+            location: propLocation,
+          });
         }
 
         if (typeof propSchema.minimum === 'number') {

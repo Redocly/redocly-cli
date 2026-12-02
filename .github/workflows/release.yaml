@@ -246,6 +246,7 @@ jobs:
         run: |
           TIMESTAMP=$(date +%s)
           VERSION="0.0.0-snapshot.$TIMESTAMP"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
           # Update Core package version
           jq ".version = \"$VERSION\"" packages/core/package.json > tmp.json && mv tmp.json packages/core/package.json
@@ -309,3 +310,11 @@ jobs:
 
           cd ../client-generator
           npm publish --tag snapshot
+
+      - name: Send to a Slack channel
+        uses: slackapi/slack-github-action@fcfb566f8b0aab22203f066d80ca1d7e4b5d05b3 # v1.27.1
+        with:
+          channel-id: C09CD63CSQL
+          slack-message: 'Redocly CLI snapshot `${{ env.VERSION }}` is published from <${{ github.event.pull_request.html_url }}|#${{ github.event.pull_request.number }}>.'
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.RELEASES_SLACK_BOT_TOKEN }}

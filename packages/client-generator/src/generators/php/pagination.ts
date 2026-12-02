@@ -43,7 +43,7 @@ export function writePhpPaginationWrappers(
       );
     }
     const pathDict = args.pathArgs
-      .map(({ php, wire }) => `${phpString(wire)} => ${'$'}${php}`)
+      .map(({ wire, value }) => `${phpString(wire)} => ${value}`)
       .join(', ');
     printer.block(
       '$call = function (array $params) use ($op, $headers): array {',
