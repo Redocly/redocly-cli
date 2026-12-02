@@ -34,6 +34,19 @@ describe('build-docs', () => {
     );
   });
 
+  test('build docs reports a missing template helper without a stack trace', async () => {
+    const testPath = join(folderPath, 'simple-build-docs');
+    const args = getParams(indexEntryPoint, [
+      'build-docs',
+      'pets.yaml',
+      '--template=missing-helper.hbs',
+    ]);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(
+      join(testPath, 'missing-helper-snapshot.txt')
+    );
+  });
+
   test('build docs for an AsyncAPI description', async () => {
     const testPath = join(folderPath, 'asyncapi-build-docs');
     const args = getParams(indexEntryPoint, ['build-docs', 'asyncapi.yaml']);
