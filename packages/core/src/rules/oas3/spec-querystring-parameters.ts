@@ -8,8 +8,11 @@ type QueryState = {
   querystringLocation?: Location;
 };
 
-function countQuerystring(parameters: ReadonlyArray<Referenced<Oas3Parameter>>): number {
-  return parameters.filter((p) => !('$ref' in p) && p.in === 'querystring').length;
+function countQuerystring(
+  parameters: ReadonlyArray<Referenced<Oas3Parameter>>,
+  { resolve }: UserContext
+): number {
+  return parameters.filter((parameter) => resolve(parameter).node?.in === 'querystring').length;
 }
 
 function reportIfMultipleQuerystring(querystringCount: number, ctx: UserContext) {
@@ -92,7 +95,7 @@ export const SpecQuerystringParameters: Oas3Rule = () => {
         operationState = {};
         pathQuerystringCount = 0;
 
-        reportIfMultipleQuerystring(countQuerystring(pathItem.parameters || []), ctx);
+        reportIfMultipleQuerystring(countQuerystring(pathItem.parameters || [], ctx), ctx);
       },
 
       Parameter(parameter: Oas3Parameter, ctx: UserContext) {
@@ -107,7 +110,7 @@ export const SpecQuerystringParameters: Oas3Rule = () => {
           operationState = { ...pathState };
 
           const totalQuerystring =
-            pathQuerystringCount + countQuerystring(operation.parameters || []);
+            pathQuerystringCount + countQuerystring(operation.parameters || [], ctx);
           reportIfMultipleQuerystring(totalQuerystring, ctx);
         },
 

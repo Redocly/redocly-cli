@@ -446,4 +446,67 @@ describe('OAS3 spec-querystring-parameters (OAS 3.2)', () => {
       ]
     `);
   });
+
+  it('should report double querystring when one of the parameters is a $ref', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            get:
+              operationId: listOrders
+              parameters:
+                - $ref: '#/components/parameters/OrderFilter'
+                - name: pagination
+                  in: querystring
+                  content:
+                    application/x-www-form-urlencoded:
+                      schema:
+                        type: object
+              responses:
+                '200':
+                  description: Successful operation.
+        components:
+          parameters:
+            OrderFilter:
+              name: filter
+              in: querystring
+              content:
+                application/x-www-form-urlencoded:
+                  schema:
+                    type: object
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        rules: { 'spec-querystring-parameters': 'error' },
+      }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/get/parameters",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Parameters with \`in: querystring\` should be defined only once per path/operation parameter set.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/spec-querystring-parameters",
+          "ruleId": "spec-querystring-parameters",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
 });
