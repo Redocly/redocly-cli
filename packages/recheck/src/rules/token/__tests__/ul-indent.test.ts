@@ -59,3 +59,43 @@ describe('ul-indent (MD007)', () => {
     expect(problems[0].message).toContain('Expected: 2; Actual: 3');
   });
 });
+
+describe('ul-indent in indented Markdoc tag bodies', () => {
+  const markdoc = tokenRuleHarness('ul-indent', {}, { markdoc: true });
+
+  it('passes a list indented like the tag body text (issue #3554)', async () => {
+    const page = `# Change the color mode
+
+{% numbered-list %}
+  {% numbered-item %}
+  Open the settings.
+  {% /numbered-item %}
+  {% numbered-item %}
+  Select one of the following options:
+
+  - **System**: matches the color mode of your operating system.
+  - **Light** or **Dark**: uses that color mode.
+
+  The page applies the new color mode.
+  {% /numbered-item %}
+{% /numbered-list %}
+`;
+    expect(await markdoc.lint(page)).toEqual([]);
+  });
+
+  it('still flags a nested item indented wrongly inside a tag body', async () => {
+    const problems = await markdoc.lint(
+      '{% tab %}\n  Intro:\n\n  - List item\n     - Nested by 5\n{% /tab %}\n'
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0].line).toBe(5);
+    expect(problems[0].message).toContain('Expected: 4; Actual: 5');
+  });
+
+  it('fixes the nested item without moving the list to column 0', async () => {
+    const fixed = await markdoc.fix(
+      '{% tab %}\n  Intro:\n\n  - List item\n     - Nested by 5\n{% /tab %}\n'
+    );
+    expect(fixed).toBe('{% tab %}\n  Intro:\n\n  - List item\n    - Nested by 5\n{% /tab %}\n');
+  });
+});
