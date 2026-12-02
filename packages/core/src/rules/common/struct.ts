@@ -197,6 +197,19 @@ export const Struct:
           }
         }
 
+        // A type built from a JSON Schema keeps `pattern` as a string, and struct does not check it.
+        if (
+          propSchema.pattern instanceof RegExp &&
+          typeof propValue === 'string' &&
+          !propSchema.pattern.test(propValue)
+        ) {
+          report({
+            message: `The \`${propName}\` field must match the pattern \`${propSchema.pattern.source}\`.`,
+            from: refLocation,
+            location: propLocation,
+          });
+        }
+
         if (typeof propSchema.minimum === 'number') {
           if (propSchema.minimum > node[propName]) {
             report({

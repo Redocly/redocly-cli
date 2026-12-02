@@ -846,6 +846,44 @@ describe('Oas3.2 struct', () => {
       ]
     `);
   });
+
+  it('should report an openapi field that is not a version number', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.x
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths: {}
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/openapi",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "The \`openapi\` field must match the pattern \`^3\\.2\\.\\d+(-.+)?$\`.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
 });
 
 describe('AsyncAPI bindings struct', () => {
