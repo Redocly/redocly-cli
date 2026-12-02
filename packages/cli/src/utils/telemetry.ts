@@ -1,4 +1,4 @@
-import { CloudEvents, type EventPayload, type EventType } from '@redocly/cli-otel';
+import { CloudEvents, type EventPayload } from '@redocly/cli-otel';
 import {
   ConfigTypes,
   getMajorSpecVersion,
@@ -12,9 +12,9 @@ import {
 import type { ExtendedSecurity } from '@redocly/respect-core';
 import { execSync } from 'node:child_process';
 import * as fs from 'node:fs';
-import { existsSync, writeFileSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import * as os from 'node:os';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { ulid } from 'ulid';
 import type { Arguments } from 'yargs';
@@ -27,10 +27,11 @@ import type {
   EjectGeneratorTelemetry,
   GenerateClientTelemetry,
 } from './client-generator-telemetry.js';
-import { ANONYMOUS_ID_CACHE_FILE } from './constants.js';
+import { ANONYMOUS_ID_CACHE_FILE, REDOCLY_HOME_FOLDER } from './constants.js';
 import { findAliasesByRoot, getAliasOrPath, type ExitCode } from './miscellaneous.js';
 import { respondWithinMs } from './network-check.js';
 import { version } from './package.js';
+import { isStandaloneBinary } from './platform.js';
 
 type ArazzoWorkflow = NonNullable<ArazzoDefinition['workflows']>[number];
 type ArazzoSuccessAction = NonNullable<ArazzoWorkflow['successActions']>[number];
@@ -112,13 +113,13 @@ export async function sendTelemetry({
 
     const majorSpecVersion = getMajorSpecVersion(spec_version as SpecVersion);
     const apiArguments = args.apis ?? (args.api === undefined ? [] : [args.api]);
-    const eventData: EventPayload<EventType> = [
+    const eventData: EventPayload<'com.redocly.command.ran'> = [
       {
-        id: command,
+        id: String(command),
         object: 'command',
         uri: `urn:redocly:cli:command:${command}`,
         logged_in: logged_in ? 'yes' : 'no',
-        command,
+        command: String(command),
         ...cleanArgs(args, process.argv.slice(2), optionAliases),
         node_version: process.version,
         npm_version: getNpmVersion(),
@@ -127,7 +128,7 @@ export async function sendTelemetry({
         execution_time,
         metadata: process.env.REDOCLY_CLI_TELEMETRY_METADATA,
         environment_ci: process.env.CI,
-        environment: process.env.REDOCLY_ENVIRONMENT,
+        environment: isStandaloneBinary ? 'binary' : process.env.REDOCLY_ENVIRONMENT,
         has_config: typeof config?.document?.parsed === 'undefined' ? 'no' : 'yes',
         ...describeApiArguments(config, apiArguments),
         spec_version,
@@ -500,7 +501,8 @@ export const cacheAnonymousId = (anonymousId: string): void => {
   }
 
   try {
-    const anonymousIdFile = join(tmpdir(), ANONYMOUS_ID_CACHE_FILE);
+    const anonymousIdFile = join(homedir(), REDOCLY_HOME_FOLDER, ANONYMOUS_ID_CACHE_FILE);
+    mkdirSync(dirname(anonymousIdFile), { recursive: true });
     writeFileSync(anonymousIdFile, anonymousId);
   } catch (e) {
     // Do nothing
@@ -514,13 +516,20 @@ export const getCachedAnonymousId = (): string | undefined => {
   }
 
   try {
-    const anonymousIdFile = join(tmpdir(), ANONYMOUS_ID_CACHE_FILE);
+    const anonymousIdFile = join(homedir(), REDOCLY_HOME_FOLDER, ANONYMOUS_ID_CACHE_FILE);
 
-    if (!existsSync(anonymousIdFile)) {
-      return;
+    if (existsSync(anonymousIdFile)) {
+      return readFileSync(anonymousIdFile).toString().trim();
     }
 
-    return readFileSync(anonymousIdFile).toString().trim();
+    // FIXME: remove this fallback later. Earlier versions kept the ID in the temporary folder, which the operating system cleans.
+    const anonymousId = readFileSync(join(tmpdir(), ANONYMOUS_ID_CACHE_FILE)).toString().trim();
+    if (!/^ann_[0-9A-Z]{26}$/.test(anonymousId)) {
+      return;
+    }
+    cacheAnonymousId(anonymousId);
+
+    return anonymousId;
   } catch (e) {
     return;
   }
