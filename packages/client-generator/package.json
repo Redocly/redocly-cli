@@ -98,7 +98,7 @@
     }
   },
   "devDependencies": {
-    "@redocly/cli-otel": "0.4.1",
+    "@redocly/cli-otel": "0.4.2",
     "typescript": "6.0.2"
   },
   "files": [

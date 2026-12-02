@@ -14,11 +14,18 @@ import { MockServer } from './mock-server.js';
 
 const fixture = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/base.yaml');
 
-/** The attributes of one span, by key. */
-type SpanAttributes = Record<string, string | number>;
+/** The operation and the SDK of the usage event, as the event schema of @redocly/cli-otel describes them. */
+type Operation = EventPayload<'com.redocly.sdkUsage.aggregated'>[0];
+type Sdk = EventPayload<'com.redocly.sdkUsage.aggregated'>[1];
 
-/** The SDK languages that the event schema of @redocly/cli-otel describes. */
-type SdkLanguage = EventPayload<'com.redocly.sdkUsage.aggregated'>[1]['language'];
+/** The attributes of one span, by key. The named ones are the values that only the run decides. */
+type SpanAttributes = Record<string, string | number> & {
+  'cloudevents.event_id': string;
+  'cloudevents.event_time': string;
+  'cloudevents.event_data.operation.window_ms': Operation['window_ms'];
+  'cloudevents.event_data.operation.duration_sum_ms': Operation['duration_sum_ms'];
+  'cloudevents.event_data.sdk.runtime_version': Sdk['runtime_version'];
+};
 
 type OtlpValue = { stringValue?: string; intValue?: number };
 type OtlpRequest = {
@@ -69,11 +76,12 @@ class TelemetrySink {
 function decode(body: OtlpRequest): SpanAttributes[] {
   const events: SpanAttributes[] = [];
   for (const span of body.resourceSpans[0].scopeSpans[0].spans) {
-    const attributes: SpanAttributes = {};
+    const attributes: Record<string, string | number> = {};
     for (const { key, value } of span.attributes) {
       attributes[key] = value.stringValue ?? value.intValue ?? '';
     }
-    events.push(attributes);
+    // The decoded keys are known only when the test runs.
+    events.push(attributes as SpanAttributes);
   }
   return events;
 }
@@ -82,7 +90,11 @@ function decode(body: OtlpRequest): SpanAttributes[] {
  * The event of two `listPets` calls, the first retried once after a `503`, registered as
  * `@acme/pets-sdk` 1.0.0 by `pets-worker/2.0.0`: the same attributes in every language.
  */
-function expectListPetsEvent(sent: SpanAttributes, language: SdkLanguage, runtime: string): void {
+function expectListPetsEvent(
+  sent: SpanAttributes,
+  language: Sdk['language'],
+  runtime: string
+): void {
   expect(sent['cloudevents.event_id']).toMatch(/^evt_[0-9abcdefghjkmnpqrstvwxyz]{26}$/);
   expect(sent['cloudevents.event_time']).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   expect(typeof sent[`${OPERATION_PREFIX}window_ms`]).toBe('number');
@@ -90,7 +102,7 @@ function expectListPetsEvent(sent: SpanAttributes, language: SdkLanguage, runtim
   expect(sent['cloudevents.event_data.sdk.runtime_version']).not.toBe('');
 
   // The run decides the window, the durations, and so the duration buckets of the calls.
-  const latency: SpanAttributes = {};
+  const latency: Record<string, string | number> = {};
   let latencyCalls = 0;
   for (const [key, value] of Object.entries(sent)) {
     if (key.startsWith(`${OPERATION_PREFIX}latency_`)) {
@@ -112,10 +124,10 @@ function expectListPetsEvent(sent: SpanAttributes, language: SdkLanguage, runtim
         id: 'listPets',
         object: 'operation',
         uri: `${sdkUri}:operation:listPets`,
-        window_ms: Number(sent[`${OPERATION_PREFIX}window_ms`]),
+        window_ms: sent[`${OPERATION_PREFIX}window_ms`],
         calls: 2,
         attempts: 3,
-        duration_sum_ms: Number(sent[`${OPERATION_PREFIX}duration_sum_ms`]),
+        duration_sum_ms: sent[`${OPERATION_PREFIX}duration_sum_ms`],
         status_2xx: 2,
         ...latency,
       },
@@ -127,13 +139,13 @@ function expectListPetsEvent(sent: SpanAttributes, language: SdkLanguage, runtim
         generator_version: GENERATOR_VERSION,
         language,
         runtime,
-        runtime_version: String(sent['cloudevents.event_data.sdk.runtime_version']),
+        runtime_version: sent['cloudevents.event_data.sdk.runtime_version'],
         client: 'pets-worker/2.0.0',
       },
     ],
   });
   const expected = processCloudEventAttributes(
-    { ...event, id: String(sent['cloudevents.event_id']) },
+    { ...event, id: sent['cloudevents.event_id'] },
     new Date(sent['cloudevents.event_time'])
   );
   // `toEqual` skips the attributes that the mapper leaves undefined, such as `env`.
@@ -182,7 +194,7 @@ export async function runTelemetryConsumer(
 /** The three runs every language test makes: a kept send, a dropped send, and the opt-out. */
 export function describeTelemetryRuns(
   run: (statuses: number[], env?: Record<string, string>) => Promise<SpanAttributes[][]>,
-  language: SdkLanguage,
+  language: Sdk['language'],
   runtime: string
 ): void {
   it('keeps the counts of a send answered 503 and sends them again with the same window', async () => {
