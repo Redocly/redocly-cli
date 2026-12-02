@@ -78,3 +78,21 @@ describe('generate-client java generator, parameter names an SDK cannot take lit
     expectJavacPasses(dir, ['Client.java']);
   }, 180_000);
 });
+
+describe('generate-client java generator, cafe.yaml', () => {
+  it('generated file matches the snapshot', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'java-cafe-'));
+    try {
+      await generateClient({
+        api: join(__dirname, '../fixtures/cafe.yaml'),
+        output: join(dir, 'client.ts'),
+        generators: ['java'],
+      });
+      await expect(readFileSync(join(dir, 'Client.java'), 'utf-8')).toMatchFileSnapshot(
+        join(__dirname, '__snapshots__', 'cafe.snapshot.txt')
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

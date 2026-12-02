@@ -183,3 +183,21 @@ describe('generate-client python generator, a paginated operation under a path p
     }
   });
 });
+
+describe('generate-client python generator, cafe.yaml', () => {
+  it('generated file matches the snapshot', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'python-cafe-'));
+    try {
+      await generateClient({
+        api: join(__dirname, '../fixtures/cafe.yaml'),
+        output: join(dir, 'client.ts'),
+        generators: ['python'],
+      });
+      await expect(readFileSync(join(dir, 'client.py'), 'utf-8')).toMatchFileSnapshot(
+        join(__dirname, '__snapshots__', 'cafe.snapshot.txt')
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -1,6 +1,7 @@
 import { generateClient } from '@redocly/client-generator';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -96,4 +97,22 @@ describe('generate-client go generator, parameter names an SDK cannot take liter
     const result = spawnSync('go', ['build', './...'], { cwd: dir, encoding: 'utf-8' });
     expect(result.status, result.stderr).toBe(0);
   }, 180_000);
+});
+
+describe('generate-client go generator, cafe.yaml', () => {
+  it('generated file matches the snapshot', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'go-cafe-'));
+    try {
+      await generateClient({
+        api: join(__dirname, '../fixtures/cafe.yaml'),
+        output: join(dir, 'client.ts'),
+        generators: ['go'],
+      });
+      await expect(readFileSync(join(dir, 'client.go'), 'utf-8')).toMatchFileSnapshot(
+        join(__dirname, '__snapshots__', 'cafe.snapshot.txt')
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

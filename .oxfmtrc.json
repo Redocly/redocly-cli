@@ -21,7 +21,6 @@
     "packages/client-generator/examples/*/generators/",
     "tests/smoke/**/*.yaml",
     "snapshot*.txt",
-    "packages/client-generator/tests/e2e/typescript/cafe/__snapshots__/*.snapshot.ts",
     "*.html",
     "*.hbs",
     "*.toml",

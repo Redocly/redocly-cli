@@ -149,3 +149,21 @@ describe('generate-client php generator, an enum as a path parameter', () => {
     }
   });
 });
+
+describe('generate-client php generator, cafe.yaml', () => {
+  it('generated file matches the snapshot', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'php-cafe-'));
+    try {
+      await generateClient({
+        api: join(__dirname, '../fixtures/cafe.yaml'),
+        output: join(dir, 'client.ts'),
+        generators: ['php'],
+      });
+      await expect(readFileSync(join(dir, 'client.php'), 'utf-8')).toMatchFileSnapshot(
+        join(__dirname, '__snapshots__', 'cafe.snapshot.txt')
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
