@@ -71,6 +71,7 @@ The rules list is split into sections.
 - [path-declaration-must-exist](./oas/path-declaration-must-exist.md): Paths must define template variables where placeholders are needed
 - [path-not-include-query](./oas/path-not-include-query.md): No query parameters in path declarations (declare them as parameters with `in: query`)
 - [path-parameters-defined](./oas/path-parameters-defined.md): Path template variables must be defined as parameters
+- [spec-no-invalid-parameter-combinations](./oas/spec-no-invalid-parameter-combinations.md): Ensures that Parameter and Header objects have valid combinations of fields
 
 ### Paths
 
