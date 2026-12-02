@@ -34,6 +34,6 @@
     "lib"
   ],
   "devDependencies": {
-    "@redocly/config": "^0.79.2"
+    "@redocly/config": "^0.81.0"
   }
 }

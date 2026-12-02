@@ -76,6 +76,17 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "auth",
     ],
   },
+  "ApiNavigation": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "actions": "NavigationActions",
+    },
+    "required": undefined,
+  },
   "Assertions": {
     "additionalProperties": [Function],
     "description": "A minimum of one assertion property is required to be defined.",
@@ -217,6 +228,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         ],
         "type": "string",
       },
+      "navigation": "ApiNavigation",
       "samplesMaxInlineArgs": {
         "type": "number",
       },
@@ -1245,6 +1257,8 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "menu": "GraphQLMenu",
       "metadata": "GraphQLMetadata",
+      "mockServer": "GraphQLMockServer",
+      "navigation": "ApiNavigation",
       "samplesMaxInlineArgs": {
         "type": "number",
       },
@@ -1426,6 +1440,31 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     },
     "required": undefined,
   },
+  "GraphQLMockServer": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "description": {
+        "type": "string",
+      },
+      "off": {
+        "type": "boolean",
+      },
+      "position": {
+        "enum": [
+          "first",
+          "last",
+          "replace",
+          "off",
+        ],
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
   "GraphQLServer": {
     "additionalProperties": undefined,
     "deprecatedProperties": undefined,
@@ -1508,6 +1547,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         ],
         "type": "string",
       },
+      "navigation": "ApiNavigation",
       "onlyRequiredInSamples": {
         "type": "boolean",
       },
@@ -1564,6 +1604,36 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "additionalProperties": [Function],
     "name": "SchemaMap",
     "properties": {},
+  },
+  "NavigationActions": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
+      },
+      "items": {
+        "items": {
+          "enum": [
+            "copy",
+            "view",
+            "chatgpt",
+            "claude",
+            "grok",
+            "docs-mcp-claude",
+            "docs-mcp-vscode",
+            "docs-mcp-cursor",
+            "copy-mcp-url",
+          ],
+          "type": "string",
+        },
+        "type": "array",
+      },
+    },
+    "required": undefined,
   },
   "OAUTH2": {
     "additionalProperties": undefined,
@@ -1868,6 +1938,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nativeScrollbars": {
         "type": "boolean",
       },
+      "navigation": "ApiNavigation",
       "noAutoAuth": {
         "type": "boolean",
       },
@@ -11499,39 +11570,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
-      "actions": "rootRedoclyConfigSchema.env_additionalProperties.navigation.actions",
+      "actions": "NavigationActions",
       "nextButton": "rootRedoclyConfigSchema.env_additionalProperties.navigation.nextButton",
       "previousButton": "rootRedoclyConfigSchema.env_additionalProperties.navigation.previousButton",
-    },
-    "required": undefined,
-  },
-  "rootRedoclyConfigSchema.env_additionalProperties.navigation.actions": {
-    "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
-    "description": undefined,
-    "documentationLink": undefined,
-    "items": undefined,
-    "properties": {
-      "hide": {
-        "type": "boolean",
-      },
-      "items": {
-        "items": {
-          "enum": [
-            "copy",
-            "view",
-            "chatgpt",
-            "claude",
-            "grok",
-            "docs-mcp-claude",
-            "docs-mcp-vscode",
-            "docs-mcp-cursor",
-            "copy-mcp-url",
-          ],
-          "type": "string",
-        },
-        "type": "array",
-      },
     },
     "required": undefined,
   },
@@ -16366,39 +16407,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
-      "actions": "rootRedoclyConfigSchema.env_additionalProperties.theme.navigation.actions",
+      "actions": "NavigationActions",
       "nextButton": "rootRedoclyConfigSchema.env_additionalProperties.theme.navigation.nextButton",
       "previousButton": "rootRedoclyConfigSchema.env_additionalProperties.theme.navigation.previousButton",
-    },
-    "required": undefined,
-  },
-  "rootRedoclyConfigSchema.env_additionalProperties.theme.navigation.actions": {
-    "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
-    "description": undefined,
-    "documentationLink": undefined,
-    "items": undefined,
-    "properties": {
-      "hide": {
-        "type": "boolean",
-      },
-      "items": {
-        "items": {
-          "enum": [
-            "copy",
-            "view",
-            "chatgpt",
-            "claude",
-            "grok",
-            "docs-mcp-claude",
-            "docs-mcp-vscode",
-            "docs-mcp-cursor",
-            "copy-mcp-url",
-          ],
-          "type": "string",
-        },
-        "type": "array",
-      },
     },
     "required": undefined,
   },
@@ -18896,39 +18907,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
-      "actions": "rootRedoclyConfigSchema.navigation.actions",
+      "actions": "NavigationActions",
       "nextButton": "rootRedoclyConfigSchema.navigation.nextButton",
       "previousButton": "rootRedoclyConfigSchema.navigation.previousButton",
-    },
-    "required": undefined,
-  },
-  "rootRedoclyConfigSchema.navigation.actions": {
-    "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
-    "description": undefined,
-    "documentationLink": undefined,
-    "items": undefined,
-    "properties": {
-      "hide": {
-        "type": "boolean",
-      },
-      "items": {
-        "items": {
-          "enum": [
-            "copy",
-            "view",
-            "chatgpt",
-            "claude",
-            "grok",
-            "docs-mcp-claude",
-            "docs-mcp-vscode",
-            "docs-mcp-cursor",
-            "copy-mcp-url",
-          ],
-          "type": "string",
-        },
-        "type": "array",
-      },
     },
     "required": undefined,
   },
