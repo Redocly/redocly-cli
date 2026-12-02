@@ -235,11 +235,11 @@ describe('Oas3 component-name-unique', () => {
               {
                 "pointer": "#/components/parameters/ParameterOne",
                 "reportOnKey": false,
-                "source": "/test.yaml",
+                "source": "/foobar.yaml",
               },
             ],
             "message": "Component 'parameters/ParameterOne' is not unique. It is also defined at:
-        - /foobar.yaml#/components/parameters/ParameterOne",
+        - /test.yaml#/components/parameters/ParameterOne",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -250,11 +250,11 @@ describe('Oas3 component-name-unique', () => {
               {
                 "pointer": "#/components/parameters/ParameterOne",
                 "reportOnKey": false,
-                "source": "/foobar.yaml",
+                "source": "/test.yaml",
               },
             ],
             "message": "Component 'parameters/ParameterOne' is not unique. It is also defined at:
-        - /test.yaml#/components/parameters/ParameterOne",
+        - /foobar.yaml#/components/parameters/ParameterOne",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -307,13 +307,13 @@ describe('Oas3 component-name-unique', () => {
           {
             "location": [
               {
-                "pointer": "#/",
+                "pointer": "#/components/parameters/ParameterOne",
                 "reportOnKey": false,
-                "source": "/ParameterOne.yaml",
+                "source": "/foobar.yaml",
               },
             ],
             "message": "Component 'parameters/ParameterOne' is not unique. It is also defined at:
-        - /foobar.yaml#/components/parameters/ParameterOne",
+        - /ParameterOne.yaml",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -322,13 +322,13 @@ describe('Oas3 component-name-unique', () => {
           {
             "location": [
               {
-                "pointer": "#/components/parameters/ParameterOne",
+                "pointer": "#/",
                 "reportOnKey": false,
-                "source": "/foobar.yaml",
+                "source": "/ParameterOne.yaml",
               },
             ],
             "message": "Component 'parameters/ParameterOne' is not unique. It is also defined at:
-        - /ParameterOne.yaml",
+        - /foobar.yaml#/components/parameters/ParameterOne",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -441,11 +441,11 @@ describe('Oas3 component-name-unique', () => {
               {
                 "pointer": "#/components/responses/SuccessResponse",
                 "reportOnKey": false,
-                "source": "/test.yaml",
+                "source": "/foobar.yaml",
               },
             ],
             "message": "Component 'responses/SuccessResponse' is not unique. It is also defined at:
-        - /foobar.yaml#/components/responses/SuccessResponse",
+        - /test.yaml#/components/responses/SuccessResponse",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -456,11 +456,11 @@ describe('Oas3 component-name-unique', () => {
               {
                 "pointer": "#/components/responses/SuccessResponse",
                 "reportOnKey": false,
-                "source": "/foobar.yaml",
+                "source": "/test.yaml",
               },
             ],
             "message": "Component 'responses/SuccessResponse' is not unique. It is also defined at:
-        - /test.yaml#/components/responses/SuccessResponse",
+        - /foobar.yaml#/components/responses/SuccessResponse",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -520,13 +520,13 @@ describe('Oas3 component-name-unique', () => {
           {
             "location": [
               {
-                "pointer": "#/",
+                "pointer": "#/components/responses/SuccessResponse",
                 "reportOnKey": false,
-                "source": "/SuccessResponse.yaml",
+                "source": "/foobar.yaml",
               },
             ],
             "message": "Component 'responses/SuccessResponse' is not unique. It is also defined at:
-        - /foobar.yaml#/components/responses/SuccessResponse",
+        - /SuccessResponse.yaml",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -535,13 +535,13 @@ describe('Oas3 component-name-unique', () => {
           {
             "location": [
               {
-                "pointer": "#/components/responses/SuccessResponse",
+                "pointer": "#/",
                 "reportOnKey": false,
-                "source": "/foobar.yaml",
+                "source": "/SuccessResponse.yaml",
               },
             ],
             "message": "Component 'responses/SuccessResponse' is not unique. It is also defined at:
-        - /SuccessResponse.yaml",
+        - /foobar.yaml#/components/responses/SuccessResponse",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -658,11 +658,11 @@ describe('Oas3 component-name-unique', () => {
               {
                 "pointer": "#/components/requestBodies/MyRequestBody",
                 "reportOnKey": false,
-                "source": "/test.yaml",
+                "source": "/foobar.yaml",
               },
             ],
             "message": "Component 'requestBodies/MyRequestBody' is not unique. It is also defined at:
-        - /foobar.yaml#/components/requestBodies/MyRequestBody",
+        - /test.yaml#/components/requestBodies/MyRequestBody",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -673,11 +673,11 @@ describe('Oas3 component-name-unique', () => {
               {
                 "pointer": "#/components/requestBodies/MyRequestBody",
                 "reportOnKey": false,
-                "source": "/foobar.yaml",
+                "source": "/test.yaml",
               },
             ],
             "message": "Component 'requestBodies/MyRequestBody' is not unique. It is also defined at:
-        - /test.yaml#/components/requestBodies/MyRequestBody",
+        - /foobar.yaml#/components/requestBodies/MyRequestBody",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -738,13 +738,13 @@ describe('Oas3 component-name-unique', () => {
           {
             "location": [
               {
-                "pointer": "#/",
+                "pointer": "#/components/requestBodies/MyRequestBody",
                 "reportOnKey": false,
-                "source": "/MyRequestBody.yaml",
+                "source": "/foobar.yaml",
               },
             ],
             "message": "Component 'requestBodies/MyRequestBody' is not unique. It is also defined at:
-        - /foobar.yaml#/components/requestBodies/MyRequestBody",
+        - /MyRequestBody.yaml",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -753,13 +753,13 @@ describe('Oas3 component-name-unique', () => {
           {
             "location": [
               {
-                "pointer": "#/components/requestBodies/MyRequestBody",
+                "pointer": "#/",
                 "reportOnKey": false,
-                "source": "/foobar.yaml",
+                "source": "/MyRequestBody.yaml",
               },
             ],
             "message": "Component 'requestBodies/MyRequestBody' is not unique. It is also defined at:
-        - /MyRequestBody.yaml",
+        - /foobar.yaml#/components/requestBodies/MyRequestBody",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -884,11 +884,11 @@ describe('Oas3 component-name-unique', () => {
               {
                 "pointer": "#/components/requestBodies/MyRequestBody",
                 "reportOnKey": false,
-                "source": "/test.yaml",
+                "source": "/foobar.yaml",
               },
             ],
             "message": "Component 'requestBodies/MyRequestBody' is not unique. It is also defined at:
-        - /foobar.yaml#/components/requestBodies/MyRequestBody",
+        - /test.yaml#/components/requestBodies/MyRequestBody",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -899,11 +899,11 @@ describe('Oas3 component-name-unique', () => {
               {
                 "pointer": "#/components/requestBodies/MyRequestBody",
                 "reportOnKey": false,
-                "source": "/foobar.yaml",
+                "source": "/test.yaml",
               },
             ],
             "message": "Component 'requestBodies/MyRequestBody' is not unique. It is also defined at:
-        - /test.yaml#/components/requestBodies/MyRequestBody",
+        - /foobar.yaml#/components/requestBodies/MyRequestBody",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -957,11 +957,11 @@ describe('Oas3 component-name-unique', () => {
               {
                 "pointer": "#/components/requestBodies/MyRequestBody",
                 "reportOnKey": false,
-                "source": "/test.yaml",
+                "source": "/foobar.yaml",
               },
             ],
             "message": "Component 'requestBodies/MyRequestBody' is not unique. It is also defined at:
-        - /foobar.yaml#/components/requestBodies/MyRequestBody",
+        - /test.yaml#/components/requestBodies/MyRequestBody",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -972,11 +972,11 @@ describe('Oas3 component-name-unique', () => {
               {
                 "pointer": "#/components/requestBodies/MyRequestBody",
                 "reportOnKey": false,
-                "source": "/foobar.yaml",
+                "source": "/test.yaml",
               },
             ],
             "message": "Component 'requestBodies/MyRequestBody' is not unique. It is also defined at:
-        - /test.yaml#/components/requestBodies/MyRequestBody",
+        - /foobar.yaml#/components/requestBodies/MyRequestBody",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -1592,13 +1592,13 @@ describe('Oas3 component-name-unique', () => {
           {
             "location": [
               {
-                "pointer": "#/",
+                "pointer": "#/components/parameters/ParameterOne",
                 "reportOnKey": false,
-                "source": "/ParameterOne.yaml",
+                "source": "/foobar.yaml",
               },
             ],
             "message": "Component 'parameters/ParameterOne' is not unique. It is also defined at:
-        - /foobar.yaml#/components/parameters/ParameterOne",
+        - /ParameterOne.yaml",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -1607,13 +1607,13 @@ describe('Oas3 component-name-unique', () => {
           {
             "location": [
               {
-                "pointer": "#/components/parameters/ParameterOne",
+                "pointer": "#/",
                 "reportOnKey": false,
-                "source": "/foobar.yaml",
+                "source": "/ParameterOne.yaml",
               },
             ],
             "message": "Component 'parameters/ParameterOne' is not unique. It is also defined at:
-        - /ParameterOne.yaml",
+        - /foobar.yaml#/components/parameters/ParameterOne",
             "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
             "ruleId": "component-name-unique",
             "severity": "error",
@@ -2032,6 +2032,80 @@ describe('Oas3 component-name-unique', () => {
       const results = await lintDocumentForTest({ 'component-name-unique': 'error' }, document, []);
 
       expect(results).toEqual([]);
+    });
+
+    it('should report a $defs schema of the root document that another file refers to', async () => {
+      const rootBody = outdent`
+        openapi: 3.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths: {}
+        components:
+          schemas:
+            Size:
+              type: number
+            MenuItem:
+              type: object
+              $defs:
+                Size:
+                  type: string
+            Order:
+              $ref: '/order.yaml'
+      `;
+      const additionalDocuments = [
+        { absoluteRef: '/foobar.yaml', body: rootBody },
+        {
+          absoluteRef: '/order.yaml',
+          body: outdent`
+            type: object
+            properties:
+              size:
+                $ref: '/foobar.yaml#/components/schemas/MenuItem/$defs/Size'
+          `,
+        },
+      ];
+
+      const results = await lintDocumentForTest(
+        { 'component-name-unique': 'error' },
+        parseYamlToDocument(rootBody, '/foobar.yaml'),
+        additionalDocuments
+      );
+
+      expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+        [
+          {
+            "location": [
+              {
+                "pointer": "#/components/schemas/Size",
+                "reportOnKey": false,
+                "source": "/foobar.yaml",
+              },
+            ],
+            "message": "Component 'schemas/Size' is not unique. It is also defined at:
+        - /foobar.yaml#/components/schemas/MenuItem/$defs/Size",
+            "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
+            "ruleId": "component-name-unique",
+            "severity": "error",
+            "suggest": [],
+          },
+          {
+            "location": [
+              {
+                "pointer": "#/components/schemas/MenuItem/$defs/Size",
+                "reportOnKey": false,
+                "source": "/foobar.yaml",
+              },
+            ],
+            "message": "Component 'schemas/Size' is not unique. It is also defined at:
+        - /foobar.yaml#/components/schemas/Size",
+            "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
+            "ruleId": "component-name-unique",
+            "severity": "error",
+            "suggest": [],
+          },
+        ]
+      `);
     });
 
     it('should report a referenced $defs schema of another file', async () => {

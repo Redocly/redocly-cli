@@ -1,4 +1,4 @@
-import type { Location } from '../../ref-utils.js';
+import { parsePointer, type Location } from '../../ref-utils.js';
 import type {
   Oas3Definition,
   Oas3_1Definition,
@@ -65,8 +65,10 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
 
           const target = effectiveRefTarget(resolvedRef);
 
-          // Bundling leaves a reference inside the root document as it is.
+          // Bundling keeps a `$defs` or `definitions` schema of the root document in place.
+          const targetParentKey = parsePointer(target.location.pointer).at(-2);
           if (
+            (targetParentKey === '$defs' || targetParentKey === 'definitions') &&
             target.location.source.absoluteRef === rootSourceRef &&
             location.source.absoluteRef === rootSourceRef
           ) {
