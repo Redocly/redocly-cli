@@ -36,9 +36,7 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
   const components = new Map<string, ComponentsMapValue>();
   const schemasWithoutTitle = new Map<string, Location>();
   const useTitleStrategy = options.strategy === 'title';
-  const ignoredSeparators: string[] = Array.isArray(options.ignoreSeparators)
-    ? options.ignoreSeparators
-    : ['-', '_', '.'];
+  const ignoredSeparators: string[] = [options.ignoreSeparators ?? ['-', '_', '.']].flat();
   let rootSourceRef: string;
 
   const typeNames: string[] = [];

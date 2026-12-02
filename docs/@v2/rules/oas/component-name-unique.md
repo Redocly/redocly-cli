@@ -73,11 +73,12 @@ For the uniqueness check itself, such schemas still fall back to their file name
 
 ### Names that differ only in letter case or separators
 
-Code generators and file systems often turn `menu-item`, `menu_item`, and `menu.item` into the same identifier or file name.
+Code generators often turn `menu-item`, `menu_item`, and `menu.item` into the same identifier.
 The rule ignores the `-`, `_`, and `.` characters when it compares names, so it reports these three names as not unique.
-Set `ignoreSeparators` to the list of characters to ignore, or to an empty list to compare names exactly.
+Set `ignoreSeparators` to a character or a list of characters to ignore, or to an empty list to compare names exactly.
 
 Set `ignoreCase` to `true` to also report names that differ only in letter case, such as `MenuItem` and `menuitem`.
+Files with these names can't exist side by side on a case-insensitive file system.
 
 ```yaml
 rules:

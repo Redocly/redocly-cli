@@ -1998,6 +1998,68 @@ describe('Oas3 component-name-unique', () => {
 
       expect(results).toEqual([]);
     });
+
+    it('should accept a single separator as a string', async () => {
+      const document = parseYamlToDocument(
+        outdent`
+          openapi: 3.1.0
+          info:
+            title: Redocly Cafe
+            version: 1.0.0
+          paths: {}
+          components:
+            schemas:
+              menu-item:
+                type: object
+              menuitem:
+                type: object
+              menu_item:
+                type: object
+        `,
+        '/foobar.yaml'
+      );
+
+      const results = await lintDocumentForTest(
+        { 'component-name-unique': { severity: 'error', ignoreSeparators: '-' } },
+        document,
+        []
+      );
+
+      expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+        [
+          {
+            "location": [
+              {
+                "pointer": "#/components/schemas/menu-item",
+                "reportOnKey": false,
+                "source": "/foobar.yaml",
+              },
+            ],
+            "message": "Component 'schemas/menu-item' is not unique. It is also defined at:
+        - /foobar.yaml#/components/schemas/menuitem",
+            "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
+            "ruleId": "component-name-unique",
+            "severity": "error",
+            "suggest": [],
+          },
+          {
+            "location": [
+              {
+                "pointer": "#/components/schemas/menuitem",
+                "reportOnKey": false,
+                "source": "/foobar.yaml",
+              },
+            ],
+            "message": "Component 'schemas/menuitem' is not unique. It is also defined at:
+        - /foobar.yaml#/components/schemas/menu-item",
+            "reference": "https://redocly.com/docs/cli/rules/oas/component-name-unique",
+            "ruleId": "component-name-unique",
+            "severity": "error",
+            "suggest": [],
+          },
+        ]
+      `);
+    });
   });
 
   describe('$defs', () => {
