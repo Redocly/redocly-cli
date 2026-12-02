@@ -85,10 +85,9 @@
     "zod": "^4.0.0"
   },
   "lint-staged": {
-    "*.{ts,tsx,mts,mjs}": [
+    "*": [
       "oxlint --fix",
       "oxfmt --write --no-error-on-unmatched-pattern"
-    ],
-    "*.{js,cjs,yaml,yml,json,md}": "oxfmt --write --no-error-on-unmatched-pattern"
+    ]
   }
 }
