@@ -1,4 +1,4 @@
-import { CloudEvents, processCloudEventAttributes } from '@redocly/cli-otel';
+import { CloudEvents, processCloudEventAttributes, type EventPayload } from '@redocly/cli-otel';
 
 import type { Middleware, RequestContext, SettledCall } from '../../../../runtime-contract.js';
 import type { SdkUsageEvent } from '../telemetry.js';
@@ -16,6 +16,13 @@ type OtlpRequest = {
     resource: { attributes: Array<{ key: string; value: { stringValue: string } }> };
     scopeSpans: Array<{ spans: OtlpSpan[] }>;
   }>;
+};
+
+/** The attributes of the sent span, by key. The named ones are the values that only the run decides. */
+type SentAttributes = Record<string, unknown> & {
+  'cloudevents.event_id': string;
+  'cloudevents.event_time': string;
+  'cloudevents.event_data.operation.window_ms': EventPayload<'com.redocly.sdkUsage.aggregated'>[0]['window_ms'];
 };
 
 const identity = { sdkName: '@acme/billing-sdk', sdkVersion: '3.2.0', client: 'worker/1.8.4' };
@@ -469,10 +476,12 @@ describe('telemetry default sink', () => {
     expect(spans).toHaveLength(1);
     expect(spans[0].name).toBe('event.com.redocly.sdkUsage.aggregated');
     expect(spans[0].startTimeUnixNano).toBe(spans[0].endTimeUnixNano);
-    const sent: Record<string, unknown> = {};
+    const attributes: Record<string, unknown> = {};
     for (const attribute of spans[0].attributes) {
-      sent[attribute.key] = attribute.value.stringValue ?? attribute.value.intValue;
+      attributes[attribute.key] = attribute.value.stringValue ?? attribute.value.intValue;
     }
+    // The decoded keys are known only when the test runs.
+    const sent = attributes as SentAttributes;
     expect(sent['cloudevents.event_id']).toMatch(/^evt_[0-9abcdefghjkmnpqrstvwxyz]{26}$/);
     const sdkUri = 'urn:redocly:cli:sdk:typescript:@acme/billing-sdk';
     const event = CloudEvents.mapToCloudEvent({
@@ -486,7 +495,7 @@ describe('telemetry default sink', () => {
           id: 'getOrder',
           object: 'operation',
           uri: `${sdkUri}:operation:getOrder`,
-          window_ms: Number(sent['cloudevents.event_data.operation.window_ms']),
+          window_ms: sent['cloudevents.event_data.operation.window_ms'],
           calls: 1,
           attempts: 1,
           duration_sum_ms: 10,
@@ -507,8 +516,8 @@ describe('telemetry default sink', () => {
       ],
     });
     const expected = processCloudEventAttributes(
-      { ...event, id: String(sent['cloudevents.event_id']) },
-      new Date(String(sent['cloudevents.event_time']))
+      { ...event, id: sent['cloudevents.event_id'] },
+      new Date(sent['cloudevents.event_time'])
     );
     // `toEqual` skips the attributes that the mapper leaves undefined, such as `env`.
     expect(sent).toEqual(expected);
