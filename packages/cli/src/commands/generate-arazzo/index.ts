@@ -4,7 +4,9 @@ import {
   isPlainObject,
   logger,
   parseYaml,
+  ResolveError,
   stringifyYaml,
+  YamlParseError,
 } from '@redocly/openapi-core';
 import { blue, gray, yellow } from 'colorette';
 import { writeFileSync } from 'node:fs';
@@ -105,9 +107,12 @@ export async function handleGenerateArazzo({
 
   logger.info(gray('\n  Generating Arazzo description... \n'));
 
-  const generatedArazzo = await generate(options).catch((error) =>
-    handleError(error, argv.descriptionPath)
-  );
+  const generatedArazzo = await generate(options).catch((error) => {
+    if (error instanceof ResolveError || error instanceof YamlParseError) {
+      handleError(error, argv.descriptionPath);
+    }
+    throw error;
+  });
   let resultYaml = stringifyYaml(generatedArazzo);
 
   if (argv['with-ai']) {
