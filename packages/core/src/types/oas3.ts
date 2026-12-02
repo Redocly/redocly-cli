@@ -490,16 +490,10 @@ const Header: NodeType = {
       description: 'Determines whether this parameter is mandatory. Its default value is false.',
     },
     deprecated: { type: 'boolean' },
-    allowEmptyValue: {
-      type: 'boolean',
-      description:
-        'Specifies that a parameter is deprecated and SHOULD be transitioned out of usage. Default value is false.',
-    },
     style: {
       enum: ['form', 'simple', 'label', 'matrix', 'spaceDelimited', 'pipeDelimited', 'deepObject'],
     },
     explode: { type: 'boolean' },
-    allowReserved: { type: 'boolean' },
     schema: 'Schema',
     example: {
       isExample: true,
