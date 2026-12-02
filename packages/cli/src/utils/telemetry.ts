@@ -522,13 +522,7 @@ export const getCachedAnonymousId = (): string | undefined => {
     }
 
     // FIXME: remove this fallback later. Earlier versions kept the ID in the temporary folder, which the operating system cleans.
-    const temporaryAnonymousIdFile = join(tmpdir(), ANONYMOUS_ID_CACHE_FILE);
-
-    if (!existsSync(temporaryAnonymousIdFile)) {
-      return;
-    }
-
-    const anonymousId = readFileSync(temporaryAnonymousIdFile).toString().trim();
+    const anonymousId = readFileSync(join(tmpdir(), ANONYMOUS_ID_CACHE_FILE)).toString().trim();
     cacheAnonymousId(anonymousId);
 
     return anonymousId;
