@@ -7,6 +7,7 @@ const Root: NodeType = {
   ...Oas3_1Types.Root,
   properties: {
     ...Oas3_1Types.Root.properties,
+    openapi: { type: 'string', pattern: /^3\.2\.\d+(-.+)?$/ },
     $self: {
       type: 'string',
       description:
