@@ -1,0 +1,23 @@
+openapi: 3.1.0
+info:
+  title: Redocly Cafe menu
+  version: 1.0.0
+  x-prefix: menu
+servers:
+  - url: https://redocly.com/_mock/demo/openapi/cafe
+paths:
+  /menu:
+    get:
+      operationId: listMenuItems
+      responses:
+        '200':
+          description: Menu items.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+components:
+  schemas:
+    Item:
+      description: Name of a menu item.
+      type: string
