@@ -65,6 +65,14 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
 
           const target = effectiveRefTarget(resolvedRef);
 
+          // Bundling leaves a reference inside the root document as it is.
+          if (
+            target.location.source.absoluteRef === rootSourceRef &&
+            location.source.absoluteRef === rootSourceRef
+          ) {
+            return;
+          }
+
           if (usesTitleStrategy(typeName, target.location, location)) {
             const { title, name } = componentNameFromTitle(target.node);
             if (title) {
@@ -125,6 +133,8 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
 
   if (options.schemas != 'off') {
     rule.NamedSchemas = {
+      // Schemas under `$defs` or `definitions` are not components.
+      skip: (_, key) => key === '$defs' || key === 'definitions',
       Schema(_: Oas3Schema | Oas3_1Schema, { location, key, parentLocations }: UserContext) {
         if (usesTitleStrategy(TYPE_NAME_SCHEMA, location)) {
           addFoundComponent(TYPE_NAME_SCHEMA, String(key), parentLocations.NamedSchemas.child(key));
