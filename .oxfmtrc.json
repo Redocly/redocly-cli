@@ -12,6 +12,7 @@
     "packages/recheck/src/config/__tests__/fixtures/",
     "tests/e2e/recheck/*/docs/",
     "tests/e2e/recheck/*/broken.yaml",
+    "tests/e2e/score/score-invalid-yaml/openapi.yaml",
     "tests/performance/api-definitions/",
     "tests/lint-output/api-definitions/",
     "tests/lint-output/specs/",
