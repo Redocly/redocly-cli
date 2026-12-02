@@ -146,6 +146,7 @@
             - page: rules/oas/spec-no-invalid-tag-parents.md
             - page: rules/oas/spec-example-values.md
             - page: rules/oas/spec-discriminator-defaultMapping.md
+            - page: rules/oas/spec-no-invalid-additionalOperations.md
             - page: rules/oas/spec-no-invalid-encoding-combinations.md
             - page: rules/oas/spec-no-invalid-parameter-combinations.md
             - page: rules/oas/spec-querystring-parameters.md

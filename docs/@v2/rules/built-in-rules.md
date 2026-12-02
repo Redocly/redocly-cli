@@ -82,6 +82,7 @@ The rules list is split into sections.
 - [no-path-trailing-slash](./oas/no-path-trailing-slash.md): No trailing slashes on paths
 - [path-segment-plural](./oas/path-segment-plural.md): All URL segments in a path must be plural (exceptions can be configured)
 - [paths-kebab-case](./oas/paths-kebab-case.md): Paths must be in `kebab-case` format
+- [spec-no-invalid-additionalOperations](./oas/spec-no-invalid-additionalOperations.md): The `additionalOperations` map of a path item must not hold a method that has its own field, such as `GET`
 
 ### Requests, Responses, and Schemas
 

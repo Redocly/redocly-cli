@@ -267,6 +267,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'spec-no-invalid-encoding-combinations': 'error',
     'spec-discriminator-defaultMapping': 'error',
     'spec-example-values': 'error',
+    'spec-no-invalid-additionalOperations': 'error',
     'spec-no-invalid-parameter-combinations': 'error',
     'spec-querystring-parameters': 'error',
   },

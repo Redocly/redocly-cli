@@ -240,6 +240,7 @@ const recommendedStrict: RawGovernanceConfig<'built-in'> = {
     'spec-components-invalid-map-name': 'error',
     'spec-discriminator-defaultMapping': 'error',
     'spec-example-values': 'error',
+    'spec-no-invalid-additionalOperations': 'error',
     'spec-no-invalid-encoding-combinations': 'error',
     'spec-no-invalid-parameter-combinations': 'error',
     'spec-no-invalid-tag-parents': 'error',
