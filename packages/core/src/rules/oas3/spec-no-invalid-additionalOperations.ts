@@ -1,4 +1,3 @@
-import type { Oas3PathItem } from '../../typings/openapi.js';
 import type { Oas3Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
 
@@ -16,16 +15,14 @@ const methodsWithOwnField = [
 
 export const SpecNoInvalidAdditionalOperations: Oas3Rule = () => {
   return {
-    PathItem(pathItem: Oas3PathItem, { report, location }: UserContext) {
-      for (const method of Object.keys(pathItem.additionalOperations ?? {})) {
-        if (methodsWithOwnField.includes(method)) {
-          report({
-            message: `The \`${method}\` operation must be defined in the \`${method.toLowerCase()}\` field, not in \`additionalOperations\`.`,
-            location: location.child(['additionalOperations', method]).key(),
-            reference:
-              'https://redocly.com/docs/cli/rules/oas/spec-no-invalid-additionalOperations',
-          });
-        }
+    // fixed fields are lowercase, so an uppercase method key comes from additionalOperations
+    Operation(_operation, { key, report, rawLocation }: UserContext) {
+      if (typeof key === 'string' && methodsWithOwnField.includes(key)) {
+        report({
+          message: `The \`${key}\` operation must be defined in the \`${key.toLowerCase()}\` field, not in \`additionalOperations\`.`,
+          location: rawLocation.key(),
+          reference: 'https://redocly.com/docs/cli/rules/oas/spec-no-invalid-additionalOperations',
+        });
       }
     },
   };

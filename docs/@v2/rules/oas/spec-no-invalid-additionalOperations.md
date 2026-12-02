@@ -90,7 +90,6 @@ paths:
 
 - [struct](../common/struct.md)
 - [path-http-verbs-order](./path-http-verbs-order.md)
-- [spec-querystring-parameters](./spec-querystring-parameters.md)
 
 ## Resources
 

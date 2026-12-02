@@ -36,6 +36,27 @@ describe('spec-no-invalid-additionalOperations', () => {
                 responses:
                   '204':
                     description: Successful operation.
+              get:
+                operationId: listMenuItemsLowercase
+                responses:
+                  '200':
+                    description: Successful operation.
+          /orders:
+            $ref: '#/components/pathItems/Orders'
+            additionalOperations:
+              POST:
+                operationId: createOrder
+                responses:
+                  '201':
+                    description: Order created.
+        components:
+          pathItems:
+            Orders:
+              get:
+                operationId: listOrders
+                responses:
+                  '200':
+                    description: Successful operation.
       `,
       'foobar.yaml'
     );
@@ -73,6 +94,20 @@ describe('spec-no-invalid-additionalOperations', () => {
             },
           ],
           "message": "The \`QUERY\` operation must be defined in the \`query\` field, not in \`additionalOperations\`.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-invalid-additionalOperations",
+          "ruleId": "spec-no-invalid-additionalOperations",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/additionalOperations/POST",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "The \`POST\` operation must be defined in the \`post\` field, not in \`additionalOperations\`.",
           "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-invalid-additionalOperations",
           "ruleId": "spec-no-invalid-additionalOperations",
           "severity": "error",
