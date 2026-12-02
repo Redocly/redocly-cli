@@ -36,6 +36,7 @@ Errors:
 - [spec-action-workflowId-defined](./arazzo/spec-action-workflowId-defined.md)
 - [spec-components-invalid-map-name](./oas/spec-components-invalid-map-name.md)
 - [spec-example-values](./oas/spec-example-values.md)
+- [spec-no-invalid-additionalOperations](./oas/spec-no-invalid-additionalOperations.md)
 - [spec-no-invalid-encoding-combinations](./oas/spec-no-invalid-encoding-combinations.md)
 - [spec-no-invalid-runtime-expressions](./arazzo/spec-no-invalid-runtime-expressions.md)
 - [spec-no-invalid-tag-parents](./oas/spec-no-invalid-tag-parents.md)

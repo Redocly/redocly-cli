@@ -20,6 +20,7 @@ import { performance } from 'node:perf_hooks';
 
 import {
   getFallbackApisOrExit,
+  handleError,
   printExecutionTime,
   sortTopLevelKeys,
   getAndValidateFileExtension,
@@ -79,9 +80,13 @@ export async function handleJoin({
 
   const externalRefResolver = new BaseResolver(config.resolve);
   const documents = await Promise.all(
-    apis.map(
-      ({ path }) => externalRefResolver.resolveDocument(null, path, true) as Promise<Document>
-    )
+    apis.map(async ({ path }) => {
+      try {
+        return (await externalRefResolver.resolveDocument(null, path, true)) as Document;
+      } catch (error) {
+        handleError(error, path);
+      }
+    })
   );
 
   const decorators = new Set([

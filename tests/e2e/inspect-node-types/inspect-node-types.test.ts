@@ -136,4 +136,11 @@ describe('inspect-node-types', () => {
     const result = getCommandOutput(args, { testPath });
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'summary-snapshot.txt'));
   });
+
+  test('inspect-node-types should report invalid YAML without a stack trace', async () => {
+    const invalidYamlPath = join(__dirname, 'inspect-node-types-invalid-yaml');
+    const args = getParams(indexEntryPoint, ['inspect-node-types', 'openapi.yaml']);
+    const result = getCommandOutput(args, { testPath: invalidYamlPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(invalidYamlPath, 'snapshot.txt'));
+  });
 });

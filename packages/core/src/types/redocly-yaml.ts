@@ -132,6 +132,7 @@ const builtInOAS3Rules = [
   'spec-no-invalid-parameter-combinations',
   'spec-discriminator-defaultMapping',
   'spec-example-values',
+  'spec-no-invalid-additionalOperations',
   'spec-querystring-parameters',
   'spec-ref-siblings',
 ] as const;

@@ -78,6 +78,7 @@ export type RawGovernanceConfig<T extends 'built-in' | undefined = undefined> = 
       | 'spec-no-invalid-encoding-combinations'
       | 'spec-discriminator-defaultMapping'
       | 'spec-querystring-parameters'
+      | 'spec-no-invalid-additionalOperations'
     >,
     RuleConfig,
     T
@@ -92,6 +93,7 @@ export type RawGovernanceConfig<T extends 'built-in' | undefined = undefined> = 
       | 'spec-no-invalid-encoding-combinations'
       | 'spec-discriminator-defaultMapping'
       | 'spec-querystring-parameters'
+      | 'spec-no-invalid-additionalOperations'
     >,
     RuleConfig,
     T

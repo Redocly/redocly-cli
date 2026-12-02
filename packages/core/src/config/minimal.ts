@@ -240,6 +240,7 @@ const minimal: RawGovernanceConfig<'built-in'> = {
     'spec-components-invalid-map-name': 'warn',
     'spec-discriminator-defaultMapping': 'off',
     'spec-example-values': 'warn',
+    'spec-no-invalid-additionalOperations': 'warn',
     'spec-no-invalid-encoding-combinations': 'warn',
     'spec-no-invalid-parameter-combinations': 'warn',
     'spec-no-invalid-tag-parents': 'warn',
