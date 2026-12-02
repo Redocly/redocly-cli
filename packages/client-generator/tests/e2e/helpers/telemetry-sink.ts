@@ -80,7 +80,6 @@ function decode(body: OtlpRequest): SpanAttributes[] {
     for (const { key, value } of span.attributes) {
       attributes[key] = value.stringValue ?? value.intValue ?? '';
     }
-    // The decoded keys are known only when the test runs.
     events.push(attributes as SpanAttributes);
   }
   return events;

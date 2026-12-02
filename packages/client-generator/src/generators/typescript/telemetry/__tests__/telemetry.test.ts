@@ -480,7 +480,6 @@ describe('telemetry default sink', () => {
     for (const attribute of spans[0].attributes) {
       attributes[attribute.key] = attribute.value.stringValue ?? attribute.value.intValue;
     }
-    // The decoded keys are known only when the test runs.
     const sent = attributes as SentAttributes;
     expect(sent['cloudevents.event_id']).toMatch(/^evt_[0-9abcdefghjkmnpqrstvwxyz]{26}$/);
     const sdkUri = 'urn:redocly:cli:sdk:typescript:@acme/billing-sdk';
