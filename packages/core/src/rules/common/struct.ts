@@ -204,7 +204,7 @@ export const Struct:
           !propSchema.pattern.test(propValue)
         ) {
           report({
-            message: `The \`${propName}\` field must match the pattern \`${propSchema.pattern.source}\`.`,
+            message: `The "${propName}" field must match the pattern "${propSchema.pattern.source}".`,
             from: refLocation,
             location: propLocation,
           });
