@@ -68,6 +68,7 @@ import { SpecNoInvalidAdditionalOperations } from './spec-no-invalid-additionalO
 import { SpecNoInvalidEncodingCombinations } from './spec-no-invalid-encoding-combinations.js';
 import { SpecNoInvalidParameterCombinations } from './spec-no-invalid-parameter-combinations.js';
 import { SpecNoInvalidTagParents } from './spec-no-invalid-tag-parents.js';
+import { SpecNoInvalidXmlCombinations } from './spec-no-invalid-xml-combinations.js';
 import { SpecQuerystringParameters } from './spec-querystring-parameters.js';
 import { SpecRefSiblings } from './spec-ref-siblings.js';
 
@@ -136,6 +137,7 @@ export const rules: Oas3RuleSet<'built-in'> = {
   'no-duplicated-tag-names': NoDuplicatedTagNames as Oas3Rule,
   'nullable-type-sibling': NullableTypeSibling,
   'spec-no-invalid-tag-parents': SpecNoInvalidTagParents,
+  'spec-no-invalid-xml-combinations': SpecNoInvalidXmlCombinations,
   'spec-no-invalid-encoding-combinations': SpecNoInvalidEncodingCombinations,
   'spec-no-invalid-parameter-combinations': SpecNoInvalidParameterCombinations,
   'spec-discriminator-defaultMapping': SpecDiscriminatorDefaultMapping,

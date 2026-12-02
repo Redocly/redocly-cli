@@ -244,6 +244,7 @@ const recommended: RawGovernanceConfig<'built-in'> = {
     'spec-no-invalid-encoding-combinations': 'error',
     'spec-no-invalid-parameter-combinations': 'warn',
     'spec-no-invalid-tag-parents': 'error',
+    'spec-no-invalid-xml-combinations': 'error',
     'spec-querystring-parameters': 'error',
     'spec-ref-siblings': 'warn',
     'spec-strict-refs': 'off',
