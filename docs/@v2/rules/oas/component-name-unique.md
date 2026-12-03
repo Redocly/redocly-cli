@@ -31,16 +31,16 @@ This clearly is not optimal. Having unique component names prevents these proble
 
 ## Configuration
 
-| Option           | Type     | Description                                                                              |
-| ---------------- | -------- | ---------------------------------------------------------------------------------------- |
-| severity         | string   | Possible values: `off`, `warn`, `error`. Default `off` (in `recommended` configuration). |
-| schemas          | string   | Possible values: `off`, `warn`, `error`. Default: not set.                               |
-| parameters       | string   | Possible values: `off`, `warn`, `error`. Default: not set.                               |
-| responses        | string   | Possible values: `off`, `warn`, `error`. Default: not set.                               |
-| requestBodies    | string   | Possible values: `off`, `warn`, `error`. Default: not set.                               |
-| strategy         | string   | Possible values: `basename`, `title`. Default: `basename`.                               |
-| ignoreCase       | boolean  | Treats names that differ only in letter case as the same name. Default: `false`.         |
-| ignoreSeparators | [string] | Characters to ignore when comparing names. Default: `['-', '_', '.']`.                   |
+| Option           | Type     | Description                                                                               |
+| ---------------- | -------- | ----------------------------------------------------------------------------------------- |
+| ignoreCase       | boolean  | Treats names that differ only in letter case as the same name. Default: `false`.          |
+| ignoreSeparators | [string] | Characters that the rule ignores when it compares names. Default: `['-', '_', '.']`.      |
+| parameters       | string   | Possible values: `off`, `warn`, `error`. Default: not set.                                |
+| requestBodies    | string   | Possible values: `off`, `warn`, `error`. Default: not set.                                |
+| responses        | string   | Possible values: `off`, `warn`, `error`. Default: not set.                                |
+| schemas          | string   | Possible values: `off`, `warn`, `error`. Default: not set.                                |
+| severity         | string   | Possible values: `off`, `warn`, `error`. Default: `off` (in `recommended` configuration). |
+| strategy         | string   | Possible values: `basename`, `title`. Default: `basename`.                                |
 
 An example configuration:
 
@@ -74,19 +74,17 @@ For the uniqueness check itself, such schemas still fall back to their file name
 ### Names that differ only in letter case or separators
 
 Code generators often turn `menu-item`, `menu_item`, and `menu.item` into the same identifier.
-The rule ignores the `-`, `_`, and `.` characters when it compares names, so it reports these three names as not unique.
-Set `ignoreSeparators` to a character or a list of characters to ignore, or to an empty list to compare names exactly.
+By default, the rule ignores the `-`, `_`, and `.` characters when it compares names, so it reports these three names as not unique.
+To ignore a different set of characters, set `ignoreSeparators` to a list of them.
+To compare names with all their characters, set `ignoreSeparators` to `[]`.
 
-Set `ignoreCase` to `true` to also report names that differ only in letter case, such as `MenuItem` and `menu-item`.
-Many code generators turn both into the same class name, and files with these names can't exist side by side on a case-insensitive file system.
+To also report names that differ only in letter case, set `ignoreCase` to `true`.
+With the default separators, the rule then reports `MenuItem` and `menu-item` as not unique.
+Many code generators turn both names into the same class name.
+Files named after these components can't exist side by side on a case-insensitive file system, such as the default file system on macOS and Windows.
 
-```yaml
-rules:
-  component-name-unique:
-    severity: error
-    ignoreCase: true
-    ignoreSeparators: ['-', '_']
-```
+The following configuration reports names that differ only in letter case, `-`, or `_`, and treats `menu.item` and `menuitem` as different names:
+
 
 ## Examples
 
