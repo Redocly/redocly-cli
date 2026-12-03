@@ -1,0 +1,7 @@
+type: object
+properties:
+  id:
+    description: Order ID. Unique identifier prefixed with `ord_`.
+    type: string
+  components:
+    $ref: openapi.yaml#/components
