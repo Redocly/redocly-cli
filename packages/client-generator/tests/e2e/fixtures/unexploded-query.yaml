@@ -1,0 +1,43 @@
+openapi: 3.0.3
+info:
+  title: Redocly Cafe Orders
+  version: 1.0.0
+servers:
+  - url: https://api.cafe.redocly.com
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      summary: List the orders in the given statuses.
+      parameters:
+        - name: status
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/OrderStatus'
+        - name: tag
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: The order IDs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+components:
+  schemas:
+    OrderStatus:
+      type: string
+      enum:
+        - placed
+        - preparing
+        - completed

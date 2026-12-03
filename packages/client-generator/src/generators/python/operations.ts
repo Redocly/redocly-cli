@@ -89,8 +89,15 @@ export function writeMethod(
     printer.line('auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)');
     printer.line('params: Dict[str, Any] = dict(auth_query)');
     for (const { param, python } of queryArgs) {
+      // httpx repeats the key for a list, which is `explode: true`. In OpenAPI, `explode`
+      // defaults to true only for the `form` style.
+      const style = param.style ?? 'form';
+      const value =
+        (param.explode ?? style === 'form')
+          ? `encode(${python})`
+          : `unexploded(encode(${python}), ${naming.string(style)})`;
       printer.block(`if ${python} is not None:`, () => {
-        printer.line(`params[${naming.string(param.name)}] = encode(${python})`);
+        printer.line(`params[${naming.string(param.name)}] = ${value}`);
       });
     }
     const pathDict = pathArgs

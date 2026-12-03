@@ -29,6 +29,11 @@ One self-contained `<stem>.py`: typed dataclass models, a sync `Client` and an a
 - **The file passes `mypy --strict`.** It lands in the user's own package, so their
   strictest checker reads it: every function is annotated, the operation table is typed,
   and a decoded body is `cast` to the declared return type (`decode` returns `Any`).
+- **A query parameter with `explode: false` sends its array as one value.** httpx repeats
+  the key for a list, which is `explode: true`, the OpenAPI default for `form`. Any other
+  parameter goes through `unexploded()` (`_url.py`), which joins the items with the
+  delimiter of its `style`: `,` for `form`, `|` for `pipeDelimited`, a space for
+  `spaceDelimited` (`state=running,paused`).
 - **A `writeOnly` property is optional** even when required: requests and responses share
   one model, and a response never carries it. It is `Optional[T] = None`, so a response
   decodes without it and a request still sends it.
