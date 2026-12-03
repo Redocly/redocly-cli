@@ -1,0 +1,46 @@
+openapi: 3.0.3
+info:
+  title: Redocly Cafe Orders
+  version: 1.0.0
+servers:
+  - url: https://api.cafe.redocly.com
+paths:
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: Get an order.
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+components:
+  schemas:
+    Order:
+      type: object
+      required:
+        - id
+        - delivery
+      properties:
+        id:
+          type: string
+        delivery:
+          $ref: '#/components/schemas/Delivery'
+    Delivery:
+      type: object
+      nullable: true
+      required:
+        - address
+      properties:
+        address:
+          type: string
+        courierPhone:
+          type: string

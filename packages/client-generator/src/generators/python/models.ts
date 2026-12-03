@@ -4,11 +4,14 @@
 import {
   type ApiModel,
   type DateType,
+  deref,
   discriminatorCases,
   enumValues,
   flattenAllOf,
+  isNullable,
   type PropertyModel,
   type SchemaModel,
+  unwrapNullable,
 } from '@redocly/client-generator';
 import { PythonPrinter } from '@redocly/client-generator/printers/python';
 
@@ -72,6 +75,7 @@ export function pydanticDiscriminators(model: ApiModel): {
 
 function writeDataclass(
   printer: PythonPrinter,
+  model: ApiModel,
   name: string,
   properties: PropertyModel[],
   dateType: DateType,
@@ -112,8 +116,15 @@ function writeDataclass(
           ? `Literal[${naming.literal(pinned.value)}]`
           : pythonType(property.schema, dateType);
       if (property.required) {
+        // A class cannot carry the null of a nullable object schema, so the field does.
+        const target = property.schema.kind === 'ref' ? deref(property.schema, model) : undefined;
+        const nullableClass =
+          target !== undefined &&
+          isNullable(target) &&
+          ['object', 'intersection'].includes(unwrapNullable(target).kind);
+        const type = nullableClass ? `Optional[${baseType}]` : baseType;
         const value = alias === undefined ? '' : ` = Field(${alias})`;
-        printer.line(`${python}: ${baseType}${value}`);
+        printer.line(`${python}: ${type}${value}`);
       } else {
         const optional = baseType.startsWith('Optional[') ? baseType : `Optional[${baseType}]`;
         const value = alias === undefined ? 'None' : `Field(default=None, ${alias})`;
@@ -184,11 +195,15 @@ export function renderPythonModels(
       printer.blank();
       continue;
     }
-    if (schema.kind === 'object' || schema.kind === 'intersection') {
-      const flat = flattenAllOf(schema, model);
+    // A nullable object (`nullable: true` in 3.0, `type: [object, 'null']` in 3.1) is still
+    // a class: the null travels on the fields that reference it.
+    const bare = unwrapNullable(schema);
+    if (bare.kind === 'object' || bare.kind === 'intersection') {
+      const flat = flattenAllOf(bare, model);
       if (flat !== undefined) {
         writeDataclass(
           printer,
+          model,
           name,
           flat.properties,
           dateType,
