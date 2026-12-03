@@ -12,7 +12,7 @@ export function printScoreJson(result: ScoreResult): void {
       operationCount: result.rawMetrics.operationCount,
       operations: Object.fromEntries(
         Array.from(result.rawMetrics.operations.entries()).map(([key, m]) => {
-          const { refsUsed: _, ...rest } = m;
+          const { refsUsed: _, editTargets: __, ...rest } = m;
           return [key, rest];
         })
       ),

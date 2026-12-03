@@ -62,6 +62,15 @@ function makeTestMetrics(overrides: Partial<OperationMetrics> = {}): OperationMe
     totalErrorResponses: 0,
     ambiguousIdentifierCount: 0,
     refsUsed: new Set(),
+    editTargets: {
+      constraint: [],
+      'operation-description': [],
+      'parameter-description': [],
+      'property-description': [],
+      'request-example': [],
+      'response-example': [],
+      'structured-error': [],
+    },
     ...overrides,
   };
 }

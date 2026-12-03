@@ -7,6 +7,7 @@ import {
   type Oas3PathItem,
   type Oas3Operation,
   type Oas3Parameter,
+  type Oas3RequestBody,
   type Oas3Schema,
   type Oas3_1Schema,
   type Referenced,
@@ -19,6 +20,7 @@ import type {
   DebugSchemaEntry,
   DocumentMetrics,
   OperationMetrics,
+  RecommendationKind,
   SchemaStats,
 } from '../types.js';
 
@@ -87,6 +89,8 @@ export interface SchemaWalkState {
   hasPropertyExamples: boolean;
   writableTopLevelFields: number;
   refsUsed: string[];
+  propertiesWithoutDescription: unknown[];
+  propertiesWithoutConstraint: unknown[];
   debugEntries: DebugSchemaEntry[] | null;
   pendingRef: string | null;
 }
@@ -105,6 +109,8 @@ export function createSchemaWalkState(): SchemaWalkState {
     hasPropertyExamples: false,
     writableTopLevelFields: 0,
     refsUsed: [],
+    propertiesWithoutDescription: [],
+    propertiesWithoutConstraint: [],
     debugEntries: null,
     pendingRef: null,
   };
@@ -157,7 +163,14 @@ export function createSchemaMetricVisitor(state: SchemaWalkState): Oas3Visitor {
             localPropertyNames.push(name);
             const res =
               prop && '$ref' in prop && prop.$ref ? (ctx.resolve(prop)?.node ?? prop) : prop;
-            if (res?.description) state.schemaPropertiesWithDescription++;
+            if (res?.description) {
+              state.schemaPropertiesWithDescription++;
+            } else {
+              state.propertiesWithoutDescription.push(res);
+            }
+            if (!CONSTRAINT_KEYS.some((key) => res?.[key] !== undefined)) {
+              state.propertiesWithoutConstraint.push(res);
+            }
             if (res?.example !== undefined || res?.examples) state.hasPropertyExamples = true;
             if (!res?.readOnly) state.writableTopLevelFields++;
           }
@@ -220,6 +233,7 @@ interface CurrentOperationContext {
   maxEffectivePolymorphism: number;
 
   refsUsed: Set<string>;
+  editTargets: Record<RecommendationKind, unknown[]>;
 }
 
 export interface ScoreAccumulator {
@@ -293,6 +307,15 @@ function createOperationContext(
     maxEffectivePolymorphism: -1,
 
     refsUsed: new Set(),
+    editTargets: {
+      constraint: [],
+      'operation-description': [operation],
+      'parameter-description': [],
+      'property-description': [],
+      'request-example': [],
+      'response-example': [],
+      'structured-error': [],
+    },
   };
 }
 
@@ -340,6 +363,8 @@ export function createScoreVisitor(accumulator: ScoreAccumulator): Oas3Visitor {
           current.totalSchemaProperties = stats.totalSchemaProperties;
           current.schemaPropertiesWithDescription = stats.schemaPropertiesWithDescription;
           current.constraintCount = stats.constraintCount;
+          current.editTargets['property-description'] = stats.propertiesWithoutDescription;
+          current.editTargets.constraint = stats.propertiesWithoutConstraint;
         }
 
         const effective = effectivePolymorphismFromCounts(
@@ -410,7 +435,11 @@ export function createScoreVisitor(accumulator: ScoreAccumulator): Oas3Visitor {
             for (const param of merged.values()) {
               current.parameterCount++;
               if (param.required) current.requiredParameterCount++;
-              if (param.description) current.paramsWithDescription++;
+              if (param.description) {
+                current.paramsWithDescription++;
+              } else {
+                current.editTargets['parameter-description'].push(param);
+              }
               if (isAmbiguousParam(param)) current.ambiguousIdentifierCount++;
             }
           },
@@ -423,8 +452,9 @@ export function createScoreVisitor(accumulator: ScoreAccumulator): Oas3Visitor {
             accumulator.current = null;
           },
           RequestBody: {
-            enter() {
+            enter(requestBody: Oas3RequestBody) {
               if (!accumulator.current) return;
+              accumulator.current.editTargets['request-example'].push(requestBody);
               accumulator.current.requestBodyPresent = true;
               accumulator.current.inRequestBody = true;
             },
@@ -451,11 +481,20 @@ export function createScoreVisitor(accumulator: ScoreAccumulator): Oas3Visitor {
                   current.errorStructuredCounted = true;
                 }
               } else if (isNotEmptyObject(response.content)) {
+                // One example in any success response is enough for the operation.
+                if (!current.responseBodyPresent) {
+                  current.editTargets['response-example'].push(response);
+                }
                 current.responseBodyPresent = true;
               }
             },
-            leave() {
-              if (accumulator.current) accumulator.current.inResponse = false;
+            leave(response: object) {
+              const current = accumulator.current;
+              if (!current) return;
+              current.inResponse = false;
+              if (isErrorCode(current.currentResponseCode) && !current.errorStructuredCounted) {
+                current.editTargets['structured-error'].push(response);
+              }
             },
             MediaType,
           },

@@ -26,6 +26,15 @@ function makeOp(path: string, method: string, refs: string[]): OperationMetrics 
     totalErrorResponses: 0,
     ambiguousIdentifierCount: 0,
     refsUsed: new Set(refs),
+    editTargets: {
+      constraint: [],
+      'operation-description': [],
+      'parameter-description': [],
+      'property-description': [],
+      'request-example': [],
+      'response-example': [],
+      'structured-error': [],
+    },
   };
 }
 
@@ -85,5 +94,17 @@ describe('computeDependencyDepths', () => {
     expect(depths.get('opA')).toBe(1);
     expect(depths.get('opB')).toBe(1);
     expect(depths.get('opC')).toBe(1);
+  });
+
+  it('handles thousands of operations that share a ref', () => {
+    const shared = '#/components/schemas/ProblemDetails';
+    const ops = new Map(
+      Array.from({ length: 2000 }, (_, index) => [
+        `op${index}`,
+        makeOp(`/items/${index}`, 'get', [shared, `#/components/schemas/Item${index}`]),
+      ])
+    );
+    const depths = computeDependencyDepths(ops);
+    expect(new Set(depths.values())).toEqual(new Set([1]));
   });
 });

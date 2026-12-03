@@ -61,6 +61,7 @@ The command identifies the operations with the lowest scores and provides reason
 
 The command also ranks the edits that raise the score by their simulated impact.
 Each recommendation names one kind of edit, the subscore it moves, the number of places it fixes, and the operations it touches.
+A place that several operations share, such as a property of a schema in `components`, counts once.
 Edits that don't change the score are left out.
 
 | Kind                    | Edit                                                                                        | Subscore               |
