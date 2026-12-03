@@ -1,4 +1,4 @@
-import { parsePointer, type Location } from '../../ref-utils.js';
+import type { Location } from '../../ref-utils.js';
 import type {
   Oas3Definition,
   Oas3_1Definition,
@@ -36,7 +36,9 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
   const components = new Map<string, ComponentsMapValue>();
   const schemasWithoutTitle = new Map<string, Location>();
   const useTitleStrategy = options.strategy === 'title';
-  const ignoredSeparators: string[] = [options.ignoreSeparators ?? ['-', '_', '.']].flat();
+  const ignoredSeparators = new Set<string>(
+    [options.ignoreSeparators ?? ['-', '_', '.']].flat().join('')
+  );
   let rootSourceRef: string;
 
   const typeNames: string[] = [];
@@ -63,10 +65,8 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
 
           const target = effectiveRefTarget(resolvedRef);
 
-          // Bundling keeps a `$defs` or `definitions` schema of the root document in place.
-          const targetParentKey = parsePointer(target.location.pointer).at(-2);
+          // Bundling keeps a reference from the root document to the root document in place.
           if (
-            (targetParentKey === '$defs' || targetParentKey === 'definitions') &&
             target.location.source.absoluteRef === rootSourceRef &&
             location.source.absoluteRef === rootSourceRef
           ) {
@@ -185,10 +185,7 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
     location: Location,
     reportLocation: Location = location
   ): void {
-    let comparedName = componentName;
-    for (const separator of ignoredSeparators) {
-      comparedName = comparedName.replaceAll(separator, '');
-    }
+    let comparedName = [...componentName].filter((char) => !ignoredSeparators.has(char)).join('');
     if (options.ignoreCase) {
       comparedName = comparedName.toLowerCase();
     }

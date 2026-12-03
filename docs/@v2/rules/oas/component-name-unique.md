@@ -85,6 +85,13 @@ Files named after these components can't exist side by side on a case-insensitiv
 
 The following configuration reports names that differ only in letter case, `-`, or `_`, and treats `menu.item` and `menuitem` as different names:
 
+```yaml
+rules:
+  component-name-unique:
+    severity: error
+    ignoreCase: true
+    ignoreSeparators: ['-', '_']
+```
 
 ## Examples
 
