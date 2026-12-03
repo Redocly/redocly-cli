@@ -14,14 +14,19 @@ sent = []
 
 def handler(request):
     sent.append(request)
-    return httpx.Response(200, json=[])
+    return httpx.Response(200, json={"orders": []})
 
 
 api = client.Client(http_client=httpx.Client(transport=httpx.MockTransport(handler)))
-api.list_orders(status=[client.OrderStatus.PLACED, client.OrderStatus.PREPARING], tag=["a", "b"])
+statuses = [client.OrderStatus.PLACED, client.OrderStatus.PREPARING]
 
-# `explode: false` sends the array as one comma-separated value; the default repeats the key.
-assert sent[-1].url.params.get_list("status") == ["placed,preparing"], sent[-1].url
-assert sent[-1].url.params.get_list("tag") == ["a", "b"], sent[-1].url
+# `explode: false` sends the array as one value, with a literal comma; the default
+# repeats the key.
+api.list_orders(status=statuses, tag=["a", "b"])
+assert sent[-1].url.query == b"tag=a&tag=b&status=placed,preparing", sent[-1].url
+
+# The pagination wrappers send it the same way.
+list(api.list_orders_items(status=statuses))
+assert sent[-1].url.query == b"status=placed,preparing", sent[-1].url
 
 print("UNEXPLODED_QUERY_OK")

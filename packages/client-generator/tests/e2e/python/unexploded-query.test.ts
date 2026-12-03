@@ -22,7 +22,7 @@ describe('generate-client python generator, an array query parameter with explod
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('sends the items as one comma-separated value', () => {
+  it('sends the items as one value with a literal comma, from the method and its pagination wrappers', () => {
     const result = spawnSync('python3', [join(__dirname, 'consumer/unexploded_query.py'), dir], {
       encoding: 'utf-8',
     });

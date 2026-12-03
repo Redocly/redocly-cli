@@ -30,9 +30,12 @@ One self-contained `<stem>.py`: typed dataclass models, a sync `Client` and an a
   and a decoded body is `cast` to the declared return type (`decode` returns `Any`).
 - **A query parameter with `explode: false` sends its array as one value.** httpx repeats
   the key for a list, which is `explode: true`, the OpenAPI default for `form`. Any other
-  parameter goes through `unexploded()` (`_url.py`), which joins the items with the
-  delimiter of its `style`: `,` for `form`, `|` for `pipeDelimited`, a space for
-  `spaceDelimited` (`state=running,paused`).
+  parameter goes through `unexploded()` (`_url.py`), in the method and in its pagination
+  wrappers, which encodes the items and joins them with the literal delimiter of its
+  `style`: `,` for `form`, `|` for `pipeDelimited`, `%20` for `spaceDelimited`
+  (`state=running,paused`). httpx would encode the delimiter too, so the query reaches httpx
+  inside the URL: `with_query()` lets httpx encode the plain values and appends the
+  unexploded ones as they are, in `send()`, `send_async()`, and the SSE stream.
 - **A `writeOnly` property is optional** even when required: requests and responses share
   one model, and a response never carries it. It is `Optional[T] = None`, so a response
   decodes without it and a request still sends it.

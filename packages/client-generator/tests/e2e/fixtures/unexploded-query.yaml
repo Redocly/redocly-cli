@@ -8,8 +8,17 @@ paths:
   /orders:
     get:
       operationId: listOrders
-      summary: List the orders in the given statuses.
+      summary: List the orders in the given statuses, one cursor page at a time.
+      x-redoclyPagination:
+        style: cursor
+        cursorParam: cursor
+        nextCursor: /nextCursor
+        items: /orders
       parameters:
+        - name: cursor
+          in: query
+          schema:
+            type: string
         - name: status
           in: query
           style: form
@@ -26,13 +35,20 @@ paths:
               type: string
       responses:
         '200':
-          description: The order IDs.
+          description: One page of order IDs.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: string
+                type: object
+                required:
+                  - orders
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      type: string
+                  nextCursor:
+                    type: string
 components:
   schemas:
     OrderStatus:
