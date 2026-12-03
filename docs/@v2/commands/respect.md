@@ -457,6 +457,8 @@ API coverage of cafe-orders.yaml (All files)
 
 The following table lists the items that each category counts, and when a step covers an item:
 
+The following table lists the items that each category counts, and when a step covers an item:
+
 | Category          | Documented items                                                                                                               | Covered when                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
 | Operations        | Every operation under `paths` of the description.                                                                              | A step called the operation and received a response.                                 |
@@ -495,6 +497,8 @@ In a property, `[]` stands for the items of a list.
 For example, `items[].id` is the `id` of every item of `items`.
 A property that starts with `[]`, such as `[].id`, belongs to the items of a body that is a list.
 In a terminal that is narrower than the table, long paths and names continue on the next line of their column.
+
+The following table is the verbose output for `menu-api`:
 
 The following table is the verbose output for `menu-api`:
 
