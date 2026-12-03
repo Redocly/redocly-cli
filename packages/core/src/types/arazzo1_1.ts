@@ -6,6 +6,12 @@ const Root: NodeType = {
   ...Arazzo1Types.Root,
   properties: {
     ...Arazzo1Types.Root.properties,
+    arazzo: {
+      type: 'string',
+      pattern: /^1\.1\.\d+(-.+)?$/,
+      description:
+        'REQUIRED. This string MUST be the version number of the Arazzo Specification that the Arazzo Description uses. The arazzo field MUST be used by tooling to interpret the Arazzo Description.',
+    },
     $self: {
       type: 'string',
       description:
