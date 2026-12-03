@@ -1,0 +1,42 @@
+openapi: 3.1.0
+info:
+  title: Local Name Params API
+  version: 1.0.0
+  description: >-
+    Parameter names that a generated method body also uses for its own variables
+    (`op`, `query`, `base`). The values the caller passes must still reach the request.
+servers:
+  - url: https://api.example.com
+paths:
+  /things/{op}:
+    get:
+      operationId: getThing
+      parameters:
+        - { name: op, in: path, required: true, schema: { type: string } }
+        - { name: query, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: One thing.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name: { type: string }
+  /items:
+    get:
+      operationId: listItems
+      x-redoclyPagination: { style: cursor, cursorParam: cursor, nextCursor: /next, items: /items }
+      parameters:
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: base, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: One page of items.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { type: object } }
+                  next: { type: string }

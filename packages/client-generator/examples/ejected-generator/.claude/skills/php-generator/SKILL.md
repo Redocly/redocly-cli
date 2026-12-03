@@ -29,7 +29,7 @@ extension — zero Composer dependencies. The namespace derives from the API tit
   is `array`, an enum member is its backing scalar, and a date member is `string`.
 - **The file passes PHPStan level 5.** It lands in the user's own project, so their
   analyser reads it. The operations table is a constant PHPStan knows exactly, so a method
-  reads `$op['security']` only when the table has that entry, and passes `[]` otherwise.
+  reads `$_op['security']` only when the table has that entry, and passes `[]` otherwise.
 - **A `writeOnly` property is optional** even when required: requests and responses share
   one class, and a response never carries it. It is nullable `= null`, so `fromArray`
   hydrates a response without it and `toArray` still sends it in a request.
@@ -41,6 +41,11 @@ extension — zero Composer dependencies. The namespace derives from the API tit
   `uniqueIdentifiers(..., { taken: … })`: OpenAPI lets one operation use a name in two
   locations (`id` in the path AND in the query), and PHP rejects a redefined parameter outright. The
   wire name is untouched, so the request is unchanged.
+- **The variables a method body assigns start with an underscore** (`$_op`, `$_query`,
+  `$_response`, `$_base`). A camelCase parameter name starts with a letter, or with `_` only
+  before a digit, so a parameter named `op` or `query` never has its value overwritten and
+  keeps its named argument (`query:`). A closure has its own scope, so the variables inside
+  one keep plain names.
 - **The operation map is a class constant, `Client::OPERATIONS`,** read through
   `self::OPERATIONS[...]`, never a file-level `const`. OPcache preload keeps classes and
   functions in shared memory but drops file-level constants, and an autoloader never

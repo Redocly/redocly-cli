@@ -321,8 +321,8 @@ describe('phpGenerator full client, run with php', () => {
     expect(out).toContain(
       'public function getOrder(string $orderId, ?array $headers = null): Order'
     );
-    expect(out).toContain('throw apiErrorFrom($response);');
-    expect(out).toContain('Order::fromArray(decodeJson($response))');
+    expect(out).toContain('throw apiErrorFrom($_response);');
+    expect(out).toContain('Order::fromArray(decodeJson($_response))');
     expect(out.match(/namespace CafeOrdersApi;/g) ?? []).toHaveLength(1);
     expectPhpRuns(out);
   });
