@@ -29,7 +29,7 @@ The following raw metrics are collected per operation and aggregated across the 
 | Property count                     | Total schema properties across request and response.                                                                                                                                                                |
 | Description coverage               | Fraction of operations, parameters, and schema properties that have descriptions.                                                                                                                                   |
 | Ambiguous identifier count         | Parameters with generic names (e.g. `id`, `name`, `type`) and no description.                                                                                                                                       |
-| Constraint coverage                | Count of constraining keywords (`enum`, `format`, `pattern`, `minimum`, `maximum`, `minLength`, `maxLength`, `discriminator`, etc.).                                                                                |
+| Constraint coverage                | Fraction of schema properties that have at least one constraining keyword (`enum`, `const`, `format`, `pattern`, `minimum`, `maximum`, `minLength`, `maxLength`, etc.).                                             |
 | Request/response example coverage  | Whether request and response media types include `example` or `examples`. An operation without a request or response body needs no example for it.                                                                  |
 | Structured error response coverage | How many 4xx/5xx responses include a content schema or meaningful description.                                                                                                                                      |
 | Cross-operation dependency depth   | Inferred from shared `$ref` usage across operations. Operations that share many schemas form a dependency graph; deeper graphs indicate tightly coupled multi-step interactions.                                    |
@@ -37,6 +37,7 @@ The following raw metrics are collected per operation and aggregated across the 
 The schema, example, and dependency metrics read request bodies and success responses.
 Error responses count only toward structured error coverage.
 An `example` or `examples` on a schema property also counts as an example for its request or response.
+In OpenAPI 3.1 and 3.2, a `description` next to a parameter `$ref` counts as the description of that parameter.
 
 ### Subscores
 

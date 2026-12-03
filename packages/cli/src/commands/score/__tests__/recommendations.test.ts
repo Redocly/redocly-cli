@@ -207,4 +207,43 @@ describe('getRecommendations', () => {
         }
       `);
   });
+
+  it('counts each boolean property schema as its own place', async () => {
+    const { metrics } = await collectDocumentMetrics(
+      parseYaml(outdent`
+        openapi: 3.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /menu:
+            get:
+              operationId: listMenuItems
+              description: List the menu items.
+              responses:
+                '200':
+                  description: Menu items.
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                          metadata: true
+                          extra: true
+                      example:
+                        name: Espresso
+      `) as Record<string, unknown>,
+      { specVersion: 'oas3_1' }
+    );
+
+    const { recommendations } = getRecommendations(
+      metrics,
+      new Map(),
+      simulateScore(metrics, new Map(), [])
+    );
+
+    expect(recommendations.find(({ kind }) => kind === 'property-description')?.count).toBe(3);
+  });
 });

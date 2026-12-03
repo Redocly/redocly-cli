@@ -1,15 +1,15 @@
 
   Scores
 
-  Agent Readiness:  89.8/100
-  Reachable:        91.3/100 with every safe edit
+  Agent Readiness:  88.5/100
+  Reachable:        89.3/100 with every safe edit
 
   Subscores
 
   Parameter Simplicity     [█████████████████░░░] 86%
   Schema Simplicity        [████████████████░░░░] 81%
   Documentation Quality    [███████████████████░] 96%
-  Constraint Clarity       [██████████████░░░░░░] 69%
+  Constraint Clarity       [████████████░░░░░░░░] 60%
   Example Coverage         [██████████████████░░] 88%
   Error Clarity            [████████████████████] 100%
   Dependency Clarity       [██████████████████░░] 88%
@@ -36,10 +36,9 @@
 
   Recommendations
 
-   +5.3  Add constraints to schema properties (5 operations)
+   +6.6  Add constraints to schema properties (5 operations)
          Contract risk: add only the constraints the API already enforces.
-   +0.5  Add descriptions to schema properties (2 operations)
-   +0.5  Add response examples (1 operation)
+   +0.8  Add response examples (1 operation)
 
 
 Document: museum.yaml score:

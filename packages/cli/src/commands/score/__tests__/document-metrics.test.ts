@@ -93,6 +93,38 @@ describe('collectDocumentMetrics', () => {
     expect(op.ambiguousIdentifierCount).toBe(1);
   });
 
+  it('uses a description next to a parameter $ref from OpenAPI 3.1', async () => {
+    const document = (openapi: string) =>
+      yaml(outdent`
+        openapi: ${openapi}
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /menu/{menuItemId}:
+            get:
+              operationId: getMenuItem
+              parameters:
+                - $ref: '#/components/parameters/MenuItemId'
+                  description: The ID of the menu item to retrieve.
+              responses:
+                '204':
+                  description: No content.
+        components:
+          parameters:
+            MenuItemId:
+              name: menuItemId
+              in: path
+              required: true
+      `);
+
+    const oas3_1 = await collectDocumentMetrics(document('3.1.0'), { specVersion: 'oas3_1' });
+    const oas3_0 = await collectDocumentMetrics(document('3.0.0'));
+
+    expect(oas3_1.metrics.operations.get('getMenuItem')!.paramsWithDescription).toBe(1);
+    expect(oas3_0.metrics.operations.get('getMenuItem')!.paramsWithDescription).toBe(0);
+  });
+
   it('detects request body with $ref schema, examples, constraints, and property descriptions', async () => {
     const { metrics } = await collectDocumentMetrics(
       yaml(outdent`
@@ -136,6 +168,49 @@ describe('collectDocumentMetrics', () => {
     expect(op.totalSchemaProperties).toBe(2);
     expect(op.constraintCount).toBe(2);
     expect(op.schemaPropertiesWithDescription).toBe(1);
+  });
+
+  it('counts the properties that have a constraint, not the constraint keywords', async () => {
+    const { metrics } = await collectDocumentMetrics(
+      yaml(outdent`
+        openapi: 3.0.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders/{orderId}:
+            get:
+              operationId: getOrder
+              responses:
+                '200':
+                  description: Order.
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          billingCode:
+                            $ref: '#/components/schemas/Code'
+                          shippingCode:
+                            $ref: '#/components/schemas/Code'
+                          status:
+                            type: string
+                            enum: [placed, delivered]
+                            minLength: 1
+                            maxLength: 10
+                          note:
+                            type: string
+        components:
+          schemas:
+            Code:
+              type: string
+              maxLength: 5
+      `)
+    );
+
+    const op = metrics.operations.get('getOrder')!;
+    expect(op.totalSchemaProperties).toBe(4);
+    expect(op.constraintCount).toBe(3);
   });
 
   it('resolves response $refs, counts structured errors, and computes schema depth', async () => {

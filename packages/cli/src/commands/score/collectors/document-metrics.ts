@@ -1,6 +1,8 @@
 import {
   isNotEmptyObject,
   isPlainObject,
+  isRef,
+  isRefWithSiblings,
   type Oas3MediaType,
   type Oas3Visitor,
   type UserContext,
@@ -121,6 +123,9 @@ export function resetSchemaWalkState(s: SchemaWalkState): void {
 }
 
 export function createSchemaMetricVisitor(state: SchemaWalkState): Oas3Visitor {
+  // A boolean schema is not an object, so each boolean property gets an object that stands for its place.
+  const booleanPropertyPlaces = new WeakMap<object, Map<string, object>>();
+
   return {
     ref: {
       enter(ref: { $ref: string }) {
@@ -135,13 +140,7 @@ export function createSchemaMetricVisitor(state: SchemaWalkState): Oas3Visitor {
         state.depth++;
         state.maxDepth = Math.max(state.maxDepth, state.depth);
 
-        let localConstraints = 0;
-        for (const key of CONSTRAINT_KEYS) {
-          if (schema[key] !== undefined) {
-            state.constraintCount++;
-            localConstraints++;
-          }
-        }
+        const localConstraints = CONSTRAINT_KEYS.filter((key) => schema[key] !== undefined).length;
 
         if (schema.discriminator?.propertyName) state.hasDiscriminator = true;
 
@@ -161,15 +160,22 @@ export function createSchemaMetricVisitor(state: SchemaWalkState): Oas3Visitor {
 
           for (const [name, prop] of props) {
             localPropertyNames.push(name);
-            const res =
-              prop && '$ref' in prop && prop.$ref ? (ctx.resolve(prop)?.node ?? prop) : prop;
+            const res = isRef(prop) ? (ctx.resolve(prop)?.node ?? prop) : prop;
+            let place = res;
+            if (!isPlainObject(res)) {
+              const places = booleanPropertyPlaces.get(schema.properties) ?? new Map();
+              place = places.get(name) ?? {};
+              booleanPropertyPlaces.set(schema.properties, places.set(name, place));
+            }
             if (res?.description) {
               state.schemaPropertiesWithDescription++;
             } else {
-              state.propertiesWithoutDescription.push(res);
+              state.propertiesWithoutDescription.push(place);
             }
-            if (!CONSTRAINT_KEYS.some((key) => res?.[key] !== undefined)) {
-              state.propertiesWithoutConstraint.push(res);
+            if (CONSTRAINT_KEYS.some((key) => res?.[key] !== undefined)) {
+              state.constraintCount++;
+            } else {
+              state.propertiesWithoutConstraint.push(place);
             }
             if (res?.example !== undefined || res?.examples) state.hasPropertyExamples = true;
             if (!res?.readOnly) state.writableTopLevelFields++;
@@ -430,7 +436,8 @@ export function createScoreVisitor(accumulator: ScoreAccumulator): Oas3Visitor {
             const merged = mergeParameters(
               accumulator.pathLevelParams,
               operation.parameters ?? [],
-              ctx.resolve
+              ctx.resolve,
+              ctx.specVersion
             );
             for (const param of merged.values()) {
               current.parameterCount++;
@@ -508,22 +515,37 @@ export function getDocumentMetrics(accumulator: ScoreAccumulator): DocumentMetri
   return { operationCount: accumulator.operations.size, operations: accumulator.operations };
 }
 
-function resolveParam(raw: Referenced<Param>, resolve: ResolveFn): Param | undefined {
-  return resolve<Param>(raw).node;
+function resolveParam(
+  raw: Referenced<Param>,
+  resolve: ResolveFn,
+  specVersion: UserContext['specVersion']
+): Param | undefined {
+  const param = resolve<Param>(raw).node;
+  // From OpenAPI 3.1, a description next to `$ref` overrides the description of the component.
+  if (
+    param &&
+    specVersion !== 'oas3_0' &&
+    isRefWithSiblings(raw) &&
+    typeof raw.description === 'string'
+  ) {
+    return { ...param, description: raw.description };
+  }
+  return param;
 }
 
 function mergeParameters(
   pathLevel: Array<Referenced<Param>>,
   opLevel: Array<Referenced<Param>>,
-  resolve: ResolveFn
+  resolve: ResolveFn,
+  specVersion: UserContext['specVersion']
 ): Map<string, Param> {
   const merged = new Map<string, Param>();
   for (const raw of pathLevel) {
-    const p = resolveParam(raw, resolve);
+    const p = resolveParam(raw, resolve, specVersion);
     if (p?.name && p.in) merged.set(`${p.in}:${p.name}`, p);
   }
   for (const raw of opLevel) {
-    const p = resolveParam(raw, resolve);
+    const p = resolveParam(raw, resolve, specVersion);
     if (p?.name && p.in) merged.set(`${p.in}:${p.name}`, p);
   }
   return merged;

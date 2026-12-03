@@ -1,12 +1,12 @@
 {
-  "agentReadiness": 89.8,
-  "reachableScore": 91.3,
+  "agentReadiness": 88.5,
+  "reachableScore": 89.3,
   "discoverability": 99,
   "subscores": {
     "parameterSimplicity": 0.8625,
     "schemaSimplicity": 0.8125,
     "documentationQuality": 0.9642857142857143,
-    "constraintClarity": 0.6875,
+    "constraintClarity": 0.6041666666666667,
     "exampleCoverage": 0.875,
     "errorClarity": 1,
     "dependencyClarity": 0.875,
@@ -54,7 +54,7 @@
         "maxResponseSchemaDepth": 3,
         "totalSchemaProperties": 6,
         "schemaPropertiesWithDescription": 6,
-        "constraintCount": 3,
+        "constraintCount": 2,
         "polymorphismCount": 0,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -79,7 +79,7 @@
         "maxResponseSchemaDepth": 2,
         "totalSchemaProperties": 6,
         "schemaPropertiesWithDescription": 6,
-        "constraintCount": 3,
+        "constraintCount": 2,
         "polymorphismCount": 0,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -104,7 +104,7 @@
         "maxResponseSchemaDepth": 2,
         "totalSchemaProperties": 6,
         "schemaPropertiesWithDescription": 6,
-        "constraintCount": 3,
+        "constraintCount": 2,
         "polymorphismCount": 0,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -154,7 +154,7 @@
         "maxResponseSchemaDepth": 2,
         "totalSchemaProperties": 6,
         "schemaPropertiesWithDescription": 6,
-        "constraintCount": 3,
+        "constraintCount": 2,
         "polymorphismCount": 0,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -204,7 +204,7 @@
         "maxResponseSchemaDepth": 0,
         "totalSchemaProperties": 0,
         "schemaPropertiesWithDescription": 0,
-        "constraintCount": 1,
+        "constraintCount": 0,
         "polymorphismCount": 0,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -234,12 +234,12 @@
       }
     },
     "listSpecialEvents": {
-      "agentReadiness": 84.6,
+      "agentReadiness": 82.6,
       "subscores": {
         "parameterSimplicity": 0.6,
         "schemaSimplicity": 0.625,
         "documentationQuality": 1,
-        "constraintClarity": 0.5,
+        "constraintClarity": 0.3333333333333333,
         "exampleCoverage": 1,
         "errorClarity": 1,
         "dependencyClarity": 0.8333333333333334,
@@ -248,12 +248,12 @@
       }
     },
     "createSpecialEvent": {
-      "agentReadiness": 89.8,
+      "agentReadiness": 87.8,
       "subscores": {
         "parameterSimplicity": 1,
         "schemaSimplicity": 0.75,
         "documentationQuality": 1,
-        "constraintClarity": 0.5,
+        "constraintClarity": 0.3333333333333333,
         "exampleCoverage": 1,
         "errorClarity": 1,
         "dependencyClarity": 0.8333333333333334,
@@ -262,12 +262,12 @@
       }
     },
     "getSpecialEvent": {
-      "agentReadiness": 88.8,
+      "agentReadiness": 86.8,
       "subscores": {
         "parameterSimplicity": 0.9,
         "schemaSimplicity": 0.75,
         "documentationQuality": 1,
-        "constraintClarity": 0.5,
+        "constraintClarity": 0.3333333333333333,
         "exampleCoverage": 1,
         "errorClarity": 1,
         "dependencyClarity": 0.8333333333333334,
@@ -290,12 +290,12 @@
       }
     },
     "updateSpecialEvent": {
-      "agentReadiness": 88.8,
+      "agentReadiness": 86.8,
       "subscores": {
         "parameterSimplicity": 0.9,
         "schemaSimplicity": 0.75,
         "documentationQuality": 1,
-        "constraintClarity": 0.5,
+        "constraintClarity": 0.3333333333333333,
         "exampleCoverage": 1,
         "errorClarity": 1,
         "dependencyClarity": 0.8333333333333334,
@@ -357,7 +357,7 @@
     {
       "kind": "constraint",
       "subscore": "constraintClarity",
-      "impact": 5.3,
+      "impact": 6.6,
       "count": 6,
       "operations": [
         {
@@ -389,28 +389,9 @@
       "safe": false
     },
     {
-      "kind": "property-description",
-      "subscore": "documentationQuality",
-      "impact": 0.5,
-      "count": 1,
-      "operations": [
-        {
-          "method": "get",
-          "path": "/museum-hours",
-          "operationId": "getMuseumHours"
-        },
-        {
-          "method": "post",
-          "path": "/tickets",
-          "operationId": "buyMuseumTickets"
-        }
-      ],
-      "safe": true
-    },
-    {
       "kind": "response-example",
       "subscore": "exampleCoverage",
-      "impact": 0.5,
+      "impact": 0.8,
       "count": 1,
       "operations": [
         {
