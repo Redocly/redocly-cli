@@ -83,8 +83,7 @@ export const ulIndent: TokenRule = {
     const indent = Number(ctx.config.indent ?? 2);
     const startIndented = !!ctx.config.startIndented;
     const startIndent = Number(ctx.config.startIndent ?? indent);
-    const unorderedListNesting = new Map<Token, number>();
-    const unorderedListBaseIndent = new Map<Token, number>();
+    const unorderedLists = new Map<Token, { nesting: number; baseIndent: number }>();
     const bodyIndentByPair = new Map<MarkdocPair, number>();
     const markdocPairs = ctx.markdoc
       ? [...ctx.markdoc.pairing.pairs, ...ctx.markdoc.pairing.crossed]
@@ -97,22 +96,27 @@ export const ulIndent: TokenRule = {
       if (type === 'blockQuotePrefix') {
         lastBlockQuotePrefix = token;
       } else if (type === 'listUnordered') {
+        let pair = getInnermostPair(markdocPairs, token);
         let nesting = 0;
         let current: Token | null = token;
         for (;;) {
           current = getParentOfType(current, unorderedParentTypes);
           if (!current) break;
+          const inTagBody = pair !== null && current.startLine > pair.open.endLine;
           if (current.type === 'listUnordered') {
-            nesting++;
+            // The tag body indent already includes the lists around the tag.
+            if (!pair || inTagBody) nesting++;
             continue;
           } else if (current.type === 'listOrdered') {
             nesting = -1;
+          } else if (inTagBody) {
+            // A blockquote in the tag body: the list is measured from its prefix.
+            pair = null;
           }
           break;
         }
         if (nesting >= 0) {
-          unorderedListNesting.set(token, nesting);
-          const pair = getInnermostPair(markdocPairs, token);
+          let baseIndent = 0;
           if (pair) {
             blockQuoteWidths ??= getBlockQuoteWidths(ctx.tree);
             let bodyIndent = bodyIndentByPair.get(pair);
@@ -120,16 +124,17 @@ export const ulIndent: TokenRule = {
               bodyIndent = getBodyIndent(ctx.tree, blockQuoteWidths, pair);
               bodyIndentByPair.set(pair, bodyIndent);
             }
-            unorderedListBaseIndent.set(token, bodyIndent);
+            baseIndent = bodyIndent;
           }
+          unorderedLists.set(token, { nesting, baseIndent });
         }
       } else {
         // listItemPrefix
-        const nesting = parent ? unorderedListNesting.get(parent) : undefined;
-        if (nesting !== undefined) {
+        const list = parent ? unorderedLists.get(parent) : undefined;
+        if (list) {
+          const { nesting } = list;
           const baseIndent =
-            (getParentOfType(token, ['gfmFootnoteDefinition']) ? 4 : 0) +
-            (parent ? (unorderedListBaseIndent.get(parent) ?? 0) : 0);
+            (getParentOfType(token, ['gfmFootnoteDefinition']) ? 4 : 0) + list.baseIndent;
           const expectedIndent = baseIndent + (startIndented ? startIndent : 0) + nesting * indent;
           const blockQuoteAdjustment =
             lastBlockQuotePrefix?.endLine === startLine ? lastBlockQuotePrefix.endColumn - 1 : 0;

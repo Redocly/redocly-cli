@@ -372,6 +372,8 @@ recheck:
 | `startIndented` | boolean | `false` | Allow the first level to be indented.                                 |
 | `startIndent`   | number  | `2`     | Spaces of indentation for the first level when `startIndented` is on. |
 
+With Markdoc parsing on, a list in a tag body is measured from the indentation of the body.
+
 ## Front matter
 
 The `front-matter` rule validates front matter against a JSON Schema with the same validator that Redocly CLI uses for API descriptions.

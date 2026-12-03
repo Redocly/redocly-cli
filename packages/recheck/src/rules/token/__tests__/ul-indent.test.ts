@@ -98,4 +98,14 @@ describe('ul-indent in indented Markdoc tag bodies', () => {
     );
     expect(fixed).toBe('{% tab %}\n  Intro:\n\n  - List item\n    - Nested by 5\n{% /tab %}\n');
   });
+
+  it('passes a list in a tag that sits in a bullet item', async () => {
+    expect(
+      await markdoc.lint('- Step\n\n  {% admonition %}\n  - item\n  {% /admonition %}\n')
+    ).toEqual([]);
+  });
+
+  it('passes a list in a blockquote inside an indented tag body', async () => {
+    expect(await markdoc.lint('{% tab %}\n  Intro\n\n  > - item\n{% /tab %}\n')).toEqual([]);
+  });
 });
