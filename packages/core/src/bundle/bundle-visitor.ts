@@ -200,7 +200,7 @@ export function makeBundleVisitor({
           const targetComponentType = componentTypeByExternalNode.get(target.node);
           if (!targetComponentType) {
             ctx.report({
-              message: `Can't bundle $ref: its target contains the $ref and is not saved to components.`,
+              message: `Cannot bundle $ref: its target contains the $ref and is not saved to components.`,
               location: ctx.location,
             });
             return;
