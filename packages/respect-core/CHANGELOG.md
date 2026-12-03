@@ -1,5 +1,15 @@
 # @redocly/respect-core
 
+## 2.87.0
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report an `arazzo` field that was not a version number of the Arazzo specification, such as `1.0.x`.
+- Fixed an issue where a digest security scheme ignored the order of `x-security` entries.
+  The scheme overrode the `Authorization` header set by a later entry, and its first request sent the `Authorization` header set by an earlier entry or by a parameter.
+- Fixed an issue where Respect failed with `r.trim is not a function` when a bearer, OAuth2, or OpenID Connect token in `x-security` was written as a number.
+- Updated @redocly/openapi-core to v2.87.0.
+
 ## 2.86.0
 
 ### Minor Changes
