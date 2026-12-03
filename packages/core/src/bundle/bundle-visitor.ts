@@ -147,21 +147,13 @@ export function makeBundleVisitor({
   let rootLocation: Location;
 
   const firstSchemaLocationByName = new Map<string, Location>();
-  const componentTypeByExternalNode = new Map<unknown, string>();
+  const componentRefByNode = new Map<unknown, string>();
+  const circularRefs: Array<{ node: OasRef; target: ComponentTarget; ctx: UserContext }> = [];
 
   const schemaComponentType = mapTypeToComponent('Schema', version)!;
 
   const visitor: Oas3Visitor | Oas2Visitor = {
     ref: {
-      enter(_node, ctx, resolved) {
-        const componentType = mapTypeToComponent(ctx.type.name, version);
-        if (!componentType || !resolved.location) return;
-
-        const target = effectiveRefTarget(resolved);
-        if (target.location.source !== rootDocument.source) {
-          componentTypeByExternalNode.set(target.node, componentType);
-        }
-      },
       leave(node, ctx, resolved) {
         if (!resolved.location || resolved.node === undefined) {
           reportUnresolvedRef(resolved, ctx.report, ctx.location);
@@ -195,17 +187,10 @@ export function makeBundleVisitor({
 
         // such a target in another file is referenced as the component that the bundle saves it to
         if ((!componentType || dereference) && containsNode(target.node, node)) {
-          const targetComponentType = componentType ?? componentTypeByExternalNode.get(target.node);
-          if (!targetComponentType) {
-            ctx.report({
-              message: `Cannot bundle $ref: its target contains the $ref and is not saved to components. Point the $ref to a component instead.`,
-              location: ctx.location,
-            });
-            return;
+          if (componentType) {
+            saveComponent(componentType, target, ctx);
           }
-
-          node.$ref = saveComponent(targetComponentType, target, ctx);
-          resolveBundledComponent(node, resolved, ctx);
+          circularRefs.push({ node, target, ctx });
           return;
         }
 
@@ -256,6 +241,19 @@ export function makeBundleVisitor({
           components = root.components = root.components || {};
         } else if (version === 'openrpc1') {
           components = root.components = root.components || {};
+        }
+      },
+      leave() {
+        for (const { node, target, ctx } of circularRefs) {
+          const componentRef = componentRefByNode.get(target.node);
+          if (componentRef) {
+            node.$ref = componentRef;
+          } else {
+            ctx.report({
+              message: `Cannot bundle $ref: its target contains the $ref and is not saved to components. Point the $ref to a component instead.`,
+              location: ctx.location,
+            });
+          }
         }
       },
     },
@@ -326,16 +324,12 @@ export function makeBundleVisitor({
     components[componentType] = components[componentType] || {};
     const name = getComponentName(target, componentType, ctx);
     components[componentType][name] = target.node;
-    if (
-      version === 'oas3' ||
-      version === 'async2' ||
-      version === 'async3' ||
-      version === 'openrpc1'
-    ) {
-      return `#/components/${componentType}/${name}`;
-    } else {
-      return `#/${componentType}/${name}`;
-    }
+    const componentRef =
+      version === 'oas3' || version === 'async2' || version === 'async3' || version === 'openrpc1'
+        ? `#/components/${componentType}/${name}`
+        : `#/${componentType}/${name}`;
+    componentRefByNode.set(target.node, componentRef);
+    return componentRef;
   }
 
   function isEqualOrEqualRef(node: unknown, target: ComponentTarget, ctx: UserContext) {

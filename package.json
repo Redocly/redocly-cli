@@ -18,7 +18,7 @@
     "smoke:rebilly": "vitest run --project smoke-rebilly",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "lint": "oxlint ./packages ./tests",
+    "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "clear": "rm -rf packages/**/lib packages/**/node_modules packages/**/*.tsbuildinfo node_modules && git checkout package-lock.json",
     "typecheck": "tsc --noEmit --skipLibCheck --allowImportingTsExtensions",
@@ -67,7 +67,7 @@
     "jsdom": "^27.2.0",
     "json-schema-to-ts": "^3.0.0",
     "knip": "^6.37.0",
-    "lint-staged": "^16.4.0",
+    "lint-staged": "^17.6.3",
     "msw": "^2.14.6",
     "outdent": "^0.7.1",
     "oxfmt": "^0.72.0",
@@ -85,12 +85,9 @@
     "zod": "^4.0.0"
   },
   "lint-staged": {
-    "**/*.{ts,js,yaml,yml,json,md}": [
-      "npm run lint",
-      "oxfmt --write"
-    ],
-    "packages/**/*.ts": [
-      "npm run lint:fix"
+    "*": [
+      "oxlint --fix",
+      "oxfmt --write --no-error-on-unmatched-pattern"
     ]
   }
 }
