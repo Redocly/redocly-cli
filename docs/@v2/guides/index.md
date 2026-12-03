@@ -70,7 +70,7 @@ Check the validity of Arazzo descriptions for workflows.
 {% card title="Measure API coverage with Respect"
     to="./respect-api-coverage"
   %}
-Follow a small example to see how Respect counts the coverage of an API description.
+Follow an example to see how Respect counts the coverage of an API description.
 {% /card %}
 
 {% card title="Lint Open-RPC descriptions"
