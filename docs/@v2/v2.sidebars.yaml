@@ -90,7 +90,7 @@
           page: guides/response-contains-property.md
         - page: guides/lint-asyncapi.md
         - page: guides/lint-arazzo.md
-        - label: Understand Respect API coverage
+        - label: Measure API coverage with Respect
           page: guides/respect-api-coverage.md
         - page: guides/lint-graphql.md
         - label: Change the OAuth2 token URL

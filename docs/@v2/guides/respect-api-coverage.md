@@ -1,21 +1,21 @@
 ---
 seo:
   title: How Respect measures API coverage
-  description: Follow a small example to see how the --coverage option of the respect command counts operations, parameters, schema properties, and response codes.
+  description: Follow an example to see how the --coverage option of the respect command counts operations, parameters, schema properties, and response codes.
 ---
 
 # How Respect measures API coverage
 
 The [`respect` command](../commands/respect.md) runs the workflows of an Arazzo description against a real API.
-With the `--coverage` option, it also shows how much of the OpenAPI description those workflows reached.
-This page follows a small example, so you can check every number by hand.
+With the `--coverage` option, it also displays how much of the OpenAPI description those workflows reached.
+This page follows an example with numbers small enough to check by hand.
 
 {% admonition type="warning" name="Experimental" %}
 The `--coverage` option is experimental.
 Its output may change in future releases.
 {% /admonition %}
 
-## The idea
+## Coverage items and categories
 
 Respect lists everything that the OpenAPI description documents, the same way a test runner lists the lines of your code.
 Each item of the list is either covered, because a step reached it, or not covered.
@@ -135,13 +135,13 @@ The description documents the following items:
 | `DELETE /orders/{orderId}` | `orderId`, `force`  | `204`, `404`   | `title`, `detail` of `404`                              |
 | **3 operations**           | **5 parameters**    | **5 codes**    | **9 properties**                                        |
 
-Three things to notice:
+Note the following about the counts in the table:
 
 - The `orderId` parameter is defined once, for the path.
   Both operations of the path use it, so it is counted twice.
 - The `Problem` response is defined once, in `components`.
   Two operations return it, so its `404` code and its two properties are counted for each of them.
-- In `items[].id`, the `[]` stands for the items of a list: the `id` of every item of `items`.
+- In `items[].id`, `[]` stands for the items of a list, so `items[].id` is the `id` of every item of `items`.
 
 ## Example 1: one step
 
@@ -194,16 +194,17 @@ API coverage of cafe (cafe.arazzo.yaml)
 
 Each number comes from that one request:
 
-- **Operations, 1/3:** the step called `GET /menu`.
-- **Parameters, 1/5:** the step sent `limit`.
-- **Schema properties, 3/9:** the response body had `items`, and its item had `id` and `name`.
-- **Response codes, 1/5:** the API responded with `200`.
+- Operations, `1/3`: the step called `GET /menu`.
+- Parameters, `1/5`: the step sent `limit`.
+- Schema properties, `3/9`: the response body had `items`, and its item had `id` and `name`.
+- Response codes, `1/5`: the API responded with `200`.
 
 A percentage is rounded down, so 1 of 3 is `33%`.
 
 ## Example 2: a second step
 
-Add a step that asks for an order that doesn't exist:
+Add the following step to the `check-cafe` workflow.
+The step asks for an order that doesn't exist:
 
 ```yaml
 - stepId: get-unknown-order
@@ -239,13 +240,13 @@ API coverage of cafe (cafe.arazzo.yaml)
 
 The second step added the following items:
 
-- **Operations, 2/3:** `GET /orders/{orderId}`.
-  An error response covers the operation too, because the step called it and it responded.
-- **Parameters, 3/5:** `orderId` and `fields` of `GET /orders/{orderId}`.
+- Operations, `2/3`: `GET /orders/{orderId}`.
+  An error response covers the operation too, because the step called the operation and the API responded.
+- Parameters, `3/5`: `orderId` and `fields` of `GET /orders/{orderId}`.
   The `orderId` of `DELETE /orders/{orderId}` is still not covered, because no step called `DELETE`.
-- **Schema properties, 4/9:** `title` in the `404` response of `GET /orders/{orderId}`.
+- Schema properties, `4/9`: `title` in the `404` response of `GET /orders/{orderId}`.
   The body had no `detail`, so `detail` is not covered.
-- **Response codes, 2/5:** the `404` of `GET /orders/{orderId}`.
+- Response codes, `2/5`: the `404` of `GET /orders/{orderId}`.
   The `404` of `DELETE /orders/{orderId}` is a different item, and it is still not covered.
 
 ## See what is not covered
@@ -256,7 +257,7 @@ Add the `--verbose` option to see the items that no step reached:
 npx @redocly/cli@latest respect cafe.arazzo.yaml --coverage --verbose
 ```
 
-Below the numbers, Respect prints a table for the API description:
+After the coverage numbers, Respect prints a table for the API description:
 
 ```bash
 ┌────────────────────────────┬─────────────────────────────────────────────────────┐
@@ -276,10 +277,10 @@ Below the numbers, Respect prints a table for the API description:
 
 Read the table one operation at a time:
 
-- **`/menu GET`** has nothing left: the steps covered every item of the operation.
-- **`/orders/{orderId} GET`** was called, but only with an unknown order.
+- `/menu GET` has nothing left, because the steps covered every item of the operation.
+- A step called `/orders/{orderId} GET`, but only with an unknown order.
   The `200` response and its two properties are left, and so is `detail` of the `404` response.
-- **`/orders/{orderId} DELETE`** is marked with `x`, because no step called it.
+- The table marks `/orders/{orderId} DELETE` with `x`, because no step called it.
   Every item of such an operation is not covered.
   The table lists its parameters and response codes, and gives only the number of its schema properties: `all 2`.
 
@@ -294,8 +295,8 @@ A step that deletes an order covers the last operation.
 - An item is covered only by a step that calls its operation.
 - An item is covered once, no matter how many steps reach it.
 - Covered means reached, not checked.
-  A step covers what it sends and receives also when its checks fail.
+  A step covers what it sends and receives, even when its checks fail.
 - A percentage is rounded down.
 
-Some items are not counted at all, for example cookie parameters and the properties of XML bodies.
+Respect doesn't count some items, such as cookie parameters and the properties of XML bodies.
 The [API coverage](../commands/respect.md#api-coverage) section of the `respect` command lists them, and describes the coverage data in the JSON logs.

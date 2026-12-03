@@ -235,12 +235,12 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 
 - --coverage
 - boolean
-- Shows the [API coverage](#api-coverage) after the run: how much of each OpenAPI source description the executed steps covered.
-  For example, the following command runs all workflows from the `test-file.yaml` Arazzo description and shows the coverage of its OpenAPI source descriptions:
+- Displays the [API coverage](#api-coverage) after the run: how much of each OpenAPI source description the executed steps covered.
+  For example, the following command runs all workflows from the `test-file.yaml` Arazzo description and displays the coverage of its OpenAPI source descriptions:
 
   `npx @redocly/cli@latest respect test-file.yaml --coverage`
 
-  Add `--verbose` to list the not covered parameters, response codes, and schema properties of every operation:
+  Add `--verbose` to list the parameters, response codes, and schema properties of every operation that no step covered:
 
   `npx @redocly/cli@latest respect test-file.yaml --coverage --verbose`
 
@@ -412,12 +412,14 @@ Its output and the coverage data in the JSON logs may change in future releases.
 The checks tell you whether the API responded as described to the requests your workflows sent.
 Coverage tells you how much of the API description those requests reached.
 Use it to find the operations, parameters, and responses that no workflow tests yet.
-Respect measures coverage the same way test runners measure code coverage: each documented item is either covered by at least one step or missing.
+Respect measures coverage the same way test runners measure code coverage.
+Each documented item is either covered by at least one step or missing.
 The [How Respect measures API coverage](../guides/respect-api-coverage.md) guide follows a small example number by number.
 
 With `--coverage`, the command prints the coverage of every OpenAPI source description of every Arazzo file after the summary.
-For each category, a line shows a bar, the percentage, and the number of covered items out of the documented ones.
-A category without documented items shows `n/a`.
+For each category, a line displays a bar, the percentage, and the number of covered items out of the documented ones.
+A category without documented items displays `n/a`.
+The following output comes from a run of two Arazzo files, `menu.arazzo.yaml` and `menu-errors.arazzo.yaml`:
 
 ```bash
 API coverage of cafe-menu (menu.arazzo.yaml)
@@ -453,6 +455,8 @@ API coverage of cafe-orders.yaml (All files)
   Run with --verbose to see what is not covered in every operation.
 ```
 
+The following table lists the items that each category counts, and when a step covers an item:
+
 | Category          | Documented items                                                                                                               | Covered when                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
 | Operations        | Every operation under `paths` of the description.                                                                              | A step called the operation and received a response.                                 |
@@ -481,16 +485,18 @@ The requests of different files add up there.
 
 With `--verbose`, the command also prints a table for every API description.
 The table has a row for every operation.
-Under `Not covered`, it shows the parameters, the response codes, and the schema properties of the operation that no step covered.
-An operation is shown as its path and method, with its `operationId` on the line below.
+Under `Not covered`, the table lists the parameters, the response codes, and the schema properties of the operation that no step covered.
+The table displays an operation as its path and method, with its `operationId` on the next line.
 Every item of an operation that no step called is not covered.
 For such an operation, the table lists the parameters and the response codes, and gives the number of schema properties, for example `all 2`.
 
-A schema property is followed by the response code of its body, or by `request` when it belongs to the request body.
+After each schema property, the table displays the response code of its body, or `request` for a property of the request body.
 In a property, `[]` stands for the items of a list.
 For example, `items[].id` is the `id` of every item of `items`.
 A property that starts with `[]`, such as `[].id`, belongs to the items of a body that is a list.
 In a terminal that is narrower than the table, long paths and names continue on the next line of their column.
+
+The following table is the verbose output for `menu-api`:
 
 ```bash
 ┌──────────────────────────────────────┬──────────────────────────────────────────────────────────┐
@@ -513,17 +519,17 @@ In a terminal that is narrower than the table, long paths and names continue on 
 
 Keep the following in mind when you read the numbers:
 
-- A step covers an operation when it sends the request and receives a response, also when its checks fail.
+- A step covers an operation when it sends the request and receives a response, even when its checks fail.
 - Respect measures only the workflows that ran, so the `--workflow` and `--skip` options change the coverage.
 - A step with `x-operation` calls a URL instead of a described operation, so it covers nothing.
-- Cookie parameters are not counted.
-  Header parameters named `Accept`, `Content-Type`, and `Authorization` are not counted either, because OpenAPI ignores their definitions.
-- The operations under `webhooks` and `callbacks` are not counted, because the API sends those requests.
-  The `additionalOperations` of a path are not counted either, because Respect cannot call them.
+- Respect doesn't count cookie parameters.
+  It doesn't count header parameters named `Accept`, `Content-Type`, and `Authorization` either, because OpenAPI ignores their definitions.
+- Respect doesn't count the operations under `webhooks` and `callbacks`, because the API sends those requests.
+  It doesn't count the `additionalOperations` of a path either, because Respect cannot call them.
 - An object query parameter in the `form` style is covered when a step sends any of its properties as a query key.
   A key that is also the name of another query parameter covers only that parameter.
   With `explode: false`, only a query key with the name of the parameter covers it.
-  One in the `deepObject` style is covered when a step sends a `name[property]` key.
+  An object query parameter in the `deepObject` style is covered when a step sends a `name[property]` key.
 - Each property of a form-urlencoded `querystring` schema counts as its own parameter, named after the parameter and the key, for example `search.status`.
   A `querystring` parameter with any other media type, or with a schema that documents no keys, counts as one parameter.
 - For a form-urlencoded or multipart request body, only the fields of the form are counted, not the properties nested in them.
@@ -531,12 +537,13 @@ Keep the following in mind when you read the numbers:
 - A schema under a media type range, such as `*/*` or `application/*`, counts as the schema of a JSON body.
   The range describes JSON bodies too.
 - Respect collects schema properties from `properties`, `items`, `allOf`, `oneOf`, and `anyOf`.
-  Properties marked `readOnly` are not expected in requests and properties marked `writeOnly` are not expected in responses, so they are not counted on that side.
-  A schema that references itself is followed for one level of nesting: `cause.title` is counted, and `cause.cause.title` is not.
+  Respect doesn't count properties marked `readOnly` in requests or properties marked `writeOnly` in responses, because those properties aren't expected there.
+  Respect follows a schema that references itself for one level of nesting.
+  For example, it counts `cause.title`, but not `cause.cause.title`.
   Schemas that reference each other are followed until one of them repeats, and only where they first appear in a body.
   Where they appear again, the properties nested in them are not counted.
 
-With `--coverage` and `--json-output` together, the JSON logs of each file get a `coverage` list with an entry for every API description.
+With `--coverage` and `--json-output` together, the JSON logs of each file include a `coverage` list with an entry for every API description.
 An entry holds the same totals as the terminal output and, for every operation, the items the steps covered and the items they missed.
 For an operation that no step called, `missing` lists the parameters and the response codes, and `missingProperties` gives the number of schema properties.
 The `url` of a description in a local file is its path from the working directory.

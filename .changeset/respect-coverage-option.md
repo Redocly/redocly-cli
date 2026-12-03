@@ -3,7 +3,5 @@
 '@redocly/cli': minor
 ---
 
-Added the experimental `--coverage` option to the `respect` command.
-After the run, Respect shows how many operations, parameters, schema properties, and response codes of each OpenAPI source description the executed steps covered.
-With `--verbose`, Respect lists the not covered parameters, response codes, and schema properties of every operation.
-With `--json-output`, the covered and the missing items of every operation are saved in the JSON logs.
+Added an experimental `--coverage` option to the `respect` command, which displays how much of each OpenAPI source description the executed steps covered.
+Use it with `--verbose` to list what no step covered, or with `--json-output` to save the coverage in the JSON logs.
