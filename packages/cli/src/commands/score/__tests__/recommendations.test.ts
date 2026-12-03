@@ -137,7 +137,7 @@ describe('getRecommendations', () => {
   it('counts a property that several operations share once', async () => {
     const { metrics } = await collectDocumentMetrics(
       parseYaml(outdent`
-        openapi: 3.2.0
+        openapi: 3.0.0
         info:
           title: Redocly Cafe
           version: 1.0.0
