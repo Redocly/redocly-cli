@@ -10,6 +10,7 @@ import {
 import type { PythonPrinter } from '@redocly/client-generator/printers/python';
 
 import { METHOD_ARG_SLOTS, naming, PY } from './naming.ts';
+import { queryValue } from './operations.ts';
 import { pythonType } from './types.ts';
 
 /** `<ident>_pages` / `<ident>_items` iterator methods for a paginated operation. */
@@ -57,7 +58,7 @@ export function writePaginationWrappers(
     printer.line('base: Dict[str, Any] = {}');
     for (const { param, python } of queryArgs) {
       printer.block(`if ${python} is not None:`, () => {
-        printer.line(`base[${naming.string(param.name)}] = encode(${python})`);
+        printer.line(`base[${naming.string(param.name)}] = ${queryValue(param, python)}`);
       });
     }
     const prefix = isAsync ? 'async def' : 'def';

@@ -9,6 +9,7 @@ import {
   isUntypedMultipartBody,
   jsonSuccessSchema,
   type OperationModel,
+  type ParamModel,
   sseResponse,
   uniqueIdentifiers,
 } from '@redocly/client-generator';
@@ -17,6 +18,16 @@ import type { PythonPrinter } from '@redocly/client-generator/printers/python';
 import { envelopeHeaderSpecs } from './descriptor.ts';
 import { METHOD_ARG_SLOTS, naming, PY } from './naming.ts';
 import { pythonType } from './types.ts';
+
+/** The encoded value of a query argument. */
+export function queryValue(param: ParamModel, python: string): string {
+  // httpx repeats the key for a list, which is `explode: true`. In OpenAPI, `explode`
+  // defaults to true only for the `form` style.
+  const style = param.style ?? 'form';
+  return (param.explode ?? style === 'form')
+    ? `encode(${python})`
+    : `unexploded(encode(${python}), ${naming.string(style)})`;
+}
 
 export function writeMethod(
   printer: PythonPrinter,
@@ -90,7 +101,7 @@ export function writeMethod(
     printer.line('params: Dict[str, Any] = dict(auth_query)');
     for (const { param, python } of queryArgs) {
       printer.block(`if ${python} is not None:`, () => {
-        printer.line(`params[${naming.string(param.name)}] = encode(${python})`);
+        printer.line(`params[${naming.string(param.name)}] = ${queryValue(param, python)}`);
       });
     }
     const pathDict = pathArgs
@@ -101,8 +112,8 @@ export function writeMethod(
       const dataKind = sse.schema !== undefined && sse.schema.kind !== 'unknown' ? 'json' : 'text';
       printer.block('def _open(extra_headers: Dict[str, str]) -> Any:', () => {
         printer.line(
-          'return self._http.stream(op["method"], url, ' +
-            'headers={**auth_headers, **(headers or {}), **extra_headers}, params=params, timeout=timeout)'
+          'return self._http.stream(op["method"], with_query(url, params), ' +
+            'headers={**auth_headers, **(headers or {}), **extra_headers}, timeout=timeout)'
         );
       });
       printer.line(`return ${isAsync ? 'aiter_sse' : 'iter_sse'}(_open, data_kind="${dataKind}")`);
