@@ -34,7 +34,8 @@ export function writePhpPaginationWrappers(
     const pathDict = args.pathArgs
       .map(({ wire, value }) => `${phpString(wire)} => ${value}`)
       .join(', ');
-    // Capture the serialized path values before assigning request locals.
+    // Read the path values before the locals below are assigned: a path parameter
+    // named `op` or `base` would otherwise read the local instead of the caller's value.
     printer.line(`$_pathParams = [${pathDict}];`);
     printer.line(`$op = self::OPERATIONS[${phpString(getOperationId(op))}];`);
     printer.line('$base = [];');

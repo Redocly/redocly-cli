@@ -166,6 +166,15 @@ describe('generate-client php generator, a paginated operation under a path para
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it('the pagination methods pass PHPStan level 5', () => {
+    const result = spawnSync(
+      'phpstan',
+      ['analyse', '--no-progress', '--level=5', '--memory-limit=1G', join(dir, 'client.php')],
+      { encoding: 'utf-8' }
+    );
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+  });
+
   it.each(['listOrderItemsPages', 'listOrderItemsItems'])(
     '%s substitutes the path parameter on every page',
     async (method) => {
