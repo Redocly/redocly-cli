@@ -3,4 +3,4 @@
 '@redocly/recheck': patch
 ---
 
-Fixed the `recheck/ul-indent` rule to measure a list in an indented Markdoc tag body from the indentation of the body instead of column 0.
+Fixed an issue where the `recheck/ul-indent` rule reported a list that was aligned with the content of an indented Markdoc tag.
