@@ -2,7 +2,7 @@
 bundling openapi.yaml using configuration for api 'main'...
 [1] openapi.yaml:15:13 at #/components/schemas/Order/properties/id/x-resource
 
-Can't bundle $ref: its target contains the $ref and is not saved to components.
+Cannot bundle $ref: its target contains the $ref and is not saved to components.
 
 13 | type: string
 14 | x-resource:
