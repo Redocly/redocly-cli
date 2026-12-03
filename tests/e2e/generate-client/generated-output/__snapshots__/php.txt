@@ -1199,196 +1199,196 @@ class Client
     /** listMenuItems — List all menu items */
     public function listMenuItems(?string $after = null, ?string $before = null, ?string $sort = null, ?string $filter = null, ?string $search = null, ?int $limit = null, ?array $headers = null): MenuItemList
     {
-        $op = self::OPERATIONS['listMenuItems'];
-        [$authHeaders, $query, $cookies] = resolveAuth([], $this->config->auth);
+        $_op = self::OPERATIONS['listMenuItems'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth([], $this->config->auth);
         if ($after !== null) {
-            $query['after'] = $after;
+            $_query['after'] = $after;
         }
         if ($before !== null) {
-            $query['before'] = $before;
+            $_query['before'] = $before;
         }
         if ($sort !== null) {
-            $query['sort'] = $sort;
+            $_query['sort'] = $sort;
         }
         if ($filter !== null) {
-            $query['filter'] = $filter;
+            $_query['filter'] = $filter;
         }
         if ($search !== null) {
-            $query['search'] = $search;
+            $_query['search'] = $search;
         }
         if ($limit !== null) {
-            $query['limit'] = $limit;
+            $_query['limit'] = $limit;
         }
-        $url = buildUrl($this->config->serverUrl, $op['path'], []);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], []);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        return MenuItemList::fromArray(decodeJson($response));
+        return MenuItemList::fromArray(decodeJson($_response));
     }
 
     /** createMenuItem — Create menu item */
     public function createMenuItem(array $body, ?array $headers = null, ?string $idempotencyKey = null): Beverage|Dessert|array
     {
-        $op = self::OPERATIONS['createMenuItem'];
-        [$authHeaders, $query, $cookies] = resolveAuth($op['security'], $this->config->auth);
-        $url = buildUrl($this->config->serverUrl, $op['path'], []);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_op = self::OPERATIONS['createMenuItem'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth($_op['security'], $this->config->auth);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], []);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        [$contentType, $encoded] = toMultipart($body);
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query, 'body' => $encoded, 'contentType' => $contentType, 'idempotencyKey' => $idempotencyKey]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        [$_contentType, $_encoded] = toMultipart($body);
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query, 'body' => $_encoded, 'contentType' => $_contentType, 'idempotencyKey' => $idempotencyKey]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        return unmarshalMenuItem(decodeJson($response));
+        return unmarshalMenuItem(decodeJson($_response));
     }
 
     /** deleteMenuItem — Delete a menu item */
     public function deleteMenuItem(string $menuItemId, ?array $headers = null): void
     {
-        $op = self::OPERATIONS['deleteMenuItem'];
-        [$authHeaders, $query, $cookies] = resolveAuth($op['security'], $this->config->auth);
-        $url = buildUrl($this->config->serverUrl, $op['path'], ['menuItemId' => $menuItemId]);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_op = self::OPERATIONS['deleteMenuItem'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth($_op['security'], $this->config->auth);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], ['menuItemId' => $menuItemId]);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        decodeJson($response);
+        decodeJson($_response);
     }
 
     /** getMenuItemPhoto — Retrieve a menu item photo */
     public function getMenuItemPhoto(string $menuItemId, ?string $photoSize = null, ?array $headers = null): string
     {
-        $op = self::OPERATIONS['getMenuItemPhoto'];
-        [$authHeaders, $query, $cookies] = resolveAuth([], $this->config->auth);
+        $_op = self::OPERATIONS['getMenuItemPhoto'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth([], $this->config->auth);
         if ($photoSize !== null) {
-            $query['photoSize'] = $photoSize;
+            $_query['photoSize'] = $photoSize;
         }
-        $url = buildUrl($this->config->serverUrl, $op['path'], ['menuItemId' => $menuItemId]);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], ['menuItemId' => $menuItemId]);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        return $response['body'];
+        return $_response['body'];
     }
 
     /** listOrders — List all orders */
     public function listOrders(?string $filter = null, ?string $sort = null, ?int $limit = null, ?string $after = null, ?string $before = null, ?string $search = null, ?array $headers = null): OrderList
     {
-        $op = self::OPERATIONS['listOrders'];
-        [$authHeaders, $query, $cookies] = resolveAuth($op['security'], $this->config->auth);
+        $_op = self::OPERATIONS['listOrders'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth($_op['security'], $this->config->auth);
         if ($filter !== null) {
-            $query['filter'] = $filter;
+            $_query['filter'] = $filter;
         }
         if ($sort !== null) {
-            $query['sort'] = $sort;
+            $_query['sort'] = $sort;
         }
         if ($limit !== null) {
-            $query['limit'] = $limit;
+            $_query['limit'] = $limit;
         }
         if ($after !== null) {
-            $query['after'] = $after;
+            $_query['after'] = $after;
         }
         if ($before !== null) {
-            $query['before'] = $before;
+            $_query['before'] = $before;
         }
         if ($search !== null) {
-            $query['search'] = $search;
+            $_query['search'] = $search;
         }
-        $url = buildUrl($this->config->serverUrl, $op['path'], []);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], []);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        return OrderList::fromArray(decodeJson($response));
+        return OrderList::fromArray(decodeJson($_response));
     }
 
     /** createOrder — Create order */
     public function createOrder(Order $body, ?array $headers = null, ?string $idempotencyKey = null): Order
     {
-        $op = self::OPERATIONS['createOrder'];
-        [$authHeaders, $query, $cookies] = resolveAuth($op['security'], $this->config->auth);
-        $url = buildUrl($this->config->serverUrl, $op['path'], []);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_op = self::OPERATIONS['createOrder'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth($_op['security'], $this->config->auth);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], []);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        $payload = json_encode($body->toArray());
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query, 'body' => $payload, 'contentType' => 'application/json', 'idempotencyKey' => $idempotencyKey]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        $_payload = json_encode($body->toArray());
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query, 'body' => $_payload, 'contentType' => 'application/json', 'idempotencyKey' => $idempotencyKey]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        return Order::fromArray(decodeJson($response));
+        return Order::fromArray(decodeJson($_response));
     }
 
     /** getOrderById — Retrieve an order */
     public function getOrderById(string $orderId, ?array $headers = null): Order
     {
-        $op = self::OPERATIONS['getOrderById'];
-        [$authHeaders, $query, $cookies] = resolveAuth($op['security'], $this->config->auth);
-        $url = buildUrl($this->config->serverUrl, $op['path'], ['orderId' => $orderId]);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_op = self::OPERATIONS['getOrderById'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth($_op['security'], $this->config->auth);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], ['orderId' => $orderId]);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        return Order::fromArray(decodeJson($response));
+        return Order::fromArray(decodeJson($_response));
     }
 
     /** deleteOrder — Delete an order */
     public function deleteOrder(string $orderId, ?array $headers = null): void
     {
-        $op = self::OPERATIONS['deleteOrder'];
-        [$authHeaders, $query, $cookies] = resolveAuth($op['security'], $this->config->auth);
-        $url = buildUrl($this->config->serverUrl, $op['path'], ['orderId' => $orderId]);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_op = self::OPERATIONS['deleteOrder'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth($_op['security'], $this->config->auth);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], ['orderId' => $orderId]);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        decodeJson($response);
+        decodeJson($_response);
     }
 
     /** updateOrder — Partially update an order */
     public function updateOrder(string $orderId, mixed $body, ?array $headers = null, ?string $idempotencyKey = null): Order
     {
-        $op = self::OPERATIONS['updateOrder'];
-        [$authHeaders, $query, $cookies] = resolveAuth($op['security'], $this->config->auth);
-        $url = buildUrl($this->config->serverUrl, $op['path'], ['orderId' => $orderId]);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_op = self::OPERATIONS['updateOrder'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth($_op['security'], $this->config->auth);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], ['orderId' => $orderId]);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        $payload = json_encode($body);
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query, 'body' => $payload, 'contentType' => 'application/json', 'idempotencyKey' => $idempotencyKey]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        $_payload = json_encode($body);
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query, 'body' => $_payload, 'contentType' => 'application/json', 'idempotencyKey' => $idempotencyKey]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        return Order::fromArray(decodeJson($response));
+        return Order::fromArray(decodeJson($_response));
     }
 
     /**
@@ -1398,62 +1398,62 @@ class Client
      */
     public function listOrderItems(?string $filter = null, ?array $headers = null): array
     {
-        $op = self::OPERATIONS['listOrderItems'];
-        [$authHeaders, $query, $cookies] = resolveAuth($op['security'], $this->config->auth);
+        $_op = self::OPERATIONS['listOrderItems'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth($_op['security'], $this->config->auth);
         if ($filter !== null) {
-            $query['filter'] = $filter;
+            $_query['filter'] = $filter;
         }
-        $url = buildUrl($this->config->serverUrl, $op['path'], []);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], []);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        return array_map(static fn ($item) => OrderItem::fromArray($item), decodeJson($response));
+        return array_map(static fn ($item) => OrderItem::fromArray($item), decodeJson($_response));
     }
 
     /** getRevenue — Get revenue statistics */
     public function getRevenue(?string $startDate = null, ?string $endDate = null, ?array $headers = null): RevenueStatistics
     {
-        $op = self::OPERATIONS['getRevenue'];
-        [$authHeaders, $query, $cookies] = resolveAuth($op['security'], $this->config->auth);
+        $_op = self::OPERATIONS['getRevenue'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth($_op['security'], $this->config->auth);
         if ($startDate !== null) {
-            $query['startDate'] = $startDate;
+            $_query['startDate'] = $startDate;
         }
         if ($endDate !== null) {
-            $query['endDate'] = $endDate;
+            $_query['endDate'] = $endDate;
         }
-        $url = buildUrl($this->config->serverUrl, $op['path'], []);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], []);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        return RevenueStatistics::fromArray(decodeJson($response));
+        return RevenueStatistics::fromArray(decodeJson($_response));
     }
 
     /** registerOAuth2Client — Create OAuth2 client */
     public function registerOAuth2Client(RegisterClientObject $body, ?array $headers = null, ?string $idempotencyKey = null): OAuth2Client
     {
-        $op = self::OPERATIONS['registerOAuth2Client'];
-        [$authHeaders, $query, $cookies] = resolveAuth([], $this->config->auth);
-        $url = buildUrl($this->config->serverUrl, $op['path'], []);
-        $requestHeaders = array_merge($authHeaders, $headers ?? []);
-        if ($cookies !== []) {
-            $requestHeaders['Cookie'] = implode('; ', $cookies);
+        $_op = self::OPERATIONS['registerOAuth2Client'];
+        [$_authHeaders, $_query, $_cookies] = resolveAuth([], $this->config->auth);
+        $_url = buildUrl($this->config->serverUrl, $_op['path'], []);
+        $_requestHeaders = array_merge($_authHeaders, $headers ?? []);
+        if ($_cookies !== []) {
+            $_requestHeaders['Cookie'] = implode('; ', $_cookies);
         }
-        $payload = json_encode($body->toArray());
-        $response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => $query, 'body' => $payload, 'contentType' => 'application/json', 'idempotencyKey' => $idempotencyKey]);
-        if ($response['status'] >= 400) {
-            throw apiErrorFrom($response);
+        $_payload = json_encode($body->toArray());
+        $_response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $_url, 'headers' => $_requestHeaders, 'query' => $_query, 'body' => $_payload, 'contentType' => 'application/json', 'idempotencyKey' => $idempotencyKey]);
+        if ($_response['status'] >= 400) {
+            throw apiErrorFrom($_response);
         }
-        return OAuth2Client::fromArray(decodeJson($response));
+        return OAuth2Client::fromArray(decodeJson($_response));
     }
 
 }
