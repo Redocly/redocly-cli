@@ -173,9 +173,8 @@ export function makeBundleVisitor({
         if (
           target.location.source === rootDocument.source &&
           target.location.source === ctx.location.source &&
-          !dereference &&
           // A scalar $ref is not a reference per spec, so copy it unless the copy contains itself.
-          (ctx.type.name !== 'scalar' || containsNode(target.node, node))
+          ((!dereference && ctx.type.name !== 'scalar') || containsNode(target.node, node))
         ) {
           // Normalize explicit self-file refs (api.yaml#/x -> #/x). Already-internal refs
           // stay as authored: rewriting them would collapse $ref chains, and AsyncAPI 3
@@ -195,8 +194,8 @@ export function makeBundleVisitor({
         const componentType = mapTypeToComponent(ctx.type.name, version);
 
         // such a target in another file is referenced as the component that the bundle saves it to
-        if (!componentType && !dereference && containsNode(target.node, node)) {
-          const targetComponentType = componentTypeByExternalNode.get(target.node);
+        if ((!componentType || dereference) && containsNode(target.node, node)) {
+          const targetComponentType = componentType ?? componentTypeByExternalNode.get(target.node);
           if (!targetComponentType) {
             ctx.report({
               message: `Cannot bundle $ref: its target contains the $ref and is not saved to components. Point the $ref to a component instead.`,
