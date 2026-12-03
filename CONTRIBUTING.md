@@ -226,7 +226,7 @@ There are two options for testing local changes in other local applications:
 #### NPM linking
 
 To test the local source code of the packages in other local applications, you can use npm linking.
-To learn how to use npm linking, see the [offical docs](https://docs.npmjs.com/cli/v9/commands/npm-link).
+To learn how to use npm linking, see the [official docs](https://docs.npmjs.com/cli/v9/commands/npm-link).
 
 #### Local packing and installing
 
