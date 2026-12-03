@@ -323,9 +323,7 @@ export function makeBundleVisitor({
     const name = getComponentName(target, componentType, ctx);
     components[componentType][name] = target.node;
     const componentRef =
-      version === 'oas3' || version === 'async2' || version === 'async3' || version === 'openrpc1'
-        ? `#/components/${componentType}/${name}`
-        : `#/${componentType}/${name}`;
+      version === 'oas2' ? `#/${componentType}/${name}` : `#/components/${componentType}/${name}`;
     componentRefByNode.set(target.node, componentRef);
     return componentRef;
   }
