@@ -51,9 +51,9 @@ export function methodArgs(
 ): MethodArgs {
   // Each parameter is its own argument, so path and query names share one namespace with
   // the slots this signature declares itself (`$body`, `$headers`, `$idempotencyKey`).
-  // A repeat moves aside (`$id`, `$id_2`): PHP rejects a redefined parameter outright, and
+  // A repeat moves aside (`$id`, `$id2`): PHP rejects a redefined parameter outright, and
   // a description may legally use one name in two locations. The method body's own
-  // variables start with `_` (`$_query`), which no camelCase name does.
+  // variables start with `_` and a letter (`$_query`), which no camelCase name does.
   const names = uniqueIdentifiers(
     [...op.pathParams, ...op.queryParams].map((param) => param.name),
     { style: 'camel', reserved: PHP, taken: SIGNATURE_ARG_SLOTS }

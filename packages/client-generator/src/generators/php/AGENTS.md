@@ -52,6 +52,7 @@ extension — zero Composer dependencies. The namespace derives from the API tit
   request after the first. A class constant is stored with the class.
 - **Naming:** classes PascalCase, properties/methods camelCase via
   `identifierFor(..., RESERVED_WORDS.php)`; reserved words get a trailing underscore.
+  The set includes `this`, because PHP rejects `$this` as a parameter or a promoted property.
 - **Enums** are native backed enums (string/int); other scalars stay aliases.
   **Discriminated unions** are `match`-based `unmarshalX(array $data)` dispatchers.
   Each arm hydrates its mapping target the way a property of that type does, so a

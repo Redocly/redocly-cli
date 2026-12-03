@@ -3,8 +3,8 @@ info:
   title: Local Name Params API
   version: 1.0.0
   description: >-
-    Parameter names that a generated method body also uses for its own variables
-    (`op`, `query`, `base`). The values the caller passes must still reach the request.
+    Parameter and property names that generated PHP also uses for its own variables
+    (`op`, `query`, `base`, `this`). The values the caller passes must still reach the request.
 servers:
   - url: https://api.example.com
 paths:
@@ -14,15 +14,13 @@ paths:
       parameters:
         - { name: op, in: path, required: true, schema: { type: string } }
         - { name: query, in: query, required: false, schema: { type: string } }
+        - { name: this, in: query, required: false, schema: { type: string } }
       responses:
         '200':
           description: One thing.
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  name: { type: string }
+              schema: { $ref: '#/components/schemas/Thing' }
   /items:
     get:
       operationId: listItems
@@ -40,3 +38,10 @@ paths:
                 properties:
                   items: { type: array, items: { type: object } }
                   next: { type: string }
+components:
+  schemas:
+    Thing:
+      type: object
+      properties:
+        name: { type: string }
+        this: { type: string }

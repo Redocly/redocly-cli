@@ -214,6 +214,7 @@ describe('generate-client php generator, parameters named like the variables of 
   it('sends the values the caller passed', async () => {
     const server = await MockServer.start(spec, {
       handlers: {
+        getThing: () => ({ status: 200, body: { this: 'x' } }),
         listItems: ({ request }) => ({
           status: 200,
           body: { items: [{}], next: request.query.cursor === undefined ? 'c2' : undefined },
@@ -229,7 +230,7 @@ describe('generate-client php generator, parameters named like the variables of 
       expect(result.status, `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`).toBe(0);
       expect(result.stdout).toContain('PHP_LOCAL_NAMES_OK');
       expect(server.requests.map((request) => request.url)).toEqual([
-        '/things/t%2F1?query=q1',
+        '/things/t%2F1?query=q1&this=t1',
         '/items?base=b1',
         '/items?base=b1&cursor=c2',
       ]);
