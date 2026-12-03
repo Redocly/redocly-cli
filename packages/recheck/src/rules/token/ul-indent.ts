@@ -37,14 +37,15 @@ function getInnermostPair(pairs: readonly MarkdocPair[], token: Token): MarkdocP
 }
 
 /**
- * The indentation of a Markdoc tag body, taken from its first content token. A tag
- * body can be indented, and lists in it line up with that content, not column 0.
+ * The indentation of a Markdoc tag body, taken from its first content token, and the
+ * line of that token. A tag body can be indented, and lists in it line up with that
+ * content, not column 0.
  */
-function getBodyIndent(
+function getBody(
   tree: TokenTree,
   blockQuoteWidths: Map<number, number>,
   pair: MarkdocPair
-): number {
+): { indent: number; line: number } {
   let firstContent: Token | null = null;
   for (const token of tree.flat) {
     if (
@@ -65,8 +66,11 @@ function getBodyIndent(
     }
   }
   return firstContent
-    ? firstContent.startColumn - 1 - (blockQuoteWidths.get(firstContent.startLine) ?? 0)
-    : 0;
+    ? {
+        indent: firstContent.startColumn - 1 - (blockQuoteWidths.get(firstContent.startLine) ?? 0),
+        line: firstContent.startLine,
+      }
+    : { indent: 0, line: 0 };
 }
 
 export const ulIndent: TokenRule = {
@@ -84,7 +88,7 @@ export const ulIndent: TokenRule = {
     const startIndented = !!ctx.config.startIndented;
     const startIndent = Number(ctx.config.startIndent ?? indent);
     const unorderedLists = new Map<Token, { nesting: number; baseIndent: number }>();
-    const bodyIndentByPair = new Map<MarkdocPair, number>();
+    const bodyByPair = new Map<MarkdocPair, { indent: number; line: number }>();
     const markdocPairs = ctx.markdoc
       ? [...ctx.markdoc.pairing.pairs, ...ctx.markdoc.pairing.crossed]
       : [];
@@ -98,6 +102,7 @@ export const ulIndent: TokenRule = {
       } else if (type === 'listUnordered') {
         let pair = getInnermostPair(markdocPairs, token);
         let nesting = 0;
+        let topList = token;
         let current: Token | null = token;
         for (;;) {
           current = getParentOfType(current, unorderedParentTypes);
@@ -105,7 +110,10 @@ export const ulIndent: TokenRule = {
           const inTagBody = pair !== null && current.startLine > pair.open.endLine;
           if (current.type === 'listUnordered') {
             // The tag body indent already includes the lists around the tag.
-            if (!pair || inTagBody) nesting++;
+            if (!pair || inTagBody) {
+              nesting++;
+              topList = current;
+            }
             continue;
           } else if (current.type === 'listOrdered') {
             nesting = -1;
@@ -116,26 +124,28 @@ export const ulIndent: TokenRule = {
           break;
         }
         if (nesting >= 0) {
-          let baseIndent = 0;
+          // A tag body indent already includes a footnote around the tag.
+          const footnote = getParentOfType(token, ['gfmFootnoteDefinition']);
+          let baseIndent = footnote && (!pair || footnote.startLine > pair.open.endLine) ? 4 : 0;
+          let startOffset = startIndented ? startIndent : 0;
           if (pair) {
             blockQuoteWidths ??= getBlockQuoteWidths(ctx.tree);
-            let bodyIndent = bodyIndentByPair.get(pair);
-            if (bodyIndent === undefined) {
-              bodyIndent = getBodyIndent(ctx.tree, blockQuoteWidths, pair);
-              bodyIndentByPair.set(pair, bodyIndent);
+            let body = bodyByPair.get(pair);
+            if (body === undefined) {
+              body = getBody(ctx.tree, blockQuoteWidths, pair);
+              bodyByPair.set(pair, body);
             }
-            baseIndent = bodyIndent;
+            baseIndent += body.indent;
+            // A body that starts with the list takes its indent from the list itself.
+            if (body.line === topList.startLine) startOffset = 0;
           }
-          unorderedLists.set(token, { nesting, baseIndent });
+          unorderedLists.set(token, { nesting, baseIndent: baseIndent + startOffset });
         }
       } else {
         // listItemPrefix
         const list = parent ? unorderedLists.get(parent) : undefined;
         if (list) {
-          const { nesting } = list;
-          const baseIndent =
-            (getParentOfType(token, ['gfmFootnoteDefinition']) ? 4 : 0) + list.baseIndent;
-          const expectedIndent = baseIndent + (startIndented ? startIndent : 0) + nesting * indent;
+          const expectedIndent = list.baseIndent + list.nesting * indent;
           const blockQuoteAdjustment =
             lastBlockQuotePrefix?.endLine === startLine ? lastBlockQuotePrefix.endColumn - 1 : 0;
           const actualIndent = startColumn - 1 - blockQuoteAdjustment;
