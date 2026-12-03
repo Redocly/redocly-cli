@@ -186,7 +186,7 @@ export function makeBundleVisitor({
 
         const componentType = mapTypeToComponent(ctx.type.name, version);
 
-        // such a target in another file is referenced as the component that the bundle saves it to
+        // A $ref that its target contains gets the $ref of the component that the target is saved to.
         if (!componentType && !dereference && containsNode(target.node, node)) {
           circularRefs.push({ node, target, ctx });
           return;
