@@ -358,7 +358,7 @@
       "kind": "constraint",
       "subscore": "constraintClarity",
       "impact": 5.3,
-      "count": 15,
+      "count": 6,
       "operations": [
         {
           "method": "get",
@@ -392,7 +392,7 @@
       "kind": "property-description",
       "subscore": "documentationQuality",
       "impact": 0.5,
-      "count": 2,
+      "count": 1,
       "operations": [
         {
           "method": "get",

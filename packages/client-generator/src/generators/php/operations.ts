@@ -51,8 +51,9 @@ export function methodArgs(
 ): MethodArgs {
   // Each parameter is its own argument, so path and query names share one namespace with
   // the slots this signature declares itself (`$body`, `$headers`, `$idempotencyKey`).
-  // A repeat moves aside (`$id`, `$id_2`): PHP rejects a redefined parameter outright, and
-  // a description may legally use one name in two locations.
+  // A repeat moves aside (`$id`, `$id2`): PHP rejects a redefined parameter outright, and
+  // a description may legally use one name in two locations. The method body's own
+  // variables start with `_` and a letter (`$_query`), which no camelCase name does.
   const names = uniqueIdentifiers(
     [...op.pathParams, ...op.queryParams].map((param) => param.name),
     { style: 'camel', reserved: PHP, taken: SIGNATURE_ARG_SLOTS }
@@ -101,15 +102,15 @@ function writeRequestSetup(
   model: ApiModel,
   args: MethodArgs
 ): void {
-  printer.line(`$op = self::OPERATIONS[${phpString(getOperationId(op))}];`);
+  printer.line(`$_op = self::OPERATIONS[${phpString(getOperationId(op))}];`);
   printer.line(
-    `[$authHeaders, $query, $cookies] = resolveAuth(${phpSecurityArg(op, model)}, $this->config->auth);`
+    `[$_authHeaders, $_query, $_cookies] = resolveAuth(${phpSecurityArg(op, model)}, $this->config->auth);`
   );
   for (const { php, wire, value } of args.queryArgs) {
     printer.block(
       `if (${'$'}${php} !== null) {`,
       () => {
-        printer.line(`$query[${phpString(wire)}] = ${value};`);
+        printer.line(`$_query[${phpString(wire)}] = ${value};`);
       },
       '}'
     );
@@ -117,12 +118,12 @@ function writeRequestSetup(
   const pathDict = args.pathArgs
     .map(({ wire, value }) => `${phpString(wire)} => ${value}`)
     .join(', ');
-  printer.line(`$url = buildUrl($this->config->serverUrl, $op['path'], [${pathDict}]);`);
-  printer.line('$requestHeaders = array_merge($authHeaders, $headers ?? []);');
+  printer.line(`$_url = buildUrl($this->config->serverUrl, $_op['path'], [${pathDict}]);`);
+  printer.line('$_requestHeaders = array_merge($_authHeaders, $headers ?? []);');
   printer.block(
-    'if ($cookies !== []) {',
+    'if ($_cookies !== []) {',
     () => {
-      printer.line("$requestHeaders['Cookie'] = implode('; ', $cookies);");
+      printer.line("$_requestHeaders['Cookie'] = implode('; ', $_cookies);");
     },
     '}'
   );
@@ -169,14 +170,14 @@ export function writePhpMethod(
       writeRequestSetup(printer, op, model, args);
       if (sse !== undefined) {
         const jsonData = sse.schema !== undefined && sse.schema.kind !== 'unknown';
-        printer.line('$url = appendQuery($url, $query);');
+        printer.line('$_url = appendQuery($_url, $_query);');
         printer.block(
-          '$open = function (array $extraHeaders) use ($url, $requestHeaders): \\CurlHandle {',
+          '$_open = function (array $extraHeaders) use ($_url, $_requestHeaders): \\CurlHandle {',
           () => {
-            printer.line('$handle = curl_init($url);');
+            printer.line('$handle = curl_init($_url);');
             printer.line('$lines = [];');
             printer.block(
-              'foreach (array_merge($requestHeaders, $extraHeaders) as $name => $value) {',
+              'foreach (array_merge($_requestHeaders, $extraHeaders) as $name => $value) {',
               () => {
                 printer.line("$lines[] = $name . ': ' . $value;");
               },
@@ -187,65 +188,65 @@ export function writePhpMethod(
           },
           '};'
         );
-        printer.line(`yield from iterSse($open, ${jsonData ? 'true' : 'false'});`);
+        printer.line(`yield from iterSse($_open, ${jsonData ? 'true' : 'false'});`);
         return;
       }
       const request = [
-        `'operationId' => $op['id']`,
-        `'method' => $op['method']`,
-        `'url' => $url`,
-        `'headers' => $requestHeaders`,
-        `'query' => $query`,
+        `'operationId' => $_op['id']`,
+        `'method' => $_op['method']`,
+        `'url' => $_url`,
+        `'headers' => $_requestHeaders`,
+        `'query' => $_query`,
       ];
       if (isUntypedMultipartBody(op)) {
-        printer.line('[$contentType, $encoded] = multipartBody($body);');
-        request.push(`'body' => $encoded`, `'contentType' => $contentType`);
+        printer.line('[$_contentType, $_encoded] = multipartBody($body);');
+        request.push(`'body' => $_encoded`, `'contentType' => $_contentType`);
       } else if (op.requestBody && passesThrough(op)) {
         request.push(
           `'body' => binaryBody($body)`,
           `'contentType' => ${phpString(op.requestBody.contentType)}`
         );
       } else if (op.requestBody && isMultipartBody(op)) {
-        printer.line('[$contentType, $encoded] = toMultipart($body);');
-        request.push(`'body' => $encoded`, `'contentType' => $contentType`);
+        printer.line('[$_contentType, $_encoded] = toMultipart($body);');
+        request.push(`'body' => $_encoded`, `'contentType' => $_contentType`);
       } else if (op.requestBody) {
         const wire = serialization(op.requestBody.schema, '$body', model, dateType) ?? '$body';
-        printer.line(`$payload = json_encode(${wire});`);
+        printer.line(`$_payload = json_encode(${wire});`);
         request.push(
-          `'body' => $payload`,
+          `'body' => $_payload`,
           `'contentType' => ${phpString(op.requestBody.contentType)}`
         );
       }
       if (MUTATING.has(op.method.toLowerCase()) && op.requestBody) {
         request.push(`'idempotencyKey' => $idempotencyKey`);
       }
-      printer.line(`$response = send($this->config, [${request.join(', ')}]);`);
+      printer.line(`$_response = send($this->config, [${request.join(', ')}]);`);
       printer.block(
-        "if ($response['status'] >= 400) {",
+        "if ($_response['status'] >= 400) {",
         () => {
-          printer.line('throw apiErrorFrom($response);');
+          printer.line('throw apiErrorFrom($_response);');
         },
         '}'
       );
       const decoded = rawBody
-        ? "$response['body']"
+        ? "$_response['body']"
         : ((success === undefined
             ? undefined
-            : hydration(success, 'decodeJson($response)', model, dateType)) ??
-          'decodeJson($response)');
+            : hydration(success, 'decodeJson($_response)', model, dateType)) ??
+          'decodeJson($_response)');
       if (envelope) {
-        printer.line(`$data = ${decoded};`);
+        printer.line(`$_data = ${decoded};`);
         printer.line(
-          `return new Envelope(data: $data, headers: readEnvelopeHeaders($response, ${envelopeHeaderSpecs(op, model)}), status: $response['status']);`
+          `return new Envelope(data: $_data, headers: readEnvelopeHeaders($_response, ${envelopeHeaderSpecs(op, model)}), status: $_response['status']);`
         );
         return;
       }
       if (rawBody) {
-        printer.line("return $response['body'];");
+        printer.line("return $_response['body'];");
         return;
       }
       if (returnType === 'void') {
-        printer.line('decodeJson($response);');
+        printer.line('decodeJson($_response);');
         return;
       }
       printer.line(`return ${decoded};`);
