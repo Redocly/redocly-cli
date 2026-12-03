@@ -2,6 +2,7 @@
 // paginated operations, sync and async.
 
 import {
+  type ApiModel,
   type DateType,
   jsonSuccessSchema,
   type OperationModel,
@@ -19,10 +20,11 @@ export function writePaginationWrappers(
   ident: string,
   isAsync: boolean,
   itemType: string,
-  dateType: DateType
+  dateType: DateType,
+  model: ApiModel
 ): void {
   const success = jsonSuccessSchema(op);
-  const pageType = success === undefined ? 'Any' : pythonType(success, dateType);
+  const pageType = success === undefined ? 'Any' : pythonType(success, dateType, model);
   // The iterators take the same arguments as the operation itself, computed the same way,
   // so a name the method moved aside (`id_2`) is the same name here — copying a call from
   // one to the other has to keep working. Path values are substituted, not dropped.
@@ -36,11 +38,11 @@ export function writePaginationWrappers(
     python: argNames[op.pathParams.length + index],
   }));
   const positional = pathArgs.map(
-    ({ param, python }) => `${python}: ${pythonType(param.schema, dateType)}`
+    ({ param, python }) => `${python}: ${pythonType(param.schema, dateType, model)}`
   );
   const kwargs = [
     ...queryArgs.map(({ param, python }) => {
-      const annotation = pythonType(param.schema, dateType);
+      const annotation = pythonType(param.schema, dateType, model);
       const optional = annotation.startsWith('Optional[') ? annotation : `Optional[${annotation}]`;
       return `${python}: ${optional} = None`;
     }),
