@@ -4,12 +4,15 @@ import {
   isPlainObject,
   logger,
   parseYaml,
+  ResolveError,
   stringifyYaml,
+  YamlParseError,
 } from '@redocly/openapi-core';
 import { blue, gray, yellow } from 'colorette';
 import { writeFileSync } from 'node:fs';
 
 import { type AiProvider } from '../../utils/ai/providers.js';
+import { handleError } from '../../utils/miscellaneous.js';
 import { type CommandArgs } from '../../wrapper.js';
 import { generateWorkflowsWithAi } from './ai/generate-workflows.js';
 
@@ -100,51 +103,56 @@ export async function handleGenerateArazzo({
     config,
   };
 
-  try {
-    const { generate } = await import('@redocly/respect-core');
+  const { generate } = await import('@redocly/respect-core');
 
-    logger.info(gray('\n  Generating Arazzo description... \n'));
+  logger.info(gray('\n  Generating Arazzo description... \n'));
 
-    const generatedArazzo = await generate(options);
-    let resultYaml = stringifyYaml(generatedArazzo);
-
-    if (argv['with-ai']) {
-      const provider = argv['ai-provider'];
-      logger.info(gray(`\n  Designing workflows with AI provider "${provider}"... \n`));
-      logger.warn(
-        'Note: --with-ai sends the resolved OpenAPI description to the selected AI provider. Make sure it contains no secrets or personal data you are not allowed to share.\n'
-      );
-
-      try {
-        const redesigned = await generateWorkflowsWithAi({
-          provider,
-          model: argv['ai-model'],
-          baseline: generatedArazzo,
-          description: bundledDescription,
-          maxWorkflows: argv['max-workflows'],
-          concurrency: argv['ai-concurrency'],
-        });
-        resultYaml = INFERRED_NOTE + redesigned.yaml;
-        logger.info(`AI designed ${redesigned.workflows} workflow(s) (${provider}).\n`);
-      } catch (error) {
-        logger.warn(
-          `AI workflow design failed, keeping the auto-generated workflows (one workflow per operation): ${
-            error instanceof Error ? error.message : String(error)
-          }\n`
-        );
-      }
+  const generatedArazzo = await generate(options).catch((error) => {
+    if (error instanceof ResolveError || error instanceof YamlParseError) {
+      handleError(error, argv.descriptionPath);
     }
+    throw error;
+  });
+  let resultYaml = stringifyYaml(generatedArazzo);
 
-    writeFileSync(outputFile, resultYaml);
-
-    logger.info(
-      '\n' + blue(`Arazzo description ${yellow(outputFile)} successfully generated.`) + '\n'
+  if (argv['with-ai']) {
+    const provider = argv['ai-provider'];
+    logger.info(gray(`\n  Designing workflows with AI provider "${provider}"... \n`));
+    logger.warn(
+      'Note: --with-ai sends the resolved OpenAPI description to the selected AI provider. Make sure it contains no secrets or personal data you are not allowed to share.\n'
     );
-    logger.info(buildRespectHint(resultYaml, outputFile));
+
+    try {
+      const redesigned = await generateWorkflowsWithAi({
+        provider,
+        model: argv['ai-model'],
+        baseline: generatedArazzo,
+        description: bundledDescription,
+        maxWorkflows: argv['max-workflows'],
+        concurrency: argv['ai-concurrency'],
+      });
+      resultYaml = INFERRED_NOTE + redesigned.yaml;
+      logger.info(`AI designed ${redesigned.workflows} workflow(s) (${provider}).\n`);
+    } catch (error) {
+      logger.warn(
+        `AI workflow design failed, keeping the auto-generated workflows (one workflow per operation): ${
+          error instanceof Error ? error.message : String(error)
+        }\n`
+      );
+    }
+  }
+
+  try {
+    writeFileSync(outputFile, resultYaml);
   } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
     throw new HandledError(
-      '\n' +
-        '❌  Failed to generate Arazzo description. Check the output file path you provided, or the OpenAPI file content.'
+      `Cannot write the Arazzo description to ${outputFile}:\n\n  - ${reason}`
     );
   }
+
+  logger.info(
+    '\n' + blue(`Arazzo description ${yellow(outputFile)} successfully generated.`) + '\n'
+  );
+  logger.info(buildRespectHint(resultYaml, outputFile));
 }

@@ -62,6 +62,15 @@ function makeTestMetrics(overrides: Partial<OperationMetrics> = {}): OperationMe
     totalErrorResponses: 0,
     ambiguousIdentifierCount: 0,
     refsUsed: new Set(),
+    editTargets: {
+      constraint: [],
+      'operation-description': [],
+      'parameter-description': [],
+      'property-description': [],
+      'request-example': [],
+      'response-example': [],
+      'structured-error': [],
+    },
     ...overrides,
   };
 }
@@ -73,7 +82,13 @@ function makeDocumentMetrics(ops: Map<string, OperationMetrics> = new Map()): Do
 function createArgs(overrides: Partial<ScoreArgv> = {}) {
   return {
     argv: { api: 'openapi.yaml', format: 'stylish' as const, ...overrides } as ScoreArgv,
-    config: { extendTypes: (types: any) => types, resolve: {} } as any,
+    config: {
+      extendTypes: (types: any) => types,
+      resolve: {},
+      forAlias() {
+        return this;
+      },
+    } as any,
     version: '0.0.0-test',
     collectSpecData: vi.fn(),
   };

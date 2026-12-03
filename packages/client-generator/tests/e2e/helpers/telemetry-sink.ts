@@ -2,7 +2,7 @@
 // with the n-th status of its list (the last one repeats), and keeps every request body.
 // The test decodes each span into its attributes and compares them with what
 // @redocly/cli-otel, the owner of the event schema, gives for the expected event.
-import { CloudEvents, processCloudEventAttributes } from '@redocly/cli-otel';
+import { CloudEvents, processCloudEventAttributes, type EventPayload } from '@redocly/cli-otel';
 import { GENERATOR_VERSION } from '@redocly/client-generator';
 import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -14,8 +14,18 @@ import { MockServer } from './mock-server.js';
 
 const fixture = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/base.yaml');
 
-/** The attributes of one span, by key. */
-type SpanAttributes = Record<string, string | number>;
+/** The operation and the SDK of the usage event, as the event schema of @redocly/cli-otel describes them. */
+type Operation = EventPayload<'com.redocly.sdkUsage.aggregated'>[0];
+type Sdk = EventPayload<'com.redocly.sdkUsage.aggregated'>[1];
+
+/** The attributes of one span, by key. The named ones are the values that only the run decides. */
+type SpanAttributes = Record<string, string | number> & {
+  'cloudevents.event_id': string;
+  'cloudevents.event_time': string;
+  'cloudevents.event_data.operation.window_ms': Operation['window_ms'];
+  'cloudevents.event_data.operation.duration_sum_ms': Operation['duration_sum_ms'];
+  'cloudevents.event_data.sdk.runtime_version': Sdk['runtime_version'];
+};
 
 type OtlpValue = { stringValue?: string; intValue?: number };
 type OtlpRequest = {
@@ -66,11 +76,11 @@ class TelemetrySink {
 function decode(body: OtlpRequest): SpanAttributes[] {
   const events: SpanAttributes[] = [];
   for (const span of body.resourceSpans[0].scopeSpans[0].spans) {
-    const attributes: SpanAttributes = {};
+    const attributes: Record<string, string | number> = {};
     for (const { key, value } of span.attributes) {
       attributes[key] = value.stringValue ?? value.intValue ?? '';
     }
-    events.push(attributes);
+    events.push(attributes as SpanAttributes);
   }
   return events;
 }
@@ -79,7 +89,11 @@ function decode(body: OtlpRequest): SpanAttributes[] {
  * The event of two `listPets` calls, the first retried once after a `503`, registered as
  * `@acme/pets-sdk` 1.0.0 by `pets-worker/2.0.0`: the same attributes in every language.
  */
-function expectListPetsEvent(sent: SpanAttributes, language: string, runtime: string): void {
+function expectListPetsEvent(
+  sent: SpanAttributes,
+  language: Sdk['language'],
+  runtime: string
+): void {
   expect(sent['cloudevents.event_id']).toMatch(/^evt_[0-9abcdefghjkmnpqrstvwxyz]{26}$/);
   expect(sent['cloudevents.event_time']).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   expect(typeof sent[`${OPERATION_PREFIX}window_ms`]).toBe('number');
@@ -87,7 +101,7 @@ function expectListPetsEvent(sent: SpanAttributes, language: string, runtime: st
   expect(sent['cloudevents.event_data.sdk.runtime_version']).not.toBe('');
 
   // The run decides the window, the durations, and so the duration buckets of the calls.
-  const latency: SpanAttributes = {};
+  const latency: Record<string, string | number> = {};
   let latencyCalls = 0;
   for (const [key, value] of Object.entries(sent)) {
     if (key.startsWith(`${OPERATION_PREFIX}latency_`)) {
@@ -179,7 +193,7 @@ export async function runTelemetryConsumer(
 /** The three runs every language test makes: a kept send, a dropped send, and the opt-out. */
 export function describeTelemetryRuns(
   run: (statuses: number[], env?: Record<string, string>) => Promise<SpanAttributes[][]>,
-  language: string,
+  language: Sdk['language'],
   runtime: string
 ): void {
   it('keeps the counts of a send answered 503 and sends them again with the same window', async () => {

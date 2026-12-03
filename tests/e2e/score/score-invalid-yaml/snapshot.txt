@@ -1,0 +1,7 @@
+
+Failed to parse API description at openapi.yaml:
+
+  - bad indentation of a mapping entry in "./tests/e2e/score/score-invalid-yaml/openapi.yaml" (9:6)
+
+
+Exit code: 1

@@ -14,11 +14,17 @@ export function getSecurityParameter(
   security: ResolvedSecurity,
   ctx: TestContext
 ): ParameterWithIn | undefined {
+  // YAML can give a value as a number, and the secrets are strings.
   if (isApiKeyAuth(security)) {
+    // The parameter gets the same string, so the masking finds it in every output.
+    const apiKey = String(security.values.apiKey);
+
+    ctx.secretsSet.add(apiKey);
+
     return {
       in: security.scheme.in,
       name: security.scheme.name,
-      value: security.values.apiKey,
+      value: apiKey,
     };
   }
 
@@ -34,7 +40,7 @@ export function getSecurityParameter(
   if (isBearerAuth(security)) {
     const { token } = security.values;
 
-    ctx.secretsSet.add(token);
+    ctx.secretsSet.add(String(token));
 
     return getAuthHeader(`Bearer ${token}`, ctx);
   }
@@ -42,7 +48,7 @@ export function getSecurityParameter(
   if (isOpenIdConnectAuth(security)) {
     const { accessToken } = security.values;
 
-    ctx.secretsSet.add(accessToken);
+    ctx.secretsSet.add(String(accessToken));
 
     return getAuthHeader(`Bearer ${accessToken}`, ctx);
   }
@@ -50,7 +56,7 @@ export function getSecurityParameter(
   if (isOAuth2Auth(security)) {
     const { accessToken } = security.values;
 
-    ctx.secretsSet.add(accessToken);
+    ctx.secretsSet.add(String(accessToken));
 
     return getAuthHeader(`Bearer ${accessToken}`, ctx);
   }

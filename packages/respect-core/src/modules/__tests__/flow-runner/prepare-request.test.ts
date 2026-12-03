@@ -1991,4 +1991,49 @@ describe('prepareRequest', () => {
       value: 'Bearer new-token',
     });
   });
+
+  it('should drop the Authorization header when digest is the last x-security entry', async () => {
+    const workflowName = 'list-orders-workflow';
+    const step = {
+      stepId: 'list-orders',
+      operationId: 'listOrders',
+      parameters: [{ in: 'header', name: 'authorization', value: 'overridden-step-parameter' }],
+      'x-security': [
+        {
+          scheme: { type: 'apiKey', in: 'header', name: 'Authorization' },
+          values: { apiKey: 'overridden-api-key' },
+        },
+        {
+          scheme: { type: 'http', scheme: 'digest' },
+          values: { username: 'user', password: 'secret' },
+        },
+      ],
+      checks: [],
+    } as unknown as Step;
+
+    const localCtx = {
+      apiClient,
+      $sourceDescriptions: {
+        'cafe-api': {
+          servers: [{ url: 'https://api.cafe.redocly.com' }],
+          paths: {
+            '/orders': { get: { operationId: 'listOrders', responses: {} } },
+          },
+        },
+      },
+      sourceDescriptions: [{ name: 'cafe-api', type: 'openapi', url: 'cafe.yaml' }],
+      workflows: [{ workflowId: workflowName, steps: [step] }],
+      $workflows: { [workflowName]: { steps: {} } },
+      $steps: {},
+      $outputs: {},
+      options: { filePath: 'test.yaml' },
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    const { parameters, digestCredentials } = await prepareRequest(localCtx, step, workflowName);
+
+    expect(digestCredentials).toEqual({ username: 'user', password: 'secret' });
+    expect(parameters).toEqual([]);
+    expect(localCtx.$workflows[workflowName].steps['list-orders'].request?.header).toEqual({});
+  });
 });
