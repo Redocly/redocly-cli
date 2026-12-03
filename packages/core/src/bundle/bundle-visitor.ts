@@ -175,7 +175,7 @@ export function makeBundleVisitor({
           target.location.source === rootDocument.source &&
           target.location.source === ctx.location.source &&
           !dereference &&
-          // a copy of a target that contains the $ref would contain itself
+          // A scalar $ref is not a reference per spec, so copy it unless the copy contains itself.
           (ctx.type.name !== 'scalar' || containsNode(target.node, node))
         ) {
           // Normalize explicit self-file refs (api.yaml#/x -> #/x). Already-internal refs
