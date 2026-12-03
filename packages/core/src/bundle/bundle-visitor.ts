@@ -155,12 +155,11 @@ export function makeBundleVisitor({
     ref: {
       enter(_node, ctx, resolved) {
         const componentType = mapTypeToComponent(ctx.type.name, version);
-        if (
-          componentType &&
-          resolved.location &&
-          resolved.location.source !== rootDocument.source
-        ) {
-          componentTypeByExternalNode.set(effectiveRefTarget(resolved).node, componentType);
+        if (!componentType || !resolved.location) return;
+
+        const target = effectiveRefTarget(resolved);
+        if (target.location.source !== rootDocument.source) {
+          componentTypeByExternalNode.set(target.node, componentType);
         }
       },
       leave(node, ctx, resolved) {
@@ -200,7 +199,7 @@ export function makeBundleVisitor({
           const targetComponentType = componentTypeByExternalNode.get(target.node);
           if (!targetComponentType) {
             ctx.report({
-              message: `Cannot bundle $ref: its target contains the $ref and is not saved to components.`,
+              message: `Cannot bundle $ref: its target contains the $ref and is not saved to components. Point the $ref to a component instead.`,
               location: ctx.location,
             });
             return;
