@@ -300,14 +300,6 @@ enum OrderStatus: string
     case Canceled = 'canceled';
 }
 
-/** OrderPriority — Order priority, from 1 (low) to 3 (high). */
-enum OrderPriority: int
-{
-    case _1 = 1;
-    case _2 = 2;
-    case _3 = 3;
-}
-
 final class Order
 {
     public function __construct(
@@ -317,8 +309,6 @@ final class Order
         public ?string $object_ = null,
         public ?OrderStatus $status = null,
         public ?int $totalPrice = null,
-        public ?OrderPriority $priority = null,
-        public ?int $rating = null,
         public ?string $createdAt = null,
         public ?string $updatedAt = null,
     ) {
@@ -333,8 +323,6 @@ final class Order
             object_: $data['object'] ?? null,
             status: isset($data['status']) ? OrderStatus::from($data['status']) : null,
             totalPrice: $data['totalPrice'] ?? null,
-            priority: isset($data['priority']) ? OrderPriority::from($data['priority']) : null,
-            rating: $data['rating'] ?? null,
             createdAt: $data['createdAt'] ?? null,
             updatedAt: $data['updatedAt'] ?? null,
         );
@@ -356,12 +344,6 @@ final class Order
         }
         if ($this->totalPrice !== null) {
             $data['totalPrice'] = $this->totalPrice;
-        }
-        if ($this->priority !== null) {
-            $data['priority'] = $this->priority->value;
-        }
-        if ($this->rating !== null) {
-            $data['rating'] = $this->rating;
         }
         if ($this->createdAt !== null) {
             $data['createdAt'] = $this->createdAt;
@@ -1203,7 +1185,7 @@ class Client
         'deleteOrder' => ['id' => 'deleteOrder', 'method' => 'DELETE', 'path' => '/orders/{orderId}', 'security' => [[['kind' => 'bearer', 'scheme' => 'OAuth2']]]],
         'updateOrder' => ['id' => 'updateOrder', 'method' => 'PATCH', 'path' => '/orders/{orderId}', 'security' => [[['kind' => 'bearer', 'scheme' => 'OAuth2']]]],
         'listOrderItems' => ['id' => 'listOrderItems', 'method' => 'GET', 'path' => '/order-items', 'security' => [[['kind' => 'bearer', 'scheme' => 'OAuth2']]]],
-        'getRevenue' => ['id' => 'getRevenue', 'method' => 'GET', 'path' => '/revenue', 'security' => [[['kind' => 'apiKey', 'scheme' => 'ApiKey', 'name' => 'X-API-Key', 'in' => 'header']]]],
+        'getRevenue' => ['id' => 'getRevenue', 'method' => 'GET', 'path' => '/revenue', 'security' => [[['kind' => 'apiKey', 'scheme' => 'ApiKey', 'name' => 'X-API-Key', 'in' => 'header']], [['kind' => 'bearer', 'scheme' => 'OAuth2']]]],
         'registerOAuth2Client' => ['id' => 'registerOAuth2Client', 'method' => 'POST', 'path' => '/oauth2/register'],
     ];
 

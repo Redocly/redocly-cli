@@ -1,5 +1,5 @@
 import { generateClient } from '@redocly/client-generator';
-import { readFileSync, rmSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,8 +29,6 @@ describe('generate-client cafe.yaml single-file client', () => {
   let server: MockServer;
   let results: StepResult[] = [];
   let log: LogEntry[] = [];
-  /** The generator output from cafe.yaml with no options, for the file snapshot. */
-  let rawGenerated = '';
   let workDir = '';
   let consumerRun: CommandResult;
 
@@ -40,10 +38,6 @@ describe('generate-client cafe.yaml single-file client', () => {
 
     server = await MockServer.start(fixture);
 
-    // The snapshot keeps the serverUrl from the description. The consumer imports a second
-    // generation that points at the mock server.
-    await generateClient({ api: fixture, output: generatedFile });
-    rawGenerated = readFileSync(generatedFile, 'utf-8');
     await generateClient({ api: fixture, output: generatedFile, serverUrl: server.url });
 
     // Type-check the consumer.
@@ -83,12 +77,6 @@ describe('generate-client cafe.yaml single-file client', () => {
 
   test('the mock server handled every request', () => {
     expect(server.handlerErrors).toEqual([]);
-  });
-
-  test('generated file matches the snapshot', async () => {
-    await expect(rawGenerated).toMatchFileSnapshot(
-      join(__dirname, '__snapshots__', 'cafe.snapshot.txt')
-    );
   });
 
   test('every consumer step succeeds', () => {

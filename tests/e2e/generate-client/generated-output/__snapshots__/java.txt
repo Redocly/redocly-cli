@@ -352,45 +352,12 @@ public final class Client {
         }
     }
 
-    /** OrderPriority — Order priority, from 1 (low) to 3 (high). */
-    public enum OrderPriority implements WireValue {
-        VALUE_1(1L),
-        VALUE_2(2L),
-        VALUE_3(3L);
-
-        private final Long wire;
-
-        OrderPriority(Long wire) {
-            this.wire = wire;
-        }
-
-        @Override
-        public Long wire() {
-            return wire;
-        }
-
-        /** The member for a wire value; null for null, an exception for an unknown value. */
-        public static OrderPriority fromWire(Long wire) {
-            if (wire == null) {
-                return null;
-            }
-            for (OrderPriority member : values()) {
-                if (member.wire.equals(wire)) {
-                    return member;
-                }
-            }
-            throw new IllegalArgumentException("Unknown OrderPriority value: " + wire);
-        }
-    }
-
     public record Order(
         String id,
         String object,
         String customerName,
         OrderStatus status,
         Long totalPrice,
-        OrderPriority priority,
-        Long rating,
         String createdAt,
         String updatedAt,
         List<Object> orderItems
@@ -406,8 +373,6 @@ public final class Client {
                 asString(data.get("customerName")),
                 OrderStatus.fromWire(asString(data.get("status"))),
                 asLong(data.get("totalPrice")),
-                OrderPriority.fromWire(asLong(data.get("priority"))),
-                asLong(data.get("rating")),
                 asString(data.get("createdAt")),
                 asString(data.get("updatedAt")),
                 asList(data.get("orderItems"), item -> item)
@@ -429,12 +394,6 @@ public final class Client {
             }
             if (totalPrice != null) {
                 data.put("totalPrice", totalPrice);
-            }
-            if (priority != null) {
-                data.put("priority", priority);
-            }
-            if (rating != null) {
-                data.put("rating", rating);
             }
             if (createdAt != null) {
                 data.put("createdAt", createdAt);
@@ -2503,7 +2462,7 @@ public final class Client {
 
     /** getRevenue — Get revenue statistics */
     public RevenueStatistics getRevenue(GetRevenueParams params) {
-        Operation op = new Operation("getRevenue", "GET", "/revenue", List.of(List.of(new SecuritySpec("ApiKey", "apiKey", "X-API-Key", "header"))), null);
+        Operation op = new Operation("getRevenue", "GET", "/revenue", List.of(List.of(new SecuritySpec("ApiKey", "apiKey", "X-API-Key", "header")), List.of(SecuritySpec.of("OAuth2", "bearer"))), null);
         ResolvedAuth auth = resolveAuth(op.security(), config.auth);
         Map<String, List<String>> query = auth.query();
         if (params != null) {

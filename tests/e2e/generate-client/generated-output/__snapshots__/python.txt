@@ -102,13 +102,6 @@ class OrderStatus(str, Enum):
     CANCELED = "canceled"
 
 
-class OrderPriority(int, Enum):
-    """Order priority, from 1 (low) to 3 (high)."""
-    VALUE_1 = 1
-    VALUE_2 = 2
-    VALUE_3 = 3
-
-
 @dataclass
 class Order:
     customer_name: str
@@ -117,8 +110,6 @@ class Order:
     object: Optional[Literal["order"]] = None
     status: Optional[OrderStatus] = None
     total_price: Optional[int] = None
-    priority: Optional[OrderPriority] = None
-    rating: Optional[int] = None
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
 
@@ -1232,7 +1223,7 @@ _OPERATIONS: Dict[str, Dict[str, Any]] = {
     "delete_order": {"id": "deleteOrder", "method": "DELETE", "path": "/orders/{orderId}", "security": [[{"scheme": "OAuth2", "kind": "bearer"}]]},
     "update_order": {"id": "updateOrder", "method": "PATCH", "path": "/orders/{orderId}", "security": [[{"scheme": "OAuth2", "kind": "bearer"}]]},
     "list_order_items": {"id": "listOrderItems", "method": "GET", "path": "/order-items", "security": [[{"scheme": "OAuth2", "kind": "bearer"}]]},
-    "get_revenue": {"id": "getRevenue", "method": "GET", "path": "/revenue", "security": [[{"scheme": "ApiKey", "kind": "apiKey", "name": "X-API-Key", "in": "header"}]]},
+    "get_revenue": {"id": "getRevenue", "method": "GET", "path": "/revenue", "security": [[{"scheme": "ApiKey", "kind": "apiKey", "name": "X-API-Key", "in": "header"}], [{"scheme": "OAuth2", "kind": "bearer"}]]},
     "register_o_auth2_client": {"id": "registerOAuth2Client", "method": "POST", "path": "/oauth2/register"},
 }
 

@@ -119,26 +119,15 @@ const (
 	OrderStatusCanceled  OrderStatus = "canceled"
 )
 
-// OrderPriority — Order priority, from 1 (low) to 3 (high).
-type OrderPriority int64
-
-const (
-	OrderPriority1 OrderPriority = 1
-	OrderPriority2 OrderPriority = 2
-	OrderPriority3 OrderPriority = 3
-)
-
 type Order struct {
-	Id           *string        `json:"id,omitempty"`
-	Object       *string        `json:"object,omitempty"`
-	CustomerName string         `json:"customerName"`
-	Status       *OrderStatus   `json:"status,omitempty"`
-	TotalPrice   *int64         `json:"totalPrice,omitempty"`
-	Priority     *OrderPriority `json:"priority,omitempty"`
-	Rating       *int64         `json:"rating,omitempty"`
-	CreatedAt    *string        `json:"createdAt,omitempty"`
-	UpdatedAt    *string        `json:"updatedAt,omitempty"`
-	OrderItems   []any          `json:"orderItems"`
+	Id           *string      `json:"id,omitempty"`
+	Object       *string      `json:"object,omitempty"`
+	CustomerName string       `json:"customerName"`
+	Status       *OrderStatus `json:"status,omitempty"`
+	TotalPrice   *int64       `json:"totalPrice,omitempty"`
+	CreatedAt    *string      `json:"createdAt,omitempty"`
+	UpdatedAt    *string      `json:"updatedAt,omitempty"`
+	OrderItems   []any        `json:"orderItems"`
 }
 
 type OrderList struct {
@@ -1160,7 +1149,7 @@ var operations = map[string]operationMeta{
 	"deleteOrder":          {ID: "deleteOrder", Method: "DELETE", Path: "/orders/{orderId}", Security: [][]SecuritySpec{{{Scheme: "OAuth2", Kind: "bearer"}}}},
 	"updateOrder":          {ID: "updateOrder", Method: "PATCH", Path: "/orders/{orderId}", Security: [][]SecuritySpec{{{Scheme: "OAuth2", Kind: "bearer"}}}},
 	"listOrderItems":       {ID: "listOrderItems", Method: "GET", Path: "/order-items", Security: [][]SecuritySpec{{{Scheme: "OAuth2", Kind: "bearer"}}}},
-	"getRevenue":           {ID: "getRevenue", Method: "GET", Path: "/revenue", Security: [][]SecuritySpec{{{Scheme: "ApiKey", Kind: "apiKey", Name: "X-API-Key", In: "header"}}}},
+	"getRevenue":           {ID: "getRevenue", Method: "GET", Path: "/revenue", Security: [][]SecuritySpec{{{Scheme: "ApiKey", Kind: "apiKey", Name: "X-API-Key", In: "header"}}, {{Scheme: "OAuth2", Kind: "bearer"}}}},
 	"registerOAuth2Client": {ID: "registerOAuth2Client", Method: "POST", Path: "/oauth2/register"},
 }
 
