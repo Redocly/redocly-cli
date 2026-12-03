@@ -26,10 +26,11 @@ describe.each(['dataclass', 'pydantic'])(
       rmSync(dir, { recursive: true, force: true });
     });
 
-    it('generates the class, and a required field that references it is Optional', () => {
+    it('generates the class, and every reference to it is Optional', () => {
       const source = readFileSync(join(dir, 'client.py'), 'utf-8');
       expect(source).toContain('class Delivery');
       expect(source).toContain('delivery: Optional[Delivery]');
+      expect(source).toContain('past_deliveries: Optional[List[Optional[Delivery]]] = ');
       const result = spawnSync(
         'python3',
         ['-m', 'mypy', '--strict', '--no-incremental', join(dir, 'client.py')],
@@ -38,7 +39,7 @@ describe.each(['dataclass', 'pydantic'])(
       expect(result.status, result.stdout).toBe(0);
     });
 
-    it('decodes the object into its class and null into None', () => {
+    it('decodes the object into its class and null into None, in a field and in an array', () => {
       const result = spawnSync('python3', [join(__dirname, 'consumer/nullable_object.py'), dir], {
         encoding: 'utf-8',
       });

@@ -4,11 +4,9 @@
 import {
   type ApiModel,
   type DateType,
-  deref,
   discriminatorCases,
   enumValues,
   flattenAllOf,
-  isNullable,
   type PropertyModel,
   type SchemaModel,
   unwrapNullable,
@@ -114,17 +112,10 @@ function writeDataclass(
       const baseType =
         pinned?.property === property.name
           ? `Literal[${naming.literal(pinned.value)}]`
-          : pythonType(property.schema, dateType);
+          : pythonType(property.schema, dateType, model);
       if (property.required) {
-        // A class cannot carry the null of a nullable object schema, so the field does.
-        const target = property.schema.kind === 'ref' ? deref(property.schema, model) : undefined;
-        const nullableClass =
-          target !== undefined &&
-          isNullable(target) &&
-          ['object', 'intersection'].includes(unwrapNullable(target).kind);
-        const type = nullableClass ? `Optional[${baseType}]` : baseType;
         const value = alias === undefined ? '' : ` = Field(${alias})`;
-        printer.line(`${python}: ${type}${value}`);
+        printer.line(`${python}: ${baseType}${value}`);
       } else {
         const optional = baseType.startsWith('Optional[') ? baseType : `Optional[${baseType}]`;
         const value = alias === undefined ? 'None' : `Field(default=None, ${alias})`;
@@ -229,8 +220,8 @@ export function renderPythonModels(
     const field = unions.get(name);
     const union =
       field === undefined
-        ? pythonType(schema, dateType)
-        : `Annotated[${pythonType(schema, dateType)}, Field(discriminator=${naming.string(field)})]`;
+        ? pythonType(schema, dateType, model)
+        : `Annotated[${pythonType(schema, dateType, model)}, Field(discriminator=${naming.string(field)})]`;
     printer.line(`${className(name)} = ${union}`);
     printer.blank();
   }

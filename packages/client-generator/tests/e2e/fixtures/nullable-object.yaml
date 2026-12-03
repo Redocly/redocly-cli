@@ -34,6 +34,10 @@ components:
           type: string
         delivery:
           $ref: '#/components/schemas/Delivery'
+        pastDeliveries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Delivery'
     Delivery:
       type: object
       nullable: true
