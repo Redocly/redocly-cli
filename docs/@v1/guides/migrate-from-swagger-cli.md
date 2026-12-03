@@ -1,3 +1,9 @@
+---
+seo:
+  title: Migrate from swagger-cli to Redocly CLI v1
+  description: Replace deprecated swagger-cli validate and bundle commands with Redocly CLI v1 lint and bundle equivalents, configuration, and CLI options.
+---
+
 # Migrate to Redocly CLI from swagger-cli
 
 Redocly CLI is the recommended replacement for the deprecated [swagger-cli](https://www.npmjs.com/package/swagger-cli) package. This guide shows you how to replace the old commands with Redocly CLI commands. Redocly CLI is built for OpenAPI but you can assume that Swagger 2.0 is also supported when the documentation refers to an OpenAPI description. We know those existing APIs are still working hard in many places!

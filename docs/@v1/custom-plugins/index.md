@@ -1,6 +1,7 @@
 ---
 seo:
-  title: Custom plugins in Redocly
+  title: Custom plugins in Redocly CLI v1
+  description: Extend Redocly CLI v1 with JavaScript custom plugins to write custom rules, decorators, configurations, and type extensions for OpenAPI.
 ---
 
 # Custom plugins

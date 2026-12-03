@@ -1,3 +1,9 @@
+---
+seo:
+  title: Lint and bundle APIs with Redocly CLI v1
+  description: Combine the lint and bundle commands in Redocly CLI v1 using && so bundling runs only after OpenAPI linting succeeds.
+---
+
 # Lint and bundle API descriptions with Redocly CLI
 
 It's common to run more than one command on an API description during the API lifecycle.

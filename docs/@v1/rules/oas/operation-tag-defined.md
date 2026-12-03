@@ -1,5 +1,8 @@
 ---
 slug: /docs/cli/v1/rules/oas/operation-tag-defined
+seo:
+  title: operation-tag-defined rule in Redocly CLI v1
+  description: Disallow OpenAPI operation tags not declared in the root tags list with the operation-tag-defined rule in Redocly CLI v1, and configure rule severity.
 ---
 
 # operation-tag-defined

@@ -1,5 +1,8 @@
 ---
 slug: /docs/cli/v1/rules/built-in-rules
+seo:
+  title: Built-in linting rules in Redocly CLI v1
+  description: Browse Redocly CLI v1 built-in linting rules for OpenAPI, AsyncAPI, Arazzo, Respect, and Overlay descriptions, and set rule severities.
 ---
 
 # Built-in rules
