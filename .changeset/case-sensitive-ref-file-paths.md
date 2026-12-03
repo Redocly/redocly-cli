@@ -3,6 +3,6 @@
 '@redocly/cli': minor
 ---
 
-Changed file paths to be case-sensitive on every operating system, so a path that fails on Linux now fails on macOS and Windows too.
-
-**Warning:** A path whose letter case differs from the name on disk now fails on macOS and Windows; write it as on disk, and name the configuration file `redocly.yaml`.
+**Breaking**: Updated Redocly CLI to treat file paths as case-sensitive on every operating system, as Linux does.
+A path whose letter case differs from the name on disk fails on macOS and Windows, and the error message displays the name to use.
+Write each path in the letter case of the file on disk, and name the configuration file `redocly.yaml`.
