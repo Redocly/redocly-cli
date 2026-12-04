@@ -884,7 +884,9 @@ function buildComposedRef(
   doc: Oas3Definition
 ): SchemaModel {
   if (!isRefWithSiblings(ref) || !refSiblingsApply(doc)) {
-    return { kind: 'ref', name: refName(ref.$ref) };
+    return isBelowComponentSchema(ref.$ref)
+      ? buildBelowComponentSchema(ref.$ref, location, doc)
+      : { kind: 'ref', name: refName(ref.$ref) };
   }
 
   const {
@@ -898,6 +900,32 @@ function buildComposedRef(
   const union = oneOf || anyOf ? [{ oneOf, anyOf, discriminator }] : [];
 
   return buildSchema({ ...keywords, allOf: [{ $ref }, ...union, ...allOf] }, location, doc);
+}
+
+/** Whether a `$ref` points at a part of a component schema, such as one of its properties. */
+function isBelowComponentSchema(ref: string): boolean {
+  return /^#\/components\/schemas\/[^/]+\/./.test(ref);
+}
+
+/** Pointers being inlined by `buildBelowComponentSchema`, to stop a pointer that loops. */
+const inliningPointers = new Set<string>();
+
+/**
+ * A `$ref` below a component schema has no named type to point at, so the target is built
+ * in place. A pointer that leads back to itself becomes `unknown`.
+ */
+function buildBelowComponentSchema(
+  ref: string,
+  location: string,
+  doc: Oas3Definition
+): SchemaModel {
+  if (inliningPointers.has(ref)) return { kind: 'unknown' };
+  inliningPointers.add(ref);
+  try {
+    return buildSchema(resolveRef<Referenced<Oas3Schema>>(doc, ref), location, doc);
+  } finally {
+    inliningPointers.delete(ref);
+  }
 }
 
 function buildSchema(

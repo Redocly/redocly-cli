@@ -1876,6 +1876,60 @@ describe('buildProperties', () => {
 });
 
 describe('resolveRef (via $ref edge cases)', () => {
+  it('inlines a $ref that points below a component schema', () => {
+    const model = buildApiModel(
+      doc({
+        components: {
+          schemas: {
+            Order: {
+              type: 'object',
+              properties: {
+                customer: { type: 'object', properties: { name: { type: 'string' } } },
+              },
+            },
+            Receipt: {
+              type: 'object',
+              properties: {
+                customer: { $ref: '#/components/schemas/Order/properties/customer' },
+              },
+            },
+          },
+        },
+      } as Partial<Oas3Definition>)
+    );
+    const receipt = model.schemas.find((s) => s.name === 'Receipt')?.schema;
+    expect(receipt).toMatchObject({
+      kind: 'object',
+      properties: [
+        {
+          name: 'customer',
+          schema: { kind: 'object', properties: [{ name: 'name', schema: { kind: 'scalar' } }] },
+        },
+      ],
+    });
+  });
+
+  it('does not loop on a $ref below a component schema that points back to itself', () => {
+    const model = buildApiModel(
+      doc({
+        components: {
+          schemas: {
+            Node: {
+              type: 'object',
+              properties: {
+                next: { $ref: '#/components/schemas/Node/properties/next' },
+              },
+            },
+          },
+        },
+      } as Partial<Oas3Definition>)
+    );
+    expect(model.schemas[0].schema).toMatchObject({
+      kind: 'object',
+      properties: [{ name: 'next', schema: { kind: 'unknown' } }],
+    });
+  });
+
   it('rejects external $refs', () => {
     expect(() =>
       buildApiModel(
