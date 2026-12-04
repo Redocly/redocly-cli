@@ -1,15 +1,15 @@
 
   Scores
 
-  Agent Readiness:  81.9/100
-  Reachable:        87.7/100 with every safe edit
+  Agent Readiness:  82.4/100
+  Reachable:        88.9/100 with every safe edit
 
   Subscores
 
   Parameter Simplicity     [█████████████████░░░] 83%
   Schema Simplicity        [███████████░░░░░░░░░] 53%
   Documentation Quality    [███████████████████░] 95%
-  Constraint Clarity       [█████████████████░░░] 86%
+  Constraint Clarity       [██████████████████░░] 88%
   Example Coverage         [███████████████░░░░░] 75%
   Error Clarity            [████████████████████] 100%
   Dependency Clarity       [███████████████░░░░░] 74%
@@ -58,20 +58,21 @@
     Agent Readiness: 80.0
     - Missing response examples
 
-  POST /oauth2/register (registerOAuth2Client)
-    Agent Readiness: 80.1
-    - Missing response examples
-
   POST /menu (createMenuItem)
     Agent Readiness: 81.2
     - High polymorphism count (4)
 
+  POST /oauth2/register (registerOAuth2Client)
+    Agent Readiness: 83.7
+    - Missing response examples
+
   Recommendations
 
-   +5.8  Add response examples (3 operations)
-   +1.4  Add constraints to schema properties (5 operations)
+   +5.3  Add response examples (3 operations)
+   +1.7  Add request body examples (1 operation)
+   +0.9  Add constraints to schema properties (5 operations)
          Contract risk: add only the constraints the API already enforces.
-   +0.6  Add request body examples (1 operation)
+   +0.7  Add descriptions to schema properties (7 operations)
 
 
 Document: cafe.yaml score:

@@ -208,6 +208,54 @@ describe('getRecommendations', () => {
       `);
   });
 
+  it('counts an empty description next to a shared parameter $ref once', async () => {
+    const { metrics } = await collectDocumentMetrics(
+      parseYaml(outdent`
+        openapi: 3.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /menu/{menuItemId}:
+            parameters:
+              - $ref: '#/components/parameters/MenuItemId'
+                description: ''
+            get:
+              operationId: getMenuItem
+              description: Retrieve a menu item.
+              responses:
+                '204':
+                  description: No content.
+            delete:
+              operationId: deleteMenuItem
+              description: Delete a menu item.
+              responses:
+                '204':
+                  description: No content.
+        components:
+          parameters:
+            MenuItemId:
+              name: menuItemId
+              in: path
+              required: true
+              description: The ID of the menu item.
+      `) as Record<string, unknown>,
+      { specVersion: 'oas3_1' }
+    );
+
+    const { recommendations } = getRecommendations(
+      metrics,
+      new Map(),
+      simulateScore(metrics, new Map(), [])
+    );
+    const parameterDescription = recommendations.find(
+      ({ kind }) => kind === 'parameter-description'
+    );
+
+    expect(parameterDescription?.count).toBe(1);
+    expect(parameterDescription?.operations).toHaveLength(2);
+  });
+
   it('counts each boolean property schema as its own place', async () => {
     const { metrics } = await collectDocumentMetrics(
       parseYaml(outdent`

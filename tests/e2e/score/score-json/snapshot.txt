@@ -1,12 +1,12 @@
 {
-  "agentReadiness": 88.5,
-  "reachableScore": 89.3,
+  "agentReadiness": 90.3,
+  "reachableScore": 91.3,
   "discoverability": 99,
   "subscores": {
     "parameterSimplicity": 0.8625,
     "schemaSimplicity": 0.8125,
-    "documentationQuality": 0.9642857142857143,
-    "constraintClarity": 0.6041666666666667,
+    "documentationQuality": 1,
+    "constraintClarity": 0.6875,
     "exampleCoverage": 0.875,
     "errorClarity": 1,
     "dependencyClarity": 0.875,
@@ -28,7 +28,7 @@
         "maxRequestSchemaDepth": 0,
         "maxResponseSchemaDepth": 2,
         "totalSchemaProperties": 3,
-        "schemaPropertiesWithDescription": 2,
+        "schemaPropertiesWithDescription": 3,
         "constraintCount": 3,
         "polymorphismCount": 0,
         "anyOfCount": 0,
@@ -54,7 +54,7 @@
         "maxResponseSchemaDepth": 3,
         "totalSchemaProperties": 6,
         "schemaPropertiesWithDescription": 6,
-        "constraintCount": 2,
+        "constraintCount": 3,
         "polymorphismCount": 0,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -79,7 +79,7 @@
         "maxResponseSchemaDepth": 2,
         "totalSchemaProperties": 6,
         "schemaPropertiesWithDescription": 6,
-        "constraintCount": 2,
+        "constraintCount": 3,
         "polymorphismCount": 0,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -104,7 +104,7 @@
         "maxResponseSchemaDepth": 2,
         "totalSchemaProperties": 6,
         "schemaPropertiesWithDescription": 6,
-        "constraintCount": 2,
+        "constraintCount": 3,
         "polymorphismCount": 0,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -154,7 +154,7 @@
         "maxResponseSchemaDepth": 2,
         "totalSchemaProperties": 6,
         "schemaPropertiesWithDescription": 6,
-        "constraintCount": 2,
+        "constraintCount": 3,
         "polymorphismCount": 0,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -178,7 +178,7 @@
         "maxRequestSchemaDepth": 1,
         "maxResponseSchemaDepth": 1,
         "totalSchemaProperties": 6,
-        "schemaPropertiesWithDescription": 5,
+        "schemaPropertiesWithDescription": 6,
         "constraintCount": 3,
         "polymorphismCount": 0,
         "anyOfCount": 0,
@@ -220,11 +220,11 @@
   },
   "operationScores": {
     "getMuseumHours": {
-      "agentReadiness": 90.3,
+      "agentReadiness": 92.8,
       "subscores": {
         "parameterSimplicity": 0.7,
         "schemaSimplicity": 0.75,
-        "documentationQuality": 0.8571428571428571,
+        "documentationQuality": 1,
         "constraintClarity": 1,
         "exampleCoverage": 1,
         "errorClarity": 1,
@@ -234,12 +234,12 @@
       }
     },
     "listSpecialEvents": {
-      "agentReadiness": 82.6,
+      "agentReadiness": 84.6,
       "subscores": {
         "parameterSimplicity": 0.6,
         "schemaSimplicity": 0.625,
         "documentationQuality": 1,
-        "constraintClarity": 0.3333333333333333,
+        "constraintClarity": 0.5,
         "exampleCoverage": 1,
         "errorClarity": 1,
         "dependencyClarity": 0.8333333333333334,
@@ -248,12 +248,12 @@
       }
     },
     "createSpecialEvent": {
-      "agentReadiness": 87.8,
+      "agentReadiness": 89.8,
       "subscores": {
         "parameterSimplicity": 1,
         "schemaSimplicity": 0.75,
         "documentationQuality": 1,
-        "constraintClarity": 0.3333333333333333,
+        "constraintClarity": 0.5,
         "exampleCoverage": 1,
         "errorClarity": 1,
         "dependencyClarity": 0.8333333333333334,
@@ -262,12 +262,12 @@
       }
     },
     "getSpecialEvent": {
-      "agentReadiness": 86.8,
+      "agentReadiness": 88.8,
       "subscores": {
         "parameterSimplicity": 0.9,
         "schemaSimplicity": 0.75,
         "documentationQuality": 1,
-        "constraintClarity": 0.3333333333333333,
+        "constraintClarity": 0.5,
         "exampleCoverage": 1,
         "errorClarity": 1,
         "dependencyClarity": 0.8333333333333334,
@@ -290,12 +290,12 @@
       }
     },
     "updateSpecialEvent": {
-      "agentReadiness": 86.8,
+      "agentReadiness": 88.8,
       "subscores": {
         "parameterSimplicity": 0.9,
         "schemaSimplicity": 0.75,
         "documentationQuality": 1,
-        "constraintClarity": 0.3333333333333333,
+        "constraintClarity": 0.5,
         "exampleCoverage": 1,
         "errorClarity": 1,
         "dependencyClarity": 0.8333333333333334,
@@ -304,11 +304,11 @@
       }
     },
     "buyMuseumTickets": {
-      "agentReadiness": 88.5,
+      "agentReadiness": 91.1,
       "subscores": {
         "parameterSimplicity": 1,
         "schemaSimplicity": 0.875,
-        "documentationQuality": 0.8571428571428571,
+        "documentationQuality": 1,
         "constraintClarity": 0.5,
         "exampleCoverage": 1,
         "errorClarity": 1,
@@ -357,8 +357,8 @@
     {
       "kind": "constraint",
       "subscore": "constraintClarity",
-      "impact": 6.6,
-      "count": 6,
+      "impact": 4.9,
+      "count": 5,
       "operations": [
         {
           "method": "get",
@@ -391,7 +391,7 @@
     {
       "kind": "response-example",
       "subscore": "exampleCoverage",
-      "impact": 0.8,
+      "impact": 1,
       "count": 1,
       "operations": [
         {

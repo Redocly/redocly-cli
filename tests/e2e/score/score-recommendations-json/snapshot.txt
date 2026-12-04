@@ -1,12 +1,12 @@
 {
-  "agentReadiness": 81.9,
-  "reachableScore": 87.7,
+  "agentReadiness": 82.4,
+  "reachableScore": 88.9,
   "discoverability": 99,
   "subscores": {
     "parameterSimplicity": 0.8250000000000002,
     "schemaSimplicity": 0.5347222222222222,
     "documentationQuality": 0.9540445665445666,
-    "constraintClarity": 0.8574388870727544,
+    "constraintClarity": 0.8824388870727543,
     "exampleCoverage": 0.75,
     "errorClarity": 1,
     "dependencyClarity": 0.7361111111111112,
@@ -304,7 +304,7 @@
         "maxResponseSchemaDepth": 2,
         "totalSchemaProperties": 10,
         "schemaPropertiesWithDescription": 10,
-        "constraintCount": 3,
+        "constraintCount": 6,
         "polymorphismCount": 0,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -474,12 +474,12 @@
       }
     },
     "registerOAuth2Client": {
-      "agentReadiness": 80.1,
+      "agentReadiness": 83.7,
       "subscores": {
         "parameterSimplicity": 1,
         "schemaSimplicity": 0.75,
         "documentationQuality": 1,
-        "constraintClarity": 0.3,
+        "constraintClarity": 0.6,
         "exampleCoverage": 0.5,
         "errorClarity": 1,
         "dependencyClarity": 1,
@@ -562,15 +562,6 @@
       ]
     },
     {
-      "path": "/oauth2/register",
-      "method": "post",
-      "operationId": "registerOAuth2Client",
-      "agentReadinessScore": 80.1,
-      "reasons": [
-        "Missing response examples"
-      ]
-    },
-    {
       "path": "/menu",
       "method": "post",
       "operationId": "createMenuItem",
@@ -578,13 +569,22 @@
       "reasons": [
         "High polymorphism count (4)"
       ]
+    },
+    {
+      "path": "/oauth2/register",
+      "method": "post",
+      "operationId": "registerOAuth2Client",
+      "agentReadinessScore": 83.7,
+      "reasons": [
+        "Missing response examples"
+      ]
     }
   ],
   "recommendations": [
     {
       "kind": "response-example",
       "subscore": "exampleCoverage",
-      "impact": 5.8,
+      "impact": 5.3,
       "count": 3,
       "operations": [
         {
@@ -606,10 +606,24 @@
       "safe": true
     },
     {
+      "kind": "request-example",
+      "subscore": "exampleCoverage",
+      "impact": 1.7,
+      "count": 1,
+      "operations": [
+        {
+          "method": "patch",
+          "path": "/orders/{orderId}",
+          "operationId": "updateOrder"
+        }
+      ],
+      "safe": true
+    },
+    {
       "kind": "constraint",
       "subscore": "constraintClarity",
-      "impact": 1.4,
-      "count": 18,
+      "impact": 0.9,
+      "count": 15,
       "operations": [
         {
           "method": "get",
@@ -640,15 +654,45 @@
       "safe": false
     },
     {
-      "kind": "request-example",
-      "subscore": "exampleCoverage",
-      "impact": 0.6,
-      "count": 1,
+      "kind": "property-description",
+      "subscore": "documentationQuality",
+      "impact": 0.7,
+      "count": 5,
       "operations": [
+        {
+          "method": "get",
+          "path": "/menu",
+          "operationId": "listMenuItems"
+        },
+        {
+          "method": "post",
+          "path": "/menu",
+          "operationId": "createMenuItem"
+        },
+        {
+          "method": "get",
+          "path": "/orders",
+          "operationId": "listOrders"
+        },
+        {
+          "method": "post",
+          "path": "/orders",
+          "operationId": "createOrder"
+        },
+        {
+          "method": "get",
+          "path": "/orders/{orderId}",
+          "operationId": "getOrderById"
+        },
         {
           "method": "patch",
           "path": "/orders/{orderId}",
           "operationId": "updateOrder"
+        },
+        {
+          "method": "get",
+          "path": "/order-items",
+          "operationId": "listOrderItems"
         }
       ],
       "safe": true

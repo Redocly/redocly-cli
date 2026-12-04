@@ -225,7 +225,7 @@ export function printDebugOperation(operationId: string, logs: DebugMediaTypeLog
         line += ` [${polyParts.join(', ')}]`;
       }
       if (entry.constraintCount > 0) {
-        line += ` {${entry.constraintCount} constraints}`;
+        line += ` {${entry.constraintCount} constrained properties}`;
       }
 
       out(line);
