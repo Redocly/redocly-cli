@@ -213,6 +213,49 @@ describe('collectDocumentMetrics', () => {
     expect(op.constraintCount).toBe(3);
   });
 
+  it('counts a constraint in a schema that the property composes', async () => {
+    const { metrics } = await collectDocumentMetrics(
+      yaml(outdent`
+        openapi: 3.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders/{orderId}:
+            get:
+              operationId: getOrder
+              responses:
+                '200':
+                  description: Order.
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          size:
+                            description: Cup size.
+                            allOf:
+                              - $ref: '#/components/schemas/Size'
+                          pickupAt:
+                            anyOf:
+                              - type: string
+                                format: date-time
+                              - type: 'null'
+                          note:
+                            type: string
+        components:
+          schemas:
+            Size:
+              type: string
+              enum: [small, large]
+      `)
+    );
+
+    const op = metrics.operations.get('getOrder')!;
+    expect(op.totalSchemaProperties).toBe(3);
+    expect(op.constraintCount).toBe(2);
+  });
+
   it('resolves response $refs, counts structured errors, and computes schema depth', async () => {
     const { metrics } = await collectDocumentMetrics(
       yaml(outdent`

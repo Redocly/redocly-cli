@@ -79,6 +79,20 @@ const CONSTRAINT_KEYS: readonly string[] = [
   'uniqueItems',
 ];
 
+// A constraint in a schema that the property composes with `allOf`, `oneOf`, or `anyOf` counts too.
+function hasConstraint(schema: unknown, resolve: ResolveFn, visited = new Set<unknown>()): boolean {
+  if (!isPlainObject(schema) || visited.has(schema)) return false;
+  visited.add(schema);
+  if (CONSTRAINT_KEYS.some((key) => schema[key] !== undefined)) return true;
+  return ['allOf', 'oneOf', 'anyOf'].some(
+    (keyword) =>
+      Array.isArray(schema[keyword]) &&
+      schema[keyword].some((member) =>
+        hasConstraint(isRef(member) ? resolve(member)?.node : member, resolve, visited)
+      )
+  );
+}
+
 export interface SchemaWalkState {
   depth: number;
   maxDepth: number;
@@ -172,7 +186,7 @@ export function createSchemaMetricVisitor(state: SchemaWalkState): Oas3Visitor {
             } else {
               state.propertiesWithoutDescription.push(place);
             }
-            if (CONSTRAINT_KEYS.some((key) => res?.[key] !== undefined)) {
+            if (hasConstraint(res, ctx.resolve)) {
               state.constraintCount++;
             } else {
               state.propertiesWithoutConstraint.push(place);

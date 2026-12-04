@@ -1,12 +1,12 @@
 {
   "agentReadiness": 81.9,
-  "reachableScore": 86.8,
+  "reachableScore": 87.7,
   "discoverability": 99,
   "subscores": {
     "parameterSimplicity": 0.8250000000000002,
     "schemaSimplicity": 0.5347222222222222,
     "documentationQuality": 0.9540445665445666,
-    "constraintClarity": 0.8326372997711672,
+    "constraintClarity": 0.8574388870727544,
     "exampleCoverage": 0.75,
     "errorClarity": 1,
     "dependencyClarity": 0.7361111111111112,
@@ -129,7 +129,7 @@
         "maxResponseSchemaDepth": 5,
         "totalSchemaProperties": 21,
         "schemaPropertiesWithDescription": 18,
-        "constraintCount": 14,
+        "constraintCount": 15,
         "polymorphismCount": 1,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -154,7 +154,7 @@
         "maxResponseSchemaDepth": 3,
         "totalSchemaProperties": 12,
         "schemaPropertiesWithDescription": 11,
-        "constraintCount": 11,
+        "constraintCount": 12,
         "polymorphismCount": 1,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -179,7 +179,7 @@
         "maxResponseSchemaDepth": 3,
         "totalSchemaProperties": 12,
         "schemaPropertiesWithDescription": 11,
-        "constraintCount": 11,
+        "constraintCount": 12,
         "polymorphismCount": 1,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -229,7 +229,7 @@
         "maxResponseSchemaDepth": 3,
         "totalSchemaProperties": 12,
         "schemaPropertiesWithDescription": 11,
-        "constraintCount": 11,
+        "constraintCount": 12,
         "polymorphismCount": 1,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -376,12 +376,12 @@
       }
     },
     "listOrders": {
-      "agentReadiness": 75.6,
+      "agentReadiness": 76.1,
       "subscores": {
         "parameterSimplicity": 0.4,
         "schemaSimplicity": 0.20833333333333334,
         "documentationQuality": 0.8928571428571429,
-        "constraintClarity": 0.6666666666666666,
+        "constraintClarity": 0.7142857142857143,
         "exampleCoverage": 1,
         "errorClarity": 1,
         "dependencyClarity": 0.6666666666666667,
@@ -390,12 +390,12 @@
       }
     },
     "createOrder": {
-      "agentReadiness": 85.9,
+      "agentReadiness": 86.9,
       "subscores": {
         "parameterSimplicity": 1,
         "schemaSimplicity": 0.45833333333333337,
         "documentationQuality": 0.9230769230769231,
-        "constraintClarity": 0.9166666666666666,
+        "constraintClarity": 1,
         "exampleCoverage": 1,
         "errorClarity": 1,
         "dependencyClarity": 0.5,
@@ -404,12 +404,12 @@
       }
     },
     "getOrderById": {
-      "agentReadiness": 85,
+      "agentReadiness": 86,
       "subscores": {
         "parameterSimplicity": 0.9,
         "schemaSimplicity": 0.45833333333333337,
         "documentationQuality": 0.9285714285714286,
-        "constraintClarity": 0.9166666666666666,
+        "constraintClarity": 1,
         "exampleCoverage": 1,
         "errorClarity": 1,
         "dependencyClarity": 0.5,
@@ -432,12 +432,12 @@
       }
     },
     "updateOrder": {
-      "agentReadiness": 76,
+      "agentReadiness": 77,
       "subscores": {
         "parameterSimplicity": 0.9,
         "schemaSimplicity": 0.45833333333333337,
         "documentationQuality": 0.9285714285714286,
-        "constraintClarity": 0.9166666666666666,
+        "constraintClarity": 1,
         "exampleCoverage": 0.5,
         "errorClarity": 1,
         "dependencyClarity": 0.5,
@@ -518,7 +518,7 @@
       "path": "/orders",
       "method": "get",
       "operationId": "listOrders",
-      "agentReadinessScore": 75.6,
+      "agentReadinessScore": 76.1,
       "reasons": [
         "High parameter count (6)",
         "Deep schema nesting (depth 5)"
@@ -538,7 +538,7 @@
       "path": "/orders/{orderId}",
       "method": "patch",
       "operationId": "updateOrder",
-      "agentReadinessScore": 76,
+      "agentReadinessScore": 77,
       "reasons": [
         "Missing request body examples"
       ]
@@ -584,7 +584,7 @@
     {
       "kind": "response-example",
       "subscore": "exampleCoverage",
-      "impact": 4.9,
+      "impact": 5.8,
       "count": 3,
       "operations": [
         {
@@ -609,7 +609,7 @@
       "kind": "constraint",
       "subscore": "constraintClarity",
       "impact": 1.4,
-      "count": 19,
+      "count": 18,
       "operations": [
         {
           "method": "get",
@@ -625,21 +625,6 @@
           "method": "get",
           "path": "/orders",
           "operationId": "listOrders"
-        },
-        {
-          "method": "post",
-          "path": "/orders",
-          "operationId": "createOrder"
-        },
-        {
-          "method": "get",
-          "path": "/orders/{orderId}",
-          "operationId": "getOrderById"
-        },
-        {
-          "method": "patch",
-          "path": "/orders/{orderId}",
-          "operationId": "updateOrder"
         },
         {
           "method": "get",
