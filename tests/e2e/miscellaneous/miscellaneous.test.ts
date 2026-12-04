@@ -30,6 +30,13 @@ describe('miscellaneous', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot_3.txt'));
   });
 
+  test('lint should warn about a configuration file named in another letter case', async () => {
+    const testPath = join(folderPath, 'case-sensitive-config-name');
+    const args = getParams(indexEntryPoint, ['lint', 'openapi.yaml']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   test('lint with a rule from a plugin', async () => {
     const testPath = join(folderPath, 'resolve-plugins');
     const args = getParams(indexEntryPoint, [

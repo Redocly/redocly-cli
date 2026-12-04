@@ -171,6 +171,13 @@ describe('recheck', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('alias-letter-case lints an alias when a folder has the same name in another letter case', async () => {
+    const testPath = join(__dirname, 'alias-letter-case');
+    const args = getParams(indexEntryPoint, ['recheck', 'cafe']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   test('api-no-descriptions reports no issues for an API without descriptions', async () => {
     const testPath = join(__dirname, 'api-no-descriptions');
     const args = getParams(indexEntryPoint, ['recheck', 'openapi.yaml', '--format=json']);

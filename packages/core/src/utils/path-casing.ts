@@ -45,6 +45,20 @@ export function checkPathCasing(
   return undefined;
 }
 
+// For a file that is looked up by name: returns the name on disk that differs only in letter case.
+export function findNameInOtherLetterCase(filePath: string): string | undefined {
+  const fileName = path.basename(filePath);
+  let names: string[];
+  try {
+    names = fs.readdirSync(path.dirname(path.resolve(filePath)));
+  } catch {
+    // The folder is missing, or the files don't come from the disk.
+    return undefined;
+  }
+  if (names.includes(fileName)) return undefined;
+  return names.find((name) => name.toLowerCase() === fileName.toLowerCase());
+}
+
 // For a file that is looked up by name: a name on disk in another letter case is not a match.
 export function hasExactCasing(filePath: string, baseFolder: string): boolean {
   return checkPathCasing(filePath, baseFolder) === undefined;
