@@ -8,6 +8,7 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { logoFromSpec, prepareApiDocs, RedoclyApiDocsStandalone, ServerStyleSheet } from 'redoc';
 
+import { validatePathCasing } from '../../utils/validate-path-casing.js';
 import type { BuildDocsOptions, SpecType } from './types.js';
 
 const DEFAULT_TEMPLATE_SOURCE = `<!DOCTYPE html>
@@ -109,6 +110,7 @@ export async function getPageHTML(
       ? path.resolve(configPath ? path.dirname(configPath) : '', redocOptions.htmlTemplate)
       : undefined);
 
+  if (customTemplate) validatePathCasing(customTemplate);
   const templateSource = customTemplate ? readTemplate(customTemplate) : DEFAULT_TEMPLATE_SOURCE;
   const template = handlebars.compile(templateSource);
 

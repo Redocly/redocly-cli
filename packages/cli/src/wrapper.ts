@@ -33,6 +33,7 @@ import {
   isTelemetryEnabled,
   sendTelemetry,
 } from './utils/telemetry.js';
+import { validatePathCasing } from './utils/validate-path-casing.js';
 
 export type CollectResults = (results: NormalizedProblem[]) => void;
 
@@ -121,7 +122,7 @@ export function commandWrapper<T extends CommandArgv>(
     };
 
     try {
-      if (argv.config && !doesYamlFileExist(argv.config)) {
+      if (argv.config && !doesYamlFileExist(validatePathCasing(argv.config))) {
         throw new HandledError('Please provide a valid path to the configuration file.');
       }
       config = await loadAndCheckConfig(argv as Exact<T>, version, options.plugins);
