@@ -1244,168 +1244,168 @@ class Client:
 
     def list_menu_items(self, *, after: Optional[str] = None, before: Optional[str] = None, sort: Optional[str] = None, filter: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> MenuItemList:
         """List all menu items"""
-        op = _OPERATIONS["list_menu_items"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
+        _op = _OPERATIONS["list_menu_items"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
         if after is not None:
-            params["after"] = encode(after)
+            _params["after"] = encode(after)
         if before is not None:
-            params["before"] = encode(before)
+            _params["before"] = encode(before)
         if sort is not None:
-            params["sort"] = encode(sort)
+            _params["sort"] = encode(sort)
         if filter is not None:
-            params["filter"] = encode(filter)
+            _params["filter"] = encode(filter)
         if search is not None:
-            params["search"] = encode(search)
+            _params["search"] = encode(search)
         if limit is not None:
-            params["limit"] = encode(limit)
-        url = build_url(self._server_url, op["path"], {})
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(MenuItemList, decode(MenuItemList, _safe_json(response)))
+            _params["limit"] = encode(limit)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(MenuItemList, decode(MenuItemList, _safe_json(_response)))
 
     def create_menu_item(self, body: MenuItem, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> MenuItem:
         """Create menu item"""
-        op = _OPERATIONS["create_menu_item"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {})
-        form_data, form_files = to_multipart(body)
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, data=form_data, files=form_files, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(MenuItem, decode(MenuItem, _safe_json(response)))
+        _op = _OPERATIONS["create_menu_item"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {})
+        _form_data, _form_files = to_multipart(body)
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, data=_form_data, files=_form_files, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(MenuItem, decode(MenuItem, _safe_json(_response)))
 
     def delete_menu_item(self, menu_item_id: str, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> None:
         """Delete a menu item"""
-        op = _OPERATIONS["delete_menu_item"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {"menuItemId": menu_item_id})
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
+        _op = _OPERATIONS["delete_menu_item"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {"menuItemId": menu_item_id})
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
         return None
 
     def get_menu_item_photo(self, menu_item_id: str, *, photo_size: Optional[str] = None, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> None:
         """Retrieve a menu item photo"""
-        op = _OPERATIONS["get_menu_item_photo"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
+        _op = _OPERATIONS["get_menu_item_photo"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
         if photo_size is not None:
-            params["photoSize"] = encode(photo_size)
-        url = build_url(self._server_url, op["path"], {"menuItemId": menu_item_id})
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
+            _params["photoSize"] = encode(photo_size)
+        _url = build_url(self._server_url, _op["path"], {"menuItemId": menu_item_id})
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
         return None
 
     def list_orders(self, *, filter: Optional[str] = None, sort: Optional[str] = None, limit: Optional[int] = None, after: Optional[str] = None, before: Optional[str] = None, search: Optional[str] = None, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> OrderList:
         """List all orders"""
-        op = _OPERATIONS["list_orders"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
+        _op = _OPERATIONS["list_orders"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
         if filter is not None:
-            params["filter"] = encode(filter)
+            _params["filter"] = encode(filter)
         if sort is not None:
-            params["sort"] = encode(sort)
+            _params["sort"] = encode(sort)
         if limit is not None:
-            params["limit"] = encode(limit)
+            _params["limit"] = encode(limit)
         if after is not None:
-            params["after"] = encode(after)
+            _params["after"] = encode(after)
         if before is not None:
-            params["before"] = encode(before)
+            _params["before"] = encode(before)
         if search is not None:
-            params["search"] = encode(search)
-        url = build_url(self._server_url, op["path"], {})
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(OrderList, decode(OrderList, _safe_json(response)))
+            _params["search"] = encode(search)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(OrderList, decode(OrderList, _safe_json(_response)))
 
     def create_order(self, body: Order, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> Order:
         """Create order"""
-        op = _OPERATIONS["create_order"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {})
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(Order, decode(Order, _safe_json(response)))
+        _op = _OPERATIONS["create_order"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(Order, decode(Order, _safe_json(_response)))
 
     def get_order_by_id(self, order_id: str, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> Order:
         """Retrieve an order"""
-        op = _OPERATIONS["get_order_by_id"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {"orderId": order_id})
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(Order, decode(Order, _safe_json(response)))
+        _op = _OPERATIONS["get_order_by_id"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {"orderId": order_id})
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(Order, decode(Order, _safe_json(_response)))
 
     def delete_order(self, order_id: str, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> None:
         """Delete an order"""
-        op = _OPERATIONS["delete_order"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {"orderId": order_id})
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
+        _op = _OPERATIONS["delete_order"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {"orderId": order_id})
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
         return None
 
     def update_order(self, order_id: str, body: Any, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> Order:
         """Partially update an order"""
-        op = _OPERATIONS["update_order"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {"orderId": order_id})
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(Order, decode(Order, _safe_json(response)))
+        _op = _OPERATIONS["update_order"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {"orderId": order_id})
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(Order, decode(Order, _safe_json(_response)))
 
     def list_order_items(self, *, filter: Optional[str] = None, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> List[OrderItem]:
         """List all order items with menu item details"""
-        op = _OPERATIONS["list_order_items"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
+        _op = _OPERATIONS["list_order_items"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
         if filter is not None:
-            params["filter"] = encode(filter)
-        url = build_url(self._server_url, op["path"], {})
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(List[OrderItem], decode(List[OrderItem], _safe_json(response)))
+            _params["filter"] = encode(filter)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(List[OrderItem], decode(List[OrderItem], _safe_json(_response)))
 
     def get_revenue(self, *, start_date: Optional[str] = None, end_date: Optional[str] = None, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> RevenueStatistics:
         """Get revenue statistics"""
-        op = _OPERATIONS["get_revenue"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
+        _op = _OPERATIONS["get_revenue"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
         if start_date is not None:
-            params["startDate"] = encode(start_date)
+            _params["startDate"] = encode(start_date)
         if end_date is not None:
-            params["endDate"] = encode(end_date)
-        url = build_url(self._server_url, op["path"], {})
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(RevenueStatistics, decode(RevenueStatistics, _safe_json(response)))
+            _params["endDate"] = encode(end_date)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(RevenueStatistics, decode(RevenueStatistics, _safe_json(_response)))
 
     def register_o_auth2_client(self, body: RegisterClientObject, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> OAuth2Client:
         """Create OAuth2 client"""
-        op = _OPERATIONS["register_o_auth2_client"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {})
-        response = send(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(OAuth2Client, decode(OAuth2Client, _safe_json(response)))
+        _op = _OPERATIONS["register_o_auth2_client"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = send(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(OAuth2Client, decode(OAuth2Client, _safe_json(_response)))
 
 
 class AsyncClient:
@@ -1424,167 +1424,167 @@ class AsyncClient:
 
     async def list_menu_items(self, *, after: Optional[str] = None, before: Optional[str] = None, sort: Optional[str] = None, filter: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> MenuItemList:
         """List all menu items"""
-        op = _OPERATIONS["list_menu_items"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
+        _op = _OPERATIONS["list_menu_items"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
         if after is not None:
-            params["after"] = encode(after)
+            _params["after"] = encode(after)
         if before is not None:
-            params["before"] = encode(before)
+            _params["before"] = encode(before)
         if sort is not None:
-            params["sort"] = encode(sort)
+            _params["sort"] = encode(sort)
         if filter is not None:
-            params["filter"] = encode(filter)
+            _params["filter"] = encode(filter)
         if search is not None:
-            params["search"] = encode(search)
+            _params["search"] = encode(search)
         if limit is not None:
-            params["limit"] = encode(limit)
-        url = build_url(self._server_url, op["path"], {})
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(MenuItemList, decode(MenuItemList, _safe_json(response)))
+            _params["limit"] = encode(limit)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(MenuItemList, decode(MenuItemList, _safe_json(_response)))
 
     async def create_menu_item(self, body: MenuItem, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> MenuItem:
         """Create menu item"""
-        op = _OPERATIONS["create_menu_item"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {})
-        form_data, form_files = to_multipart(body)
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, data=form_data, files=form_files, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(MenuItem, decode(MenuItem, _safe_json(response)))
+        _op = _OPERATIONS["create_menu_item"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {})
+        _form_data, _form_files = to_multipart(body)
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, data=_form_data, files=_form_files, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(MenuItem, decode(MenuItem, _safe_json(_response)))
 
     async def delete_menu_item(self, menu_item_id: str, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> None:
         """Delete a menu item"""
-        op = _OPERATIONS["delete_menu_item"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {"menuItemId": menu_item_id})
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
+        _op = _OPERATIONS["delete_menu_item"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {"menuItemId": menu_item_id})
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
         return None
 
     async def get_menu_item_photo(self, menu_item_id: str, *, photo_size: Optional[str] = None, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> None:
         """Retrieve a menu item photo"""
-        op = _OPERATIONS["get_menu_item_photo"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
+        _op = _OPERATIONS["get_menu_item_photo"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
         if photo_size is not None:
-            params["photoSize"] = encode(photo_size)
-        url = build_url(self._server_url, op["path"], {"menuItemId": menu_item_id})
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
+            _params["photoSize"] = encode(photo_size)
+        _url = build_url(self._server_url, _op["path"], {"menuItemId": menu_item_id})
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
         return None
 
     async def list_orders(self, *, filter: Optional[str] = None, sort: Optional[str] = None, limit: Optional[int] = None, after: Optional[str] = None, before: Optional[str] = None, search: Optional[str] = None, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> OrderList:
         """List all orders"""
-        op = _OPERATIONS["list_orders"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
+        _op = _OPERATIONS["list_orders"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
         if filter is not None:
-            params["filter"] = encode(filter)
+            _params["filter"] = encode(filter)
         if sort is not None:
-            params["sort"] = encode(sort)
+            _params["sort"] = encode(sort)
         if limit is not None:
-            params["limit"] = encode(limit)
+            _params["limit"] = encode(limit)
         if after is not None:
-            params["after"] = encode(after)
+            _params["after"] = encode(after)
         if before is not None:
-            params["before"] = encode(before)
+            _params["before"] = encode(before)
         if search is not None:
-            params["search"] = encode(search)
-        url = build_url(self._server_url, op["path"], {})
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(OrderList, decode(OrderList, _safe_json(response)))
+            _params["search"] = encode(search)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(OrderList, decode(OrderList, _safe_json(_response)))
 
     async def create_order(self, body: Order, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> Order:
         """Create order"""
-        op = _OPERATIONS["create_order"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {})
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(Order, decode(Order, _safe_json(response)))
+        _op = _OPERATIONS["create_order"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(Order, decode(Order, _safe_json(_response)))
 
     async def get_order_by_id(self, order_id: str, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> Order:
         """Retrieve an order"""
-        op = _OPERATIONS["get_order_by_id"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {"orderId": order_id})
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(Order, decode(Order, _safe_json(response)))
+        _op = _OPERATIONS["get_order_by_id"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {"orderId": order_id})
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(Order, decode(Order, _safe_json(_response)))
 
     async def delete_order(self, order_id: str, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> None:
         """Delete an order"""
-        op = _OPERATIONS["delete_order"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {"orderId": order_id})
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
+        _op = _OPERATIONS["delete_order"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {"orderId": order_id})
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
         return None
 
     async def update_order(self, order_id: str, body: Any, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> Order:
         """Partially update an order"""
-        op = _OPERATIONS["update_order"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {"orderId": order_id})
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(Order, decode(Order, _safe_json(response)))
+        _op = _OPERATIONS["update_order"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {"orderId": order_id})
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(Order, decode(Order, _safe_json(_response)))
 
     async def list_order_items(self, *, filter: Optional[str] = None, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> List[OrderItem]:
         """List all order items with menu item details"""
-        op = _OPERATIONS["list_order_items"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
+        _op = _OPERATIONS["list_order_items"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
         if filter is not None:
-            params["filter"] = encode(filter)
-        url = build_url(self._server_url, op["path"], {})
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(List[OrderItem], decode(List[OrderItem], _safe_json(response)))
+            _params["filter"] = encode(filter)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(List[OrderItem], decode(List[OrderItem], _safe_json(_response)))
 
     async def get_revenue(self, *, start_date: Optional[str] = None, end_date: Optional[str] = None, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> RevenueStatistics:
         """Get revenue statistics"""
-        op = _OPERATIONS["get_revenue"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
+        _op = _OPERATIONS["get_revenue"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
         if start_date is not None:
-            params["startDate"] = encode(start_date)
+            _params["startDate"] = encode(start_date)
         if end_date is not None:
-            params["endDate"] = encode(end_date)
-        url = build_url(self._server_url, op["path"], {})
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(RevenueStatistics, decode(RevenueStatistics, _safe_json(response)))
+            _params["endDate"] = encode(end_date)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(RevenueStatistics, decode(RevenueStatistics, _safe_json(_response)))
 
     async def register_o_auth2_client(self, body: RegisterClientObject, *, headers: Optional[Dict[str, str]] = None, timeout: Optional[float] = None, retry: Optional[Dict[str, Any]] = None, idempotency_key: Any = None) -> OAuth2Client:
         """Create OAuth2 client"""
-        op = _OPERATIONS["register_o_auth2_client"]
-        auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)
-        params: Dict[str, Any] = dict(auth_query)
-        url = build_url(self._server_url, op["path"], {})
-        response = await send_async(self._http, self._config, op, url, method=op["method"], headers={**auth_headers, **(headers or {})}, params=params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
-        if not response.is_success:
-            raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))
-        return cast(OAuth2Client, decode(OAuth2Client, _safe_json(response)))
+        _op = _OPERATIONS["register_o_auth2_client"]
+        _auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)
+        _params: Dict[str, Any] = dict(_auth_query)
+        _url = build_url(self._server_url, _op["path"], {})
+        _response = await send_async(self._http, self._config, _op, _url, method=_op["method"], headers={**_auth_headers, **(headers or {})}, params=_params, json_body=encode(body), timeout=timeout, retry=retry, idempotency_key=idempotency_key)
+        if not _response.is_success:
+            raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))
+        return cast(OAuth2Client, decode(OAuth2Client, _safe_json(_response)))
 
 
