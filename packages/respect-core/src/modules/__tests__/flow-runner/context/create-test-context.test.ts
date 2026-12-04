@@ -1045,4 +1045,22 @@ describe('storeSecretValues', () => {
 
     expect(ctx.secretsSet).toEqual(new Set(['code-1', 'code-2', 'token-1', 'token-2']));
   });
+
+  it('should skip a boolean subschema', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      properties: {
+        status: true as unknown as Oas3_1Schema,
+        token: { type: 'string', format: 'password' },
+      },
+    };
+
+    collectSecretValues(ctx, schema, { status: 'active', token: 'secret-token' });
+
+    expect(ctx.secretsSet).toEqual(new Set(['secret-token']));
+  });
 });

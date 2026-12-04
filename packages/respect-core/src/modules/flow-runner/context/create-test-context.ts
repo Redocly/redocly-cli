@@ -128,7 +128,7 @@ export function collectSecretValues(
   path: string[] = [],
   visitedSchemas = new Set<object>()
 ) {
-  if (!schema || isRef(schema) || !inputs || visitedSchemas.has(schema)) return;
+  if (!isPlainObject(schema) || isRef(schema) || !inputs || visitedSchemas.has(schema)) return;
   visitedSchemas.add(schema);
 
   const inputValue = getNestedValue(inputs, path);
