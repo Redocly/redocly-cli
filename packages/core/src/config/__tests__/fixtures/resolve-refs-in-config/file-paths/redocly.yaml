@@ -42,3 +42,11 @@ env:
   production:
     recheck:
       $ref: nested/config.yaml#/recheck
+navbar:
+  $ref: nested/config.yaml#/navbar
+footer:
+  $ref: nested/config.yaml#/navbar
+logo:
+  $ref: nested/config.yaml#/logo
+links:
+  $ref: nested/config.yaml#/links

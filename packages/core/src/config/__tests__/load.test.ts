@@ -2974,6 +2974,42 @@ describe('loadConfig', () => {
         goPackage: './not-a-path',
       });
     });
+
+    it('should resolve the pages of a referenced navbar from the folder of its file', async () => {
+      const { navbar } = await loadFilePathsConfig();
+
+      expect(navbar?.items).toEqual([
+        { page: 'organization/security.md' },
+        { page: 'nested/guides/index.md#roles' },
+        { page: '/apis/' },
+        { href: 'https://example.com', icon: './icons/external.svg' },
+      ]);
+    });
+
+    it('should resolve a navbar that two options share once', async () => {
+      const { footer } = await loadFilePathsConfig();
+
+      expect(footer?.items?.[0]).toEqual({ page: 'organization/security.md' });
+    });
+
+    it('should keep srcSet as written next to the resolved logo paths', async () => {
+      const { logo } = await loadFilePathsConfig();
+
+      expect(logo).toEqual({
+        image: 'nested/images/logo.svg',
+        srcSet: './images/logo-dark.svg dark, ./images/logo.svg light',
+        favicon: 'nested/images/favicon.ico',
+      });
+    });
+
+    it('should keep a protocol-relative URL', async () => {
+      const { links } = await loadFilePathsConfig();
+
+      expect(links).toEqual([
+        { href: 'nested/styles/print.css' },
+        { href: '//cdn.example.com/x.css' },
+      ]);
+    });
   });
 });
 

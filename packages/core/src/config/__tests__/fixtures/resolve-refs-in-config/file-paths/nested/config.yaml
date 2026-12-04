@@ -34,3 +34,17 @@ recheck:
     schema: realm
     extend:
       tagsFile: ./tags.js
+navbar:
+  items:
+    - page: ../organization/security.md
+    - page: ./guides/index.md#roles
+    - page: /apis/
+    - href: https://example.com
+      icon: ./icons/external.svg
+logo:
+  image: ./images/logo.svg
+  srcSet: ./images/logo-dark.svg dark, ./images/logo.svg light
+  favicon: images/favicon.ico
+links:
+  - href: ./styles/print.css
+  - href: //cdn.example.com/x.css

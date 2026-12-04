@@ -260,9 +260,11 @@ mockServer:
   $ref: ./mockserver.yaml
 ```
 
-File paths that Redocly CLI reads from a referenced file are relative to that file.
+File paths in a referenced file are relative to that file.
+This covers the paths that Redocly CLI reads and the file path options of Redocly projects, such as the pages of the navigation, the logo and the favicon.
 The file options of decorators and the paths to custom generators are an exception: they stay relative to the root `redocly.yaml`.
-Glob patterns, the paths that are relative to the working directory and the paths in a file referenced by URL stay as written.
+Glob patterns, `srcSet` values, the `icon` of a navigation item, the paths that are relative to the working directory and the paths in a file referenced by URL stay as written.
+In `srcSet`, use paths that start with `/`: they are read from the project root.
 
 {% admonition type="info" %}
 When using the `push` command with a config file that includes `$ref`s, all referenced files are explicitly uploaded using the `--files` option.
