@@ -1,3 +1,5 @@
+export type ScoreFormat = 'stylish' | 'json' | 'ndjson';
+
 export interface OperationMetrics {
   path: string;
   method: string;

@@ -7,8 +7,8 @@ import {
   getTypes,
   bundle,
   logger,
-  type OutputFormat,
   HandledError,
+  type CollectSpecData,
   type Config,
   type Document,
 } from '@redocly/openapi-core';
@@ -24,7 +24,7 @@ import {
 import type { CommandArgs } from '../../wrapper.js';
 import { collectMetrics } from './collect-metrics.js';
 import { computeDependencyDepths } from './collectors/dependency-graph.js';
-import { printScoreJson } from './formatters/json.js';
+import { getScoreJson, printScoreJson } from './formatters/json.js';
 import { printDebugOperation, printScoreStylish } from './formatters/stylish.js';
 import { selectTopHotspots } from './hotspots.js';
 import { getRecommendations } from './recommendations.js';
@@ -34,24 +34,71 @@ import {
   computeDiscoverability,
   computeDocumentScores,
 } from './scoring.js';
-import type { DebugMediaTypeLog, ScoreResult } from './types.js';
+import type { DebugMediaTypeLog, ScoreFormat, ScoreResult } from './types.js';
 
 const SCORE_DOCS_URL = 'https://redocly.com/docs/cli/commands/score?source=cli';
 
 export type ScoreArgv = {
-  api?: string;
-  format: OutputFormat;
+  apis?: string[];
+  format: ScoreFormat;
   'operation-details'?: boolean;
   'debug-operation-id'?: string;
 };
 
 export async function handleScore({ argv, config, collectSpecData }: CommandArgs<ScoreArgv>) {
-  // FIXME: replace this line with `const { api } = argv;` when `getDeprecatedFirstApi` goes.
+  // FIXME: replace these lines with `const { apis = [] } = argv;` when `getDeprecatedFirstApi` goes.
   // The first API stays out of `argv`, so the usage data shows that the run had no API argument.
-  const api = argv.api ?? getDeprecatedFirstApi(config);
-  if (api === undefined) {
+  const firstApi = argv.apis?.length ? undefined : getDeprecatedFirstApi(config);
+  const apis = firstApi === undefined ? (argv.apis ?? []) : [firstApi];
+  if (apis.length === 0) {
     throw new HandledError('No API to process. Pass an API to the command: `redocly score <api>`.');
   }
+  if (apis.length > 1 && argv.format === 'json') {
+    throw new HandledError('To score several APIs in JSON, use `--format=ndjson`.');
+  }
+
+  const debugOpId = argv['debug-operation-id'];
+  let failedCount = 0;
+  for (const api of apis) {
+    const startedAt = performance.now();
+    try {
+      const { path, result, debugLogs } = await scoreApi(api, config, debugOpId, collectSpecData);
+      if (argv.format === 'ndjson') {
+        const totalTimeMs = Math.ceil(performance.now() - startedAt);
+        logger.output(`${JSON.stringify({ api, totalTimeMs, ...getScoreJson(result) })}\n`);
+      } else {
+        printScore(
+          result,
+          path,
+          startedAt,
+          argv.format,
+          !!argv['operation-details'],
+          debugOpId ? { operationId: debugOpId, logs: debugLogs } : undefined
+        );
+      }
+    } catch (error) {
+      // One line per API, so an API that fails doesn't stop the others.
+      if (argv.format !== 'ndjson') throw error;
+      failedCount++;
+      const totalTimeMs = Math.ceil(performance.now() - startedAt);
+      logger.output(`${JSON.stringify({ api, totalTimeMs, error: error.message })}\n`);
+    }
+  }
+
+  if (failedCount > 0) {
+    throw new HandledError(`Failed to score ${failedCount} of ${apis.length} APIs.`);
+  }
+  if (argv.format !== 'ndjson') {
+    logger.info(`Learn how to improve the score: ${SCORE_DOCS_URL}\n`);
+  }
+}
+
+async function scoreApi(
+  api: string,
+  config: Config,
+  debugOpId: string | undefined,
+  collectSpecData?: CollectSpecData
+) {
   const [{ path, alias }] = await getFallbackApisOrExit([api], config);
   const aliasConfig = config.forAlias(alias);
   const externalRefResolver = new BaseResolver(aliasConfig.resolve);
@@ -71,8 +118,6 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
     );
   }
 
-  const startedAt = performance.now();
-
   const types = normalizeTypes(
     aliasConfig.extendTypes(getTypes(specVersion), specVersion),
     aliasConfig
@@ -84,7 +129,6 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
     externalRefResolver,
   });
 
-  const debugOpId = argv['debug-operation-id'];
   // Non-default scoring constants must be passed both to collectMetrics and computeAllOperationScores.
   const { metrics: rawMetrics, debugLogs } = collectMetrics({
     document,
@@ -112,14 +156,7 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
     ...getRecommendations(rawMetrics, dependencyDepths, agentReadiness),
   };
 
-  printScore(
-    result,
-    path,
-    startedAt,
-    argv.format,
-    !!argv['operation-details'],
-    debugOpId ? { operationId: debugOpId, logs: debugLogs } : undefined
-  );
+  return { path, result, debugLogs };
 }
 
 function printScore(
@@ -147,13 +184,11 @@ function printScore(
   }
 
   printExecutionTime('score', startedAt, api);
-
-  logger.info(`Learn how to improve the score: ${SCORE_DOCS_URL}\n`);
 }
 
 // FIXME: remove this function when the deprecation period ends, a week to a month after the release.
 // Before, `score` without an API took the first API of the configuration file.
-// Such a run now fails, because the command processes one API, which the command line names.
+// Such a run now fails, because the command processes the APIs that the command line names.
 // Until then, it gets the first API as its `api` argument and a deprecation banner.
 // `build-docs`, `stats`, `score`, and `scorecard-classic` each hold a copy of this function.
 function getDeprecatedFirstApi(config: Config): string | undefined {
