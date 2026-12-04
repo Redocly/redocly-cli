@@ -90,11 +90,18 @@ function formatMessage(template: string, ...args: string[]): string {
   return result;
 }
 
-/** Finds the 1-based line numbers inside code blocks and tables, using the whole file's tree. */
-function deriveIgnoredLineNumbers(ctx: ScopeRuleContext): {
+type IgnoredLines = {
+  frontMatterLines: Set<number>;
   codeBlockLines: Set<number>;
   tableLines: Set<number>;
-} {
+};
+
+/** Finds the 1-based line numbers inside front matter, code blocks and tables, using the whole file's tree. */
+function deriveIgnoredLineNumbers(ctx: ScopeRuleContext): IgnoredLines {
+  const frontMatterLines = new Set<number>();
+  for (const frontMatter of filterByTypes(ctx.tree, ['yaml'])) {
+    addRangeToSet(frontMatterLines, frontMatter.startLine, frontMatter.endLine);
+  }
   const codeBlockLines = new Set<number>();
   for (const codeBlock of filterByTypes(ctx.tree, ['codeFenced', 'codeIndented'])) {
     addRangeToSet(codeBlockLines, codeBlock.startLine, codeBlock.endLine);
@@ -103,16 +110,20 @@ function deriveIgnoredLineNumbers(ctx: ScopeRuleContext): {
   for (const table of filterByTypes(ctx.tree, ['table'])) {
     addRangeToSet(tableLines, table.startLine, table.endLine);
   }
-  return { codeBlockLines, tableLines };
+  return { frontMatterLines, codeBlockLines, tableLines };
 }
 
-/** Shared by `execute` and `fix` so --fix never changes a line that lint skips. */
+/**
+ * Shared by `execute` and `fix` so --fix never changes a line that lint skips.
+ * Front matter is always skipped: it is YAML, not prose, and --fix would split a value into lines that are not valid YAML.
+ */
 function isIgnoredLine(
   lineText: string,
   lineNumber: number,
   options: SemanticLineBreaksAssertion,
-  ignoredLines: { codeBlockLines: Set<number>; tableLines: Set<number> }
+  ignoredLines: IgnoredLines
 ): boolean {
+  if (ignoredLines.frontMatterLines.has(lineNumber)) return true;
   if (options.ignoreCodeBlocks && ignoredLines.codeBlockLines.has(lineNumber)) return true;
   if (options.ignoreTables && ignoredLines.tableLines.has(lineNumber)) return true;
   return isSkippableLine(lineText);
