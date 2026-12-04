@@ -14,6 +14,8 @@
           page: commands/bundle.md
         - label: check-config
           page: commands/check-config.md
+        - label: completion
+          page: commands/completion.md
         - label: diff
           page: commands/diff.md
         - label: drift
