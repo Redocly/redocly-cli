@@ -453,7 +453,8 @@ export class ApiFetcher implements IFetcher {
       // A later request sends the cookie back as its value alone, without the attributes.
       if (name === 'set-cookie' && ctx.secretsSet.has(value)) {
         const [cookie] = value.split(';');
-        const cookieValue = cookie.slice(cookie.indexOf('=') + 1).trim();
+        const separator = cookie.indexOf('=');
+        const cookieValue = separator === -1 ? '' : cookie.slice(separator + 1).trim();
         if (cookieValue) ctx.secretsSet.add(cookieValue);
       }
     }

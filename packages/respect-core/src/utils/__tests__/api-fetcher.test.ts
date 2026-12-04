@@ -344,6 +344,12 @@ describe('ApiFetcher', () => {
       );
     });
 
+    it('should not take the name of a Set-Cookie without a value as a secret', async () => {
+      const { ctx } = await fetchSetCookies(['remember; Path=/'], 'password');
+
+      expect(ctx.secretsSet).toEqual(new Set(['remember; Path=/']));
+    });
+
     it('should mask a Set-Cookie value when a later request sends the cookie back', async () => {
       const apiFetcher = new ApiFetcher({});
       const fetch = vi
