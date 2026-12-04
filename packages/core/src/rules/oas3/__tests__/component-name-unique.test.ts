@@ -1999,6 +1999,35 @@ describe('Oas3 component-name-unique', () => {
       expect(results).toEqual([]);
     });
 
+    it('should compare names exactly when ignoreSeparators is not a string or a list', async () => {
+      const document = parseYamlToDocument(
+        outdent`
+          openapi: 3.1.0
+          info:
+            title: Redocly Cafe
+            version: 1.0.0
+          paths: {}
+          components:
+            schemas:
+              MenuItem:
+                type: object
+              MenuItems:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MenuItem'
+        `,
+        '/foobar.yaml'
+      );
+
+      const results = await lintDocumentForTest(
+        { 'component-name-unique': { severity: 'error', ignoreSeparators: false } },
+        document,
+        []
+      );
+
+      expect(results).toEqual([]);
+    });
+
     it('should accept a single separator as a string', async () => {
       const document = parseYamlToDocument(
         outdent`

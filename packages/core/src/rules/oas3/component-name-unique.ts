@@ -12,6 +12,7 @@ import type {
 } from '../../typings/openapi.js';
 import { componentNameFromTitle } from '../../utils/component-name-from-title.js';
 import { effectiveRefTarget } from '../../utils/effective-ref-target.js';
+import { isString } from '../../utils/is-string.js';
 import { isSupportedExtension } from '../../utils/is-supported-extension.js';
 import type { Oas2Rule, Oas3Rule, Oas3Visitor } from '../../visitors.js';
 import type { Problem, UserContext } from '../../walk.js';
@@ -37,7 +38,7 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
   const schemasWithoutTitle = new Map<string, Location>();
   const useTitleStrategy = options.strategy === 'title';
   const ignoredSeparators = new Set<string>(
-    [options.ignoreSeparators ?? ['-', '_', '.']].flat().join('')
+    [options.ignoreSeparators ?? ['-', '_', '.']].flat().filter(isString).join('')
   );
   let rootSourceRef: string;
 

@@ -3,4 +3,4 @@
 '@redocly/cli': patch
 ---
 
-Fixed an issue where the `component-name-unique` rule reported schemas under `$defs` and `definitions` in the root document as not unique.
+Fixed an issue where the `component-name-unique` rule reported schemas as not unique when a `$ref` in the root document pointed to them, such as schemas under `$defs` and `definitions`.
