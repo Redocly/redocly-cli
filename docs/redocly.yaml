@@ -15,7 +15,7 @@ extends:
 recheck:
   markdoc: true
   rules:
-    # -- Ported from .markdownlint.yaml so the two tools agree --
+    # -- Ported from the former markdownlint settings --
     recheck/line-length: off # MD013; readable-line-length below governs
     recheck/ul-style: off # MD004; bullet-style-dash below governs
     recheck/ol-prefix: off # MD029
@@ -111,6 +111,7 @@ recheck:
             furore: furor
             fulfil: fulfill
             gaol: jail
+            grey: gray
             humour: humor
             honour: honor
             initialled: initialed
@@ -226,6 +227,19 @@ recheck:
           - Testing
           - Training
           - Troubleshooting
+
+    # Ported from Vale FutureTense. 30 findings in docs/ and cookbook/; warn
+    # until they are reworded.
+    recheck/future-tense:
+      severity: warn
+      scope: sentence
+      message: 'Avoid using future tense: "%s". Use present tense instead.'
+      assertions:
+        pattern:
+          ignoreCase: true
+          tokens:
+            - "\\b(?:will|won't|going\\s+to)\\b"
+            - "\\b[a-z]+'ll\\b"
 
     recheck/oxford-comma:
       severity: error

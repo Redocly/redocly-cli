@@ -4,18 +4,6 @@ on:
     types: [opened, synchronize, reopened]
 
 jobs:
-  markdownlint:
-    name: markdownlint
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: DavidAnson/markdownlint-cli2-action@ce4853d43830c74c1753b39f3cf40f71c2031eb9 # v23.0.0
-        with:
-          config: .markdownlint.yaml
-          globs: |
-            docs/**/*.md
-            cookbook/**/*.md
-
   recheck:
     name: recheck
     runs-on: blacksmith-4vcpu-ubuntu-2404
@@ -48,7 +36,7 @@ jobs:
         run: |
           git fetch origin ${{ github.base_ref }} --quiet
           git diff --name-only origin/${{ github.base_ref }}...${{ github.event.pull_request.head.sha }} \
-            | grep -E '^(docs|cookbook)/.*\.md$' > changed.txt || true
+            | grep -E '^((docs|cookbook|\.changeset)/.*|README)\.md$' > changed.txt || true
           # A deleted file makes the command fail, so keep only files that still exist.
           while read -r file; do [ -f "$file" ] && echo "$file"; done < changed.txt > docs-changed.txt
           echo "Changed Markdown files: $(wc -l < docs-changed.txt)"
@@ -72,7 +60,7 @@ jobs:
       # --max-problems lists errors first, so the cap only trims the backlog
       # of warnings and info from unchanged files.
       - name: Full docs tree must stay error-free
-        run: redocly recheck --config docs/redocly.yaml docs cookbook --format=github-actions --max-problems 50
+        run: redocly recheck --config docs/redocly.yaml docs cookbook README.md .changeset --format=github-actions --max-problems 50
 
       # Scores every changed file on this PR and on the merge-base so the
       # comment can show the readability change per file. Both sides run from
@@ -117,7 +105,7 @@ jobs:
 
             const lines = ['## 📝 Recheck Summary', ''];
             if (changedCount === 0) {
-              lines.push('ℹ️ **No Markdown files changed** under `docs/` or `cookbook/`.');
+              lines.push('ℹ️ **No Markdown files changed** under `docs/`, `cookbook/`, or `.changeset/`, and `README.md` is unchanged.');
             } else if (!summary) {
               lines.push('🔧 **Recheck failed to run** on the changed files.');
               lines.push('');
@@ -194,17 +182,6 @@ jobs:
             const previous = comments.find((comment) => comment.body && comment.body.includes(tag));
             if (previous) await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
             else await github.rest.issues.createComment({ owner, repo, issue_number: number, body });
-
-  vale:
-    name: vale action
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: errata-ai/vale-action@reviewdog
-        with:
-          files: '["README.md", "docs", ".changeset"]'
-          filter_mode: file
-          fail_on_error: true
 
   linkcheck:
     runs-on: blacksmith-4vcpu-ubuntu-2404
