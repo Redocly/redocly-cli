@@ -372,7 +372,7 @@ recheck:
 | `startIndented` | boolean | `false` | Allow the first level to be indented.                                 |
 | `startIndent`   | number  | `2`     | Spaces of indentation for the first level when `startIndented` is on. |
 
-With Markdoc parsing on, a list in a tag body is measured from the indentation of the body.
+With Markdoc parsing on, a list in a tag body is measured from where its top-level list starts, so the list can be indented like the body text.
 
 ## Front matter
 
