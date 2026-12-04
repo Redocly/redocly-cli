@@ -261,9 +261,10 @@ mockServer:
 ```
 
 File paths in a referenced file are relative to that file.
-This covers the paths that Redocly CLI reads and the file path options of Redocly projects, such as the pages of the navigation, the logo and the favicon.
+This covers the paths that Redocly CLI reads.
+It also covers the file path options of Redocly projects, such as the pages of the navigation, the logo and the favicon, in a product version that loads the config with this version of `@redocly/openapi-core`.
 The file options of decorators and the paths to custom generators are an exception: they stay relative to the root `redocly.yaml`.
-Glob patterns, `srcSet` values, the `icon` of a navigation item, the paths that are relative to the working directory and the paths in a file referenced by URL stay as written.
+Glob patterns, `srcSet` values, the `icon` of a navigation or breadcrumb item, the paths that are relative to the working directory and the paths in a file referenced by URL stay as written.
 In `srcSet`, use paths that start with `/`: they are read from the project root.
 
 {% admonition type="info" %}
