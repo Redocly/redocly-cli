@@ -196,10 +196,20 @@ export function dumpBundle(obj: any, format: OutputExtension, dereference?: bool
       throw e;
     }
   } else {
-    return stringifyYaml(obj, {
-      noRefs: !dereference,
-      lineWidth: -1,
-    });
+    try {
+      return stringifyYaml(obj, {
+        noRefs: !dereference,
+        lineWidth: -1,
+      });
+    } catch (e) {
+      if (e instanceof RangeError) {
+        throw new HandledError(
+          `Detected circular reference which can't be converted to YAML.\n` +
+            `Remove the $ref to an object that contains it.`
+        );
+      }
+      throw e;
+    }
   }
 }
 
