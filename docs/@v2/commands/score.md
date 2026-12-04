@@ -95,22 +95,22 @@ Each finding names the operations it affects.
 ## Usage
 
 ```bash
-redocly score <api>
-redocly score <api> [--format=<option>]
+redocly score <api>...
+redocly score <api> --format=json
 redocly score <api>... --format=ndjson
 ```
 
 ## Options
 
-| Option               | Type     | Description                                                                                                                                        |
-| -------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| apis                 | [string] | **REQUIRED.** Paths to the API description filenames or aliases that you want to score. Refer to [the API section](#specify-api) for more details. |
-| --config             | string   | Specify path to the [configuration file](../configuration/index.md).                                                                               |
-| --format             | string   | Format for the output. `json` takes one API.<br />**Possible values:** `stylish`, `json`, `ndjson`. Default value is `stylish`.                    |
-| --operation-details  | boolean  | Print a per-operation metrics table sorted by property count.                                                                                      |
-| --debug-operation-id | string   | Print a detailed schema breakdown for a specific operation (by `operationId` or `METHOD /path`).                                                   |
-| --help               | boolean  | Show help.                                                                                                                                         |
-| --lint-config        | string   | Specify the severity level for the configuration file. <br/> **Possible values:** `warn`, `error`, `off`. Default value is `warn`.                 |
+| Option               | Type     | Description                                                                                                                                                                             |
+| -------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| apis                 | [string] | **REQUIRED.** Paths to the API description filenames or aliases that you want to score. A glob scores every file it matches. Refer to [the API section](#specify-api) for more details. |
+| --config             | string   | Specify path to the [configuration file](../configuration/index.md).                                                                                                                    |
+| --format             | string   | Format for the output. `json` takes one API.<br />**Possible values:** `stylish`, `json`, `ndjson`. Default value is `stylish`.                                                         |
+| --operation-details  | boolean  | Print a per-operation metrics table sorted by property count. Only the `stylish` format prints it.                                                                                      |
+| --debug-operation-id | string   | Print a detailed schema breakdown for a specific operation (by `operationId` or `METHOD /path`). Not available with `ndjson`.                                                           |
+| --help               | boolean  | Show help.                                                                                                                                                                              |
+| --lint-config        | string   | Specify the severity level for the configuration file. <br/> **Possible values:** `warn`, `error`, `off`. Default value is `warn`.                                                      |
 
 ## Examples
 
@@ -182,8 +182,11 @@ redocly score users.yaml orders.yaml --format=ndjson
 ```
 
 The command prints one JSON line for each API, in the order of the arguments, as soon as it finishes that API.
+A glob gives a line for each file it matches, sorted by path.
 Each line has the fields of the JSON output, plus `api` and `totalTimeMs`.
-`api` is the argument as you passed it, and `totalTimeMs` is the time to score that API in milliseconds.
+`api` is the argument as you passed it, or the matched path for a glob.
+`totalTimeMs` is the time to score that API in milliseconds.
+
 When the command can't score an API, the line has `error` instead of the scores, and the command goes on with the next API.
 The command exits with code `1` when any API fails.
 

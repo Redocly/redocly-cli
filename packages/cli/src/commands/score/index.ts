@@ -15,6 +15,7 @@ import {
 import * as colors from 'colorette';
 import { performance } from 'perf_hooks';
 
+import type { Entrypoint } from '../../types.js';
 import { renderBanner } from '../../utils/banner.js';
 import {
   getFallbackApisOrExit,
@@ -53,16 +54,44 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
   if (apis.length === 0) {
     throw new HandledError('No API to process. Pass an API to the command: `redocly score <api>`.');
   }
-  if (apis.length > 1 && argv.format === 'json') {
+  const debugOpId = argv['debug-operation-id'];
+  if (debugOpId !== undefined && argv.format === 'ndjson') {
+    throw new HandledError('To debug an operation, use the `stylish` or `json` format.');
+  }
+
+  // Each argument resolves on its own, so a missing file gets its own line, like a file that fails.
+  const targets: ({ api: string; entrypoint: Entrypoint } | { api: string; error: Error })[] = [];
+  for (const arg of apis) {
+    try {
+      const entrypoints = await getFallbackApisOrExit([arg], config);
+      // `glob` returns the matches in no fixed order.
+      entrypoints.sort((first, second) => first.path.localeCompare(second.path));
+      for (const entrypoint of entrypoints) {
+        // A glob match is named by its path, a file or an alias by the argument.
+        targets.push({ api: entrypoint.alias === arg ? arg : entrypoint.path, entrypoint });
+      }
+    } catch (error) {
+      if (argv.format !== 'ndjson') throw error;
+      targets.push({ api: arg, error });
+    }
+  }
+  if (targets.length > 1 && argv.format === 'json') {
     throw new HandledError('To score several APIs in JSON, use `--format=ndjson`.');
   }
 
-  const debugOpId = argv['debug-operation-id'];
   let failedCount = 0;
-  for (const api of apis) {
+  for (const target of targets) {
+    const { api } = target;
     const startedAt = performance.now();
     try {
-      const { path, result, debugLogs } = await scoreApi(api, config, debugOpId, collectSpecData);
+      if ('error' in target) throw target.error;
+      const { path } = target.entrypoint;
+      const { result, debugLogs } = await scoreApi(
+        target.entrypoint,
+        config,
+        debugOpId,
+        collectSpecData
+      );
       if (argv.format === 'ndjson') {
         const totalTimeMs = Math.ceil(performance.now() - startedAt);
         logger.output(`${JSON.stringify({ api, totalTimeMs, ...getScoreJson(result) })}\n`);
@@ -79,6 +108,7 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
     } catch (error) {
       // One line per API, so an API that fails doesn't stop the others.
       if (argv.format !== 'ndjson') throw error;
+      if (!(error instanceof HandledError)) logger.error(`${error.stack}\n`);
       failedCount++;
       const totalTimeMs = Math.ceil(performance.now() - startedAt);
       logger.output(`${JSON.stringify({ api, totalTimeMs, error: error.message })}\n`);
@@ -86,7 +116,7 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
   }
 
   if (failedCount > 0) {
-    throw new HandledError(`Failed to score ${failedCount} of ${apis.length} APIs.`);
+    throw new HandledError(`Failed to score ${failedCount} of ${targets.length} APIs.`);
   }
   if (argv.format !== 'ndjson') {
     logger.info(`Learn how to improve the score: ${SCORE_DOCS_URL}\n`);
@@ -94,12 +124,11 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
 }
 
 async function scoreApi(
-  api: string,
+  { path, alias }: Entrypoint,
   config: Config,
   debugOpId: string | undefined,
   collectSpecData?: CollectSpecData
 ) {
-  const [{ path, alias }] = await getFallbackApisOrExit([api], config);
   const aliasConfig = config.forAlias(alias);
   const externalRefResolver = new BaseResolver(aliasConfig.resolve);
   let document: Document;
@@ -156,7 +185,7 @@ async function scoreApi(
     ...getRecommendations(rawMetrics, dependencyDepths, agentReadiness),
   };
 
-  return { path, result, debugLogs };
+  return { result, debugLogs };
 }
 
 function printScore(

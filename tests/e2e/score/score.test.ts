@@ -57,7 +57,8 @@ describe('score', () => {
       'score',
       'minimal.yaml',
       '../score-invalid-yaml/openapi.yaml',
-      'minimal.yaml',
+      'missing.yaml',
+      '*.yaml',
       '--format=ndjson',
     ]);
     const result = getCommandOutput(args, { testPath });

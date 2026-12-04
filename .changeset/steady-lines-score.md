@@ -2,4 +2,4 @@
 '@redocly/cli': minor
 ---
 
-Added the `ndjson` format to the experimental `score` command, which scores several API descriptions in one run and prints a JSON line for each description as soon as it is scored.
+Added the option to pass several API descriptions to the experimental `score` command, and the `ndjson` format, which prints a JSON line for each description as soon as it is scored.
