@@ -1,5 +1,7 @@
 # @redocly/openapi-core
 
+## 2.87.1
+
 ## 2.87.0
 
 ### Minor Changes
