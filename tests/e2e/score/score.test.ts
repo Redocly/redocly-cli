@@ -51,6 +51,21 @@ describe('score', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('score should print a JSON line for each API with ndjson output', async () => {
+    const testPath = join(folderPath, 'score-ndjson');
+    const args = getParams(indexEntryPoint, [
+      'score',
+      'minimal.yaml',
+      '../score-invalid-yaml/openapi.yaml',
+      'missing.yaml',
+      '*.yaml',
+      '--format=ndjson',
+    ]);
+    const result = getCommandOutput(args, { testPath });
+    const output = cleanupOutput(result).replace(/"totalTimeMs":\d+/g, '"totalTimeMs":"<ms>"');
+    await expect(output).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   test('score should add recommendations to JSON output', async () => {
     const testPath = join(folderPath, 'score-recommendations-json');
     const args = getParams(indexEntryPoint, ['score', 'cafe.yaml', '--format=json']);
