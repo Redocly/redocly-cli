@@ -12,7 +12,7 @@ These are procedures — follow them in order.
 - Write a precise, user-friendly message: the part that was fixed or added, and what the user has to change, without the internals.
   Add a short **Note** only when the user has to change something to keep an existing flow working, and say what; a Note that repeats the message is noise.
 - Before writing the message, read the appropriate package `CHANGELOG.md` to match the existing entry structure.
-- Skip the changeset only for changes that don't affect the published packages — for example, edits to these AI-instruction files or repository tooling.
+- Skip the changeset for a change that the user of the published packages does not see — for example, a refactor, an export that only the built-in code imports, or edits to these AI-instruction files or repository tooling.
 
 ## Commits
 

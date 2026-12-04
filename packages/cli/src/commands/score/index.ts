@@ -10,12 +10,17 @@ import {
   type OutputFormat,
   HandledError,
   type Config,
+  type Document,
 } from '@redocly/openapi-core';
 import * as colors from 'colorette';
 import { performance } from 'perf_hooks';
 
 import { renderBanner } from '../../utils/banner.js';
-import { getFallbackApisOrExit, printExecutionTime } from '../../utils/miscellaneous.js';
+import {
+  getFallbackApisOrExit,
+  handleError,
+  printExecutionTime,
+} from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { collectMetrics } from './collect-metrics.js';
 import { computeDependencyDepths } from './collectors/dependency-graph.js';
@@ -47,9 +52,16 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
   if (api === undefined) {
     throw new HandledError('No API to process. Pass an API to the command: `redocly score <api>`.');
   }
-  const [{ path }] = await getFallbackApisOrExit([api], config);
-  const externalRefResolver = new BaseResolver(config.resolve);
-  const { bundle: document } = await bundle({ config, ref: path });
+  const [{ path, alias }] = await getFallbackApisOrExit([api], config);
+  const aliasConfig = config.forAlias(alias);
+  const externalRefResolver = new BaseResolver(aliasConfig.resolve);
+  let document: Document;
+  try {
+    const bundleResult = await bundle({ config: aliasConfig, ref: path });
+    document = bundleResult.bundle;
+  } catch (error) {
+    handleError(error, path);
+  }
   collectSpecData?.(document);
 
   const specVersion = detectSpec(document.parsed);
@@ -61,7 +73,10 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
 
   const startedAt = performance.now();
 
-  const types = normalizeTypes(config.extendTypes(getTypes(specVersion), specVersion), config);
+  const types = normalizeTypes(
+    aliasConfig.extendTypes(getTypes(specVersion), specVersion),
+    aliasConfig
+  );
 
   const resolvedRefMap = await resolveDocument({
     rootDocument: document,
@@ -75,7 +90,7 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
     document,
     types,
     resolvedRefMap,
-    ctx: { problems: [], specVersion, config, visitorsData: {} },
+    ctx: { problems: [], specVersion, config: aliasConfig, visitorsData: {} },
     debugOperationId: debugOpId,
   });
 

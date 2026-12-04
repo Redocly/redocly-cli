@@ -1,5 +1,8 @@
 ---
 tocMaxDepth: 2
+seo:
+  title: Redocly CLI v2 commands
+  description: Explore Redocly CLI v2 commands for linting, bundling, building docs, testing Arazzo workflows, checking Markdown, generating SDKs, and platform tasks.
 ---
 
 # Redocly CLI commands

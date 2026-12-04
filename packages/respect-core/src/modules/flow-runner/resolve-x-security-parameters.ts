@@ -9,6 +9,8 @@ import { evaluateRuntimeExpressionPayload } from '../runtime-expressions/index.j
 import { resolveSecurityScheme } from './resolve-security-scheme.js';
 import { validateXSecurityParameters } from './validate-x-security-parameters.js';
 
+export type DigestCredentials = { username: string; password: string };
+
 export async function resolveXSecurityParameters({
   ctx,
   runtimeContext,
@@ -23,12 +25,13 @@ export async function resolveXSecurityParameters({
   operation?: OperationDetails & { securitySchemes: Record<string, Oas3SecurityScheme> };
   serverUrl?: string;
   workflowLevelXSecurityParameters?: ExtendedSecurity[];
-}): Promise<ParameterWithIn[]> {
+}): Promise<{ parameters: ParameterWithIn[]; digestCredentials?: DigestCredentials }> {
   const stepXSecurity = step['x-security'] as ExtendedSecurity[] | undefined;
   const workflowLevelXSecurity = workflowLevelXSecurityParameters as ExtendedSecurity[] | undefined;
 
   const securities = [...(workflowLevelXSecurity || []), ...(stepXSecurity || [])];
   const parameters: ParameterWithIn[] = [];
+  let digestCredentials: DigestCredentials | undefined;
 
   for (const security of securities) {
     const scheme = resolveSecurityScheme({
@@ -73,7 +76,14 @@ export async function resolveXSecurityParameters({
     if (param) {
       parameters.push(param);
     }
+
+    // The last entry that sets the Authorization header wins
+    if (scheme.type === 'http' && scheme.scheme?.toLowerCase() === 'digest') {
+      digestCredentials = { username: values.username, password: values.password };
+    } else if (param?.in === 'header' && param.name.toLowerCase() === 'authorization') {
+      digestCredentials = undefined;
+    }
   }
 
-  return parameters;
+  return { parameters, digestCredentials };
 }

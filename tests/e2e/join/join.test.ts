@@ -12,6 +12,7 @@ describe('join', () => {
   describe('without options', () => {
     const testDirNames = [
       'fails-if-no-info-section',
+      'fails-if-invalid-yaml',
       'fails-if-tags-duplication',
       'reference-in-description',
       'two-files-with-no-errors',
@@ -57,6 +58,20 @@ describe('join', () => {
       await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
     });
   });
+
+  test.each(['prefix-components-with-prefixed-names', 'fails-if-prefixed-component-conflicts'])(
+    'prefix-components-with-info-prop: %s',
+    async (dir) => {
+      const testPath = join(__dirname, dir);
+      const args = getParams(indexEntryPoint, [
+        'join',
+        ...entrypoints,
+        '--prefix-components-with-info-prop=x-prefix',
+      ]);
+      const result = getCommandOutput(args, { testPath });
+      await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+    }
+  );
 
   describe('with metadata', () => {
     test('with metadata', async () => {

@@ -12,12 +12,13 @@ import {
   HandledError,
   logger,
   type Config,
+  type Document,
 } from '@redocly/openapi-core';
 import { cyan } from 'colorette';
 import { performance } from 'perf_hooks';
 
 import { renderBanner } from '../../utils/banner.js';
-import { getFallbackApisOrExit } from '../../utils/miscellaneous.js';
+import { getFallbackApisOrExit, handleError } from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { printStats } from './print-stats/index.js';
 import { resolveStatsVisitorAndAccumulator } from './visitor-and-accumulator-resolver.js';
@@ -36,7 +37,13 @@ export async function handleStats({ argv, config, collectSpecData }: CommandArgs
   }
   const [{ path }] = await getFallbackApisOrExit([api], config);
   const externalRefResolver = new BaseResolver(config.resolve);
-  const { bundle: document } = await bundle({ config, ref: path });
+  let rootDocument: Document;
+  try {
+    rootDocument = (await externalRefResolver.resolveDocument(null, path, true)) as Document;
+  } catch (error) {
+    handleError(error, path);
+  }
+  const { bundle: document } = await bundle({ config, doc: rootDocument });
   collectSpecData?.(document);
   const specVersion = detectSpec(document.parsed);
   const types = normalizeTypes(config.extendTypes(getTypes(specVersion), specVersion), config);
