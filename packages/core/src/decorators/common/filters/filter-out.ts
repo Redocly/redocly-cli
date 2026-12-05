@@ -1,4 +1,5 @@
 import { isRef } from '../../../ref-utils.js';
+import { isEmptyObject } from '../../../utils/is-empty-object.js';
 import { isPlainObject } from '../../../utils/is-plain-object.js';
 import { type Oas3Visitor, type Oas2Decorator, type Oas3Decorator } from '../../../visitors.js';
 import { checkIfMatchByStrategy, filter } from './filter-helper.js';
@@ -42,6 +43,25 @@ export const FilterOut: Oas3Decorator | Oas2Decorator = ({
                 if (shouldRemove) {
                   delete pathItem[method];
                 }
+              }
+            }
+
+            const { additionalOperations } = pathItem;
+            if (isPlainObject(additionalOperations)) {
+              for (const operationName of Object.keys(additionalOperations)) {
+                const operation = isRef(additionalOperations[operationName])
+                  ? ctx.resolve(additionalOperations[operationName]).node
+                  : additionalOperations[operationName];
+
+                if (
+                  isPlainObject(operation) &&
+                  checkIfMatchByStrategy(operation[property], value, strategy)
+                ) {
+                  delete additionalOperations[operationName];
+                }
+              }
+              if (isEmptyObject(additionalOperations)) {
+                delete pathItem.additionalOperations;
               }
             }
 
