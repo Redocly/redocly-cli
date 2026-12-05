@@ -2,7 +2,9 @@
 // (https://github.com/DavidAnson/markdownlint, MIT © David Anson).
 import { newLineRe } from '../../core/line-endings.js';
 import { filterByTypes } from '../../parser/index.js';
+import { computeMarkdocPairing } from '../../parser/markdoc/pairing.js';
 import type { Token, TokenTree } from '../../parser/types.js';
+import type { TokenRuleContext } from '../types.js';
 
 /** Adds the numbers from `start` to `end` (both included) to a set. */
 export function addRangeToSet(set: Set<number>, start: number, end: number): void {
@@ -607,4 +609,39 @@ function scanUndefinedReferences(
       }
     }
   }
+}
+
+/**
+ * Returns a function that gives the indentation of the Markdoc tag body that holds a line: the
+ * indentation of the innermost opening tag, when that tag is the first thing on its line. A tag
+ * body can be indented, so rules that check indentation measure from there. The function gives 0
+ * outside a tag body and when Markdoc parsing is off.
+ */
+export function markdocBodyIndent(ctx: TokenRuleContext): (line: number) => number {
+  if (!ctx.markdoc) return () => 0;
+
+  // The runner computes the pairing only for rules with the `markdoc` tag.
+  const { pairs } = computeMarkdocPairing(ctx.tree, {
+    selfClosingTags: ctx.markdoc.selfClosingTags,
+  });
+  const bodies = pairs
+    .filter(
+      ({ open }) => ctx.lines[open.startLine - 1]?.slice(0, open.startColumn - 1).trim() === ''
+    )
+    .map(({ open, close, depth }) => ({
+      firstLine: open.endLine + 1,
+      lastLine: close.startLine - 1,
+      depth,
+      indent: open.startColumn - 1,
+    }));
+  if (bodies.length === 0) return () => 0;
+
+  return (line) => {
+    let innermost: (typeof bodies)[number] | undefined;
+    for (const body of bodies) {
+      if (line < body.firstLine || line > body.lastLine) continue;
+      if (!innermost || body.depth > innermost.depth) innermost = body;
+    }
+    return innermost?.indent ?? 0;
+  };
 }

@@ -366,6 +366,8 @@ recheck:
 
 ### `ul-indent`
 
+When Markdoc parsing is on, `ul-indent` and `heading-start-left` measure indentation in a tag body from the indentation of the opening tag.
+
 | Option          | Type    | Default | Description                                                           |
 | --------------- | ------- | ------- | --------------------------------------------------------------------- |
 | `indent`        | number  | `2`     | Spaces per nesting level.                                             |
