@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -6,6 +6,10 @@ import { getFileBody } from '../../../commands/respect/request-file-loader.js';
 
 describe('getFileBody', () => {
   const directory = mkdtempSync(join(tmpdir(), 'respect-file-'));
+
+  afterAll(() => {
+    rmSync(directory, { recursive: true, force: true });
+  });
 
   it.each([
     ['image.png', 'image/png'],
