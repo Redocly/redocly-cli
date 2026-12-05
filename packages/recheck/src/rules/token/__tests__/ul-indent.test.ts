@@ -119,4 +119,8 @@ describe('ul-indent in indented Markdoc tag bodies', () => {
     const startIndented = tokenRuleHarness('ul-indent', { startIndented: true }, { markdoc: true });
     expect(await startIndented.lint('{% tab %}\n  - item\n{% /tab %}\n')).toEqual([]);
   });
+
+  it('passes a list in a tag inside a blockquote', async () => {
+    expect(await markdoc.lint('> {% tab %}\n> - item\n>   - nested\n> {% /tab %}\n')).toEqual([]);
+  });
 });

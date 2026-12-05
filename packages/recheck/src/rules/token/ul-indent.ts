@@ -53,8 +53,9 @@ export const ulIndent: TokenRule = {
     const startIndent = Number(ctx.config.startIndent ?? indent);
     const unorderedLists = new Map<
       Token,
-      { nesting: number; topListIndent?: number }
+      { nesting: number; topList?: Token }
     >();
+    const topListIndents = new Map<Token, number>();
     const markdocPairs = ctx.markdoc
       ? [...ctx.markdoc.pairing.pairs, ...ctx.markdoc.pairing.crossed]
       : [];
@@ -75,7 +76,7 @@ export const ulIndent: TokenRule = {
           const inTagBody =
             pair !== null && current.startLine > pair.open.endLine;
           if (current.type === "listUnordered") {
-            // The tag body indent already includes the lists around the tag.
+            // The top-level list's indent already includes the lists around the tag.
             if (!pair || inTagBody) {
               nesting++;
               topList = current;
@@ -94,23 +95,29 @@ export const ulIndent: TokenRule = {
           // which already lines up with the body (and the lists, quotes and footnotes around the tag).
           unorderedLists.set(token, {
             nesting,
-            topListIndent: pair ? topList.startColumn - 1 : undefined,
+            topList: pair ? topList : undefined,
           });
         }
       } else {
         // listItemPrefix
         const list = parent ? unorderedLists.get(parent) : undefined;
         if (list) {
-          const baseIndent =
-            list.topListIndent ??
-            (getParentOfType(token, ["gfmFootnoteDefinition"]) ? 4 : 0) +
-              (startIndented ? startIndent : 0);
-          const expectedIndent = baseIndent + list.nesting * indent;
           const blockQuoteAdjustment =
             lastBlockQuotePrefix?.endLine === startLine
               ? lastBlockQuotePrefix.endColumn - 1
               : 0;
           const actualIndent = startColumn - 1 - blockQuoteAdjustment;
+          let baseIndent: number;
+          if (list.topList) {
+            // The first item of the top-level list sets the base, measured like any item.
+            baseIndent = topListIndents.get(list.topList) ?? actualIndent;
+            topListIndents.set(list.topList, baseIndent);
+          } else {
+            baseIndent =
+              (getParentOfType(token, ["gfmFootnoteDefinition"]) ? 4 : 0) +
+              (startIndented ? startIndent : 0);
+          }
+          const expectedIndent = baseIndent + list.nesting * indent;
 
           if (expectedIndent !== actualIndent) {
             ctx.onError({
