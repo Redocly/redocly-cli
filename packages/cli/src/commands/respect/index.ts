@@ -1,7 +1,7 @@
 import { BaseResolver, HandledError, logger } from '@redocly/openapi-core';
 import { blue, green } from 'colorette';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, basename } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 import { jsonStringifyWithArrayBuffer } from '../../utils/json-stringify-with-array-buffer.js';
 import { readEnvVariables } from '../../utils/read-env-variables.js';
@@ -11,6 +11,7 @@ import { displayFilesSummaryTable } from './display-files-summary-table.js';
 import { createHarLog } from './har-logs/har-logs.js';
 import { withHar } from './har-logs/index.js';
 import { resolveMtlsCertificates } from './mtls/resolve-mtls-certificates.js';
+import { getFileBody } from './request-file-loader.js';
 
 export type MtlsConfig = {
   [domain: string]: {
@@ -83,16 +84,7 @@ export async function handleRespect({
       maxSteps: argv['max-steps'],
       maxFetchTimeout: argv['max-fetch-timeout'],
       executionTimeout: argv['execution-timeout'],
-      requestFileLoader: {
-        getFileBody: async (filePath: string) => {
-          if (!existsSync(filePath)) {
-            throw new Error(`File ${filePath} doesn't exist or isn't readable.`);
-          }
-
-          const buffer = readFileSync(filePath);
-          return new File([buffer], basename(filePath));
-        },
-      },
+      requestFileLoader: { getFileBody },
       envVariables: readEnvVariables(workingDir) || {},
       logger,
       fetch: customFetch as unknown as typeof fetch,
