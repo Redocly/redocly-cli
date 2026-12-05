@@ -1340,6 +1340,72 @@ describe('bundle with overlays', () => {
     `);
   });
 
+  it('should keep referenced schema properties when $ref has sibling properties and dereference is enabled', async () => {
+    const testDocument = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.2
+        info:
+          title: Test
+          version: 1.0.0
+        paths:
+          /items:
+            post:
+              requestBody:
+                content:
+                  application/json:
+                    schema:
+                      $ref: '#/components/schemas/Item'
+                      required: [name]
+                      properties:
+                        id:
+                          readOnly: true
+              responses:
+                '204':
+                  description: No content
+        components:
+          schemas:
+            Item:
+              type: object
+              required: [id]
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+      `,
+      ''
+    );
+
+    const {
+      bundle: { parsed },
+      problems,
+    } = await bundleDocument({
+      document: testDocument,
+      config: await createConfig({}),
+      externalRefResolver: new BaseResolver(),
+      dereference: true,
+      types: Oas3Types,
+    });
+
+    expect(problems).toHaveLength(0);
+    expect(parsed.paths['/items'].post.requestBody.content['application/json'].schema).toEqual({
+      type: 'object',
+      required: ['id', 'name'],
+      properties: {
+        id: { type: 'string', readOnly: true },
+        name: { type: 'string' },
+      },
+    });
+    expect(parsed.components.schemas.Item).toEqual({
+      type: 'object',
+      required: ['id'],
+      properties: {
+        id: { type: 'string' },
+        name: { type: 'string' },
+      },
+    });
+  });
+
   it('should dereference after applying overlays', async () => {
     const { bundle: res, problems } = await bundle({
       config: await createConfig({}),
