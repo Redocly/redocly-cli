@@ -8,7 +8,7 @@ However, most OpenAPI tools don't support that multi-file approach, and require 
 
 Redocly CLI can help you combine separate API description files (such as if you used the [`split`](./split.md) command) into one.
 The `bundle` command pulls the relevant parts of an API description into a single file output in JSON or YAML format.
-It supports OpenAPI, AsyncAPI, and Arazzo descriptions.
+It supports OpenAPI, AsyncAPI, Arazzo, Overlay, and Open-RPC descriptions.
 
 The `bundle` command differs from the [`join`](./join.md) command.
 The `bundle` command takes a root API description file as input and follows the `$ref` mentions to include all the referenced components into a single output file.
