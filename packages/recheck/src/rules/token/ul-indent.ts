@@ -3,7 +3,7 @@ import { filterByTypes } from '../../parser/index.js';
 // (https://github.com/DavidAnson/markdownlint, MIT © David Anson).
 import type { Token } from '../../parser/types.js';
 import type { TokenRule } from '../types.js';
-import { getParentOfType } from './helpers.js';
+import { getParentOfType, markdocBodyIndent } from './helpers.js';
 
 const unorderedListTypes = ['blockQuotePrefix', 'listItemPrefix', 'listUnordered'];
 const unorderedParentTypes = ['blockQuote', 'listOrdered', 'listUnordered'];
@@ -22,6 +22,7 @@ export const ulIndent: TokenRule = {
     const indent = Number(ctx.config.indent ?? 2);
     const startIndented = !!ctx.config.startIndented;
     const startIndent = Number(ctx.config.startIndent ?? indent);
+    const bodyIndent = markdocBodyIndent(ctx);
     const unorderedListNesting = new Map<Token, number>();
     let lastBlockQuotePrefix: Token | null = null;
 
@@ -50,10 +51,13 @@ export const ulIndent: TokenRule = {
         // listItemPrefix
         const nesting = parent ? unorderedListNesting.get(parent) : undefined;
         if (nesting !== undefined) {
-          const baseIndent = getParentOfType(token, ['gfmFootnoteDefinition']) ? 4 : 0;
-          const expectedIndent = baseIndent + (startIndented ? startIndent : 0) + nesting * indent;
           const blockQuoteAdjustment =
             lastBlockQuotePrefix?.endLine === startLine ? lastBlockQuotePrefix.endColumn - 1 : 0;
+          // A blockquote marker already accounts for the indentation of its line.
+          const baseIndent =
+            (getParentOfType(token, ['gfmFootnoteDefinition']) ? 4 : 0) +
+            (blockQuoteAdjustment === 0 ? bodyIndent(startLine) : 0);
+          const expectedIndent = baseIndent + (startIndented ? startIndent : 0) + nesting * indent;
           const actualIndent = startColumn - 1 - blockQuoteAdjustment;
 
           if (expectedIndent !== actualIndent) {
