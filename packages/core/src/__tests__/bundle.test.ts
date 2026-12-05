@@ -1376,16 +1376,14 @@ describe('bundle with overlays', () => {
       ''
     );
 
-    const {
-      bundle: { parsed },
-      problems,
-    } = await bundleDocument({
+    const { bundle: res, problems } = await bundleDocument({
       document: testDocument,
       config: await createConfig({}),
       externalRefResolver: new BaseResolver(),
       dereference: true,
       types: Oas3Types,
     });
+    const parsed = res.parsed as any;
 
     expect(problems).toHaveLength(0);
     expect(parsed.paths['/items'].post.requestBody.content['application/json'].schema).toEqual({
