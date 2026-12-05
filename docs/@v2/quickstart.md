@@ -61,7 +61,9 @@ Woohoo! Your API description is valid. 🎉
 You have 1 warning.
 ```
 
-The output shows any aspects where the OpenAPI doesn't meet the standard. If you get too much output, try adding the `--format summary` parameter to the command.
+The output shows any aspects where the API description doesn't meet the standard.
+If you get too much output, try adding the `--format summary` parameter to the command.
+The `lint` command also works with AsyncAPI and Arazzo descriptions.
 
 Feeling brave and highly API compliant? Try the `recommended` or `spec` ruleset instead and see how yours measures up.
 
