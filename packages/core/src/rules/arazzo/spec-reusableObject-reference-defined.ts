@@ -1,4 +1,5 @@
 import type { Location } from '../../ref-utils.js';
+import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
 
@@ -22,9 +23,14 @@ export const SpecReusableObjectReferenceDefined: Arazzo1Rule = () => {
   // The components come after the workflows, so a reference is checked when the walk ends.
   const componentReferences: ComponentReference[] = [];
 
-  function collectComponent(componentType: ComponentType) {
-    return (_component: unknown, { key }: UserContext) => {
-      definedComponents.add(`$components.${componentType}.${key}`);
+  // The names are the keys of the map: a component whose `$ref` does not resolve is still defined.
+  function collectComponents(componentType: ComponentType) {
+    return (components: unknown) => {
+      if (!isPlainObject(components)) return;
+
+      for (const name of Object.keys(components)) {
+        definedComponents.add(`$components.${componentType}.${name}`);
+      }
     };
   }
 
@@ -49,9 +55,9 @@ export const SpecReusableObjectReferenceDefined: Arazzo1Rule = () => {
   }
 
   return {
-    NamedParameters: { Parameter: collectComponent('parameters') },
-    NamedSuccessActions: { SuccessActionObject: collectComponent('successActions') },
-    NamedFailureActions: { FailureActionObject: collectComponent('failureActions') },
+    NamedParameters: collectComponents('parameters'),
+    NamedSuccessActions: collectComponents('successActions'),
+    NamedFailureActions: collectComponents('failureActions'),
     Parameters: collectReferences('parameters'),
     // success and failure action parameters, added in Arazzo 1.1
     ActionParameters: collectReferences('parameters'),
@@ -63,7 +69,7 @@ export const SpecReusableObjectReferenceDefined: Arazzo1Rule = () => {
           const prefix = `$components.${componentType}.`;
           const noun = COMPONENT_NOUNS[componentType];
 
-          if (!reference.startsWith(prefix)) {
+          if (!reference.startsWith(prefix) || reference === prefix) {
             report({
               message: `\`${reference}\` must reference a ${noun} in \`components.${componentType}\`, in the form \`${prefix}<name>\`.`,
               location,

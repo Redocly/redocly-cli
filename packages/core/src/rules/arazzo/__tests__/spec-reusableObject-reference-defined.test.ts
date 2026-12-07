@@ -29,6 +29,7 @@ describe('Arazzo spec-reusableObject-reference-defined', () => {
                 onSuccess:
                   - reference: $components.successActions.check-order
                   - reference: $components.failureActions.retry-order
+                  - reference: $components.successActions.notify
                 onFailure:
                   - reference: $components.failureActions.retry-order
               - stepId: get-order
@@ -37,6 +38,7 @@ describe('Arazzo spec-reusableObject-reference-defined', () => {
                   - reference: $components.parameters.missing
                   - reference: $components.successActions.check-order
                   - reference: $steps.create-order.outputs.orderId
+                  - reference: '$components.parameters.'
         components:
           parameters:
             api.key:
@@ -48,6 +50,8 @@ describe('Arazzo spec-reusableObject-reference-defined', () => {
               name: check-order
               type: goto
               stepId: get-order
+            notify:
+              $ref: '#/x-missing/notify'
           failureActions:
             retry-order:
               name: retry-order
@@ -116,6 +120,20 @@ describe('Arazzo spec-reusableObject-reference-defined', () => {
             },
           ],
           "message": "\`$steps.create-order.outputs.orderId\` must reference a parameter in \`components.parameters\`, in the form \`$components.parameters.<name>\`.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-reusableobject-reference-defined",
+          "ruleId": "spec-reusableObject-reference-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/1/parameters/3/reference",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "\`$components.parameters.\` must reference a parameter in \`components.parameters\`, in the form \`$components.parameters.<name>\`.",
           "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-reusableobject-reference-defined",
           "ruleId": "spec-reusableObject-reference-defined",
           "severity": "error",
