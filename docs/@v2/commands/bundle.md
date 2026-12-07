@@ -13,6 +13,8 @@ It supports OpenAPI, AsyncAPI, Arazzo, Overlay, and Open-RPC descriptions.
 The `bundle` command differs from the [`join`](./join.md) command.
 The `bundle` command takes a root API description file as input and follows the `$ref` mentions to include all the referenced components into a single output file.
 All components are automatically resolved and included without requiring explicit definitions.
+In an OpenAPI 3.2 description, a security requirement can name a security scheme by its URI: the bundle has the name of the bundled security scheme in its place.
+The URI stays unchanged when the security scheme is not in `components.securitySchemes` of the root file and contains a `$ref`.
 The `join` command can combine multiple OpenAPI files into a single unified API description file.
 
 The `bundle` command first executes preprocessors, then rules, then decorators.

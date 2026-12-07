@@ -14,7 +14,13 @@ import {
 } from '../ref-utils.js';
 import { type ResolvedRefMap, type Document } from '../resolve.js';
 import { reportUnresolvedRef } from '../rules/common/no-unresolved-refs.js';
-import { type OasRef, type Oas3Discriminator, type Oas3Example } from '../typings/openapi.js';
+import { resolveSecuritySchemeUri } from '../rules/utils.js';
+import {
+  type OasRef,
+  type Oas3Discriminator,
+  type Oas3Example,
+  type Oas3SecurityRequirement,
+} from '../typings/openapi.js';
 import { componentNameFromTitle } from '../utils/component-name-from-title.js';
 import { dequal } from '../utils/dequal.js';
 import { effectiveRefTarget } from '../utils/effective-ref-target.js';
@@ -126,6 +132,12 @@ export function mapTypeToComponent(typeName: string, version: SpecMajorVersion) 
   }
 }
 
+function containsRef(node: unknown): boolean {
+  if (isRef(node)) return true;
+  if (Array.isArray(node)) return node.some(containsRef);
+  return isPlainObject(node) && Object.values(node).some(containsRef);
+}
+
 export function makeBundleVisitor({
   version,
   dereference,
@@ -149,6 +161,7 @@ export function makeBundleVisitor({
   const firstSchemaLocationByName = new Map<string, Location>();
   const componentRefByNode = new Map<unknown, string>();
   const circularRefs: Array<{ node: OasRef; target: ComponentTarget; ctx: UserContext }> = [];
+  const rootSecuritySchemeNames = new Map<string, string>();
 
   const schemaComponentType = mapTypeToComponent('Schema', version)!;
 
@@ -230,6 +243,14 @@ export function makeBundleVisitor({
         rootLocation = ctx.location;
         if (version === 'oas3') {
           components = root.components = root.components || {};
+          for (const [name, scheme] of Object.entries(components.securitySchemes ?? {})) {
+            const schemeLocation = isRef(scheme)
+              ? ctx.resolve(scheme).location
+              : ctx.location.child(['components', 'securitySchemes', name]);
+            if (schemeLocation && !rootSecuritySchemeNames.has(schemeLocation.absolutePointer)) {
+              rootSecuritySchemeNames.set(schemeLocation.absolutePointer, name);
+            }
+          }
         } else if (version === 'oas2') {
           components = root;
         } else if (version === 'async2') {
@@ -295,6 +316,40 @@ export function makeBundleVisitor({
         },
       },
     };
+
+    visitor.SecurityRequirement = {
+      leave(requirement: Oas3SecurityRequirement, ctx: UserContext) {
+        if (!isPlainObject(requirement)) return;
+
+        const bundledRequirement: Oas3SecurityRequirement = {};
+        for (const [name, scopes] of Object.entries(requirement)) {
+          const bundledName = bundledSecuritySchemeName(name, ctx);
+          const scopesOfSameScheme = bundledRequirement[bundledName];
+          bundledRequirement[bundledName] =
+            Array.isArray(scopesOfSameScheme) && Array.isArray(scopes)
+              ? [...new Set([...scopesOfSameScheme, ...scopes])]
+              : scopes;
+          delete requirement[name];
+        }
+        Object.assign(requirement, bundledRequirement);
+      },
+    };
+  }
+
+  function bundledSecuritySchemeName(name: string, ctx: UserContext): string {
+    // a name that is identical to a component name is the component name
+    if (components.securitySchemes?.[name] !== undefined) return name;
+    if (keepUrlRefs && isAbsoluteUrl(name) && !isFileUrl(name)) return name;
+
+    const scheme = resolveSecuritySchemeUri(name, ctx);
+    if (!scheme) return name;
+
+    const rootName = rootSecuritySchemeNames.get(scheme.location.absolutePointer);
+    if (rootName !== undefined) return rootName;
+    // the references inside the scheme are relative to its file and are not bundled with it
+    if (containsRef(scheme.node)) return name;
+
+    return pointerBaseName(saveComponent('securitySchemes', scheme, ctx));
   }
 
   // Registers the rewritten pointer in the map with the same resolution the original ref had.

@@ -90,9 +90,10 @@ components:
 ```
 
 In OpenAPI 3.2, a security requirement can also name a security scheme by its URI.
-The rule does not check such a name, because a URI can point to another document.
-The rule treats a name as a URI only when it contains a character that a component name cannot have, such as `/` or `#`.
-To reference a security scheme by a single-segment URI, write `./security.yaml` instead of `security.yaml`.
+The rule resolves the URI relative to the file that holds the security requirement, and reports a URI that does not resolve to a security scheme.
+The rule resolves a name that starts with `#`, `./`, or `../`, contains `/`, or ends with `.yaml`, `.yml`, or `.json`.
+It does not check a URI of another form, such as a URN, because it cannot resolve it.
+Every other name is the name of a component.
 
 ```yaml
 security:

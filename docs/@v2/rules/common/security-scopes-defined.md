@@ -28,6 +28,9 @@ Other scheme types are skipped: `openIdConnect` scopes are defined behind the di
 For the remaining types OpenAPI 3.1 and later allow arbitrary role names.
 Requirements that reference undefined security schemes are skipped as well — those are reported by the [security-defined](../oas/security-defined.md) rule.
 
+In OpenAPI 3.2, a security requirement can name a security scheme by its URI.
+The rule checks the scopes against the scheme that the URI points to.
+
 ## API design principles
 
 A scope that is used in a security requirement but not declared in the security scheme is almost always a typo or a leftover from a renamed scope.

@@ -1,0 +1,53 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      security:
+        - apiKey: []
+        - internalKey: []
+      responses:
+        '200':
+          description: Successful operation.
+  /menu:
+    get:
+      operationId: listMenuItems
+      security:
+        - oauth:
+            - menu:read
+        - sessionCookie: []
+        - security-schemes.yaml#/partnerOAuth:
+            - menu:read
+      responses:
+        '200':
+          description: Successful operation.
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    oauth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.cafe.example.com/token
+          scopes:
+            menu:read: Read the menu
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+    internalKey:
+      type: apiKey
+      in: header
+      name: X-Internal-Key
+
+bundling openapi.yaml using configuration for api 'main'...
+📦 Created a bundle for openapi.yaml at stdout <test>ms.
+🧹 Removed 1 unused components.
+
+Exit code: 0
