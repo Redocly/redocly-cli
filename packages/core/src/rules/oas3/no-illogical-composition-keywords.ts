@@ -20,6 +20,12 @@ type SourcedSchema = {
   source: string | undefined;
 };
 
+type SingleSchemaWrapper = {
+  parentSchema: CompositionSchema;
+  members: CompositionSchema[];
+  ctx: UserContext;
+};
+
 type SchemaProperties = NonNullable<CompositionSchema['properties']>;
 
 type PropertyComparison = {
@@ -64,6 +70,7 @@ const UNDERSTOOD_KEYWORDS: ReadonlySet<string> = new Set<keyof Oas3Schema | keyo
 
 export const NoIllogicalCompositionKeywords: Oas3Rule = () => {
   const namedSchemas = new Set<CompositionSchema>();
+  const singleSchemaWrappers: SingleSchemaWrapper[] = [];
 
   return {
     NamedSchemas: {
@@ -72,9 +79,9 @@ export const NoIllogicalCompositionKeywords: Oas3Rule = () => {
       },
     },
 
-    Schema(schema, { rawNode }) {
-      if (isRef(rawNode)) {
-        namedSchemas.add(schema);
+    ref(_ref, { type }, resolved) {
+      if (type.name === 'Schema' && resolved.node) {
+        namedSchemas.add(resolved.node);
       }
     },
 
@@ -82,17 +89,26 @@ export const NoIllogicalCompositionKeywords: Oas3Rule = () => {
       const parentSchema = ctx.parent as CompositionSchema;
       if (!Array.isArray(members)) return;
 
-      if (
-        members.length === 0 ||
-        (members.length === 1 &&
-          Object.keys(parentSchema).length === 1 &&
-          !isSubtypeOfDiscriminatedSchema(members[0], namedSchemas.has(parentSchema), ctx.resolve))
-      ) {
+      if (members.length === 0) {
         reportSingleSchema(members, 'allOf', ctx);
+      }
+      if (members.length === 1 && Object.keys(parentSchema).length === 1) {
+        singleSchemaWrappers.push({ parentSchema, members, ctx });
       }
 
       reportEmptyMembers(members, 'allOf', ctx);
       reportDuplicateMembers(members, 'allOf', ctx);
+    },
+
+    Root: {
+      leave() {
+        for (const { parentSchema, members, ctx } of singleSchemaWrappers) {
+          const isNamedSchema = namedSchemas.has(parentSchema);
+          if (!isSubtypeOfDiscriminatedSchema(members[0], isNamedSchema, ctx.resolve)) {
+            reportSingleSchema(members, 'allOf', ctx);
+          }
+        }
+      },
     },
 
     AnyOf(members, ctx) {

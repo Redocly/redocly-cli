@@ -1711,6 +1711,50 @@ describe('Oas3 no-illogical-composition-keywords', () => {
       `);
     });
 
+    it('should not report a single-schema allOf that a later $ref points to', async () => {
+      const document = parseYamlToDocument(
+        outdent`
+          openapi: 3.1.0
+          info:
+            title: Cafe
+            version: '1.0'
+          paths: {}
+          components:
+            schemas:
+              MenuItem:
+                type: object
+                required: [category]
+                properties:
+                  category:
+                    type: string
+                discriminator:
+                  propertyName: category
+              OrderItem:
+                type: object
+                properties:
+                  menuItem:
+                    allOf:
+                      - $ref: '#/components/schemas/MenuItem'
+              Receipt:
+                type: object
+                properties:
+                  item:
+                    $ref: '#/components/schemas/OrderItem/properties/menuItem'
+        `,
+        'foobar.yaml'
+      );
+
+      const results = await lintDocument({
+        externalRefResolver: new BaseResolver(),
+        document,
+        config: await createConfig({
+          rules: { 'no-illogical-composition-keywords': 'error' },
+        }),
+      });
+
+      expect(replaceSourceWithRef(results)).toEqual([]);
+    });
+
     it('should report a single-schema allOf that wraps a discriminated oneOf', async () => {
       const document = parseYamlToDocument(
         outdent`
