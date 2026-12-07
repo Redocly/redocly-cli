@@ -210,6 +210,7 @@ type Oas3FlatVisitor = {
   MediaType?: VisitFunctionOrObject<Oas3MediaType<Oas3Schema | Oas3_1Schema>>;
   Example?: VisitFunctionOrObject<Oas3Example>;
   Encoding?: VisitFunctionOrObject<Oas3Encoding<Oas3Schema | Oas3_1Schema>>;
+  HeadersMap?: VisitFunctionOrObject<Record<string, Oas3Header<Oas3Schema | Oas3_1Schema>>>;
   Header?: VisitFunctionOrObject<Oas3Header<Oas3Schema | Oas3_1Schema>>;
   Responses?: VisitFunctionOrObject<Record<string, Oas3Response<Oas3Schema | Oas3_1Schema>>>;
   Response?: VisitFunctionOrObject<Oas3Response<Oas3Schema | Oas3_1Schema>>;
