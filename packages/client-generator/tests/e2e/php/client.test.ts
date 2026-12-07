@@ -105,7 +105,7 @@ describe('generate-client php generator, parameter names an SDK cannot take lite
     // A parameter named after one of the signature's own arguments moves aside too.
     expect(source).toContain('public function makeThing(string $body2, string $ctx, Thing $body');
     // The request is unchanged: the query keys keep the wire names.
-    expect(source).toContain("$query['id'] = $id2;");
+    expect(source).toContain("$_query['id'] = $id2;");
     const lint = spawnSync('php', ['-l', join(dir, 'client.php')], { encoding: 'utf-8' });
     expect(lint.status, `${lint.stdout}\n${lint.stderr}`).toBe(0);
   });
@@ -147,5 +147,105 @@ describe('generate-client php generator, an enum as a path parameter', () => {
     } finally {
       await server.close();
     }
+  });
+});
+
+describe('generate-client php generator, a paginated operation under a path parameter', () => {
+  let dir: string;
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'php-page-path-'));
+    await generateClient({
+      api: join(__dirname, '../fixtures/paginated-path-param.yaml'),
+      output: join(dir, 'client.ts'),
+      generators: ['php'],
+    });
+  });
+
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('the pagination methods pass PHPStan level 5', () => {
+    const result = spawnSync(
+      'phpstan',
+      ['analyse', '--no-progress', '--level=5', '--memory-limit=1G', join(dir, 'client.php')],
+      { encoding: 'utf-8' }
+    );
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+  });
+
+  it.each(['listOrderItemsPages', 'listOrderItemsItems'])(
+    '%s substitutes the path parameter on every page',
+    async (method) => {
+      const result = await runCommand('php', [
+        '-d',
+        'display_errors=stderr',
+        join(__dirname, 'consumer/paginate_path_param.php'),
+        dir,
+        method,
+      ]);
+      expect(result.status, result.stderr).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual([
+        ['https://api.example.com/orders/ord%2F7/items', null],
+        ['https://api.example.com/orders/ord%2F7/items', 'c2'],
+      ]);
+    }
+  );
+});
+
+describe('generate-client php generator, parameters named like the variables of a method', () => {
+  const spec = join(__dirname, '../fixtures/local-name-params.yaml');
+  let dir: string;
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'php-local-names-'));
+    await generateClient({
+      api: spec,
+      output: join(dir, 'client.ts'),
+      generators: ['php'],
+    });
+  });
+
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('sends the values the caller passed', async () => {
+    const server = await MockServer.start(spec, {
+      handlers: {
+        getThing: () => ({ status: 200, body: { this: 'x' } }),
+        listItems: ({ request }) => ({
+          status: 200,
+          body: { items: [{}], next: request.query.cursor === undefined ? 'c2' : undefined },
+        }),
+      },
+    });
+    try {
+      const result = await runCommand('php', [
+        join(__dirname, 'consumer/local_name_params.php'),
+        dir,
+        server.url,
+      ]);
+      expect(result.status, `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`).toBe(0);
+      expect(result.stdout).toContain('PHP_LOCAL_NAMES_OK');
+      expect(server.requests.map((request) => request.url)).toEqual([
+        '/things/t%2F1?query=q1&this=t1',
+        '/items?base=b1',
+        '/items?base=b1&cursor=c2',
+      ]);
+      expect(server.handlerErrors).toEqual([]);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('passes PHPStan level 5', () => {
+    const result = spawnSync(
+      'phpstan',
+      ['analyse', '--no-progress', '--level=5', '--memory-limit=1G', join(dir, 'client.php')],
+      { encoding: 'utf-8' }
+    );
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
   });
 });

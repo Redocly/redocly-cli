@@ -74,7 +74,7 @@ export type MenuBaseItem = {
      */
     price: number;
     /**
-     * Photo of the menu item. Must be a PNG image and less than 1MB.
+     * Photo of the menu item. Must be a PNG image less than 1MB in size.
      * @format binary
      */
     photo?: Blob | null;
@@ -144,7 +144,7 @@ export type Error_2 = {
     status: number;
     /**
      * URI reference that identifies the specific occurrence of the problem, e.g. by adding a fragment identifier or sub-path to the problem type.
-     * May be used to locate the root of this problem in the source code.
+     * Can be used to locate the root of this problem in the source code.
      * @format uri-reference
      */
     instance?: string;
@@ -165,11 +165,6 @@ export const OrderStatus = {
     completed: "completed",
     canceled: "canceled"
 } as const;
-
-/**
- * Order priority, from 1 (low) to 3 (high).
- */
-export type OrderPriority = 1 | 2 | 3;
 
 export type Order = {
     /**
@@ -196,11 +191,6 @@ export type Order = {
      * @minimum 0
      */
     readonly totalPrice?: number;
-    priority?: OrderPriority;
-    /**
-     * Customer rating of the order.
-     */
-    rating?: 1 | 2 | 3 | 4 | 5;
     /**
      * Created date.
      * @format date-time
@@ -317,12 +307,12 @@ export type RevenueStatistics = {
     canceledOrders: number;
     /**
      * Start date of the revenue calculation period.
-     * @format date
+     * @format date-time
      */
     startDate: string;
     /**
      * End date of the revenue calculation period.
-     * @format date
+     * @format date-time
      */
     endDate: string;
 };
@@ -339,7 +329,7 @@ export type RegisterClientObject = {
     /**
      * List of scopes.
      */
-    scopes?: ("menu:read" | "menu:write" | "orders:read" | "orders:write")[];
+    scopes?: ("menu:read" | "menu:write" | "orders:read" | "orders:write" | "revenue:read")[];
     /**
      * List of grant types.
      */
@@ -388,7 +378,7 @@ export type OAuth2Client = {
     /**
      * List of scopes (registered metadata).
      */
-    scopes?: ("menu:read" | "menu:write" | "orders:read" | "orders:write")[];
+    scopes?: ("menu:read" | "menu:write" | "orders:read" | "orders:write" | "revenue:read")[];
     /**
      * List of grant types (registered metadata).
      */
@@ -430,7 +420,7 @@ export type ListMenuItemsQuery = {
      */
     after?: string;
     /**
-     * Use the `startCursor` as a value for the `before` parameter to get the next page.
+     * Use the `startCursor` as a value for the `before` parameter to get the previous page.
      */
     before?: string;
     /**
@@ -440,35 +430,25 @@ export type ListMenuItemsQuery = {
     sort?: string;
     /**
      * Filters the collection items using space-separated `field:value` pairs.
+     * See each list endpoint for the specific fields it supports.
      *
      * **Format:** `field1:value1 field2:value2`
      *
      * **Supported operators:**
-     * - `field:value` - Exact match
-     * - `field:value1,value2` - Match any of the comma-separated values (OR)
-     * - Time ranges: Use `30d` (30 days), `7d` (7 days), `1h` (1 hour), etc.
-     *
-     * **Examples:**
-     * - `status:placed` - Filter by single status.
-     * - `status:placed,completed` - Filter by multiple statuses.
-     * - `createdAt:30d` - Filter orders created in the last 30 days.
-     * - `orderId:ord_01h1s5z6vf2mm1mz3hevnn9va7` - Filter by specific order ID.
-     * - `status:placed createdAt:7d` - Combine multiple filters.
+     * - `field:value` - exact match
+     * - `field:value1,value2` - match any of the comma-separated values (OR)
+     * - Time ranges (on date fields): use `30d` (30 days), `7d` (7 days), `1h` (1 hour), etc.
      */
     filter?: string;
     /**
-     * Performs a case-insensitive text search across relevant fields in the collection.
-     *
-     * **Fields searched depend on the endpoint:**
-     * - **Menu items:** `name`, `photoTextDescription`
-     * - **Orders:** `customerName`, `id`
-     *
-     * Returns items where any of the searchable fields contain the search term as a substring.
+     * Performs a case-insensitive text search across the endpoint's searchable fields,
+     * returning items where any of those fields contain the search term as a substring.
+     * See each list endpoint for the specific fields it searches.
      */
     search?: string;
     /**
-     * Use to return a number of results per page.
-     * If there is more data, use in combination with `after` to page through the data.
+     * Specify the number of results per page.
+     * If there is more data, use in combination with `after` to page through all results.
      * @minimum 1
      * @maximum 100
      */
@@ -528,20 +508,14 @@ export type ListOrdersResult = OrderList;
 export type ListOrdersQuery = {
     /**
      * Filters the collection items using space-separated `field:value` pairs.
+     * See each list endpoint for the specific fields it supports.
      *
      * **Format:** `field1:value1 field2:value2`
      *
      * **Supported operators:**
-     * - `field:value` - Exact match
-     * - `field:value1,value2` - Match any of the comma-separated values (OR)
-     * - Time ranges: Use `30d` (30 days), `7d` (7 days), `1h` (1 hour), etc.
-     *
-     * **Examples:**
-     * - `status:placed` - Filter by single status.
-     * - `status:placed,completed` - Filter by multiple statuses.
-     * - `createdAt:30d` - Filter orders created in the last 30 days.
-     * - `orderId:ord_01h1s5z6vf2mm1mz3hevnn9va7` - Filter by specific order ID.
-     * - `status:placed createdAt:7d` - Combine multiple filters.
+     * - `field:value` - exact match
+     * - `field:value1,value2` - match any of the comma-separated values (OR)
+     * - Time ranges (on date fields): use `30d` (30 days), `7d` (7 days), `1h` (1 hour), etc.
      */
     filter?: string;
     /**
@@ -550,8 +524,8 @@ export type ListOrdersQuery = {
      */
     sort?: string;
     /**
-     * Use to return a number of results per page.
-     * If there is more data, use in combination with `after` to page through the data.
+     * Specify the number of results per page.
+     * If there is more data, use in combination with `after` to page through all results.
      * @minimum 1
      * @maximum 100
      */
@@ -561,17 +535,13 @@ export type ListOrdersQuery = {
      */
     after?: string;
     /**
-     * Use the `startCursor` as a value for the `before` parameter to get the next page.
+     * Use the `startCursor` as a value for the `before` parameter to get the previous page.
      */
     before?: string;
     /**
-     * Performs a case-insensitive text search across relevant fields in the collection.
-     *
-     * **Fields searched depend on the endpoint:**
-     * - **Menu items:** `name`, `photoTextDescription`
-     * - **Orders:** `customerName`, `id`
-     *
-     * Returns items where any of the searchable fields contain the search term as a substring.
+     * Performs a case-insensitive text search across the endpoint's searchable fields,
+     * returning items where any of those fields contain the search term as a substring.
+     * See each list endpoint for the specific fields it searches.
      */
     search?: string;
 };
@@ -598,17 +568,8 @@ export type GetOrderByIdPath = {
     orderId: string;
 };
 
-export type GetOrderByIdHeaders = {
-    /**
-     * Optional client-supplied correlation ID, echoed in logs and traces.
-     * @format uuid
-     */
-    "X-Request-Id"?: string;
-};
-
 export type GetOrderByIdVariables = {
     path: GetOrderByIdPath;
-    headers?: GetOrderByIdHeaders;
 };
 
 export type DeleteOrderResult = void;
@@ -649,20 +610,14 @@ export type ListOrderItemsResult = Omit<OrderItem, "menuItemId">[];
 export type ListOrderItemsQuery = {
     /**
      * Filters the collection items using space-separated `field:value` pairs.
+     * See each list endpoint for the specific fields it supports.
      *
      * **Format:** `field1:value1 field2:value2`
      *
      * **Supported operators:**
-     * - `field:value` - Exact match
-     * - `field:value1,value2` - Match any of the comma-separated values (OR)
-     * - Time ranges: Use `30d` (30 days), `7d` (7 days), `1h` (1 hour), etc.
-     *
-     * **Examples:**
-     * - `status:placed` - Filter by single status.
-     * - `status:placed,completed` - Filter by multiple statuses.
-     * - `createdAt:30d` - Filter orders created in the last 30 days.
-     * - `orderId:ord_01h1s5z6vf2mm1mz3hevnn9va7` - Filter by specific order ID.
-     * - `status:placed createdAt:7d` - Combine multiple filters.
+     * - `field:value` - exact match
+     * - `field:value1,value2` - match any of the comma-separated values (OR)
+     * - Time ranges (on date fields): use `30d` (30 days), `7d` (7 days), `1h` (1 hour), etc.
      */
     filter?: string;
 };
@@ -677,13 +632,13 @@ export type GetRevenueQuery = {
     /**
      * Start date for the revenue calculation period (ISO 8601 datetime format).
      * Defaults to 30 days ago if not provided.
-     * @format date
+     * @format date-time
      */
     startDate?: string;
     /**
      * End date for the revenue calculation period (ISO 8601 datetime format).
      * Defaults to current time if not provided.
-     * @format date
+     * @format date-time
      */
     endDate?: string;
 };
@@ -745,7 +700,6 @@ export type Ops = {
     getOrderById: {
         args: {
             path: GetOrderByIdPath;
-            headers?: GetOrderByIdHeaders;
         };
         result: GetOrderByIdResult;
     };
@@ -794,11 +748,11 @@ export const OPERATIONS = {
     getMenuItemPhoto: { id: "getMenuItemPhoto", method: "GET", path: "/menu-item-images/{menuItemId}", tags: ["Products"], params: [{ name: "menuItemId", in: "path" }, { name: "photoSize", in: "query" }], responseKind: "blob" },
     listOrders: { id: "listOrders", method: "GET", path: "/orders", tags: ["Orders"], params: [{ name: "filter", in: "query" }, { name: "sort", in: "query" }, { name: "limit", in: "query" }, { name: "after", in: "query" }, { name: "before", in: "query" }, { name: "search", in: "query" }], security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
     createOrder: { id: "createOrder", method: "POST", path: "/orders", tags: ["Orders"], body: { contentType: "application/json" }, security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
-    getOrderById: { id: "getOrderById", method: "GET", path: "/orders/{orderId}", tags: ["Orders"], params: [{ name: "orderId", in: "path" }, { name: "X-Request-Id", in: "header" }], security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
+    getOrderById: { id: "getOrderById", method: "GET", path: "/orders/{orderId}", tags: ["Orders"], params: [{ name: "orderId", in: "path" }], security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
     deleteOrder: { id: "deleteOrder", method: "DELETE", path: "/orders/{orderId}", tags: ["Orders"], params: [{ name: "orderId", in: "path" }], responseKind: "void", security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
     updateOrder: { id: "updateOrder", method: "PATCH", path: "/orders/{orderId}", tags: ["Orders"], params: [{ name: "orderId", in: "path" }], body: { contentType: "application/json" }, security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
     listOrderItems: { id: "listOrderItems", method: "GET", path: "/order-items", tags: ["Orders"], params: [{ name: "filter", in: "query" }], security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
-    getRevenue: { id: "getRevenue", method: "GET", path: "/revenue", tags: ["Statistics"], params: [{ name: "startDate", in: "query" }, { name: "endDate", in: "query" }], security: [[{ scheme: "ApiKey", kind: "apiKey", name: "X-API-Key", in: "header" }]] },
+    getRevenue: { id: "getRevenue", method: "GET", path: "/revenue", tags: ["Statistics"], params: [{ name: "startDate", in: "query" }, { name: "endDate", in: "query" }], security: [[{ scheme: "ApiKey", kind: "apiKey", name: "X-API-Key", in: "header" }], [{ scheme: "OAuth2", kind: "bearer" }]] },
     registerOAuth2Client: { id: "registerOAuth2Client", method: "POST", path: "/oauth2/register", tags: ["Authorization"], body: { contentType: "application/json" } }
 } as const satisfies Record<string, OperationDescriptor>;
 

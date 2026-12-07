@@ -1,15 +1,10 @@
 // The `pagination` stage: `<ident>_pages` / `<ident>_items` iterator methods for
 // paginated operations, sync and async.
 
-import {
-  type DateType,
-  jsonSuccessSchema,
-  type OperationModel,
-  uniqueIdentifiers,
-} from '@redocly/client-generator';
+import { type DateType, jsonSuccessSchema, type OperationModel } from '@redocly/client-generator';
 import type { PythonPrinter } from '@redocly/client-generator/printers/python';
 
-import { METHOD_ARG_SLOTS, naming, PY } from './naming.ts';
+import { methodArguments, naming } from './naming.ts';
 import { pythonType } from './types.ts';
 
 /** `<ident>_pages` / `<ident>_items` iterator methods for a paginated operation. */
@@ -23,18 +18,9 @@ export function writePaginationWrappers(
 ): void {
   const success = jsonSuccessSchema(op);
   const pageType = success === undefined ? 'Any' : pythonType(success, dateType);
-  // The iterators take the same arguments as the operation itself, computed the same way,
-  // so a name the method moved aside (`id_2`) is the same name here — copying a call from
-  // one to the other has to keep working. Path values are substituted, not dropped.
-  const argNames = uniqueIdentifiers(
-    [...op.pathParams, ...op.queryParams].map((param) => param.name),
-    { style: 'snake', reserved: PY, taken: METHOD_ARG_SLOTS }
-  );
-  const pathArgs = op.pathParams.map((param, index) => ({ param, python: argNames[index] }));
-  const queryArgs = op.queryParams.map((param, index) => ({
-    param,
-    python: argNames[op.pathParams.length + index],
-  }));
+  // The iterators take the same arguments as the operation itself, so a name the method
+  // moved aside (`id_2`) is the same name here. Path values are substituted, not dropped.
+  const { pathArgs, queryArgs } = methodArguments(op);
   const positional = pathArgs.map(
     ({ param, python }) => `${python}: ${pythonType(param.schema, dateType)}`
   );
@@ -54,69 +40,75 @@ export function writePaginationWrappers(
   const itemsFn = isAsync ? 'aiter_items' : 'iter_items';
 
   const writeCallClosure = () => {
-    printer.line('base: Dict[str, Any] = {}');
+    printer.line('_base: Dict[str, Any] = {}');
     for (const { param, python } of queryArgs) {
       printer.block(`if ${python} is not None:`, () => {
-        printer.line(`base[${naming.string(param.name)}] = encode(${python})`);
+        printer.line(`_base[${naming.string(param.name)}] = encode(${python})`);
       });
     }
     const prefix = isAsync ? 'async def' : 'def';
     const awaitKw = isAsync ? 'await ' : '';
-    printer.block(`${prefix} _page(page_params: Dict[str, Any]) -> Tuple[Any, Any]:`, () => {
-      printer.line('auth_headers, auth_query = resolve_auth(op.get("security") or [], self._auth)');
+    printer.block(`${prefix} _page(_page_params: Dict[str, Any]) -> Tuple[Any, Any]:`, () => {
+      printer.line(
+        '_auth_headers, _auth_query = resolve_auth(_op.get("security") or [], self._auth)'
+      );
       const pathDict = pathArgs
         .map(({ param, python }) => `${naming.string(param.name)}: ${python}`)
         .join(', ');
-      printer.line(`url = build_url(self._server_url, op["path"], {${pathDict}})`);
+      printer.line(`_url = build_url(self._server_url, _op["path"], {${pathDict}})`);
       printer.line(
-        `response = ${awaitKw}${isAsync ? 'send_async' : 'send'}(self._http, self._config, op, url, method=op["method"], ` +
-          'headers={**auth_headers, **(headers or {})}, params={**page_params, **auth_query}, ' +
+        `_response = ${awaitKw}${isAsync ? 'send_async' : 'send'}(self._http, self._config, _op, _url, method=_op["method"], ` +
+          'headers={**_auth_headers, **(headers or {})}, params={**_page_params, **_auth_query}, ' +
           'timeout=timeout, retry=retry)'
       );
-      printer.block('if not response.is_success:', () => {
+      printer.block('if not _response.is_success:', () => {
         printer.line(
-          'raise ApiError(url, response.status_code, response.reason_phrase, _safe_json(response))'
+          'raise ApiError(_url, _response.status_code, _response.reason_phrase, _safe_json(_response))'
         );
       });
-      printer.line('return _safe_json(response), response');
+      printer.line('return _safe_json(_response), _response');
     });
   };
 
   // pages: raw page JSON decoded into the page model per page.
   if (isAsync) {
     printer.block(`async def ${ident}_pages(${signature}) -> ${iterType}[${pageType}]:`, () => {
-      printer.line(`op = _OPERATIONS["${ident}"]`);
+      printer.line(`_op = _OPERATIONS["${ident}"]`);
       writeCallClosure();
-      printer.block(`async for page in ${pagesFn}(_page, op["pagination"], base):`, () => {
-        printer.line(pageType === 'Any' ? 'yield page' : `yield decode(${pageType}, page)`);
+      printer.block(`async for _raw_page in ${pagesFn}(_page, _op["pagination"], _base):`, () => {
+        printer.line(
+          pageType === 'Any' ? 'yield _raw_page' : `yield decode(${pageType}, _raw_page)`
+        );
       });
     });
     printer.blank();
     printer.block(`async def ${ident}_items(${signature}) -> ${iterType}[${itemType}]:`, () => {
-      printer.line(`op = _OPERATIONS["${ident}"]`);
+      printer.line(`_op = _OPERATIONS["${ident}"]`);
       writeCallClosure();
-      printer.block(`async for item in ${itemsFn}(_page, op["pagination"], base):`, () => {
-        printer.line(itemType === 'Any' ? 'yield item' : `yield decode(${itemType}, item)`);
+      printer.block(`async for _raw_item in ${itemsFn}(_page, _op["pagination"], _base):`, () => {
+        printer.line(
+          itemType === 'Any' ? 'yield _raw_item' : `yield decode(${itemType}, _raw_item)`
+        );
       });
     });
   } else {
     printer.block(`def ${ident}_pages(${signature}) -> ${iterType}[${pageType}]:`, () => {
-      printer.line(`op = _OPERATIONS["${ident}"]`);
+      printer.line(`_op = _OPERATIONS["${ident}"]`);
       writeCallClosure();
       printer.line(
         pageType === 'Any'
-          ? `return ${pagesFn}(_page, op["pagination"], base)`
-          : `return (decode(${pageType}, page) for page in ${pagesFn}(_page, op["pagination"], base))`
+          ? `return ${pagesFn}(_page, _op["pagination"], _base)`
+          : `return (decode(${pageType}, _raw_page) for _raw_page in ${pagesFn}(_page, _op["pagination"], _base))`
       );
     });
     printer.blank();
     printer.block(`def ${ident}_items(${signature}) -> ${iterType}[${itemType}]:`, () => {
-      printer.line(`op = _OPERATIONS["${ident}"]`);
+      printer.line(`_op = _OPERATIONS["${ident}"]`);
       writeCallClosure();
       printer.line(
         itemType === 'Any'
-          ? `return ${itemsFn}(_page, op["pagination"], base)`
-          : `return (decode(${itemType}, item) for item in ${itemsFn}(_page, op["pagination"], base))`
+          ? `return ${itemsFn}(_page, _op["pagination"], _base)`
+          : `return (decode(${itemType}, _raw_item) for _raw_item in ${itemsFn}(_page, _op["pagination"], _base))`
       );
     });
   }

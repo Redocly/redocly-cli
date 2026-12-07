@@ -12,6 +12,7 @@ describe('join', () => {
   describe('without options', () => {
     const testDirNames = [
       'fails-if-no-info-section',
+      'fails-if-invalid-yaml',
       'fails-if-tags-duplication',
       'reference-in-description',
       'two-files-with-no-errors',
