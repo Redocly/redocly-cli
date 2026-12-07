@@ -205,7 +205,10 @@ async function fetchWebsiteSkills(): Promise<Skill[]> {
 
 async function download(url: string): Promise<string> {
   const { fetchWithTimeout } = await import('../utils/fetch-with-timeout.js');
-  const response = await fetchWithTimeout(url, { timeout: DEFAULT_FETCH_TIMEOUT });
+  const response = await fetchWithTimeout(url, {
+    timeout: DEFAULT_FETCH_TIMEOUT,
+    redirect: 'error',
+  });
   if (!response.ok) {
     throw new Error(`${url} responded with status ${response.status}.`);
   }

@@ -110,6 +110,9 @@ describe('handleSkills', () => {
     expect(warn).toHaveBeenCalledWith(
       'Skipped the changed-skill skill because the downloaded file does not match its checksum.\n'
     );
+    for (const url of [`${SITE}/index.json`, `${SITE}/website-skill/SKILL.md`]) {
+      expect(fetch).toHaveBeenCalledWith(url, expect.objectContaining({ redirect: 'error' }));
+    }
   });
 
   it('installs the bundled skills when redocly.com is not available', async () => {
