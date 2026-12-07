@@ -1,4 +1,5 @@
 import type { Location } from '../../ref-utils.js';
+import { parseRuntimeExpression } from '../../runtime-expressions/index.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
@@ -37,12 +38,21 @@ export const SpecReusableObjectReferenceDefined: Arazzo1Rule = () => {
   // The list tells which component a Reusable Object must link to, so the lists are visited
   // instead of the Reusable Objects.
   function collectReferences(componentType: ComponentType) {
-    return (list: unknown, { report, location }: UserContext) => {
+    return (list: unknown, { report, location, specVersion }: UserContext) => {
       // A list can have a wrong type: this rule also runs on a description that `struct` rejects.
       if (!Array.isArray(list)) return;
 
       for (const [index, item] of list.entries()) {
         if (typeof item?.reference !== 'string') continue;
+
+        // `spec-no-invalid-runtime-expressions` reports a reference that is not a runtime expression.
+        try {
+          parseRuntimeExpression(item.reference, {
+            startRule: specVersion === 'arazzo1' ? 'Arazzo1Expression' : 'Arazzo1_1Expression',
+          });
+        } catch {
+          continue;
+        }
 
         componentReferences.push({
           reference: item.reference,

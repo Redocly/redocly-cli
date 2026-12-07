@@ -39,6 +39,7 @@ describe('Arazzo spec-reusableObject-reference-defined', () => {
                   - reference: $components.successActions.check-order
                   - reference: $steps.create-order.outputs.orderId
                   - reference: '$components.parameters.'
+                  - reference: '{$components.parameters.api.key}'
         components:
           parameters:
             api.key:
