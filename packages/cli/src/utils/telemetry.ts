@@ -368,6 +368,15 @@ function cleanString(value: string): string {
   if (isDirectory(value)) {
     return 'folder';
   }
+  // A path that does not exist, such as a mistyped file or the output of a run that failed.
+  const extension = value.match(/\.([a-z]{1,10})$/i)?.[1];
+  if (extension) {
+    return 'file-' + extension;
+  }
+  // A single segment, such as `/docs`, is a mount path or a server path and stays.
+  if (/^((\.{1,2}|~)[\\/]|([a-z]:)?[\\/][^\\/]+[\\/])/i.test(value)) {
+    return 'path';
+  }
 
   return value;
 }

@@ -606,6 +606,42 @@ describe('cleanArgs', () => {
     );
   });
 
+  it('should remove the paths that do not exist', () => {
+    const parsedArgs = {
+      api: 'missing/openapi.yaml',
+      output: '/home/user/project/out/client.py',
+      report: './reports/new',
+      setup: '/home/user/project/setup',
+      'server-url': '/v1',
+      generator: ['python'],
+    };
+    const rawArgs = [
+      'generate-client',
+      'missing/openapi.yaml',
+      '--output',
+      '/home/user/project/out/client.py',
+      '--report=./reports/new',
+      '--setup',
+      '/home/user/project/setup',
+      '--server-url',
+      '/v1',
+      '--generator',
+      'python',
+    ];
+    expect(cleanArgs(parsedArgs, rawArgs, {})).toEqual({
+      arguments: JSON.stringify({
+        api: 'file-yaml',
+        output: 'file-py',
+        report: 'path',
+        setup: 'path',
+        'server-url': '/v1',
+        generator: ['python'],
+      }),
+      raw_input:
+        'generate-client file-yaml --output file-py --report=path --setup path --server-url /v1 --generator python',
+    });
+  });
+
   it('should remove potentially sensitive data from raw CLI input', () => {
     const rawInput = [
       'redocly',
