@@ -138,6 +138,31 @@ describe('RedoclyOAuthDeviceFlow', () => {
       });
     });
 
+    it('keeps polling after a failed request and a non-JSON answer', async () => {
+      const request = vi
+        .spyOn(flow['apiClient'], 'request')
+        .mockResolvedValueOnce(
+          Response.json({
+            device_code: 'device-1',
+            user_code: 'ABCD-EFGH',
+            verification_uri: 'https://test.redocly.com/device',
+            verification_uri_complete: 'https://test.redocly.com/device?code=ABCD-EFGH',
+            interval: 0.01,
+            expires_in: 5,
+          })
+        )
+        .mockRejectedValueOnce(new Error('Failed to fetch.'))
+        .mockResolvedValueOnce(new Response('<html>Bad Gateway</html>', { status: 502 }))
+        .mockResolvedValueOnce(
+          Response.json({ access_token: 'token', refresh_token: 'refresh', expires_in: 3600 })
+        );
+
+      await expect(flow.run(undefined, async () => true)).resolves.toMatchObject({
+        access_token: 'token',
+      });
+      expect(request).toHaveBeenCalledTimes(4);
+    });
+
     it('opens the verification page with the given browser hook instead of spawning one', async () => {
       vi.spyOn(flow['apiClient'], 'request')
         .mockResolvedValueOnce(
