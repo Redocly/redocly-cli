@@ -1309,4 +1309,46 @@ describe('no-invalid-media-type-examples', () => {
 
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
+
+  it('should not report a serialized XML example', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.0.0
+        paths:
+          /pet:
+            get:
+              responses:
+                '200':
+                  content:
+                    application/xml:
+                      schema:
+                        $ref: '#/components/schemas/Cat'
+                      example: <Cat><nice>true</nice></Cat>
+                    text/xml; charset=utf-8:
+                      schema:
+                        $ref: '#/components/schemas/Cat'
+                      examples:
+                        first:
+                          value: <Cat><nice>true</nice></Cat>
+        components:
+          schemas:
+            Cat:
+              type: object
+              properties:
+                nice:
+                  type: boolean
+              xml:
+                name: Cat
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-invalid-media-type-examples': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
 });

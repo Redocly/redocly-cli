@@ -9,6 +9,9 @@ import type { UserContext } from '../../walk.js';
 import { AjvValidator } from '../ajv.js';
 import { getExampleValueToValidate, validateExample } from '../utils.js';
 
+const isXmlMediaType = (mediaTypeName: string | number) =>
+  /(\/|\+)xml\s*(;|$)/i.test(String(mediaTypeName));
+
 export const ValidContentExamples: Oas3Rule = (opts) => {
   const validator = new AjvValidator();
 
@@ -50,6 +53,9 @@ export const ValidContentExamples: Oas3Rule = (opts) => {
         exampleValue = selected.value;
         location = location.child(selected.field);
       }
+
+      // an XML example is written as a serialized string, so it cannot be checked against the schema
+      if (typeof exampleValue === 'string' && isXmlMediaType(ctx.key)) return;
 
       validateExample({
         example: exampleValue,
