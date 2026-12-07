@@ -12,18 +12,21 @@ The Arazzo specification defines the `operationId` of a step as the name of an e
 A step that names an operation that does not exist cannot be executed.
 A typo in the `operationId`, or an operation renamed in the API description, otherwise stays unnoticed until the workflow runs.
 
+When a description has more than one source description with a type other than `arazzo`, the specification requires the `$sourceDescriptions.<name>.<operationId>` form.
+A step then never depends on which source description happens to define the operation.
+
 The `spec-step-operationId-resolved` rule loads each source description with the `openapi` type and reads the `operationId` of the operations under its `paths`.
 It reports a step when:
 
 - The `operationId` is not defined in any of the source descriptions.
-- The `operationId` is defined in more than one source description.
-  Use the `$sourceDescriptions.<name>.<operationId>` form to pick one.
+- The `operationId` is a plain name, and the `sourceDescriptions` list has more than one source description with a type other than `arazzo`.
+  Use the `$sourceDescriptions.<name>.<operationId>` form to pick one, also when only one of them defines the operation.
 - The `operationId` uses the `$sourceDescriptions.<name>.<operationId>` form, and the source description `<name>` does not define the operation.
 - The `operationId` uses the `$sourceDescriptions.<name>.<operationId>` form, and `<name>` is not in the `sourceDescriptions` list.
 
 The rule also accepts the `<name>.<operationId>` short form that Respect supports in addition to the specification.
 
-The rule does not report a step when it cannot read the operations it has to check:
+The rule does not check that the operation exists when it cannot read the operations of the source description:
 
 - A source description file that cannot be loaded.
 - A source description with the `asyncapi` type.
@@ -64,6 +67,23 @@ workflows:
     steps:
       - stepId: list-menu-items
         operationId: listMenu
+```
+
+Example of an **incorrect** step that uses a plain `operationId` in a description with several source descriptions:
+
+```yaml Incorrect example
+sourceDescriptions:
+  - name: cafe-api
+    type: openapi
+    url: cafe.yaml
+  - name: cafe-events
+    type: asyncapi
+    url: cafe-events.yaml
+workflows:
+  - workflowId: place-order
+    steps:
+      - stepId: list-menu-items
+        operationId: listMenuItems
 ```
 
 Example of **correct** steps:

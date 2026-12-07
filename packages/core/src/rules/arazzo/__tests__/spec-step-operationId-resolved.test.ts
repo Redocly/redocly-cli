@@ -97,7 +97,7 @@ describe('Arazzo spec-step-operationId-resolved', () => {
     `);
   });
 
-  it('reports a plain operationId that several source descriptions define', async () => {
+  it('reports a plain operationId when several source descriptions can define it', async () => {
     const document = parseYamlToDocument(
       outdent`
         arazzo: '1.0.1'
@@ -118,6 +118,8 @@ describe('Arazzo spec-step-operationId-resolved', () => {
                 operationId: listMenuItems
               - stepId: list-menu-items-from-one-source
                 operationId: $sourceDescriptions.cafe-api.listMenuItems
+              - stepId: get-order
+                operationId: cafe-api.getOrderById
       `,
       path.join(resourcesDir, 'arazzo.yaml')
     );
@@ -138,7 +140,7 @@ describe('Arazzo spec-step-operationId-resolved', () => {
               "source": "arazzo.yaml",
             },
           ],
-          "message": "The operation \`listMenuItems\` is defined in several source descriptions: cafe-api, cafe-bundled-api. Use \`$sourceDescriptions.<name>.listMenuItems\` to pick one.",
+          "message": "The operation \`listMenuItems\` must name its source description, because several are defined: cafe-api, cafe-bundled-api. Use \`$sourceDescriptions.<name>.listMenuItems\` to pick one.",
           "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-operationid-resolved",
           "ruleId": "spec-step-operationId-resolved",
           "severity": "error",
@@ -146,6 +148,38 @@ describe('Arazzo spec-step-operationId-resolved', () => {
         },
       ]
     `);
+  });
+
+  it('does not report a plain operationId when the other source description has the arazzo type', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe-split/cafe.yaml
+          - name: museum-workflows
+            type: arazzo
+            url: museum-api.arazzo.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: list-menu-items
+                operationId: listMenuItems
+      `,
+      path.join(resourcesDir, 'arazzo.yaml')
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'spec-step-operationId-resolved': 'error' } }),
+    });
+
+    expect(results).toEqual([]);
   });
 
   it('does not report when the source description cannot be loaded', async () => {
