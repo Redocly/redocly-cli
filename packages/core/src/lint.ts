@@ -29,7 +29,7 @@ import {
   type OpenRpc1Visitor,
   type RuleInstanceConfig,
 } from './visitors.js';
-import { walkDocument, type ProblemSeverity, type WalkContext } from './walk.js';
+import { walkDocument, type ProblemSeverity, type UserContext, type WalkContext } from './walk.js';
 
 // FIXME: remove this once we remove `theme` from the schema
 const { theme: _, ...propertiesWithoutTheme } = rootRedoclyConfigSchema.properties;
@@ -147,7 +147,7 @@ export async function lintDocument(opts: {
   return ctx.problems.map((problem) => config.addProblemToIgnore(problem));
 }
 
-// Loads the OpenAPI source descriptions of an Arazzo description and collects the operation ids under their `paths`.
+// Loads the OpenAPI and AsyncAPI source descriptions of an Arazzo description and collects their operation ids.
 async function collectSourceDescriptionOperationIds(opts: {
   document: Document;
   config: Config;
@@ -162,9 +162,9 @@ async function collectSourceDescriptionOperationIds(opts: {
 
   await Promise.all(
     sourceDescriptions.map(async (sourceDescription: unknown) => {
-      if (!isPlainObject(sourceDescription) || sourceDescription.type !== 'openapi') return;
-      const { url } = sourceDescription;
-      if (typeof url !== 'string') return;
+      if (!isPlainObject(sourceDescription)) return;
+      const { type, url } = sourceDescription;
+      if ((type !== 'openapi' && type !== 'asyncapi') || typeof url !== 'string') return;
 
       try {
         const sourceDocument = (await externalRefResolver.resolveDocument(
@@ -183,13 +183,26 @@ async function collectSourceDescriptionOperationIds(opts: {
           externalRefResolver,
         });
         const operationIds = new Set<string>();
-        const visitor: Oas3Visitor | Oas2Visitor = {
+        const addOperationId = (operation: { operationId?: unknown }) => {
+          if (typeof operation.operationId === 'string') {
+            operationIds.add(operation.operationId);
+          }
+        };
+        const visitor: Oas3Visitor | Oas2Visitor | Async2Visitor | Async3Visitor = {
           Paths: {
-            Operation(operation: { operationId?: unknown }) {
-              if (typeof operation.operationId === 'string') {
-                operationIds.add(operation.operationId);
-              }
-            },
+            Operation: addOperationId,
+          },
+          // AsyncAPI 2: the operations of the root `channels`, not of the reusable channels in `components`
+          ChannelMap: {
+            skip: (_channels, _key, { location }) => location.pointer !== '#/channels',
+            Operation: addOperationId,
+          },
+          // AsyncAPI 2: a trait is merged into its operation, so it can set the `operationId`
+          OperationTrait: addOperationId,
+          // AsyncAPI 3: the keys of the root `operations` map, not of the reusable operations in `components`
+          NamedOperations(operations: Record<string, unknown>, { location }: UserContext) {
+            if (location.pointer !== '#/operations') return;
+            for (const operationId of Object.keys(operations)) operationIds.add(operationId);
           },
         };
 
