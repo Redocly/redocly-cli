@@ -96,6 +96,8 @@ export function collectMetrics({
     hasPropertyExamples: false,
     writableTopLevelFields: 0,
     refsUsed: [],
+    propertiesWithoutDescription: [],
+    propertiesWithoutConstraint: [],
   };
 
   function addStats(a: SchemaStats, b: SchemaStats): SchemaStats {
@@ -111,6 +113,14 @@ export function collectMetrics({
       hasPropertyExamples: a.hasPropertyExamples || b.hasPropertyExamples,
       writableTopLevelFields: a.writableTopLevelFields + b.writableTopLevelFields,
       refsUsed: [...a.refsUsed, ...b.refsUsed],
+      propertiesWithoutDescription: [
+        ...a.propertiesWithoutDescription,
+        ...b.propertiesWithoutDescription,
+      ],
+      propertiesWithoutConstraint: [
+        ...a.propertiesWithoutConstraint,
+        ...b.propertiesWithoutConstraint,
+      ],
       debugEntries:
         a.debugEntries || b.debugEntries
           ? [...(a.debugEntries ?? []), ...(b.debugEntries ?? [])]
