@@ -186,7 +186,8 @@ export function makeBundleVisitor({
 
         const componentType = mapTypeToComponent(ctx.type.name, version);
 
-        // A $ref that its target contains gets the $ref of the component that the target is saved to.
+        // A $ref that its target contains gets the $ref of the component that the target is saved to,
+        // or a copy of the target when no component holds it.
         if (!componentType && !dereference && containsNode(target.node, node)) {
           circularRefs.push({ node, target, ctx });
           return;
@@ -247,10 +248,7 @@ export function makeBundleVisitor({
           if (componentRef) {
             node.$ref = componentRef;
           } else {
-            ctx.report({
-              message: `Cannot bundle $ref: its target contains the $ref and is not saved to components. Point the $ref to a component instead.`,
-              location: ctx.location,
-            });
+            replaceRef(node, target, ctx);
           }
         }
       },
