@@ -1189,4 +1189,54 @@ describe('Arazzo outputs-defined', () => {
 
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
+
+  it('should name the whole output path when no output matches a name with a dot', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: create-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                outputs:
+                  orderId: $response.body#/id
+                  order.status: $response.body#/status
+            outputs:
+              state: $steps.create-order.outputs.order.state
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'outputs-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/outputs/state",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "Output key "order.state" is not defined in step "create-order". Available outputs: [ orderId, order.status ].",
+          "ruleId": "outputs-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
 });

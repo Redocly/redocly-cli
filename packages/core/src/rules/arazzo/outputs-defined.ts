@@ -53,7 +53,7 @@ export const OutputsDefined: Arazzo1Rule = () => {
         });
       } else if (!isOutputDefined(definedKeys, outputPath)) {
         report({
-          message: `Output key "${outputPath.split('.')[0]}" is not defined in workflow "${workflowId}". Available outputs: [ ${definedKeys.join(
+          message: `Output key "${outputPath}" is not defined in workflow "${workflowId}". Available outputs: [ ${definedKeys.join(
             ', '
           )} ].`,
           location: location.child(path),
@@ -90,7 +90,7 @@ export const OutputsDefined: Arazzo1Rule = () => {
         });
       } else if (!isOutputDefined(definedKeys, outputPath)) {
         report({
-          message: `Output key "${outputPath.split('.')[0]}" is not defined in step "${stepId}". Available outputs: [ ${definedKeys.join(
+          message: `Output key "${outputPath}" is not defined in step "${stepId}". Available outputs: [ ${definedKeys.join(
             ', '
           )} ].`,
           location: location.child(path),

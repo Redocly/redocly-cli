@@ -1,7 +1,6 @@
 ---
 '@redocly/openapi-core': patch
-'@redocly/respect-core': patch
 '@redocly/cli': patch
 ---
 
-Fixed an issue where `lint` reported false `outputs-defined` errors and `respect` didn't run an Arazzo description when punctuation followed a reference to a defined output, such as `$steps.create.outputs.id)` or `$steps.create.outputs.id==1`, or when the name of the output contained a dot.
+Fixed an issue where `lint` and `respect` reported a defined output as not defined when punctuation followed the reference, such as `$steps.create.outputs.id)` or `$steps.create.outputs.id==1`.

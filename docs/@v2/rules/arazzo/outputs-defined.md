@@ -18,7 +18,7 @@ In Arazzo, every `outputs` mapping—linking a friendly name to a dynamic output
 A `$steps.<stepId>.outputs.<name>` expression must name a step that exists and an output that the step defines.
 A `$workflows.<workflowId>.outputs.<name>` expression must name a workflow that exists and an output that the workflow defines.
 An expression that names a missing step, workflow, or output has no value when the workflow runs.
-The rule checks the expressions in parameters, request bodies, outputs, and the `context` and `condition` of criteria.
+The rule checks the expressions in parameters, action parameters, request bodies, outputs, the `context` and `condition` of criteria, and the `x-operation` and `x-security` extensions.
 
 A `stepId` is unique only within its workflow.
 The rule looks up a `$steps.<stepId>.outputs.<name>` expression in the workflow that contains it.
