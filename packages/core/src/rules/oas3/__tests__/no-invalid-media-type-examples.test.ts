@@ -1351,4 +1351,38 @@ describe('no-invalid-media-type-examples', () => {
 
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
+
+  it('should still report a string dataValue for an XML media type (OAS 3.2)', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        paths:
+          /pet:
+            get:
+              responses:
+                '200':
+                  content:
+                    application/xml:
+                      schema:
+                        type: object
+                        properties:
+                          nice:
+                            type: boolean
+                      examples:
+                        first:
+                          dataValue: <Cat><nice>true</nice></Cat>
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-invalid-media-type-examples': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results).map((r) => r.location[0].pointer)).toEqual([
+      '#/paths/~1pet/get/responses/200/content/application~1xml/examples/first/dataValue',
+    ]);
+  });
 });

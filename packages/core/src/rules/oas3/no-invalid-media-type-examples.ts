@@ -47,15 +47,18 @@ export const ValidContentExamples: Oas3Rule = (opts) => {
       }
 
       let exampleValue = example;
+      let isSerialized = true;
       if (isMultiple) {
         const selected = getExampleValueToValidate(example);
         if (!selected) return;
         exampleValue = selected.value;
         location = location.child(selected.field);
+        isSerialized = selected.field === 'value';
       }
 
-      // an XML example is written as a serialized string, so it cannot be checked against the schema
-      if (typeof exampleValue === 'string' && isXmlMediaType(ctx.key)) return;
+      // an XML `example` or `value` is written as a serialized string, so it cannot be checked
+      // against the schema; `dataValue` holds the data itself and is still checked
+      if (isSerialized && typeof exampleValue === 'string' && isXmlMediaType(ctx.key)) return;
 
       validateExample({
         example: exampleValue,

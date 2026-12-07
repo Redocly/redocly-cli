@@ -41,8 +41,9 @@ Most likely there is either a mistake with the example or the schema (or both).
 Trust us.
 It's much nicer to get this alert from Redocly before you ship than from your biggest customer three months later.
 
-The rule skips an example written as a string for an XML media type, such as `application/xml`.
+The rule skips an `example` or `value` written as a string for an XML media type, such as `application/xml`.
 That string is the serialized document, so there is no data structure to compare with the schema.
+A `dataValue` (OpenAPI 3.2) holds the data itself, so the rule still checks it.
 
 ## Configuration
 
