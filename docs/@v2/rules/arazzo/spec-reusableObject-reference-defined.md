@@ -19,13 +19,13 @@ The kind of the component depends on the list the Reusable Object is in:
 
 A tool cannot run a step with a parameter or an action that does not exist.
 
-The rule reports a `reference` that has another form, such as `$components.successActions.notify` in `parameters`, and a `reference` to a component that is not defined.
+The `spec-reusableObject-reference-defined` rule reports a `reference` that has another form, such as `$components.successActions.notify` in `parameters`, and a `reference` to a component that is not defined.
 
 ## Configuration
 
-| Option   | Type   | Description                                                                                |
-| -------- | ------ | ------------------------------------------------------------------------------------------ |
-| severity | string | Possible values: `off`, `warn`, `error`. Default `error` (in `recommended` configuration). |
+| Option   | Type   | Description                                                                                 |
+| -------- | ------ | ------------------------------------------------------------------------------------------- |
+| severity | string | Possible values: `off`, `warn`, `error`. Default: `error` (in `recommended` configuration). |
 
 An example configuration:
 
