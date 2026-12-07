@@ -2,6 +2,7 @@
 seo:
   description: Use the generated TypeScript client, language SDKs, and CLI from Redocly CLI, covering auth, errors, retries, middleware, and add-on generators.
 ---
+
 # Use the generated client
 
 This guide tells you how to use the TypeScript client that [`generate-client`](../commands/generate-client.md) produces.
