@@ -25,4 +25,16 @@ describe('heading-start-left (MD023)', () => {
       'Some text\n\n# Indented heading\n'
     );
   });
+
+  describe('in a Markdoc tag body', () => {
+    const markdoc = tokenRuleHarness('heading-start-left', {}, { markdoc: true });
+
+    it('allows the indentation of the tag body and fixes a heading to it', async () => {
+      const md = '  {% tab %}\n  ## Step\n    ## Too far\n  {% /tab %}\n';
+      const problems = await markdoc.lint(md);
+      expect(problems).toHaveLength(1);
+      expect(problems[0].line).toBe(3);
+      expect(await markdoc.fix(md)).toBe('  {% tab %}\n  ## Step\n  ## Too far\n  {% /tab %}\n');
+    });
+  });
 });

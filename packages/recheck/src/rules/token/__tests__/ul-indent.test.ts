@@ -58,4 +58,43 @@ describe('ul-indent (MD007)', () => {
     expect(problems).toHaveLength(1);
     expect(problems[0].message).toContain('Expected: 2; Actual: 3');
   });
+
+  describe('in a Markdoc tag body', () => {
+    const markdoc = tokenRuleHarness('ul-indent', {}, { markdoc: true });
+    const page = [
+      '# Change the color mode',
+      '',
+      '{% numbered-list %}',
+      '  {% numbered-item %}',
+      '  Open the settings.',
+      '  {% /numbered-item %}',
+      '  {% numbered-item %}',
+      '  Select one of the following options:',
+      '',
+      '  - **System**: matches the color mode of your operating system.',
+      '  - **Light** or **Dark**: uses that color mode.',
+      '    - Nested by 2 from its parent.',
+      '',
+      '  The page applies the new color mode.',
+      '  {% /numbered-item %}',
+      '{% /numbered-list %}',
+      '',
+    ].join('\n');
+
+    it('measures from the opening tag, so a list indented as its tag body passes', async () => {
+      expect(await markdoc.lint(page)).toEqual([]);
+      expect(await markdoc.fix(page)).toBe(page);
+    });
+
+    it('flags and fixes an item indented differently from its tag body', async () => {
+      const md = '{% tab %}\n  {% tab %}\n   - Item\n  {% /tab %}\n{% /tab %}\n';
+      const problems = await markdoc.lint(md);
+      expect(problems).toHaveLength(1);
+      expect(problems[0].line).toBe(3);
+      expect(problems[0].message).toContain('Expected: 2; Actual: 3');
+      expect(await markdoc.fix(md)).toBe(
+        '{% tab %}\n  {% tab %}\n  - Item\n  {% /tab %}\n{% /tab %}\n'
+      );
+    });
+  });
 });
