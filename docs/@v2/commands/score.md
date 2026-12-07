@@ -102,15 +102,15 @@ redocly score <api>... --format=ndjson
 
 ## Options
 
-| Option               | Type     | Description                                                                                                                                                                             |
-| -------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| apis                 | [string] | **REQUIRED.** Paths to the API description filenames or aliases that you want to score. A glob scores every file it matches. Refer to [the API section](#specify-api) for more details. |
-| --config             | string   | Specify path to the [configuration file](../configuration/index.md).                                                                                                                    |
-| --format             | string   | Format for the output. `json` takes one API.<br />**Possible values:** `stylish`, `json`, `ndjson`. Default value is `stylish`.                                                         |
-| --operation-details  | boolean  | Print a per-operation metrics table sorted by property count. Only the `stylish` format prints it.                                                                                      |
-| --debug-operation-id | string   | Print a detailed schema breakdown for a specific operation (by `operationId` or `METHOD /path`). Not available with `ndjson`.                                                           |
-| --help               | boolean  | Show help.                                                                                                                                                                              |
-| --lint-config        | string   | Specify the severity level for the configuration file. <br/> **Possible values:** `warn`, `error`, `off`. Default value is `warn`.                                                      |
+| Option               | Type     | Description                                                                                                                                                                                                                        |
+| -------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| apis                 | [string] | **REQUIRED.** Paths to the API description filenames or aliases that you want to score. A glob scores every file it matches. An API that fails doesn't stop the others. Refer to [the API section](#specify-api) for more details. |
+| --config             | string   | Specify path to the [configuration file](../configuration/index.md).                                                                                                                                                               |
+| --format             | string   | Format for the output. `json` takes one API.<br />**Possible values:** `stylish`, `json`, `ndjson`. Default value is `stylish`.                                                                                                    |
+| --operation-details  | boolean  | Print a per-operation metrics table sorted by property count. Only the `stylish` format prints it.                                                                                                                                 |
+| --debug-operation-id | string   | Print a detailed schema breakdown for a specific operation (by `operationId` or `METHOD /path`). Not available with `ndjson`.                                                                                                      |
+| --help               | boolean  | Show help.                                                                                                                                                                                                                         |
+| --lint-config        | string   | Specify the severity level for the configuration file. <br/> **Possible values:** `warn`, `error`, `off`. Default value is `warn`.                                                                                                 |
 
 ## Examples
 

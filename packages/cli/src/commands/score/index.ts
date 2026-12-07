@@ -59,7 +59,7 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
     throw new HandledError('To debug an operation, use the `stylish` or `json` format.');
   }
 
-  // Each argument resolves on its own, so a missing file gets its own line, like a file that fails.
+  // Each argument resolves on its own, so a missing file fails alone, like a file that can't be scored.
   const targets: ({ api: string; entrypoint: Entrypoint } | { api: string; error: Error })[] = [];
   for (const arg of apis) {
     try {
@@ -69,7 +69,6 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
         targets.push({ api: entrypoint.alias === arg ? arg : entrypoint.path, entrypoint });
       }
     } catch (error) {
-      if (argv.format !== 'ndjson') throw error;
       targets.push({ api: arg, error });
     }
   }
@@ -83,7 +82,7 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
     const startedAt = performance.now();
     if ('error' in target) {
       failedCount++;
-      printFailedLine(api, startedAt, target.error);
+      printFailure(api, startedAt, target.error, argv.format);
       continue;
     }
     try {
@@ -108,15 +107,15 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
         );
       }
     } catch (error) {
-      // One line per API, so an API that fails doesn't stop the others.
-      if (argv.format !== 'ndjson') throw error;
+      // An API that fails doesn't stop the others.
       failedCount++;
-      printFailedLine(api, startedAt, error);
+      printFailure(api, startedAt, error, argv.format);
     }
   }
 
   if (failedCount > 0) {
-    throw new HandledError(`Failed to score ${failedCount} of ${targets.length} APIs.`);
+    const noun = targets.length === 1 ? 'API' : 'APIs';
+    throw new HandledError(`Failed to score ${failedCount} of ${targets.length} ${noun}.`);
   }
   if (argv.format !== 'ndjson') {
     logger.info(`Learn how to improve the score: ${SCORE_DOCS_URL}\n`);
@@ -215,7 +214,11 @@ function printScore(
   printExecutionTime('score', startedAt, api);
 }
 
-function printFailedLine(api: string, startedAt: number, error: Error) {
+function printFailure(api: string, startedAt: number, error: Error, format: ScoreFormat) {
+  if (format !== 'ndjson') {
+    logger.error(`${error instanceof HandledError ? error.message : error.stack}\n\n`);
+    return;
+  }
   if (!(error instanceof HandledError)) logger.error(`${error.stack}\n`);
   const totalTimeMs = Math.ceil(performance.now() - startedAt);
   logger.output(`${JSON.stringify({ api, totalTimeMs, error: error.message })}\n`);
