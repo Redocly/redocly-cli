@@ -359,6 +359,14 @@ export async function resolveDocument(opts: {
         if (isExtensionKey && propType === undefined) propType = SpecExtension;
         if (propType === undefined) propType = unknownType;
 
+        if (!isNamedType(propType) && propType?.directResolveKeyAs) {
+          walk(
+            { $ref: propName },
+            propType.directResolveKeyAs,
+            joinPointer(nodeAbsoluteRef, escapePointerFragment(propName))
+          );
+        }
+
         if (!isNamedType(propType) && propType?.directResolveAs) {
           propType = propType.directResolveAs;
           propValue = { $ref: propValue };

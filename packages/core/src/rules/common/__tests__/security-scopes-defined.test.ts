@@ -247,6 +247,65 @@ describe('Oas3 security-scopes-defined', () => {
   });
 });
 
+describe('Oas3.2 security-scopes-defined', () => {
+  it('should check the scopes of a security scheme that is named with its URI', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            get:
+              operationId: listOrders
+              security:
+                - '#/components/securitySchemes/oauth':
+                    - orders:read
+                    - orders:delete
+              responses:
+                '200':
+                  description: Successful operation.
+        components:
+          securitySchemes:
+            oauth:
+              type: oauth2
+              flows:
+                clientCredentials:
+                  tokenUrl: https://auth.cafe.example.com/token
+                  scopes:
+                    orders:read: Read orders
+      `,
+      'openapi.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'security-scopes-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/get/security/0/#~1components~1securitySchemes~1oauth/1",
+              "reportOnKey": false,
+              "source": "openapi.yaml",
+            },
+          ],
+          "message": "The "orders:delete" scope is not defined in the "#/components/securitySchemes/oauth" security scheme.",
+          "reference": "https://redocly.com/docs/cli/rules/common/security-scopes-defined",
+          "ruleId": "security-scopes-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+});
+
 describe('Oas2 security-scopes-defined', () => {
   it('should report scopes that are not defined in the security scheme', async () => {
     const document = parseYamlToDocument(

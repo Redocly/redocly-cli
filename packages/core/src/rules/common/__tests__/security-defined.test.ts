@@ -373,7 +373,7 @@ describe('Oas3 security-defined', () => {
 });
 
 describe('Oas3.2 security-defined', () => {
-  it('should not report on a security requirement named with the URI of a security scheme', async () => {
+  it('should report only the URIs that do not resolve to a security scheme', async () => {
     const document = parseYamlToDocument(
       outdent`
         openapi: 3.2.0
@@ -385,12 +385,24 @@ describe('Oas3.2 security-defined', () => {
             post:
               operationId: createOrder
               security:
+                - '#/components/securitySchemes/apiKey': []
+                - '#/components/securitySchemes/missing': []
+                - '#/components/schemas/Order': []
                 - './security.yaml#/components/securitySchemes/apiKey': []
+                - 'urn:cafe:security-schemes:apiKey': []
                 - bearerAuth: []
-                - bearer auth: []
               responses:
                 '201':
                   description: Created
+        components:
+          schemas:
+            Order:
+              type: object
+          securitySchemes:
+            apiKey:
+              type: apiKey
+              in: header
+              name: X-API-Key
       `,
       'foobar.yaml'
     );
@@ -406,7 +418,49 @@ describe('Oas3.2 security-defined', () => {
         {
           "location": [
             {
-              "pointer": "#/paths/~1orders/post/security/1/bearerAuth",
+              "pointer": "#/paths/~1orders/post/security/1/#~1components~1securitySchemes~1missing",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "There is no \`#/components/securitySchemes/missing\` security scheme defined.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/security-defined",
+          "ruleId": "security-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/post/security/2/#~1components~1schemas~1Order",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "There is no \`#/components/schemas/Order\` security scheme defined.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/security-defined",
+          "ruleId": "security-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/post/security/3/.~1security.yaml#~1components~1securitySchemes~1apiKey",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "There is no \`./security.yaml#/components/securitySchemes/apiKey\` security scheme defined.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/security-defined",
+          "ruleId": "security-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/post/security/5/bearerAuth",
               "reportOnKey": true,
               "source": "foobar.yaml",
             },
@@ -417,15 +471,57 @@ describe('Oas3.2 security-defined', () => {
           "severity": "error",
           "suggest": [],
         },
+      ]
+    `);
+  });
+});
+
+describe('Oas3.1 security-defined', () => {
+  it('should report a name that is a URI, because only OpenAPI 3.2 allows it', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            post:
+              operationId: createOrder
+              security:
+                - '#/components/securitySchemes/apiKey': []
+              responses:
+                '201':
+                  description: Created
+        components:
+          securitySchemes:
+            apiKey:
+              type: apiKey
+              in: header
+              name: X-API-Key
+            sameKey:
+              $ref: '#/components/securitySchemes/apiKey'
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'security-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
         {
           "location": [
             {
-              "pointer": "#/paths/~1orders/post/security/2/bearer auth",
+              "pointer": "#/paths/~1orders/post/security/0/#~1components~1securitySchemes~1apiKey",
               "reportOnKey": true,
               "source": "foobar.yaml",
             },
           ],
-          "message": "There is no \`bearer auth\` security scheme defined.",
+          "message": "There is no \`#/components/securitySchemes/apiKey\` security scheme defined.",
           "reference": "https://redocly.com/docs/cli/rules/oas/security-defined",
           "ruleId": "security-defined",
           "severity": "error",
