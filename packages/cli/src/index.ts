@@ -1255,7 +1255,8 @@ cli
         .options({
           output: {
             alias: 'o',
-            describe: 'Output file path for the generated client (must end in .ts).',
+            describe:
+              'Output file path for the generated client. It must end in .ts, also for the other languages.',
             type: 'string',
             requiresArg: true,
           },
