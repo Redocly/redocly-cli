@@ -121,7 +121,8 @@ export function commandWrapper<T extends CommandArgv>(
     };
 
     try {
-      if (argv.config && !doesYamlFileExist(argv.config)) {
+      // yargs gives an object for `--config.key value` and an array for a repeated `--config`.
+      if (argv.config && (typeof argv.config !== 'string' || !doesYamlFileExist(argv.config))) {
         throw new HandledError('Please provide a valid path to the configuration file.');
       }
       config = await loadAndCheckConfig(argv as Exact<T>, version, options.plugins);
