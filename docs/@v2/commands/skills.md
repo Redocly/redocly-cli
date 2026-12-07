@@ -3,12 +3,12 @@
 ## Introduction
 
 The `skills` command installs the Redocly agent skills into your project.
-Agent skills teach AI coding agents, such as Claude Code, Codex, and Cursor, how to work with Redocly CLI and the other Redocly products.
+Agent skills teach AI coding agents, such as Claude Code, Codex, and Cursor, how to work with Redocly CLI and other Redocly products.
 
 The command installs two groups of skills:
 
-- The Redocly CLI skills ship inside Redocly CLI.
-  They always match your installed version of Redocly CLI, and they install without a network connection.
+- Redocly CLI skills ship inside Redocly CLI.
+  The skills always match your installed version of Redocly CLI, and they install without a network connection.
 - The other Redocly skills, such as the skills for Redocly documentation projects, come from `redocly.com`.
   The command installs their latest version.
 
