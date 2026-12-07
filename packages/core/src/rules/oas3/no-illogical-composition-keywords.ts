@@ -63,7 +63,21 @@ const UNDERSTOOD_KEYWORDS: ReadonlySet<string> = new Set<keyof Oas3Schema | keyo
 ]);
 
 export const NoIllogicalCompositionKeywords: Oas3Rule = () => {
+  const namedSchemas = new Set<CompositionSchema>();
+
   return {
+    NamedSchemas: {
+      Schema(schema) {
+        namedSchemas.add(schema);
+      },
+    },
+
+    Schema(schema, { rawNode }) {
+      if (isRef(rawNode)) {
+        namedSchemas.add(schema);
+      }
+    },
+
     AllOf(members, ctx) {
       const parentSchema = ctx.parent as CompositionSchema;
       if (!Array.isArray(members)) return;
@@ -72,7 +86,7 @@ export const NoIllogicalCompositionKeywords: Oas3Rule = () => {
         members.length === 0 ||
         (members.length === 1 &&
           Object.keys(parentSchema).length === 1 &&
-          !isSubtypeOfDiscriminatedSchema(members[0], ctx.resolve))
+          !isSubtypeOfDiscriminatedSchema(members[0], namedSchemas.has(parentSchema), ctx.resolve))
       ) {
         reportSingleSchema(members, 'allOf', ctx);
       }
@@ -140,9 +154,15 @@ function reportSingleSchema(
 
 function isSubtypeOfDiscriminatedSchema(
   member: Referenced<CompositionSchema>,
+  isNamedSchema: boolean,
   resolve: ResolveFn
 ): boolean {
-  return isPlainObject(resolveSchema(member, resolve)?.schema.discriminator);
+  if (!isNamedSchema) return false;
+
+  const base = resolveSchema(member, resolve)?.schema;
+  if (!base || !isPlainObject(base.discriminator)) return false;
+
+  return !base.oneOf && !base.anyOf;
 }
 
 function reportEmptyMembers(
