@@ -64,8 +64,6 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
   for (const arg of apis) {
     try {
       const entrypoints = await getFallbackApisOrExit([arg], config);
-      // `glob` returns the matches in no fixed order.
-      entrypoints.sort((first, second) => first.path.localeCompare(second.path));
       for (const entrypoint of entrypoints) {
         // A glob match is named by its path, a file or an alias by the argument.
         targets.push({ api: entrypoint.alias === arg ? arg : entrypoint.path, entrypoint });
@@ -83,8 +81,12 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
   for (const target of targets) {
     const { api } = target;
     const startedAt = performance.now();
+    if ('error' in target) {
+      failedCount++;
+      printFailedLine(api, startedAt, target.error);
+      continue;
+    }
     try {
-      if ('error' in target) throw target.error;
       const { path } = target.entrypoint;
       const { result, debugLogs } = await scoreApi(
         target.entrypoint,
@@ -108,10 +110,8 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
     } catch (error) {
       // One line per API, so an API that fails doesn't stop the others.
       if (argv.format !== 'ndjson') throw error;
-      if (!(error instanceof HandledError)) logger.error(`${error.stack}\n`);
       failedCount++;
-      const totalTimeMs = Math.ceil(performance.now() - startedAt);
-      logger.output(`${JSON.stringify({ api, totalTimeMs, error: error.message })}\n`);
+      printFailedLine(api, startedAt, error);
     }
   }
 
@@ -213,6 +213,12 @@ function printScore(
   }
 
   printExecutionTime('score', startedAt, api);
+}
+
+function printFailedLine(api: string, startedAt: number, error: Error) {
+  if (!(error instanceof HandledError)) logger.error(`${error.stack}\n`);
+  const totalTimeMs = Math.ceil(performance.now() - startedAt);
+  logger.output(`${JSON.stringify({ api, totalTimeMs, error: error.message })}\n`);
 }
 
 // FIXME: remove this function when the deprecation period ends, a week to a month after the release.

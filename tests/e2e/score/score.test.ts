@@ -55,10 +55,9 @@ describe('score', () => {
     const testPath = join(folderPath, 'score-ndjson');
     const args = getParams(indexEntryPoint, [
       'score',
-      'minimal.yaml',
-      '../score-invalid-yaml/openapi.yaml',
+      'second.yaml',
       'missing.yaml',
-      '*.yaml',
+      '../score-{invalid-yaml,minimal}/*.yaml',
       '--format=ndjson',
     ]);
     const result = getCommandOutput(args, { testPath });
