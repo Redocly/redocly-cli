@@ -10708,6 +10708,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -10823,6 +10824,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -11420,6 +11422,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -11535,6 +11538,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -15812,6 +15816,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -15927,6 +15932,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -16280,6 +16286,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -16395,6 +16402,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -17916,6 +17924,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "link": {
         "type": "string",
       },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
       "separatorLine": {
         "type": "boolean",
       },
@@ -17979,6 +17992,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "link": {
         "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
       },
       "separatorLine": {
         "type": "boolean",
@@ -18084,6 +18102,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -18199,6 +18218,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -18796,6 +18816,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -18911,6 +18932,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -21065,6 +21087,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "link": {
         "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
       },
       "separatorLine": {
         "type": "boolean",

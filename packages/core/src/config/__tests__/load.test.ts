@@ -2975,7 +2975,7 @@ describe('loadConfig', () => {
       });
     });
 
-    it('should resolve the pages of a referenced navbar from the folder of its file', async () => {
+    it('should resolve the pages and the linked sidebars of a referenced navbar from the folder of its file', async () => {
       const { navbar } = await loadFilePathsConfig();
 
       expect(navbar?.items).toEqual([
@@ -2983,7 +2983,14 @@ describe('loadConfig', () => {
         { page: 'nested/guides/index.md#roles' },
         { page: '/apis/' },
         { href: 'https://example.com', icon: './icons/external.svg' },
+        { page: 'nested/products/index.md', linkedSidebars: ['products/sidebars.yaml'] },
       ]);
+    });
+
+    it('should resolve the pages of a referenced user menu from the folder of its file', async () => {
+      const { userMenu } = await loadFilePathsConfig();
+
+      expect(userMenu?.items).toEqual([{ page: 'nested/account/profile.md' }]);
     });
 
     it('should resolve a navbar that two options share once', async () => {

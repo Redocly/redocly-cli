@@ -41,6 +41,9 @@ navbar:
     - page: /apis/
     - href: https://example.com
       icon: ./icons/external.svg
+    - page: ./products/index.md
+      linkedSidebars:
+        - ../products/sidebars.yaml
 logo:
   image: ./images/logo.svg
   srcSet: ./images/logo-dark.svg dark, ./images/logo.svg light
@@ -48,3 +51,6 @@ logo:
 links:
   - href: ./styles/print.css
   - href: //cdn.example.com/x.css
+userMenu:
+  items:
+    - page: ./account/profile.md

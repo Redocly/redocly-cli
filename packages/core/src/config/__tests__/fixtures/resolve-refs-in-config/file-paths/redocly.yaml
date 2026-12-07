@@ -50,3 +50,5 @@ logo:
   $ref: nested/config.yaml#/logo
 links:
   $ref: nested/config.yaml#/links
+userMenu:
+  $ref: nested/config.yaml#/userMenu
