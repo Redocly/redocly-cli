@@ -15,6 +15,11 @@ The output value should be defined before usage.
 
 In Arazzo, every `outputs` mapping—linking a friendly name to a dynamic output value—must be explicitly defined before it is referenced or used elsewhere in the description.
 
+A `$steps.<stepId>.outputs.<name>` expression must name a step that exists and an output that the step defines.
+A `$workflows.<workflowId>.outputs.<name>` expression must name a workflow that exists and an output that the workflow defines.
+An expression that names a missing step, workflow, or output has no value when the workflow runs.
+The rule checks the expressions in parameters, request bodies, outputs, and the `context` and `condition` of criteria.
+
 A `stepId` is unique only within its workflow.
 The rule looks up a `$steps.<stepId>.outputs.<name>` expression in the workflow that contains it.
 Two workflows can use the same `stepId`, and the rule reports a reference to a step of another workflow.
@@ -24,9 +29,9 @@ The rule accepts the expression if one of these steps defines the output.
 
 ## Configuration
 
-| Option   | Type   | Description                                             |
-| -------- | ------ | ------------------------------------------------------- |
-| severity | string | Possible values: `off`, `warn`, `error`. Default `off`. |
+| Option   | Type   | Description                                                                                |
+| -------- | ------ | ------------------------------------------------------------------------------------------ |
+| severity | string | Possible values: `off`, `warn`, `error`. Default `error` (in `recommended` configuration). |
 
 An example configuration:
 
@@ -60,6 +65,21 @@ workflows:
           specialEventId: $response.body#/id
     outputs:
       createdEventId: $steps.create-event.outputs.specialEventId
+```
+
+Example of an **incorrect** `outputs` description:
+
+```yaml Incorrect example
+workflows:
+  - workflowId: events-crud
+    steps:
+      - stepId: create-event
+        operationPath: $sourceDescriptions.museum-api#/paths/~1special-events/post
+        outputs:
+          specialEventId: $response.body#/id
+    outputs:
+      createdEventId: $steps.get-event.outputs.specialEventId # the workflow has no get-event step
+      eventName: $steps.create-event.outputs.name # the create-event step defines no name output
 ```
 
 ## Resources

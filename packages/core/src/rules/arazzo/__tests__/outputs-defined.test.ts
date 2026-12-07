@@ -1087,4 +1087,106 @@ describe('Arazzo outputs-defined', () => {
 
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
+
+  it('should report a step that does not exist in the context of a criterion', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: create-and-get-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                outputs:
+                  order: $response.body
+              - stepId: get-order
+                operationId: cafe-api.getOrderById
+                successCriteria:
+                  - context: $steps.create-order.outputs.order
+                    condition: $.id
+                    type: jsonpath
+                  - context: $steps.missing-step.outputs.order
+                    condition: $.id
+                    type: jsonpath
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'outputs-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/1/successCriteria/1/",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "Step "missing-step" referenced in runtime expression "$steps.missing-step.outputs.order" is not defined or has no outputs.",
+          "ruleId": "outputs-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should NOT report a defined output followed by punctuation or named with a dot', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: create-and-get-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                outputs:
+                  orderId: $response.body#/id
+                  order.status: $response.body#/status
+              - stepId: get-order
+                operationId: cafe-api.getOrderById
+                parameters:
+                  - name: orderId
+                    in: path
+                    value: $steps.create-order.outputs.orderId
+                successCriteria:
+                  - condition: $steps.create-order.outputs.orderId==$response.body#/id
+                  - condition: ($steps.create-order.outputs.order.status == 'placed') && $statusCode == 200
+                  - context: $response.body
+                    condition: $[?(@.id == $steps.create-order.outputs.orderId)]
+                    type: jsonpath
+            outputs:
+              summary: 'Order "$steps.create-order.outputs.orderId", status $steps.create-order.outputs.order.status.'
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'outputs-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
 });
