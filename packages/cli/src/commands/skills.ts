@@ -1,10 +1,12 @@
 import { logger } from '@redocly/openapi-core';
 import { bold, cyan, gray, green, yellow } from 'colorette';
+import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { DEFAULT_FETCH_TIMEOUT } from '../utils/constants.js';
 import { bundledSkills } from '../utils/package.js';
 import { type CommandArgs } from '../wrapper.js';
 
@@ -12,6 +14,7 @@ export type SkillsArgv = {
   agent?: string[];
   global?: boolean;
   list?: boolean;
+  'cli-only'?: boolean;
 };
 
 type OwnFolderAgent = {
@@ -19,6 +22,16 @@ type OwnFolderAgent = {
   projectDir: string;
   homeDir: string;
 };
+
+type Skill = {
+  name: string;
+  description: string;
+  content: string;
+};
+
+const SKILLS_INDEX_URL = 'https://redocly.com/.well-known/agent-skills/index.json';
+// A skill name becomes a folder name, so it must not lead out of the skills folder.
+const SKILL_NAME_PATTERN = /^[a-z0-9-]+$/;
 
 const SHARED_SKILLS_DIR = join('.agents', 'skills');
 const SHARED_FOLDER_AGENTS = ['codex', 'cursor', 'copilot', 'gemini', 'opencode'];
@@ -45,8 +58,9 @@ export const SKILLS_AGENTS: string[] = [
 ];
 
 export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
+  const skills = await getSkills(argv['cli-only']);
   if (argv.list) {
-    listSkills();
+    listSkills(skills);
     return;
   }
 
@@ -75,15 +89,14 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
       continue;
     }
 
-    for (const skillName of bundledSkills) {
-      const bundled = readSkill(skillName);
-      const targetFile = join(targetDir, skillName, 'SKILL.md');
-      const shownPath = join(shownDir, skillName, 'SKILL.md');
+    for (const skill of skills) {
+      const targetFile = join(targetDir, skill.name, 'SKILL.md');
+      const shownPath = join(shownDir, skill.name, 'SKILL.md');
 
       let status = 'created';
       let color = green;
       if (existsSync(targetFile)) {
-        if (readFileSync(targetFile, 'utf-8') === bundled) {
+        if (readFileSync(targetFile, 'utf-8') === skill.content) {
           status = 'unchanged';
           color = gray;
         } else {
@@ -92,8 +105,8 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
         }
       }
       if (status !== 'unchanged') {
-        mkdirSync(join(targetDir, skillName), { recursive: true });
-        writeFileSync(targetFile, bundled, 'utf-8');
+        mkdirSync(join(targetDir, skill.name), { recursive: true });
+        writeFileSync(targetFile, skill.content, 'utf-8');
         changed++;
       }
       logger.output(`${color(status.padEnd(10))}${shownPath}\n`);
@@ -114,19 +127,98 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
   }
 }
 
-function readSkill(skillName: string): string {
-  return readFileSync(fileURLToPath(import.meta.resolve(`#skills/${skillName}/SKILL.md`)), 'utf-8');
+async function getSkills(cliOnly?: boolean): Promise<Skill[]> {
+  const skills: Skill[] = [];
+  for (const skillName of bundledSkills) {
+    const content = readFileSync(
+      fileURLToPath(import.meta.resolve(`#skills/${skillName}/SKILL.md`)),
+      'utf-8'
+    );
+    const description = content.match(/^description: (.*)$/m);
+    skills.push({ name: skillName, description: description ? description[1] : '', content });
+  }
+  if (cliOnly) {
+    return skills;
+  }
+
+  const websiteSkills = await fetchWebsiteSkills();
+  return [...skills, ...websiteSkills];
 }
 
-function listSkills() {
+async function fetchWebsiteSkills(): Promise<Skill[]> {
+  let index;
+  try {
+    index = JSON.parse(await download(SKILLS_INDEX_URL));
+  } catch {
+    logger.warn(
+      `Could not get the list of Redocly skills from ${SKILLS_INDEX_URL}.\n` +
+        'The command installs only the Redocly CLI skills.\n\n'
+    );
+    return [];
+  }
+
+  const skills: Skill[] = [];
+  const indexOrigin = new URL(SKILLS_INDEX_URL).origin;
+  const entries = Array.isArray(index?.skills) ? index.skills : [];
+  for (const entry of entries) {
+    if (
+      entry?.type !== 'skill-md' ||
+      typeof entry.name !== 'string' ||
+      !SKILL_NAME_PATTERN.test(entry.name) ||
+      typeof entry.url !== 'string'
+    ) {
+      continue;
+    }
+    // The bundled copy matches the installed version of Redocly CLI.
+    if (bundledSkills.includes(entry.name)) {
+      continue;
+    }
+
+    let content;
+    try {
+      const url = new URL(entry.url, SKILLS_INDEX_URL);
+      // The command downloads skill files only from redocly.com.
+      if (url.origin !== indexOrigin) {
+        continue;
+      }
+      content = await download(url.href);
+    } catch {
+      logger.warn(`Could not download the ${entry.name} skill.\n`);
+      continue;
+    }
+
+    const digest = `sha256:${createHash('sha256').update(content).digest('hex')}`;
+    if (digest !== entry.digest) {
+      logger.warn(
+        `Skipped the ${entry.name} skill because the downloaded file does not match its checksum.\n`
+      );
+      continue;
+    }
+    skills.push({
+      name: entry.name,
+      description: typeof entry.description === 'string' ? entry.description : '',
+      content,
+    });
+  }
+  return skills;
+}
+
+async function download(url: string): Promise<string> {
+  const { fetchWithTimeout } = await import('../utils/fetch-with-timeout.js');
+  const response = await fetchWithTimeout(url, { timeout: DEFAULT_FETCH_TIMEOUT });
+  if (!response.ok) {
+    throw new Error(`${url} responded with status ${response.status}.`);
+  }
+  return response.text();
+}
+
+function listSkills(skills: Skill[]) {
   const width = Math.min(process.stdout.columns || 80, 100) - 4;
-  for (const skillName of bundledSkills) {
-    const content = readSkill(skillName);
-    const description = content.match(/^description: (.*)$/m);
-    logger.output(`${bold(cyan(skillName))}\n`);
+  for (const skill of skills) {
+    logger.output(`${bold(cyan(skill.name))}\n`);
 
     let line = '';
-    for (const word of (description ? description[1] : '').split(' ')) {
+    for (const word of skill.description.split(' ')) {
       if (line && line.length + word.length + 1 > width) {
         logger.output(`    ${line}\n`);
         line = word;

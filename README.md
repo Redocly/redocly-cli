@@ -195,7 +195,7 @@ For all generators and options, see [`generate-client`](https://redocly.com/docs
 
 **Tooling**
 
-- [`skills`](https://redocly.com/docs/cli/commands/skills): Install the Redocly CLI agent skills for AI coding agents.
+- [`skills`](https://redocly.com/docs/cli/commands/skills): Install the Redocly agent skills for AI coding agents.
 - [`completion`](https://redocly.com/docs/cli/commands/completion): Generate the autocomplete script for your shell.
 
 For the options and examples of each command, see the [commands reference](https://redocly.com/docs/cli/commands).
@@ -209,8 +209,8 @@ This command finds Claude Code, Codex, Cursor, GitHub Copilot, and other agents,
 redocly skills
 ```
 
-It installs only the skills for Redocly CLI.
-To install every skill that Redocly publishes, use `npx skills add https://redocly.com`.
+It also installs the other Redocly skills from `redocly.com`, such as the skills for Redocly documentation projects.
+The skills that ship inside Redocly CLI are:
 
 - `redocly-cli`: lint, bundle, decorate, build docs, test, and generate a client.
 - `redocly-lint-rules`: turn a rule written in plain language into a built-in rule, a configurable rule, or a plugin.

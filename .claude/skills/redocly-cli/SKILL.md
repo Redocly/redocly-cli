@@ -54,7 +54,7 @@ Standalone binaries that need no Node.js, with a `SHA256SUMS` file, are attached
 | `project clone`      | Clone a Redocly-hosted project as a Git repository [early access]                                                 | Platform              |
 | `project pr create`  | Open a pull request for the current branch of a cloned project [early access]                                     | Platform              |
 | `project pr status`  | Show the state, review, checks, and preview URL of that pull request [early access]                               | Platform              |
-| `skills`             | Install the Redocly CLI agent skills into `.agents/skills/` and detected agent folders                            | Agent setup           |
+| `skills`             | Install the Redocly agent skills into `.agents/skills/` and detected agent folders                                | Agent setup           |
 | `completion`         | Generate shell autocomplete commands                                                                              | Shell setup           |
 
 Exit codes: `0` success, `1` problems found or execution failed, `2` configuration error.
