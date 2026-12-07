@@ -7,34 +7,20 @@ import type {
   Oas3_2Definition,
   Oas3Operation,
   Oas3PathItem,
-  Oas3SecurityScheme,
 } from '../../typings/openapi.js';
-import type {
-  Oas2Definition,
-  Oas2Operation,
-  Oas2PathItem,
-  Oas2SecurityScheme,
-} from '../../typings/swagger.js';
+import type { Oas2Definition, Oas2Operation, Oas2PathItem } from '../../typings/swagger.js';
 import type { Oas3Rule, Oas2Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
 import { resolveSecuritySchemeUri } from '../utils.js';
 
 type AnyOas3Definition = Oas3Definition | Oas3_1Definition | Oas3_2Definition;
 
-const COMPONENT_NAME_PATTERN = new RegExp(`^[${COMPONENT_NAME_CHARS}]+$`);
-// the characters that RFC 3986 allows in a URI reference
-const URI_REFERENCE_PATTERN = /^[\w\-.~:/?#[\]@!$&'()*+,;=%]+$/;
-
 export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
   exceptions?: { path: string; methods?: string[] }[];
 }) => {
-  const referencedSchemes = new Map<
-    string,
-    {
-      defined?: boolean;
-      from: Location[];
-    }
-  >();
+  const undefinedSecuritySchemes = createUndefinedSecuritySchemesVisitor(
+    'https://redocly.com/docs/cli/rules/oas/security-defined'
+  );
 
   const operationsWithoutSecurity: Location[] = [];
   let eachOperationHasSecurity: boolean = true;
@@ -42,6 +28,7 @@ export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
 
   return {
     Root: {
+      enter: undefinedSecuritySchemes.Root.enter,
       leave(root: Oas2Definition | AnyOas3Definition, { report, specVersion }: UserContext) {
         for (const [name, scheme] of referencedSchemes.entries()) {
           if (scheme.defined) continue;
