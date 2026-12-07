@@ -127,6 +127,8 @@ const builtInOAS3Rules = [
   'no-duplicated-tag-names',
   'nullable-type-sibling',
   'spec-no-invalid-tag-parents',
+  'spec-no-invalid-link-operations',
+  'spec-no-undefined-security-schemes',
   'spec-no-invalid-xml-combinations',
   'spec-no-invalid-encoding-combinations',
   'spec-no-invalid-parameter-combinations',

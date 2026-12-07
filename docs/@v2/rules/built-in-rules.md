@@ -37,6 +37,7 @@ The rules list is split into sections.
 - [no-unused-components](./oas/no-unused-components.md): All components must be used
 - [nullable-type-sibling](./oas/nullable-type-sibling.md): `nullable` must be used with a `type`
 - [security-defined](./oas/security-defined.md): Security rules must be defined, either globally or per-operation
+- [spec-no-undefined-security-schemes](./oas/spec-no-undefined-security-schemes.md): Security requirement names must match declared security schemes
 - [security-scopes-defined](./common/security-scopes-defined.md): Scopes used in security requirements must be defined in the corresponding OAuth2 security scheme
 - [struct](./common/struct.md): Conform to the declared OpenAPI specification version
 - [spec-components-invalid-map-name](./oas/spec-components-invalid-map-name.md): Use only alphanumeric and basic punctuation as key names in the components section
@@ -60,6 +61,7 @@ The rules list is split into sections.
 - [operation-operationId-unique](./oas/operation-operationId-unique.md): OperationId must be unique
 - [operation-operationId-url-safe](./oas/operation-operationId-url-safe.md): OperationIds can only contain characters that are safe to use in URLs
 - [operation-summary](./oas/operation-summary.md): Summary is required for every operation
+- [spec-no-invalid-link-operations](./oas/spec-no-invalid-link-operations.md): Link Objects must identify a valid operation with `operationRef` or `operationId`
 
 ### Parameters
 
