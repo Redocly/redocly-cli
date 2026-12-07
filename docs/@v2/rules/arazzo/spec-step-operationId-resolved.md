@@ -18,7 +18,8 @@ A step then never depends on which source description happens to define the oper
 The `spec-step-operationId-resolved` rule loads each source description with the `openapi` or `asyncapi` type and reads its operation ids:
 
 - In an OpenAPI description, the `operationId` of the operations under `paths`.
-- In an AsyncAPI 2 description, the `operationId` of the operations under `channels`.
+- In an AsyncAPI 2 description, the `operationId` of the operations under `channels` and of the operation traits.
+  A trait can set the `operationId` of an operation.
 - In an AsyncAPI 3 description, the keys of the `operations` map.
 
 It reports a step when:
@@ -32,6 +33,7 @@ It reports a step when:
 The rule also accepts the `<name>.<operationId>` short form that Respect supports in addition to the specification.
 
 The rule does not check that the operation exists when it cannot load the file of the source description.
+The same applies to a file with a specification version that Redocly CLI does not support.
 
 ## Configuration
 

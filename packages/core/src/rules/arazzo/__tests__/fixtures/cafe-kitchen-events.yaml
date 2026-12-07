@@ -14,8 +14,15 @@ channels:
         - $ref: '#/components/operationTraits/CancelPreparation'
       message:
         $ref: '#/components/messages/PreparationCommand'
+  cafe/orders/preparation/finish:
+    $ref: '#/components/channels/cafe~1orders~1preparation~1finish'
 components:
   channels:
+    cafe/orders/preparation/finish:
+      publish:
+        operationId: finishPreparation
+        message:
+          $ref: '#/components/messages/PreparationCommand'
     cafe/orders/progress:
       publish:
         operationId: reportOrderProgress

@@ -206,6 +206,9 @@ describe('Arazzo spec-step-operationId-resolved', () => {
               - stepId: operation-id-from-a-trait
                 operationId: $sourceDescriptions.kitchen-events.cancelPreparation
                 action: send
+              - stepId: operation-of-a-referenced-channel
+                operationId: $sourceDescriptions.kitchen-events.finishPreparation
+                action: send
               - stepId: operation-of-a-reusable-channel
                 operationId: $sourceDescriptions.kitchen-events.reportOrderProgress
                 action: send
@@ -230,7 +233,7 @@ describe('Arazzo spec-step-operationId-resolved', () => {
         {
           "location": [
             {
-              "pointer": "#/workflows/0/steps/2/operationId",
+              "pointer": "#/workflows/0/steps/3/operationId",
               "reportOnKey": false,
               "source": "arazzo.yaml",
             },
@@ -244,7 +247,7 @@ describe('Arazzo spec-step-operationId-resolved', () => {
         {
           "location": [
             {
-              "pointer": "#/workflows/0/steps/4/operationId",
+              "pointer": "#/workflows/0/steps/5/operationId",
               "reportOnKey": false,
               "source": "arazzo.yaml",
             },
