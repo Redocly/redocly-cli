@@ -1,5 +1,11 @@
 # @redocly/openapi-core
 
+## 1.34.25
+
+### Patch Changes
+
+- Updated `js-yaml` to `4.3.3` and `undici` to `6.29.2`.
+
 ## 1.34.24
 
 ## 1.34.23

@@ -1,5 +1,12 @@
 # @redocly/respect-core
 
+## 1.34.25
+
+### Patch Changes
+
+- Updated `js-yaml` to `4.3.3` and `undici` to `6.29.2`.
+- Updated @redocly/openapi-core to v1.34.25.
+
 ## 1.34.24
 
 ### Patch Changes
