@@ -29,8 +29,6 @@ The rule accepts the expression if one of these steps defines the output.
 
 ## Configuration
 
-| Option   | Type   | Description                                                                                |
-| -------- | ------ | ------------------------------------------------------------------------------------------ |
 | Option   | Type   | Description                                                                                 |
 | -------- | ------ | ------------------------------------------------------------------------------------------- |
 | severity | string | Possible values: `off`, `warn`, `error`. Default: `error` (in `recommended` configuration). |
