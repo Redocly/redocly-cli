@@ -51,6 +51,7 @@ logo:
 links:
   - href: ./styles/print.css
   - href: //cdn.example.com/x.css
+  - href: '{{ process.env.CDN_URL }}/print.css'
 userMenu:
   items:
     - page: ./account/profile.md

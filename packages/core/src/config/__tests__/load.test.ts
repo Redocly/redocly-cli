@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { replaceSourceWithRef } from '../../../__tests__/utils.js';
 import { lintConfig } from '../../lint.js';
 import { BaseResolver } from '../../resolve.js';
+import { slash } from '../../utils/slash.js';
 import { type Config } from '../config.js';
 import { loadConfig, findConfig, createConfig } from '../load.js';
 import { type RuleConfig, type RawUniversalConfig } from './../types.js';
@@ -3009,13 +3010,25 @@ describe('loadConfig', () => {
       });
     });
 
-    it('should keep a protocol-relative URL', async () => {
+    it('should keep a protocol-relative URL and a value that starts with an environment variable', async () => {
       const { links } = await loadFilePathsConfig();
 
       expect(links).toEqual([
         { href: 'nested/styles/print.css' },
         { href: '//cdn.example.com/x.css' },
+        { href: '{{ process.env.CDN_URL }}/print.css' },
       ]);
+    });
+
+    it('should resolve a path of a referenced file to an absolute path when the config has no file', async () => {
+      const { resolvedConfig } = await createConfig(
+        { recheck: { $ref: `${path.join(fixtureDir, 'nested/config.yaml')}#/recheck` } },
+        { externalRefResolver: new BaseResolver() }
+      );
+
+      expect(resolvedConfig.recheck).toMatchObject({
+        markdoc: { extend: { tagsFile: slash(path.join(fixtureDir, 'nested/tags.js')) } },
+      });
     });
   });
 });

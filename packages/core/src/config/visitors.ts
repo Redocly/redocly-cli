@@ -91,7 +91,13 @@ function bundlerHandleNode(node: unknown, ctx: UserContext) {
 
 function rewritePaths(value: unknown, dir: string) {
   const rewritePath = (item: unknown) => {
-    if (!isString(item) || !item || isAbsoluteUrl(item) || path.isAbsolute(item)) {
+    if (
+      !isString(item) ||
+      !item ||
+      isAbsoluteUrl(item) ||
+      path.isAbsolute(item) ||
+      item.startsWith('{{')
+    ) {
       return item;
     }
     return slash(path.join(dir, item));
@@ -99,13 +105,16 @@ function rewritePaths(value: unknown, dir: string) {
   return Array.isArray(value) ? value.map(rewritePath) : rewritePath(value);
 }
 
-// the folder of a local referenced config file, relative to the root config folder;
-// undefined for the root config and for remote files
+// the folder of a local referenced config file, relative to the root config folder
+// (absolute when the root config has no file); undefined for the root config and for remote files
 function getReferencedLocalDir(sourceRef: string, rootRef: string): string | undefined {
   const toFilePath = (ref: string) => (isFileUrl(ref) ? url.fileURLToPath(ref) : ref);
   const sourcePath = toFilePath(sourceRef);
   if (sourceRef === rootRef || isAbsoluteUrl(sourcePath)) {
     return undefined;
+  }
+  if (!rootRef) {
+    return path.dirname(sourcePath);
   }
   return path.relative(path.dirname(toFilePath(rootRef)), path.dirname(sourcePath));
 }
