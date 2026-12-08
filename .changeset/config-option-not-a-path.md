@@ -2,4 +2,5 @@
 '@redocly/cli': patch
 ---
 
-Fixed an issue where the commands displayed an unexpected error with a stack trace when the `--config` option was repeated or written with a dot, such as `--config.rules.struct=off`.
+Fixed an issue where commands failed with `An unexpected error occurred` and a stack trace for a repeated or dotted `--config` option. 
+For example, `--config.rules.struct=off`.
