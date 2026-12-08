@@ -60,4 +60,25 @@ describe('resolving a plugin', () => {
       defaultPlugin,
     ]);
   });
+
+  it('should keep plugins that cannot be found as written when skipPluginEval is true', async () => {
+    const config = await loadConfig({
+      configPath: path.join(__dirname, 'fixtures/skip-plugin-eval-missing-plugins.yaml'),
+      skipPluginEval: true,
+    });
+
+    expect(config.resolvedConfig.plugins).toEqual([
+      '@redocly/portal-plugin-async-api',
+      './plugins/missing.js',
+    ]);
+    expect(config.plugins).toEqual([defaultPlugin]);
+  });
+
+  it('should fail on a plugin that cannot be found when plugins are evaluated', async () => {
+    await expect(
+      loadConfig({
+        configPath: path.join(__dirname, 'fixtures/skip-plugin-eval-missing-plugins.yaml'),
+      })
+    ).rejects.toThrow('Plugin "@redocly/portal-plugin-async-api" not found.');
+  });
 });
