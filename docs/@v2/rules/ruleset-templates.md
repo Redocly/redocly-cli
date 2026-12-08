@@ -172,6 +172,7 @@ rules:
   spec-action-mutually-exclusive-fields: warn
   spec-action-stepId-defined: warn
   spec-action-workflowId-defined: warn
+  spec-no-invalid-jsonpath-expressions: warn
   spec-no-invalid-runtime-expressions: warn
   spec-outputs-invalid-map-name: warn
   spec-querystring-parameters: warn
@@ -418,6 +419,7 @@ rules:
   spec-action-mutually-exclusive-fields: error
   spec-action-stepId-defined: error
   spec-action-workflowId-defined: error
+  spec-no-invalid-jsonpath-expressions: error
   spec-no-invalid-runtime-expressions: error
   spec-outputs-invalid-map-name: error
   spec-querystring-parameters: error

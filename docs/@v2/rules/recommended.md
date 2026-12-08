@@ -39,6 +39,7 @@ Errors:
 - [spec-example-values](./oas/spec-example-values.md)
 - [spec-no-invalid-additionalOperations](./oas/spec-no-invalid-additionalOperations.md)
 - [spec-no-invalid-encoding-combinations](./oas/spec-no-invalid-encoding-combinations.md)
+- [spec-no-invalid-jsonpath-expressions](./arazzo/spec-no-invalid-jsonpath-expressions.md)
 - [spec-no-invalid-runtime-expressions](./arazzo/spec-no-invalid-runtime-expressions.md)
 - [spec-no-invalid-tag-parents](./oas/spec-no-invalid-tag-parents.md)
 - [spec-no-invalid-xml-combinations](./oas/spec-no-invalid-xml-combinations.md)
