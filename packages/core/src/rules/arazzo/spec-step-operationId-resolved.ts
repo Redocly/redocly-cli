@@ -10,6 +10,8 @@ export type SpecStepOperationIdResolvedData = {
 export const SpecStepOperationIdResolved: Arazzo1Rule = () => {
   // `undefined` marks a source description whose operations cannot be read
   const operationIdsBySourceName = new Map<string, Set<string> | undefined>();
+  // an `arazzo` source description defines workflows, not operations
+  const operationSourceNames: string[] = [];
 
   return {
     SourceDescriptions(sourceDescriptions, { getVisitorData }) {
@@ -18,6 +20,8 @@ export const SpecStepOperationIdResolved: Arazzo1Rule = () => {
 
       for (const sourceDescription of sourceDescriptions) {
         if (typeof sourceDescription?.name !== 'string') continue;
+
+        if (sourceDescription.type !== 'arazzo') operationSourceNames.push(sourceDescription.name);
 
         if (sourceDescription.type === 'openapi') {
           operationIdsBySourceName.set(
@@ -59,24 +63,26 @@ export const SpecStepOperationIdResolved: Arazzo1Rule = () => {
         return;
       }
 
-      const sourceNamesWithOperation = [...operationIdsBySourceName.keys()].filter((sourceName) =>
-        operationIdsBySourceName.get(sourceName)?.has(stepOperationId)
-      );
-      if (sourceNamesWithOperation.length > 1) {
+      // Respect also accepts the short form <sourceDescriptionName>.<operationId>
+      const [sourceName, ...operationIdParts] = stepOperationId.split('.');
+      const shortFormOperationIds = operationIdsBySourceName.get(sourceName);
+      const isShortForm =
+        operationIdParts.length > 0 &&
+        operationIdsBySourceName.has(sourceName) &&
+        (!shortFormOperationIds || shortFormOperationIds.has(operationIdParts.join('.')));
+      if (isShortForm) return;
+
+      if (operationSourceNames.length > 1) {
         reportUnresolved(
-          `The operation \`${stepOperationId}\` is defined in several source descriptions: ${sourceNamesWithOperation.join(', ')}. Use \`$sourceDescriptions.<name>.${stepOperationId}\` to pick one.`
+          `The operation \`${stepOperationId}\` must name its source description, because several are defined: ${operationSourceNames.join(', ')}. Use \`$sourceDescriptions.<name>.${stepOperationId}\` to pick one.`
         );
         return;
       }
 
-      const isDefinedOrCannotBeChecked =
-        sourceNamesWithOperation.length === 1 ||
-        [...operationIdsBySourceName.values()].some((operationIds) => !operationIds);
+      const isDefinedOrCannotBeChecked = [...operationIdsBySourceName.values()].some(
+        (operationIds) => !operationIds || operationIds.has(stepOperationId)
+      );
       if (isDefinedOrCannotBeChecked) return;
-
-      // Respect also accepts the short form <sourceDescriptionName>.<operationId>
-      const [sourceName, ...operationIdParts] = stepOperationId.split('.');
-      if (operationIdsBySourceName.get(sourceName)?.has(operationIdParts.join('.'))) return;
 
       reportUnresolved(
         `The operation \`${stepOperationId}\` is not defined in any of the source descriptions.`
