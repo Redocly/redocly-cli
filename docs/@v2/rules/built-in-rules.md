@@ -158,6 +158,7 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 - [spec-querystring-parameters](./arazzo/spec-querystring-parameters.md): a step must use at most one `querystring` parameter and must not mix it with `query` parameters (Arazzo 1.1)
 - [spec-reusableObject-reference-defined](./arazzo/spec-reusableObject-reference-defined.md): the `reference` of a reusable object must link to a parameter, a success action, or a failure action defined in `components`
 - [spec-sourceDescriptions-defined](./arazzo/spec-sourceDescriptions-defined.md): a `$sourceDescriptions.<name>` reference must use the `name` of a source description defined in `sourceDescriptions`, and the `operationPath` and the `channelPath` of a step must reference a source description
+- [spec-step-channelPath-asyncapi](./arazzo/spec-step-channelPath-asyncapi.md): the `channelPath` of a step must reference an AsyncAPI source description (Arazzo 1.1)
 - [spec-step-correlationId-receive](./arazzo/spec-step-correlationId-receive.md): a step with a `correlationId` must have `action: receive` (Arazzo 1.1)
 - [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md): each value in the `dependsOn` list of a step must reference a defined step (Arazzo 1.1)
 - [spec-step-mutually-exclusive-fields](./arazzo/spec-step-mutually-exclusive-fields.md): a step must use only one of its mutually exclusive operation fields

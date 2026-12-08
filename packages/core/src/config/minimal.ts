@@ -359,6 +359,7 @@ const minimal: RawGovernanceConfig<'built-in'> = {
     'spec-reusableObject-reference-defined': 'warn',
     'spec-sourceDescriptions-defined': 'warn',
     'spec-querystring-parameters': 'warn',
+    'spec-step-channelPath-asyncapi': 'warn',
     'spec-step-correlationId-receive': 'warn',
     'spec-step-dependsOn-defined': 'warn',
     'spec-step-mutually-exclusive-fields': 'warn',
