@@ -986,8 +986,7 @@ const envelope = await client.listCustomers({ query: { limit: 1 } }, { envelope:
 ## Runtime validation
 
 The `zod` generator emits `operationSchemas`, a set of request and response validators keyed by operationId.
-The schemas use the zod 4 API and import it from `zod/v4`.
-The generator also emits the `zodValidation` middleware that connects them to the client:
+It also emits the `zodValidation` middleware that connects them to the client:
 
 ```ts
 import { use } from './api/client';
