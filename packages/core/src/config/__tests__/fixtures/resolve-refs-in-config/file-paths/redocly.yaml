@@ -52,3 +52,5 @@ links:
   $ref: nested/config.yaml#/links
 userMenu:
   $ref: nested/config.yaml#/userMenu
+catalogClassic:
+  $ref: nested/config.yaml#/catalogClassic

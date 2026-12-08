@@ -267,6 +267,10 @@ The file options of decorators and the paths to custom generators are an excepti
 Glob patterns, `srcSet` values, the `icon` of a navigation or breadcrumb item, the paths that are relative to the working directory and the paths in a file referenced by URL stay as written.
 In `srcSet`, use paths that start with `/`: they are read from the project root.
 
+A value that starts with `/` or with `{{`, such as an environment variable, also stays as written.
+So does the `content` of an `seo.meta` item.
+In `page`, start a link to a route, such as `/apis/`, with `/`: without it, the value becomes a file path.
+
 {% admonition type="info" %}
 When using the `push` command with a config file that includes `$ref`s, all referenced files are explicitly uploaded using the `--files` option.
 {% /admonition %}

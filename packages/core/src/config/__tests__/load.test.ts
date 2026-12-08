@@ -2985,7 +2985,25 @@ describe('loadConfig', () => {
         { page: '/apis/' },
         { href: 'https://example.com', icon: './icons/external.svg' },
         { page: 'nested/products/index.md', linkedSidebars: ['products/sidebars.yaml'] },
+        {
+          group: 'Guides',
+          items: [
+            {
+              group: 'Start',
+              items: [
+                { page: 'nested/guides/start.md' },
+                { group: 'Advanced', items: [{ page: 'nested/guides/advanced.md' }] },
+              ],
+            },
+          ],
+        },
       ]);
+    });
+
+    it('should resolve the pages of a referenced classic catalog from the folder of its file', async () => {
+      const { catalogClassic } = await loadFilePathsConfig();
+
+      expect(catalogClassic?.main.items).toEqual([{ page: 'nested/catalog/index.md' }]);
     });
 
     it('should resolve the pages of a referenced user menu from the folder of its file', async () => {

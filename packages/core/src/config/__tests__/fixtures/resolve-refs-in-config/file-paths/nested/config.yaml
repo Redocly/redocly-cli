@@ -44,6 +44,14 @@ navbar:
     - page: ./products/index.md
       linkedSidebars:
         - ../products/sidebars.yaml
+    - group: Guides
+      items:
+        - group: Start
+          items:
+            - page: ./guides/start.md
+            - group: Advanced
+              items:
+                - page: ./guides/advanced.md
 logo:
   image: ./images/logo.svg
   srcSet: ./images/logo-dark.svg dark, ./images/logo.svg light
@@ -55,3 +63,8 @@ links:
 userMenu:
   items:
     - page: ./account/profile.md
+catalogClassic:
+  main:
+    slug: /catalog/
+    items:
+      - page: ./catalog/index.md
