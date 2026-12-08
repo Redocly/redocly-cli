@@ -24,7 +24,7 @@ import {
   ejectGeneratorTelemetry,
   generateClientTelemetry,
 } from './utils/client-generator-telemetry.js';
-import type { ExitCode } from './utils/miscellaneous.js';
+import { printUnexpectedError, type ExitCode } from './utils/miscellaneous.js';
 import { version } from './utils/package.js';
 import {
   collectCriterionObjectTypes,
@@ -137,11 +137,7 @@ export function commandWrapper<T extends CommandArgv>(
       } else if (err instanceof HandledError) {
         logger.error(err.message + '\n\n');
       } else {
-        logger.error(
-          'An unexpected error occurred. This is likely a bug that should be reported.\n'
-        );
-        logger.error(err instanceof Error ? err.stack || err.message : String(err));
-        logger.error('\n');
+        printUnexpectedError(err);
       }
     } finally {
       if (isTelemetryEnabled(config)) {
