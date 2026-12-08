@@ -70,6 +70,7 @@ describe('score', () => {
       'swagger.yaml',
       '../score-unresolved-ref/openapi.yaml',
       'remote-ref.yaml',
+      'invalid-structure.yaml',
       '--format=ndjson',
     ]);
     const result = getCommandOutput(args, { testPath });

@@ -8,6 +8,7 @@ export type ScoreErrorCode =
   | 'not-an-api'
   | 'unsupported-spec'
   | 'unresolved-ref'
+  | 'invalid-structure'
   | 'config'
   | 'unexpected';
 

@@ -8,6 +8,7 @@ vi.mock('@redocly/openapi-core', async (importOriginal) => {
     resolveDocument: vi.fn(),
     normalizeTypes: vi.fn(),
     getTypes: vi.fn(),
+    walkDocument: vi.fn(),
     logger: { output: vi.fn(), info: vi.fn(), error: vi.fn() },
   };
 });

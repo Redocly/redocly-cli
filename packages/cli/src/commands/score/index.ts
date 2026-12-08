@@ -8,13 +8,19 @@ import {
   bundle,
   isPlainObject,
   logger,
+  normalizeVisitors,
+  walkDocument,
+  Struct,
   HandledError,
   ResolveError,
   YamlParseError,
   type BundleResult,
   type CollectSpecData,
   type Config,
+  type NormalizedProblem,
+  type Oas3Visitor,
   type SpecVersion,
+  type WalkContext,
 } from '@redocly/openapi-core';
 import * as colors from 'colorette';
 import { sep } from 'node:path';
@@ -44,6 +50,7 @@ import {
 import type { DebugMediaTypeLog, ScoreErrorCode, ScoreFormat, ScoreResult } from './types.js';
 
 const SCORE_DOCS_URL = 'https://redocly.com/docs/cli/commands/score?source=cli';
+const MAX_STRUCT_ERRORS = 5;
 
 const SPEC_NAMES: Record<string, string> = {
   openapi: 'OpenAPI',
@@ -190,10 +197,7 @@ async function scoreApi(
     ({ severity, ignored }) => severity === 'error' && !ignored
   );
   if (bundleErrors.length > 0) {
-    const causes = bundleErrors.map(
-      ({ message, location: [{ source, pointer }] }) =>
-        `  - ${message} at ${formatPath(source.absoluteRef)}${pointer ?? ''}`
-    );
+    const causes = bundleErrors.map(formatProblem);
     // A decorator of the configuration file reports its errors here too.
     const code = bundleErrors.some(({ ruleId }) => ruleId === 'bundler')
       ? 'unresolved-ref'
@@ -215,6 +219,38 @@ async function scoreApi(
     rootType: types.Root,
     externalRefResolver,
   });
+
+  // The metrics would skip a node of the wrong type, such as `paths: hello`, and score the rest.
+  const structContext: WalkContext = {
+    problems: [],
+    specVersion,
+    config: aliasConfig,
+    visitorsData: {},
+  };
+  walkDocument({
+    document,
+    rootType: types.Root,
+    normalizedVisitors: normalizeVisitors(
+      // `Struct` is typed for every spec; score walks only OpenAPI 3.
+      [{ severity: 'error', ruleId: 'struct', visitor: Struct({}) as Oas3Visitor }],
+      types
+    ),
+    resolvedRefMap,
+    ctx: structContext,
+  });
+  const structErrors = structContext.problems
+    .map((problem) => aliasConfig.addProblemToIgnore(problem))
+    .filter(({ ignored }) => !ignored);
+  if (structErrors.length > 0) {
+    const causes = structErrors.slice(0, MAX_STRUCT_ERRORS).map(formatProblem);
+    if (structErrors.length > MAX_STRUCT_ERRORS) {
+      causes.push(`  - and ${structErrors.length - MAX_STRUCT_ERRORS} more`);
+    }
+    throw new ScoreError(
+      `Failed to validate API description at ${path}:\n\n${causes.join('\n')}`,
+      'invalid-structure'
+    );
+  }
 
   // Non-default scoring constants must be passed both to collectMetrics and computeAllOperationScores.
   const { metrics: rawMetrics, debugLogs } = collectMetrics({
@@ -271,6 +307,10 @@ function printScore(
   }
 
   printExecutionTime('score', startedAt, api);
+}
+
+function formatProblem({ message, location: [{ source, pointer }] }: NormalizedProblem) {
+  return `  - ${message} at ${formatPath(source.absoluteRef)}${pointer ?? ''}`;
 }
 
 function getSpecVersion(parsed: unknown, path: string): SpecVersion {

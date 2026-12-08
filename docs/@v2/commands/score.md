@@ -197,15 +197,16 @@ The command exits with code `1` when any API fails.
 {"api":"orders.yaml","totalTimeMs":35,"errorCode":"parse","error":"Failed to parse API description at orders.yaml: ..."}
 ```
 
-| `errorCode`        | The API description                                                                                               |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `not-found`        | Doesn't exist or can't be read.                                                                                   |
-| `parse`            | Isn't valid YAML or JSON.                                                                                         |
-| `not-an-api`       | Is empty or isn't an API description.                                                                             |
-| `unsupported-spec` | Is a description other than OpenAPI 3.x, such as Swagger 2.0 or AsyncAPI.                                         |
-| `unresolved-ref`   | Has a `$ref` that doesn't resolve, such as a missing file or a URL that can't be loaded.                          |
-| `config`           | Fails with the configuration file, such as a decorator that can't read its file or an overlay that fails to load. |
-| `unexpected`       | Hits an error in the CLI. Please report it.                                                                       |
+| `errorCode`         | The API description                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `not-found`         | Doesn't exist or can't be read.                                                                                   |
+| `parse`             | Isn't valid YAML or JSON.                                                                                         |
+| `not-an-api`        | Is empty or isn't an API description.                                                                             |
+| `unsupported-spec`  | Is a description other than OpenAPI 3.x, such as Swagger 2.0 or AsyncAPI.                                         |
+| `unresolved-ref`    | Has a `$ref` that doesn't resolve, such as a missing file or a URL that can't be loaded.                          |
+| `invalid-structure` | Doesn't follow the OpenAPI structure, such as `paths: hello` or a property that isn't expected there.             |
+| `config`            | Fails with the configuration file, such as a decorator that can't read its file or an overlay that fails to load. |
+| `unexpected`        | Hits an error in the CLI. Please report it.                                                                       |
 
 ### Rank the edits that raise the score
 

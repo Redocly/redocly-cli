@@ -7,8 +7,9 @@
 {"api":"swagger.yaml","totalTimeMs":"<ms>","errorCode":"unsupported-spec","error":"The score command supports only OpenAPI 3.x, and swagger.yaml is Swagger 2.0."}
 {"api":"../score-unresolved-ref/openapi.yaml","totalTimeMs":"<ms>","errorCode":"unresolved-ref","error":"Failed to resolve API description at ../score-unresolved-ref/openapi.yaml:\n\n  - Can't resolve $ref at ../score-unresolved-ref/openapi.yaml#/paths/~1menu~1{menuItemId}/parameters/0\n  - Can't resolve $ref: ENOENT: no such file or directory './tests/e2e/score/score-unresolved-ref/responses/NotFound.yaml' at ../score-unresolved-ref/openapi.yaml#/paths/~1menu~1{menuItemId}/delete/responses/404"}
 {"api":"remote-ref.yaml","totalTimeMs":"<ms>","errorCode":"unresolved-ref","error":"Failed to resolve API description at remote-ref.yaml:\n\n  - Can't resolve $ref: Failed to load http://127.0.0.1:59999/responses/MenuItems.yaml: connect ECONNREFUSED 127.0.0.1:59999 at remote-ref.yaml#/paths/~1menu/get/responses/200"}
+{"api":"invalid-structure.yaml","totalTimeMs":"<ms>","errorCode":"invalid-structure","error":"Failed to validate API description at invalid-structure.yaml:\n\n  - Expected type `Operation` (object) but got `string` at invalid-structure.yaml#/paths/~1menu/get"}
 
-Failed to score 7 of 9 APIs.
+Failed to score 8 of 10 APIs.
 
 
 Exit code: 1
