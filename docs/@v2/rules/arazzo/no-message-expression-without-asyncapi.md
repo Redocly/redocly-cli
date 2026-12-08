@@ -19,7 +19,8 @@ To read the result of a workflow, use `$outputs`.
 To use a message that another step received, define an output in that step and reference it with `$steps.<stepId>.outputs.<name>`.
 
 The rule checks the `parameters`, `requestBody`, `successCriteria`, `onSuccess`, `onFailure`, and `outputs` of a step.
-It reads the kind of the step from the `type` of its source description, and skips a step whose source description is not defined or has no `type`.
+It reads the kind of the step from the `type` of the source description that the step names, and skips a step whose source description is not defined or has no `type`.
+A step that names no source description, for example with a plain `operationId`, is checked when all source descriptions with operations have the same `type`.
 
 The specification does not forbid the expression with a `MUST NOT`, and the runtime expression grammar accepts `$message` everywhere.
 That is why the [spec-no-invalid-runtime-expressions](./spec-no-invalid-runtime-expressions.md) rule does not report it, and why the `no-message-expression-without-asyncapi` rule is not part of the `spec` ruleset.

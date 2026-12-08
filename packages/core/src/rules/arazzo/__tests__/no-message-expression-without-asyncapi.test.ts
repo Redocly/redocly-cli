@@ -17,6 +17,9 @@ describe('Arazzo no-message-expression-without-asyncapi', () => {
           - name: cafe-api
             type: openapi
             url: openapi.yaml
+          - name: cafe-loyalty
+            type: openapi
+            url: loyalty.yaml
         workflows:
           - workflowId: place-order
             steps:
@@ -211,6 +214,43 @@ describe('Arazzo no-message-expression-without-asyncapi', () => {
                   total: $message.payload#/total
               - stepId: receive-untyped
                 operationId: $sourceDescriptions.cafe-untyped.orderUpdated
+                outputs:
+                  status: $message.payload#/status
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        rules: { 'no-message-expression-without-asyncapi': 'error' },
+      }),
+    });
+
+    expect(results).toEqual([]);
+  });
+
+  it('does not take an operationId for the name of a source description', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.0
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-events
+            type: asyncapi
+            url: asyncapi.yaml
+          - name: orderUpdated
+            type: arazzo
+            url: order-updated.arazzo.yaml
+        workflows:
+          - workflowId: track-order
+            steps:
+              - stepId: receive-order-update
+                operationId: orderUpdated
+                action: receive
                 outputs:
                   status: $message.payload#/status
       `,

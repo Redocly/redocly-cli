@@ -13,23 +13,23 @@ const MESSAGE_EXPRESSION = /\$message\.(header|query|path|body|payload)/;
 export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
   const sourceDescriptionTypes = new Map<string, string | undefined>();
   // an `arazzo` source description defines workflows, not operations
-  const operationSourceTypes: Array<string | undefined> = [];
+  const operationSourceTypes = new Set<string | undefined>();
   let isStepWithoutMessage = false;
 
-  // `undefined` when the source description is not known or has no `type`
+  // `undefined` when the source description of the step is not known or has no `type`
   function getStepSourceType(step: Step) {
     if (step.workflowId !== undefined) return 'arazzo';
 
     const reference = step.operationId ?? step.operationPath ?? step.channelPath;
     if (typeof reference !== 'string') return undefined;
 
-    // Respect also accepts the short form <sourceDescriptionName>.<operationId>
-    const sourceName =
-      reference.match(SOURCE_DESCRIPTION_REFERENCE)?.[1] ?? reference.split('.')[0];
-    if (sourceDescriptionTypes.has(sourceName)) return sourceDescriptionTypes.get(sourceName);
+    const sourceName = reference.match(SOURCE_DESCRIPTION_REFERENCE)?.[1];
+    if (sourceName) return sourceDescriptionTypes.get(sourceName);
 
-    // a plain `operationId` belongs to the only source description that defines operations
-    return operationSourceTypes.length === 1 ? operationSourceTypes[0] : undefined;
+    // An `operationId` without a source name belongs to one of the source descriptions that
+    // define operations, so the kind of the step is known when they all have the same type.
+    const [sourceType, ...otherSourceTypes] = operationSourceTypes;
+    return otherSourceTypes.length === 0 ? sourceType : undefined;
   }
 
   // A request body payload and a parameter value can nest expressions at any depth.
@@ -60,7 +60,7 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
 
         sourceDescriptionTypes.set(sourceDescription.name, sourceDescription.type);
         if (sourceDescription.type !== 'arazzo') {
-          operationSourceTypes.push(sourceDescription.type);
+          operationSourceTypes.add(sourceDescription.type);
         }
       }
     },
