@@ -33,6 +33,7 @@ import { type ProxyArgv } from './commands/proxy/index.js';
 import { type RecheckFormat } from './commands/recheck/types.js';
 import type { RespectArgv } from './commands/respect/index.js';
 import { validateMtlsCommandOption } from './commands/respect/mtls/validate-mtls-command-option.js';
+import type { ScoreFormat } from './commands/score/types.js';
 import type {
   ScorecardClassicArgv,
   ScorecardClassicOutputFormat,
@@ -203,12 +204,12 @@ cli
     }
   )
   .command(
-    'score [api]',
-    'Score an API description for integration simplicity and agent readiness.',
+    'score [apis...]',
+    'Score API descriptions for integration simplicity and agent readiness.',
     (yargs) =>
       yargs
         .env('REDOCLY_CLI_SCORE')
-        .positional('api', { type: 'string' })
+        .positional('apis', { array: true, type: 'string' })
         .option({
           config: { description: 'Path to the config file.', type: 'string' },
           'lint-config': {
@@ -218,8 +219,8 @@ cli
           },
           format: {
             description: 'Use a specific output format.',
-            choices: ['stylish', 'json'] as ReadonlyArray<OutputFormat>,
-            default: 'stylish' as OutputFormat,
+            choices: ['stylish', 'json', 'ndjson'] as ReadonlyArray<ScoreFormat>,
+            default: 'stylish' as ScoreFormat,
           },
           'operation-details': {
             description: 'Print per-operation metric details.',
@@ -1389,7 +1390,7 @@ cli
   )
   .command(
     'skills',
-    'Install the Redocly CLI agent skills for AI coding agents.',
+    'Install the Redocly agent skills for AI coding agents.',
     (yargs) =>
       yargs.options({
         agent: {
@@ -1404,7 +1405,12 @@ cli
           default: false,
         },
         list: {
-          description: 'List the bundled skills without installing them.',
+          description: 'List the skills without installing them.',
+          type: 'boolean',
+          default: false,
+        },
+        'cli-only': {
+          description: 'Install only the Redocly CLI skills, without a network request.',
           type: 'boolean',
           default: false,
         },

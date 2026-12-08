@@ -17,12 +17,13 @@ They map to the inputs of the workflow.
 
 The specification does not forbid the field with a `MUST NOT`, and the Arazzo JSON Schema accepts `requestBody` in every step.
 That is why the [struct](../common/struct.md) rule does not report it, and why the `no-step-requestBody-with-workflowId` rule is not part of the `spec` ruleset.
+The `recommended` ruleset reports it as an error, because the body never reaches the workflow and the step does not do what it describes.
 
 ## Configuration
 
-| Option   | Type   | Description                                                                                |
-| -------- | ------ | ------------------------------------------------------------------------------------------ |
-| severity | string | Possible values: `off`, `warn`, `error`. Default: `warn` (in `recommended` configuration). |
+| Option   | Type   | Description                                                                                 |
+| -------- | ------ | ------------------------------------------------------------------------------------------- |
+| severity | string | Possible values: `off`, `warn`, `error`. Default: `error` (in `recommended` configuration). |
 
 An example configuration:
 
