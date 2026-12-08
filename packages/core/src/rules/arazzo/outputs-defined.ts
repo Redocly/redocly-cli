@@ -2,6 +2,12 @@ import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
 
+// The path can go past the output name into the properties of its value, as in `events.0.dates`,
+// and an output name can contain a dot
+function isOutputDefined(definedKeys: string[], outputPath: string) {
+  return definedKeys.some((key) => outputPath === key || outputPath.startsWith(`${key}.`));
+}
+
 export const OutputsDefined: Arazzo1Rule = () => {
   const definedWorkflowOutputs = new Map<string, string[]>();
   // stepId is unique only within a workflow, so each workflow has its own step outputs
@@ -33,11 +39,11 @@ export const OutputsDefined: Arazzo1Rule = () => {
     path: string[];
     definedWorkflowOutputs: Map<string, string[]>;
   }) {
-    const workflowOutputPattern = /\$workflows\.([^.\s]+)\.outputs\.([^.\s}\]#]+)/g;
+    const workflowOutputPattern = /\$workflows\.([^.\s]+)\.outputs\.([\w-]+(?:\.[\w-]+)*)/g;
     let match;
 
     while ((match = workflowOutputPattern.exec(value)) !== null) {
-      const [fullMatch, workflowId, outputKey] = match;
+      const [fullMatch, workflowId, outputPath] = match;
       const definedKeys = definedWorkflowOutputs.get(workflowId);
 
       if (!definedKeys) {
@@ -45,9 +51,9 @@ export const OutputsDefined: Arazzo1Rule = () => {
           message: `Workflow "${workflowId}" referenced in runtime expression "${fullMatch}" is not defined or has no outputs.`,
           location: location.child(path),
         });
-      } else if (!definedKeys.includes(outputKey)) {
+      } else if (!isOutputDefined(definedKeys, outputPath)) {
         report({
-          message: `Output key "${outputKey}" is not defined in workflow "${workflowId}". Available outputs: [ ${definedKeys.join(
+          message: `Output key "${outputPath}" is not defined in workflow "${workflowId}". Available outputs: [ ${definedKeys.join(
             ', '
           )} ].`,
           location: location.child(path),
@@ -70,11 +76,11 @@ export const OutputsDefined: Arazzo1Rule = () => {
     path: string[];
     definedStepOutputs: Map<string, string[]>;
   }) {
-    const stepOutputPattern = /\$steps\.([^.\s]+)\.outputs\.([^.\s}\]#]+)/g;
+    const stepOutputPattern = /\$steps\.([^.\s]+)\.outputs\.([\w-]+(?:\.[\w-]+)*)/g;
     let match;
 
     while ((match = stepOutputPattern.exec(value)) !== null) {
-      const [fullMatch, stepId, outputKey] = match;
+      const [fullMatch, stepId, outputPath] = match;
       const definedKeys = definedStepOutputs.get(stepId);
 
       if (!definedKeys) {
@@ -82,9 +88,9 @@ export const OutputsDefined: Arazzo1Rule = () => {
           message: `Step "${stepId}" referenced in runtime expression "${fullMatch}" is not defined or has no outputs.`,
           location: location.child(path),
         });
-      } else if (!definedKeys.includes(outputKey)) {
+      } else if (!isOutputDefined(definedKeys, outputPath)) {
         report({
-          message: `Output key "${outputKey}" is not defined in step "${stepId}". Available outputs: [ ${definedKeys.join(
+          message: `Output key "${outputPath}" is not defined in step "${stepId}". Available outputs: [ ${definedKeys.join(
             ', '
           )} ].`,
           location: location.child(path),
@@ -165,6 +171,7 @@ export const OutputsDefined: Arazzo1Rule = () => {
 
     CriterionObject: {
       enter(criteria, ctx: UserContext) {
+        deferCheck(criteria.context, ctx);
         deferCheck(criteria.condition, ctx);
       },
     },

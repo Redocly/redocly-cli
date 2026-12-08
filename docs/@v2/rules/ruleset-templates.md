@@ -407,9 +407,9 @@ rules:
   no-mixed-number-range-constraints: warn
   no-required-schema-properties-undefined: warn
   no-schema-type-mismatch: error
-  no-step-requestBody-with-workflowId: warn
+  no-step-requestBody-with-workflowId: error
   no-unsafe-markdown: warn
-  outputs-defined: warn
+  outputs-defined: error
   parameters-unique: error
   requestBody-replacements-unique: warn
   sourceDescription-name-unique: error
