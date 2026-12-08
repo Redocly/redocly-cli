@@ -58,7 +58,7 @@ Generate a typed, zero-dependency TypeScript client from an OpenAPI description 
 
 {% admonition type="warning" %}
 Starting with v2, Redocly CLI becomes a ESM-only package.
-This means that you can run it with Node.js v22.12.0 or higher.
+This means that you can run it with Node.js v22.13.0 or higher.
 
 {% /admonition %}
 

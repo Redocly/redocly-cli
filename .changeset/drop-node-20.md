@@ -8,4 +8,4 @@
 ---
 
 Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
-Update to Node.js 22.12.0 or higher.
+Update to Node.js 22.13.0 or higher.

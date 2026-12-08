@@ -17,7 +17,7 @@ const result = await build({
   splitting: true,
   platform: 'node',
   format: 'esm',
-  target: 'node22.12',
+  target: 'node22.13',
   minify: true,
   keepNames: false,
   metafile: true,
