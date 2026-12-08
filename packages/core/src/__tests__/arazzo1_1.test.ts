@@ -371,6 +371,54 @@ describe('Arazzo 1.1 lint', () => {
     );
   });
 
+  it('reports a channelPath step without an action', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.1.0'
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: account-events
+            type: asyncapi
+            url: asyncapi3.yaml
+        workflows:
+          - workflowId: await-signup
+            steps:
+              - stepId: await-signup-event
+                channelPath: $sourceDescriptions.account-events#/channels/userSignedup
+              - stepId: send-welcome-event
+                operationId: $sourceDescriptions.account-events.sendWelcome
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/0",
+              "reportOnKey": true,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The field \`action\` must be present on this level.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
   it('reports an unknown Expression Type Object type instead of assuming xpath', async () => {
     const document = parseYamlToDocument(
       outdent`

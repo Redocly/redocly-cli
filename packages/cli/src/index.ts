@@ -1391,7 +1391,7 @@ cli
   )
   .command(
     'skills',
-    'Install the Redocly CLI agent skills for AI coding agents.',
+    'Install the Redocly agent skills for AI coding agents.',
     (yargs) =>
       yargs.options({
         agent: {
@@ -1406,7 +1406,12 @@ cli
           default: false,
         },
         list: {
-          description: 'List the bundled skills without installing them.',
+          description: 'List the skills without installing them.',
+          type: 'boolean',
+          default: false,
+        },
+        'cli-only': {
+          description: 'Install only the Redocly CLI skills, without a network request.',
           type: 'boolean',
           default: false,
         },

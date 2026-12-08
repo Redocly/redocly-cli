@@ -62,7 +62,7 @@ async function loadBuiltinMeta() {
     bundle: true,
     format: 'esm',
     platform: 'node',
-    target: 'node20',
+    target: 'node22.13',
     plugins: [
       {
         name: 'cut-call-time-imports',
