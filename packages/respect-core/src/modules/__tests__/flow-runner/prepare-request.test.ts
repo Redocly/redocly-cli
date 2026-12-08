@@ -1546,7 +1546,7 @@ describe('prepareRequest', () => {
               {
                 name: 'cookie',
                 in: 'header',
-                value: 'sessionId=32;userId=32;workflow-cookie=32',
+                value: 'sessionId=32;userId=MzI=;workflow-cookie=32',
               },
               {
                 name: 'token-from-workflow',
@@ -1693,7 +1693,7 @@ describe('prepareRequest', () => {
         name: 'sessionId',
       },
       {
-        value: '32',
+        value: 'MzI=',
         in: 'cookie',
         name: 'userId',
       },
