@@ -39,7 +39,7 @@ npm install -g @redocly/cli
 docker run --rm -v $PWD:/spec redocly/cli lint openapi.yaml
 ```
 
-npm and npx need Node.js 22.12.0 and npm 10.9.2 or later.
+npm and npx need Node.js 22.13.0 and npm 10.9.2 or later.
 For more options, see [Install Redocly CLI](https://redocly.com/docs/cli/installation).
 
 ## What you can do

@@ -227,7 +227,7 @@ Inputs that don't match a workflow's `inputs` schema produce a warning before th
 
 ## Gotchas
 
-- v2 is ESM-only: Node.js v22.12.0+ (or v20.19.0+).
+- v2 is ESM-only: Node.js v22.13.0+.
 - `bundle` and `join` differ: `bundle` collapses one multi-file API into one file; `join` merges separate APIs into one description.
 - `respect` currently covers only synchronous HTTP flow.
 - A `respect` step that lists any `parameters` takes no parameters from the API description; list every required one.

@@ -72,7 +72,7 @@ Checklist for experimental features:
 
 ## Development guidelines
 
-[Node.js](http://nodejs.org) at v22.12.0+ and NPM v11+ are required.
+[Node.js](http://nodejs.org) at v22.13.0+ and NPM v11+ are required.
 
 After forking the repo, run:
 
