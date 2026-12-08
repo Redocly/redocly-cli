@@ -16,7 +16,7 @@ import {
   type Async3Definition,
   type Async2Definition,
 } from '@redocly/openapi-core';
-import { blue, gray, green, red, yellow } from 'colorette';
+import { blue, gray, green, yellow } from 'colorette';
 import * as fs from 'node:fs';
 import { basename, dirname, extname, join, resolve, relative } from 'node:path';
 import * as process from 'node:process';
@@ -40,10 +40,10 @@ export async function getFallbackApisOrExit(
 
   const filteredInvalidEntrypoints = res.filter(({ path }) => !isApiPathValid(path));
   if (isNotEmptyArray(filteredInvalidEntrypoints)) {
-    for (const { path } of filteredInvalidEntrypoints) {
-      logger.warn(`\n${formatPath(path)} ${red(`does not exist or is invalid.\n\n`)}`);
-    }
-    throw new HandledError('Please provide a valid path.');
+    const causes = filteredInvalidEntrypoints
+      .map(({ path }) => `${formatPath(path)} does not exist or is invalid.\n`)
+      .join('');
+    throw new HandledError(`${causes}Please provide a valid path.`);
   }
   if (res.length === 0) {
     throw new HandledError(
@@ -107,7 +107,8 @@ async function expandGlobsInEntrypoints(argApis: string[], config: Config) {
             cwd: getConfigDirectory(config),
           });
 
-          return data.map((g: string) => getAliasOrPath(config, g));
+          // `glob` returns the matches in no fixed order.
+          return data.sort().map((g: string) => getAliasOrPath(config, g));
         }
 
         return getAliasOrPath(config, aliasOrPath);
@@ -326,6 +327,12 @@ export function handleError(e: Error, ref: string): never {
       throw new HandledError(`Something went wrong when processing ${ref}:\n\n  - ${e.message}`);
     }
   }
+}
+
+export function printUnexpectedError(error: unknown) {
+  logger.error('An unexpected error occurred. This is likely a bug that should be reported.\n');
+  logger.error(error instanceof Error ? error.stack || error.message : String(error));
+  logger.error('\n');
 }
 
 export function printLintTotals(totals: Totals, definitionsCount: number) {

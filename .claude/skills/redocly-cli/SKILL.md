@@ -20,7 +20,8 @@ Read `redocly.yaml` first. It tells you:
 - Which decorators transform the output at bundle time.
 
 A command run (like lint or bundle) with no API argument applies to every entry in `apis`.
-`build-docs`, `stats`, `score`, and `scorecard-classic` process one API, so always pass it: `redocly build-docs my-api`.
+`build-docs`, `stats`, and `scorecard-classic` process one API, so always pass it: `redocly build-docs my-api`.
+`score` processes the APIs you pass, and `--format=ndjson` prints one JSON line for each of them.
 Point at a different config with `--config <path>`.
 
 ## Quick reference
@@ -54,7 +55,7 @@ Standalone binaries that need no Node.js, with a `SHA256SUMS` file, are attached
 | `project clone`      | Clone a Redocly-hosted project as a Git repository [early access]                                                 | Platform              |
 | `project pr create`  | Open a pull request for the current branch of a cloned project [early access]                                     | Platform              |
 | `project pr status`  | Show the state, review, checks, and preview URL of that pull request [early access]                               | Platform              |
-| `skills`             | Install the Redocly CLI agent skills into `.agents/skills/` and detected agent folders                            | Agent setup           |
+| `skills`             | Install the Redocly agent skills into `.agents/skills/` and detected agent folders                                | Agent setup           |
 | `completion`         | Generate shell autocomplete commands                                                                              | Shell setup           |
 
 Exit codes: `0` success, `1` problems found or execution failed, `2` configuration error.
@@ -226,7 +227,7 @@ Inputs that don't match a workflow's `inputs` schema produce a warning before th
 
 ## Gotchas
 
-- v2 is ESM-only: Node.js v22.12.0+ (or v20.19.0+).
+- v2 is ESM-only: Node.js v22.13.0+.
 - `bundle` and `join` differ: `bundle` collapses one multi-file API into one file; `join` merges separate APIs into one description.
 - `respect` currently covers only synchronous HTTP flow.
 - A `respect` step that lists any `parameters` takes no parameters from the API description; list every required one.
