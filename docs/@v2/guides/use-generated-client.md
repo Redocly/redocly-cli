@@ -20,7 +20,7 @@ If the selected generators are not compatible, the command stops and tells you w
 | Generator        | Emits                                                                                                                                                                                                                                                     | App peer dependency                                      |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | `typescript`     | The typed client (default).                                                                                                                                                                                                                               | none                                                     |
-| `zod`            | `<output>.zod.ts`: [Zod](https://zod.dev) schemas and [validation middleware](#runtime-validation).                                                                                                                                                       | `zod` `^3.25 \|\| ^4`                                    |
+| `zod`            | `<output>.zod.ts`: [Zod](https://zod.dev) schemas and [validation middleware](#runtime-validation).                                                                                                                                                       | `zod` `^4`                                               |
 | `tanstack-query` | `<output>.tanstack.ts`: [TanStack Query](https://tanstack.com/query) v5 [factories](#tanstack-query-factories), with `<op>InfiniteOptions` for paginated operations. React by default; `tanstack-query-vue`/`-svelte`/`-solid` change the adapter import. | `@tanstack/<framework>-query` `^5`                       |
 | `swr`            | `<output>.swr.ts`: [SWR](https://swr.vercel.app) hooks.                                                                                                                                                                                                   | `swr` `^2`                                               |
 | `mock`           | `<output>.mocks.ts`: [MSW](https://mswjs.io) v2 handlers and `create<Schema>` factories.                                                                                                                                                                  | `msw` `^2` (+ `@faker-js/faker` for `--mock-data faker`) |
@@ -986,7 +986,7 @@ const envelope = await client.listCustomers({ query: { limit: 1 } }, { envelope:
 ## Runtime validation
 
 The `zod` generator emits `operationSchemas`, a set of request and response validators keyed by operationId.
-The schemas import `zod/v4`, the zod 4 API that both zod 4 and zod 3.25 include.
+The schemas use the zod 4 API and import it from `zod/v4`.
 The generator also emits the `zodValidation` middleware that connects them to the client:
 
 ```ts

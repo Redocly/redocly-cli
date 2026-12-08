@@ -3,5 +3,7 @@
 '@redocly/cli': minor
 ---
 
-Changed the `zod` generator of the `generate-client` command to import zod from `zod/v4`, so the generated schemas use the zod 4 API with zod 4 and with zod 3.25.
-Zod versions earlier than 3.25 are no longer supported.
+Changed the `zod` generator of the experimental `generate-client` command to generate zod 4 schemas only.
+The generated module now imports zod from `zod/v4`.
+
+**Note:** Update zod to version 4 before you generate the client again.
