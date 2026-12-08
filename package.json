@@ -82,7 +82,7 @@
     "typescript7": "npm:typescript@7.0.2",
     "valibot": "^1.4.2",
     "vitest": "^4.1.12",
-    "zod": "^4.0.0"
+    "zod": "^4.6.6"
   },
   "lint-staged": {
     "*": [
