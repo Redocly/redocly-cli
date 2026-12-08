@@ -30,8 +30,9 @@ const Root: NodeType = {
     },
     $self: {
       type: 'string',
+      pattern: /^[^#]*$/,
       description:
-        'This string MUST be in the form of a URI-reference as defined by [RFC3986] Section 4.1. The $self field provides the self-assigned URI of this document, which also serves as its base URI in accordance with [RFC3986] Section 5.1.1.',
+        'This string MUST be in the form of a URI-reference as defined by [RFC3986] Section 4.1. The $self field provides the self-assigned URI of this document, which also serves as its base URI in accordance with [RFC3986] Section 5.1.1. The $self URI MUST NOT contain a fragment identifier.',
     },
   },
 };
