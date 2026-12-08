@@ -35,15 +35,28 @@ export function goQueryFormat(expr: string, type: string): string {
 }
 
 /**
- * The argument names a method declares beside its path parameters: the receiver, the
- * context, the request body, and the query struct.
+ * The names a method uses beside its path parameters. First the ones it declares: the
+ * receiver, the context, the request body, the query struct, and the variables its body
+ * declares where the path arguments are in scope (the method itself and the pagination
+ * `call` closure). Then the ones it references anywhere in its body: the package-level
+ * runtime names, the imported packages, and the predeclared identifiers.
  */
-const METHOD_ARG_SLOTS = ['c', 'ctx', 'body', 'params', 'out', 'op'];
+// prettier-ignore
+const METHOD_ARG_SLOTS = [
+  'c', 'ctx', 'body', 'params', 'out', 'op', 'headers', 'authHeaders', 'query', 'requestURL',
+  'open', 'contentType', 'reader', 'stream', 'err', 'payload', 'resp', 'base', 'call',
+  'pageParams', 'pages',
+  'operations', 'resolveAuth', 'buildURL', 'send', 'requestSpec', 'apiErrorFrom', 'decodeJSON',
+  'iterSSE', 'multipartBody', 'binaryBody', 'toMultipart', 'iterPages', 'reencode',
+  'resolvePointer', 'headerInt64', 'headerFloat64', 'headerBool', 'headerString',
+  'url', 'http', 'json', 'bytes', 'fmt', 'strconv', 'time',
+  'string', 'int64', 'float64', 'bool', 'any', 'error', 'nil', 'true', 'false',
+];
 
 /**
- * Path parameters as Go arguments, uniquely named. A parameter named after one of the
- * method's own arguments (or a name a description reuses across locations) moves aside as
- * `id2` — Go rejects a duplicate parameter, and the wire name is untouched either way.
+ * Path parameters as Go arguments, uniquely named. A parameter named after one of
+ * `METHOD_ARG_SLOTS` (or a name a description reuses across locations) moves aside as
+ * `id2`, and the wire name is untouched either way.
  */
 export function pathArguments(
   op: OperationModel,
