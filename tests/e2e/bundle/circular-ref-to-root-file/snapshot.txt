@@ -1,0 +1,7 @@
+
+bundling openapi.yaml using configuration for api 'main'...
+Detected circular reference which can't be converted to YAML.
+Remove the $ref to an object that contains it.
+
+
+Exit code: 1

@@ -61,7 +61,8 @@ export const RESERVED_WORDS: Record<
     'return', 'select', 'struct', 'switch', 'type', 'var',
   ]),
   // PHP keywords + compile-time constants are case-insensitive; the set stays lowercase
-  // because `identifierFor` matches on the lowercased candidate.
+  // because `identifierFor` matches on the lowercased candidate. `this` is no keyword, but
+  // PHP rejects `$this` as a parameter or a promoted property.
   // prettier-ignore
   php: new Set([
     'abstract', 'and', 'array', 'as', 'break', 'callable', 'case', 'catch', 'class', 'clone',
@@ -72,7 +73,7 @@ export const RESERVED_WORDS: Record<
     'match', 'namespace', 'new', 'or', 'print', 'private', 'protected', 'public', 'readonly',
     'require', 'return', 'static', 'switch', 'throw', 'trait', 'try', 'unset', 'use', 'var',
     'while', 'xor', 'yield', 'true', 'false', 'null', 'int', 'float', 'bool', 'string', 'void',
-    'iterable', 'object', 'mixed', 'never', 'self', 'parent',
+    'iterable', 'object', 'mixed', 'never', 'self', 'parent', 'this',
   ]),
   // Java keywords, the literals, and the contextual keywords a declaration cannot use.
   // prettier-ignore

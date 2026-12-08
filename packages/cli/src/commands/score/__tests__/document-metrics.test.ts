@@ -93,6 +93,38 @@ describe('collectDocumentMetrics', () => {
     expect(op.ambiguousIdentifierCount).toBe(1);
   });
 
+  it('uses a description next to a parameter $ref from OpenAPI 3.1', async () => {
+    const document = (openapi: string) =>
+      yaml(outdent`
+        openapi: ${openapi}
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /menu/{menuItemId}:
+            get:
+              operationId: getMenuItem
+              parameters:
+                - $ref: '#/components/parameters/MenuItemId'
+                  description: The ID of the menu item to retrieve.
+              responses:
+                '204':
+                  description: No content.
+        components:
+          parameters:
+            MenuItemId:
+              name: menuItemId
+              in: path
+              required: true
+      `);
+
+    const oas3_1 = await collectDocumentMetrics(document('3.1.0'), { specVersion: 'oas3_1' });
+    const oas3_0 = await collectDocumentMetrics(document('3.0.0'));
+
+    expect(oas3_1.metrics.operations.get('getMenuItem')!.paramsWithDescription).toBe(1);
+    expect(oas3_0.metrics.operations.get('getMenuItem')!.paramsWithDescription).toBe(0);
+  });
+
   it('detects request body with $ref schema, examples, constraints, and property descriptions', async () => {
     const { metrics } = await collectDocumentMetrics(
       yaml(outdent`
@@ -136,6 +168,144 @@ describe('collectDocumentMetrics', () => {
     expect(op.totalSchemaProperties).toBe(2);
     expect(op.constraintCount).toBe(2);
     expect(op.schemaPropertiesWithDescription).toBe(1);
+  });
+
+  it('counts the properties that have a constraint, not the constraint keywords', async () => {
+    const { metrics, debugLogs } = await collectDocumentMetrics(
+      yaml(outdent`
+        openapi: 3.0.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders/{orderId}:
+            get:
+              operationId: getOrder
+              responses:
+                '200':
+                  description: Order.
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          billingCode:
+                            $ref: '#/components/schemas/Code'
+                          shippingCode:
+                            $ref: '#/components/schemas/Code'
+                          status:
+                            type: string
+                            enum: [placed, delivered]
+                            minLength: 1
+                            maxLength: 10
+                          note:
+                            type: string
+        components:
+          schemas:
+            Code:
+              type: string
+              maxLength: 5
+      `),
+      { debugOperationId: 'getOrder' }
+    );
+
+    const op = metrics.operations.get('getOrder')!;
+    expect(op.totalSchemaProperties).toBe(4);
+    expect(op.constraintCount).toBe(3);
+    const [{ entries, totalConstraints }] = debugLogs;
+    expect(entries.map(({ ref, constraintCount }) => ({ ref, constraintCount }))).toEqual([
+      { ref: null, constraintCount: 3 },
+      { ref: '#/components/schemas/Code', constraintCount: 0 },
+      { ref: null, constraintCount: 0 },
+      { ref: null, constraintCount: 0 },
+    ]);
+    expect(totalConstraints).toBe(3);
+  });
+
+  it('counts a constraint in the array items or the composed schemas of a property', async () => {
+    const { metrics } = await collectDocumentMetrics(
+      yaml(outdent`
+        openapi: 3.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders/{orderId}:
+            get:
+              operationId: getOrder
+              responses:
+                '200':
+                  description: Order.
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          size:
+                            description: Cup size.
+                            allOf:
+                              - $ref: '#/components/schemas/Size'
+                          pickupAt:
+                            anyOf:
+                              - type: string
+                                format: date-time
+                              - type: 'null'
+                          toppings:
+                            type: array
+                            items:
+                              type: string
+                              enum: [milk, sugar]
+                          note:
+                            type: string
+        components:
+          schemas:
+            Size:
+              type: string
+              enum: [small, large]
+      `)
+    );
+
+    const op = metrics.operations.get('getOrder')!;
+    expect(op.totalSchemaProperties).toBe(4);
+    expect(op.constraintCount).toBe(3);
+  });
+
+  it('uses the keywords next to a schema property $ref from OpenAPI 3.1', async () => {
+    const document = (openapi: string) =>
+      yaml(outdent`
+        openapi: ${openapi}
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders/{orderId}:
+            get:
+              operationId: getOrder
+              responses:
+                '200':
+                  description: Order.
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          size:
+                            $ref: '#/components/schemas/Size'
+                            description: Cup size.
+                            maxLength: 5
+        components:
+          schemas:
+            Size:
+              type: string
+      `);
+
+    const oas3_1 = await collectDocumentMetrics(document('3.1.0'), { specVersion: 'oas3_1' });
+    const oas3_0 = await collectDocumentMetrics(document('3.0.0'));
+
+    const op3_1 = oas3_1.metrics.operations.get('getOrder')!;
+    const op3_0 = oas3_0.metrics.operations.get('getOrder')!;
+    expect([op3_1.schemaPropertiesWithDescription, op3_1.constraintCount]).toEqual([1, 1]);
+    expect([op3_0.schemaPropertiesWithDescription, op3_0.constraintCount]).toEqual([0, 0]);
   });
 
   it('resolves response $refs, counts structured errors, and computes schema depth', async () => {

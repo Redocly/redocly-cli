@@ -68,7 +68,23 @@ One self-contained `<stem>.py`: typed dataclass models, a sync `Client` and an a
   arguments the method declares itself (`body`, `headers`, `timeout`, `retry`, `idempotency_key`). Build them with
   `uniqueIdentifiers(..., { taken: … })`: OpenAPI lets one operation use a name in two
   locations (`id` in the path AND in the query), and a `def` that declared one name twice is a `SyntaxError`. The
-  wire name is untouched, so the request is unchanged.
+  wire name is untouched, so the request is unchanged. `methodArguments` in `naming.ts` is the
+  one place that names them: the request methods, the pagination iterators, and the docs
+  snippets all call it, so a snippet passes `body_2=` exactly where the method expects it.
+- **The names a method body binds start with an underscore** (`_op`, `_params`, `_url`,
+  `_response`), and so do the nested `def`s, their arguments, and the loop variables
+  (`_page`, `_page_params`, `_raw_item`). A snake_case parameter name starts with a letter,
+  or with `_` only before a digit, so a parameter named `op`, `params`, or `url` is never
+  overwritten and keeps its keyword (`params=`). A nested `def` matters as much as the body:
+  any name it assigns is its own local, so a parameter it shared a name with would raise
+  `UnboundLocalError` there.
+- **The runtime functions and builtins a method names are taken too** (`encode`, `decode`,
+  `cast`, `send`, `build_url`, …, `dict`, `str`, `int`, `float`, `bool`): a parameter named
+  after one would hide it from the body, so the parameter moves aside (`send_2`). A query
+  parameter is a keyword argument, so a new slot renames it for the caller: add only names a
+  method body uses, and add one whenever a body starts calling a new runtime function.
+  `date` and `datetime` are not taken. A method names them only to decode a bare date under
+  `dateType: Date`, and taking them would rename every `date` query parameter.
 - **Naming:** fields/methods snake*case via `identifierFor(..., RESERVED_WORDS.python)`;
   reserved words get a trailing underscore (`class*`); `+1`/`-1`become`plus_1`/`minus_1`.
 - **Enums** are `class X(str, Enum)` with SCREAMING members; **unions** are `Union[...]`
