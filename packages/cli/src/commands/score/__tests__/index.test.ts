@@ -81,7 +81,7 @@ function makeDocumentMetrics(ops: Map<string, OperationMetrics> = new Map()): Do
 
 function createArgs(overrides: Partial<ScoreArgv> = {}) {
   return {
-    argv: { api: 'openapi.yaml', format: 'stylish' as const, ...overrides } as ScoreArgv,
+    argv: { apis: ['openapi.yaml'], format: 'stylish' as const, ...overrides } as ScoreArgv,
     config: {
       extendTypes: (types: any) => types,
       resolve: {},
@@ -126,7 +126,8 @@ describe('handleScore', () => {
   it('should reject non-oas3 documents', async () => {
     mockedDetectSpec.mockReturnValue('oas2');
 
-    await expect(handleScore(createArgs())).rejects.toThrow('OpenAPI 3.x');
+    await expect(handleScore(createArgs())).rejects.toThrow('Failed to score 1 of 1 API.');
+    expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('OpenAPI 3.x'));
   });
 
   it('should handle document with no operations', async () => {

@@ -191,6 +191,7 @@ const builtInArazzo1Rules = [
   'spec-action-workflowId-defined',
   'spec-no-invalid-runtime-expressions',
   'spec-outputs-invalid-map-name',
+  'spec-reusableObject-reference-defined',
   'spec-sourceDescriptions-defined',
   'spec-querystring-parameters',
   'spec-step-dependsOn-defined',
