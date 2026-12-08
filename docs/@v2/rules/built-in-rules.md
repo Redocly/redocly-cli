@@ -40,7 +40,7 @@ The rules list is split into sections.
 - [security-scopes-defined](./common/security-scopes-defined.md): Scopes used in security requirements must be defined in the corresponding OAuth2 security scheme
 - [struct](./common/struct.md): Conform to the declared OpenAPI specification version
 - [spec-components-invalid-map-name](./oas/spec-components-invalid-map-name.md): Use only alphanumeric and basic punctuation as key names in the components section
-- [spec-querystring-parameters](./oas/spec-querystring-parameters.md): Enforce valid use of `in: querystring` (OpenAPI 3.2): at most one per path/operation, and not mixed with `in: query`
+- [spec-querystring-parameters](./oas/spec-querystring-parameters.md): Enforce valid use of `in: querystring` (OpenAPI 3.2): at most one per path/operation, not mixed with `in: query`, and described with `content`
 - [spec-ref-siblings](./oas/spec-ref-siblings.md): Allows only specification-permitted properties next to a `$ref`
 - [spec-strict-refs](./oas/spec-strict-refs.md): Restricts the usage of the `$ref` keyword
 
@@ -71,6 +71,7 @@ The rules list is split into sections.
 - [path-declaration-must-exist](./oas/path-declaration-must-exist.md): Paths must define template variables where placeholders are needed
 - [path-not-include-query](./oas/path-not-include-query.md): No query parameters in path declarations (declare them as parameters with `in: query`)
 - [path-parameters-defined](./oas/path-parameters-defined.md): Path template variables must be defined as parameters
+- [spec-no-invalid-parameter-combinations](./oas/spec-no-invalid-parameter-combinations.md): Ensures that Parameter and Header objects have valid combinations of fields
 
 ### Paths
 
@@ -81,6 +82,7 @@ The rules list is split into sections.
 - [no-path-trailing-slash](./oas/no-path-trailing-slash.md): No trailing slashes on paths
 - [path-segment-plural](./oas/path-segment-plural.md): All URL segments in a path must be plural (exceptions can be configured)
 - [paths-kebab-case](./oas/paths-kebab-case.md): Paths must be in `kebab-case` format
+- [spec-no-invalid-additionalOperations](./oas/spec-no-invalid-additionalOperations.md): The `additionalOperations` map of a path item must not hold a method that has its own field, such as `GET`
 
 ### Requests, Responses, and Schemas
 
@@ -102,6 +104,7 @@ The rules list is split into sections.
 - [spec-discriminator-defaultMapping](./oas/spec-discriminator-defaultMapping.md): Ensures that discriminator objects with optional `propertyName` include a `defaultMapping` field
 - [spec-example-values](./oas/spec-example-values.md): Ensures that example objects have valid field combinations
 - [spec-no-invalid-encoding-combinations](./oas/spec-no-invalid-encoding-combinations.md): Ensures that MediaType objects have valid combinations of encoding fields
+- [spec-no-invalid-xml-combinations](./oas/spec-no-invalid-xml-combinations.md): Ensures that XML objects do not use `nodeType` together with the deprecated `attribute` or `wrapped` field
 - [required-string-property-missing-min-length](./oas/required-string-property-missing-min-length.md): All required properties of type string must have a `minLength` configured
 
 ### Servers

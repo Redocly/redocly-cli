@@ -1,0 +1,49 @@
+openapi: 3.1.0
+info:
+  title: Local Name Params API
+  version: 1.0.0
+  description: >-
+    Path parameter names that a generated Go method body also uses: its own variables
+    (`query`, `err`, `base`), the package-level names and imported packages it references
+    (`operations`, `url`, `strconv`), and the predeclared types it names (`string`).
+    The client must compile and send the values the caller passes.
+servers:
+  - url: https://api.example.com
+paths:
+  /things/{query}/{err}/{url}/{strconv}:
+    get:
+      operationId: getThing
+      parameters:
+        - { name: query, in: path, required: true, schema: { type: string } }
+        - { name: err, in: path, required: true, schema: { type: string } }
+        - { name: url, in: path, required: true, schema: { type: string } }
+        - { name: strconv, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: One thing.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name: { type: string }
+  /stores/{base}/{query}/{operations}/{string}/items:
+    get:
+      operationId: listStoreItems
+      x-redoclyPagination: { style: cursor, cursorParam: cursor, nextCursor: /next, items: /items }
+      parameters:
+        - { name: base, in: path, required: true, schema: { type: string } }
+        - { name: query, in: path, required: true, schema: { type: string } }
+        - { name: operations, in: path, required: true, schema: { type: string } }
+        - { name: string, in: path, required: true, schema: { type: string } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: One page of items.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { type: object } }
+                  next: { type: string }

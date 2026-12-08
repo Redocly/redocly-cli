@@ -126,7 +126,7 @@ export async function getPageHTML(
       ? undefined
       : (definition.info as { title?: string } | undefined)?.title;
 
-  return template({
+  const templateData = {
     redocHTML: `
       <div id="redoc">${html}</div>
       <script type="module">
@@ -142,7 +142,14 @@ export async function getPageHTML(
     redocHead,
     title: title || definitionTitle || 'ReDoc documentation',
     templateOptions,
-  });
+  };
+
+  try {
+    return template(templateData);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new HandledError(`Cannot render the template file ${customTemplate}: ${reason}`);
+  }
 }
 
 function readTemplate(templatePath: string): string {

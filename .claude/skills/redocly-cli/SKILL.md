@@ -20,7 +20,8 @@ Read `redocly.yaml` first. It tells you:
 - Which decorators transform the output at bundle time.
 
 A command run (like lint or bundle) with no API argument applies to every entry in `apis`.
-`build-docs`, `stats`, `score`, and `scorecard-classic` process one API, so always pass it: `redocly build-docs my-api`.
+`build-docs`, `stats`, and `scorecard-classic` process one API, so always pass it: `redocly build-docs my-api`.
+`score` processes the APIs you pass, and `--format=ndjson` prints one JSON line for each of them.
 Point at a different config with `--config <path>`.
 
 ## Quick reference
@@ -117,7 +118,7 @@ The `recheck-lint` skill covers running it on touched files, and `recheck-config
 
 ## Transform with decorators
 
-Decorators rewrite the description at bundle time — `lint` checks the source as written; `bundle`, `build-docs`, and `push` see the decorated output.
+Decorators rewrite the description at bundle time — `lint` checks the source as written; `bundle`, `build-docs`, `push`, and `score` see the decorated output.
 Built-ins include `remove-x-internal`, `filter-in` / `filter-out`, `info-override`, `remove-unused-components`, and the `*-description-override` family.
 `join` skips every decorator, so a transformation that a join needs runs in a `bundle` of each API first.
 
