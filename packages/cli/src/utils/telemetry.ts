@@ -23,9 +23,10 @@ import type { CriterionObject } from '../../../core/src/typings/arazzo.js';
 import type { BundleTelemetry } from '../commands/bundle.js';
 import type { IntrospectMcpTelemetry } from '../commands/introspect-mcp/telemetry.js';
 import type { CommandArgv } from '../types.js';
-import type {
-  EjectGeneratorTelemetry,
-  GenerateClientTelemetry,
+import {
+  BUILTIN_GENERATOR_NAMES,
+  type EjectGeneratorTelemetry,
+  type GenerateClientTelemetry,
 } from './client-generator-telemetry.js';
 import { ANONYMOUS_ID_CACHE_FILE, REDOCLY_HOME_FOLDER } from './constants.js';
 import { findAliasesByRoot, getAliasOrPath, type ExitCode } from './miscellaneous.js';
@@ -355,6 +356,32 @@ function isDirectory(value: string) {
   return fs.existsSync(value) && fs.statSync(value).isDirectory();
 }
 
+// The extensions of the files that the commands read and write.
+const FILE_EXTENSIONS = new Set([
+  'yaml',
+  'yml',
+  'json',
+  'md',
+  'html',
+  'hbs',
+  'har',
+  'ts',
+  'js',
+  'mjs',
+  'cjs',
+  'py',
+  'go',
+  'php',
+  'java',
+]);
+
+function isLocalPath(value: string) {
+  // A path right under the root, such as `/docs`, is a mount path or a server path.
+  return (
+    /^(\.\.?|~)[\\/]/.test(value) || (isAbsolute(value) && dirname(value) !== parse(value).root)
+  );
+}
+
 function cleanString(value: string): string {
   if (!value) {
     return value;
@@ -368,19 +395,23 @@ function cleanString(value: string): string {
   if (isDirectory(value)) {
     return 'folder';
   }
-  // A path that does not exist, such as a mistyped file or the output of a run that failed.
-  const extension = value.match(/\.([a-z]{1,10})$/i)?.[1];
-  if (extension) {
+  // A file that does not exist, such as a mistyped path or the output of a run that failed.
+  // Only a known extension tells it from a name with a dot, such as `billing@v1.beta`.
+  const extension = value.match(/.+\.([^.]+)$/)?.[1];
+  if (extension && FILE_EXTENSIONS.has(extension.toLowerCase())) {
     return 'file-' + extension;
   }
-  // A path right under the root, such as `/docs`, is a mount path or a server path and stays.
-  const isRelativePath = /^(\.\.?|~)[\\/]/.test(value);
-  const isAbsolutePathInFolder = isAbsolute(value) && dirname(value) !== parse(value).root;
-  if (isRelativePath || isAbsolutePathInFolder) {
+  if (isLocalPath(value)) {
     return 'path';
   }
 
   return value;
+}
+
+// A generator that is not built in belongs to the user, and so does its name.
+function cleanGenerator(value: string): string {
+  const cleanedValue = cleanString(value);
+  return cleanedValue === value && !BUILTIN_GENERATOR_NAMES.has(value) ? 'custom' : cleanedValue;
 }
 
 function replaceArgs(
@@ -455,17 +486,18 @@ export function cleanArgs(
 
   for (const [key, value] of Object.entries(parsedArgs)) {
     const optionNames = [key, ...(aliases[key] ?? [])];
+    const cleanValue = key === 'generator' ? cleanGenerator : cleanString;
     if (optionNames.some((optionName) => KEYS_TO_CLEAN.includes(optionName))) {
       commandArguments[key] = SECRET_REPLACEMENT;
       commandInput = replaceArgs(commandInput, value, SECRET_REPLACEMENT);
     } else if (typeof value === 'string') {
-      const cleanedValue = cleanString(value);
+      const cleanedValue = cleanValue(value);
       commandArguments[key] = cleanedValue;
       commandInput = replaceArgs(commandInput, value, cleanedValue);
     } else if (Array.isArray(value)) {
-      commandArguments[key] = value.map(cleanString);
+      commandArguments[key] = value.map(cleanValue);
       for (const replacedValue of value) {
-        const newValue = cleanString(replacedValue);
+        const newValue = cleanValue(replacedValue);
         if (commandInput.includes(replacedValue)) {
           commandInput = commandInput.replaceAll(replacedValue, newValue);
         }

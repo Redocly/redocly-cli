@@ -595,14 +595,15 @@ describe('cleanArgs', () => {
     );
   });
 
-  it('should remove the paths that do not exist', () => {
+  it('should remove the paths that do not exist and the names of custom generators', () => {
     const parsedArgs = {
       api: 'missing/openapi.yaml',
       output: '/home/user/project/out/client.py',
       report: './reports/new',
       setup: '/home/user/project/setup',
       'server-url': '/v1',
-      generator: ['python'],
+      branch: 'release/v2.x',
+      generator: ['python', '@acme/redocly-generator'],
     };
     const rawArgs = [
       'generate-client',
@@ -614,8 +615,12 @@ describe('cleanArgs', () => {
       '/home/user/project/setup',
       '--server-url',
       '/v1',
+      '--branch',
+      'release/v2.x',
       '--generator',
       'python',
+      '--generator',
+      '@acme/redocly-generator',
     ];
     expect(cleanArgs(parsedArgs, rawArgs, {})).toEqual({
       arguments: JSON.stringify({
@@ -624,10 +629,11 @@ describe('cleanArgs', () => {
         report: 'path',
         setup: 'path',
         'server-url': '/v1',
-        generator: ['python'],
+        branch: 'release/v2.x',
+        generator: ['python', 'custom'],
       }),
       raw_input:
-        'generate-client file-yaml --output file-py --report=path --setup path --server-url /v1 --generator python',
+        'generate-client file-yaml --output file-py --report=path --setup path --server-url /v1 --branch release/v2.x --generator python --generator custom',
     });
   });
 
