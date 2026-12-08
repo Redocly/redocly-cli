@@ -5,7 +5,7 @@ This guide covers the essential changes you need to make when upgrading from v1.
 
 ## Prerequisites
 
-**Node.js version**: Update to Node.js 20.19.0+, 22.12.0+, or later.
+**Node.js version**: Update to Node.js 22.13.0 or later.
 
 ## Breaking changes
 
@@ -292,7 +292,7 @@ paths:
 
 ## Migration checklist
 
-1. **Update Node.js** to a supported version (20.19.0+, 22.12.0+, or 23+).
+1. **Update Node.js** to a supported version (22.13.0 or later).
 1. **Rename configuration file name** to `redocly.yaml` (if it differs).
 1. **Replace `spec` rule** with `struct`.
 1. **Update configurable rules** to use `rule/` prefix instead of `assert/`.
