@@ -1257,7 +1257,7 @@ cli
           output: {
             alias: 'o',
             describe:
-              'Output file path for the generated client. It must end in .ts, also for the other languages.',
+              'Output file path for the generated client. Must end in .ts for every generator.',
             type: 'string',
             requiresArg: true,
           },
