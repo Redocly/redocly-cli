@@ -1,5 +1,5 @@
 import { generateClient } from '@redocly/client-generator';
-import { readFileSync, rmSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,14 +25,10 @@ type StepResult =
   | { kind: 'ok'; name: string; data: unknown }
   | { kind: 'err'; name: string; error: string };
 
-const snapshotFile = join(__dirname, '__snapshots__', 'cafe.snapshot.ts');
-
 describe('generate-client cafe.yaml single-file client', () => {
   let server: MockServer;
   let results: StepResult[] = [];
   let log: LogEntry[] = [];
-  /** The generator output from cafe.yaml with no options, for the file snapshot. */
-  let rawGenerated = '';
   let workDir = '';
   let consumerRun: CommandResult;
 
@@ -42,10 +38,6 @@ describe('generate-client cafe.yaml single-file client', () => {
 
     server = await MockServer.start(fixture);
 
-    // The snapshot keeps the serverUrl from the description. The consumer imports a second
-    // generation that points at the mock server.
-    await generateClient({ api: fixture, output: generatedFile });
-    rawGenerated = readFileSync(generatedFile, 'utf-8');
     await generateClient({ api: fixture, output: generatedFile, serverUrl: server.url });
 
     // Type-check the consumer.
@@ -85,12 +77,6 @@ describe('generate-client cafe.yaml single-file client', () => {
 
   test('the mock server handled every request', () => {
     expect(server.handlerErrors).toEqual([]);
-  });
-
-  test('generated file matches the committed snapshot (cafe.snapshot.ts)', async () => {
-    // A full-file guard against unintended emitter changes.
-    // After an intended emitter change, regenerate with: `npm run client-generators -- -u`.
-    await expect(rawGenerated).toMatchFileSnapshot(snapshotFile);
   });
 
   test('every consumer step succeeds', () => {

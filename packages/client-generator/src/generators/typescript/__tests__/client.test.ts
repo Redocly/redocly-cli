@@ -411,7 +411,7 @@ describe('emitClientSingleFile (embedded runtime)', () => {
 
   // The full inline output is not snapshotted here: the runtime bytes are pinned by
   // runtime-sources.test.ts, the wiring by the trimmed snapshots above, and a real
-  // full inline client by the e2e cafe.snapshot.ts.
+  // full inline client by the e2e cafe snapshot.
 });
 
 describe('runtime: module', () => {

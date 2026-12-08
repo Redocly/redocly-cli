@@ -785,6 +785,27 @@ describe('evaluateRuntimeExpression', () => {
     );
   });
 
+  it('should evaluate an output whose name contains a dot', () => {
+    const context = {
+      $steps: {
+        'create-order': {
+          outputs: { 'order.status': 'placed', order: { items: [{ id: 'prd_1' }] } },
+        },
+      },
+    } as unknown as RuntimeExpressionContext;
+
+    expect(
+      evaluateRuntimeExpression(
+        "$steps.create-order.outputs.order.status == 'placed'",
+        context,
+        logger
+      )
+    ).toEqual(true);
+    expect(
+      evaluateRuntimeExpression('$steps.create-order.outputs.order.items.0.id', context, logger)
+    ).toEqual('prd_1');
+  });
+
   it('should evaluate list runtime expression value', () => {
     const expression = '$response.body#/items';
     expect(evaluateRuntimeExpression(expression, runtimeExpressionContext, logger)).toEqual([

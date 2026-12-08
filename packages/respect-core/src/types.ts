@@ -187,6 +187,9 @@ export interface InputSchema {
     [key: string]: any;
   };
   format?: string;
+  allOf?: InputSchema[];
+  anyOf?: InputSchema[];
+  oneOf?: InputSchema[];
 }
 
 export type StepInnerContext = {

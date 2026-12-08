@@ -97,3 +97,9 @@ describe('phpType — unions', () => {
     expect(phpType({ kind: 'union', members: [STRING, ENUM] }, base)).toBe('string');
   });
 });
+
+describe('phpType — enums', () => {
+  it('keeps the integer wire type of an inline integer enum', () => {
+    expect(phpType({ kind: 'enum', values: [1, 2, 3], scalar: 'integer' }, model({}))).toBe('int');
+  });
+});
