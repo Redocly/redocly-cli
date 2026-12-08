@@ -10,7 +10,7 @@ import {
   type Oas3Schema,
   type Oas3Server,
   type Oas3_1Schema,
-} from '@redocly/openapi-core';
+} from "@redocly/openapi-core";
 
 type Oas3ResponseShape = {
   content?: Record<string, Oas3MediaType>;
@@ -18,8 +18,8 @@ type Oas3ResponseShape = {
   headers?: Record<string, unknown>;
 };
 
-import { NotSupportedError } from '../errors.js';
-import { reportFinding } from '../findings.js';
+import { NotSupportedError } from "../errors.js";
+import { reportFinding } from "../findings.js";
 import type {
   ApiModel,
   DiscriminatorModel,
@@ -36,8 +36,11 @@ import type {
   SchemaModel,
   SecuritySchemeModel,
   ServiceModel,
-} from './model.js';
-import { assertSafeIdentifiers, sanitizeIdentifiers } from './sanitize-identifiers.js';
+} from "./model.js";
+import {
+  assertSafeIdentifiers,
+  sanitizeIdentifiers,
+} from "./sanitize-identifiers.js";
 
 type Oas3SecurityScheme = {
   type?: string;
@@ -48,19 +51,27 @@ type Oas3SecurityScheme = {
 
 type SecurityRequirement = Record<string, string[]>;
 
-const HTTP_METHODS = ['get', 'post', 'put', 'delete', 'patch', 'head', 'options'] as const;
-type HttpMethod = (typeof HTTP_METHODS)[number];
+const HTTP_METHODS = [
+  "get",
+  "post",
+  "put",
+  "delete",
+  "patch",
+  "head",
+  "options",
+] as const;
+type HttpMethod = typeof HTTP_METHODS[number];
 
 type Referenced<T> = T | { $ref: string };
 
 function resolveRef<T>(doc: Oas3Definition, ref: string): T {
-  if (!ref.startsWith('#/')) {
+  if (!ref.startsWith("#/")) {
     throw new NotSupportedError(`External $ref not supported: ${ref}`);
   }
   const segments = ref
     .slice(2)
-    .split('/')
-    .map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'));
+    .split("/")
+    .map((s) => s.replace(/~1/g, "/").replace(/~0/g, "~"));
   let current: unknown = doc;
   for (const segment of segments) {
     if (!isPlainObject(current) && !Array.isArray(current)) {
@@ -82,7 +93,7 @@ function deref<T>(doc: Oas3Definition, value: Referenced<T>): T {
 }
 
 function refName(ref: string): string {
-  const idx = ref.lastIndexOf('/');
+  const idx = ref.lastIndexOf("/");
   return idx >= 0 ? ref.slice(idx + 1) : ref;
 }
 
@@ -106,38 +117,38 @@ function extractMetadata(schema: Oas3Schema): SchemaMetadata | undefined {
   const s = schema as Record<string, unknown>;
   const out: SchemaMetadata = {};
 
-  if (typeof s.minimum === 'number') out.minimum = s.minimum;
-  if (typeof s.maximum === 'number') out.maximum = s.maximum;
+  if (typeof s.minimum === "number") out.minimum = s.minimum;
+  if (typeof s.maximum === "number") out.maximum = s.maximum;
 
   // OAS 3.0: exclusiveMinimum/Maximum are booleans paired with minimum/maximum.
   // OAS 3.1: they are numbers and stand alone.
   // We always emit the 3.1 numeric form. When the 3.0 boolean form is used,
   // hoist the paired bound up and drop the inclusive form.
-  if (typeof s.exclusiveMinimum === 'number') {
+  if (typeof s.exclusiveMinimum === "number") {
     out.exclusiveMinimum = s.exclusiveMinimum;
-  } else if (s.exclusiveMinimum === true && typeof s.minimum === 'number') {
+  } else if (s.exclusiveMinimum === true && typeof s.minimum === "number") {
     out.exclusiveMinimum = s.minimum;
     delete out.minimum;
   }
-  if (typeof s.exclusiveMaximum === 'number') {
+  if (typeof s.exclusiveMaximum === "number") {
     out.exclusiveMaximum = s.exclusiveMaximum;
-  } else if (s.exclusiveMaximum === true && typeof s.maximum === 'number') {
+  } else if (s.exclusiveMaximum === true && typeof s.maximum === "number") {
     out.exclusiveMaximum = s.maximum;
     delete out.maximum;
   }
 
-  if (typeof s.multipleOf === 'number') out.multipleOf = s.multipleOf;
+  if (typeof s.multipleOf === "number") out.multipleOf = s.multipleOf;
 
-  if (typeof s.minLength === 'number') out.minLength = s.minLength;
-  if (typeof s.maxLength === 'number') out.maxLength = s.maxLength;
-  if (typeof s.pattern === 'string') out.pattern = s.pattern;
+  if (typeof s.minLength === "number") out.minLength = s.minLength;
+  if (typeof s.maxLength === "number") out.maxLength = s.maxLength;
+  if (typeof s.pattern === "string") out.pattern = s.pattern;
 
-  if (typeof s.minItems === 'number') out.minItems = s.minItems;
-  if (typeof s.maxItems === 'number') out.maxItems = s.maxItems;
+  if (typeof s.minItems === "number") out.minItems = s.minItems;
+  if (typeof s.maxItems === "number") out.maxItems = s.maxItems;
   // `uniqueItems` defaults to false; only the affirmative case carries info.
   if (s.uniqueItems === true) out.uniqueItems = true;
 
-  if (typeof s.format === 'string') out.format = s.format;
+  if (typeof s.format === "string") out.format = s.format;
   // Same idea as uniqueItems — explicit `false` is the default; don't emit it.
   if (s.deprecated === true) out.deprecated = true;
 
@@ -167,11 +178,16 @@ function buildDiscriminator(
   composedMembers: string[]
 ): DiscriminatorModel | undefined {
   const disc = (
-    schema as { discriminator?: { propertyName?: string; mapping?: Record<string, string> } }
+    schema as {
+      discriminator?: {
+        propertyName?: string;
+        mapping?: Record<string, string>;
+      };
+    }
   ).discriminator;
-  if (!disc || typeof disc.propertyName !== 'string') return undefined;
+  if (!disc || typeof disc.propertyName !== "string") return undefined;
 
-  const mapping: DiscriminatorModel['mapping'] = [];
+  const mapping: DiscriminatorModel["mapping"] = [];
   if (disc.mapping) {
     for (const [value, target] of Object.entries(disc.mapping)) {
       mapping.push({ value, schemaName: refName(target) });
@@ -186,13 +202,18 @@ function buildDiscriminator(
   }
   // A `$ref` member with keywords beside it is a type of its own, so no guard narrows the
   // union to its target.
-  const narrowable = mapping.filter(({ schemaName }) => !composedMembers.includes(schemaName));
+  const narrowable = mapping.filter(
+    ({ schemaName }) => !composedMembers.includes(schemaName)
+  );
   if (narrowable.length === 0) return undefined;
   return { propertyName: disc.propertyName, mapping: narrowable };
 }
 
 /** Attach metadata to a freshly-built SchemaModel (no-op when undefined). */
-function withMetadata<T extends SchemaModel>(model: T, metadata: SchemaMetadata | undefined): T {
+function withMetadata<T extends SchemaModel>(
+  model: T,
+  metadata: SchemaMetadata | undefined
+): T {
   if (!metadata) return model;
   return { ...model, metadata };
 }
@@ -213,26 +234,29 @@ function mergeMetadata(
  * there is nothing valid to substitute, and the literal template is easier to spot.
  */
 function resolveServerUrl(server: Oas3Server | undefined): string {
-  if (!server) return '';
+  if (!server) return "";
   return server.url.replace(
     /\{([^{}]+)\}/g,
-    (template, variableName: string) => server.variables?.[variableName]?.default ?? template
+    (template, variableName: string) =>
+      server.variables?.[variableName]?.default ?? template
   );
 }
 
 export function buildApiModel(doc: Oas3Definition): ApiModel {
-  const title = doc.info?.title ?? 'Api';
-  const version = doc.info?.version ?? '0.0.0';
+  const title = doc.info?.title ?? "Api";
+  const version = doc.info?.version ?? "0.0.0";
   const description = doc.info?.description;
   const serverUrl = resolveServerUrl(doc.servers?.[0]);
   const servers = (doc.servers ?? []).map((server) => ({
     url: server.url,
     description: server.description,
-    variables: Object.entries(server.variables ?? {}).map(([name, variable]) => ({
-      name,
-      default: variable.default,
-      description: variable.description,
-    })),
+    variables: Object.entries(server.variables ?? {}).map(
+      ([name, variable]) => ({
+        name,
+        default: variable.default,
+        description: variable.description,
+      })
+    ),
   }));
 
   const schemas = buildNamedSchemas(doc);
@@ -267,23 +291,32 @@ export function buildApiModel(doc: Oas3Definition): ApiModel {
  * returned in responses, so a create body should not demand `id` and a response should
  * not promise `password`. A body that `$ref`s a named schema becomes
  * `Omit<Name, …keys>` (keeping the named type); an inline object has those properties
- * filtered out. Inline arrays, maps, objects, and `allOf` members are walked, so a list of `Name` or an
- * inline `{ data: Name }` wrapper is stripped too; a named schema is never walked into,
+ * filtered out. Inline arrays, maps, objects, and `allOf` members are walked, so a list of
+ * `Name` or an inline `{ data: Name }` wrapper is stripped too; an `allOf` drops a flagged
+ * key from every member, since the flag applies to the whole intersection; a named schema is never walked into,
  * because its type is shared. Only success responses are stripped: error bodies keep
  * their schema.
  */
 function stripDirectionalProperties(
-  services: ApiModel['services'],
+  services: ApiModel["services"],
   schemas: NamedSchemaModel[]
 ): void {
   const byName = new Map(schemas.map((s) => [s.name, s.schema] as const));
   for (const service of services) {
     for (const op of service.operations) {
       if (op.requestBody) {
-        op.requestBody.schema = stripDirectional(op.requestBody.schema, 'readOnly', byName);
+        op.requestBody.schema = stripDirectional(
+          op.requestBody.schema,
+          "readOnly",
+          byName
+        );
       }
       for (const response of op.successResponses) {
-        response.schema = stripDirectional(response.schema, 'writeOnly', byName);
+        response.schema = stripDirectional(
+          response.schema,
+          "writeOnly",
+          byName
+        );
       }
     }
   }
@@ -295,34 +328,44 @@ function stripDirectionalProperties(
  * the real members. When every member is `unknown`, the union is itself `unknown`.
  */
 function dropRedundantUnknown(members: SchemaModel[]): SchemaModel[] {
-  const real = members.filter((m) => m.kind !== 'unknown');
-  return real.length > 0 ? real : [{ kind: 'unknown' }];
+  const real = members.filter((m) => m.kind !== "unknown");
+  return real.length > 0 ? real : [{ kind: "unknown" }];
 }
 
 function stripDirectional(
   schema: SchemaModel,
-  flag: 'readOnly' | 'writeOnly',
-  byName: Map<string, SchemaModel>
+  flag: "readOnly" | "writeOnly",
+  byName: Map<string, SchemaModel>,
+  // Keys flagged anywhere in the enclosing `allOf`, which apply to this member too.
+  siblingKeys: string[] = []
 ): SchemaModel {
-  if (schema.kind === 'ref') {
+  if (schema.kind === "ref") {
     const keys = collectFlaggedKeys(schema, flag, byName, new Set());
-    return keys.length > 0 ? { kind: 'omit', base: schema.name, keys } : schema;
+    const names = collectFlaggedKeys(schema, flag, byName, new Set(), true);
+    for (const key of siblingKeys)
+      if (names.includes(key) && !keys.includes(key)) keys.push(key);
+    return keys.length > 0 ? { kind: "omit", base: schema.name, keys } : schema;
   }
-  if (schema.kind === 'array') {
+  if (schema.kind === "array") {
     return { ...schema, items: stripDirectional(schema.items, flag, byName) };
   }
-  if (schema.kind === 'record') {
+  if (schema.kind === "record") {
     return { ...schema, value: stripDirectional(schema.value, flag, byName) };
   }
-  if (schema.kind === 'intersection') {
+  if (schema.kind === "intersection") {
+    const keys = collectFlaggedKeys(schema, flag, byName, new Set());
     return {
       ...schema,
-      members: schema.members.map((member) => stripDirectional(member, flag, byName)),
+      members: schema.members.map((member) =>
+        stripDirectional(member, flag, byName, keys)
+      ),
     };
   }
-  if (schema.kind === 'object') {
+  if (schema.kind === "object") {
     const properties = schema.properties
-      .filter((property) => !property[flag])
+      .filter(
+        (property) => !property[flag] && !siblingKeys.includes(property.name)
+      )
       .map((property) => ({
         ...property,
         schema: stripDirectional(property.schema, flag, byName),
@@ -335,24 +378,27 @@ function stripDirectional(
 /**
  * The top-level property names of a schema that carry `flag`, descending through
  * `$ref`s and `allOf` (intersection) members — the shape entity schemas compose with.
- * A `visited` set guards against recursive refs. Order-preserving and deduped.
+ * A `visited` set guards against recursive refs. Order-preserving and deduped. With
+ * `allNames`, every top-level property name is returned instead of only the flagged ones.
  */
 function collectFlaggedKeys(
   schema: SchemaModel,
-  flag: 'readOnly' | 'writeOnly',
+  flag: "readOnly" | "writeOnly",
   byName: Map<string, SchemaModel>,
-  visited: Set<string>
+  visited: Set<string>,
+  allNames = false
 ): string[] {
   const keys: string[] = [];
   const visit = (s: SchemaModel): void => {
-    if (s.kind === 'ref') {
+    if (s.kind === "ref") {
       if (visited.has(s.name)) return;
       visited.add(s.name);
       const target = byName.get(s.name);
       if (target) visit(target);
-    } else if (s.kind === 'object') {
-      for (const p of s.properties) if (p[flag] && !keys.includes(p.name)) keys.push(p.name);
-    } else if (s.kind === 'intersection') {
+    } else if (s.kind === "object") {
+      for (const p of s.properties)
+        if ((allNames || p[flag]) && !keys.includes(p.name)) keys.push(p.name);
+    } else if (s.kind === "intersection") {
       for (const member of s.members) visit(member);
     }
   };
@@ -373,29 +419,50 @@ function buildSecuritySchemes(doc: Oas3Definition): SecuritySchemeModel[] {
 
   const result: SecuritySchemeModel[] = [];
   for (const [key, raw] of Object.entries(schemes)) {
-    const scheme = deref<Oas3SecurityScheme>(doc, raw as Referenced<Oas3SecurityScheme>);
+    const scheme = deref<Oas3SecurityScheme>(
+      doc,
+      raw as Referenced<Oas3SecurityScheme>
+    );
     const type = scheme.type;
-    if (type === 'oauth2' || type === 'openIdConnect') {
-      result.push({ kind: 'bearer', key });
-    } else if (type === 'http' && (scheme.scheme ?? '').toLowerCase() === 'bearer') {
-      result.push({ kind: 'bearer', key });
-    } else if (type === 'http' && (scheme.scheme ?? '').toLowerCase() === 'basic') {
-      result.push({ kind: 'basic', key });
-    } else if (type === 'apiKey' && scheme.in === 'header' && typeof scheme.name === 'string') {
-      result.push({ kind: 'apiKeyHeader', key, headerName: scheme.name });
-    } else if (type === 'apiKey' && scheme.in === 'query' && typeof scheme.name === 'string') {
-      result.push({ kind: 'apiKeyQuery', key, paramName: scheme.name });
-    } else if (type === 'apiKey' && scheme.in === 'cookie' && typeof scheme.name === 'string') {
+    if (type === "oauth2" || type === "openIdConnect") {
+      result.push({ kind: "bearer", key });
+    } else if (
+      type === "http" &&
+      (scheme.scheme ?? "").toLowerCase() === "bearer"
+    ) {
+      result.push({ kind: "bearer", key });
+    } else if (
+      type === "http" &&
+      (scheme.scheme ?? "").toLowerCase() === "basic"
+    ) {
+      result.push({ kind: "basic", key });
+    } else if (
+      type === "apiKey" &&
+      scheme.in === "header" &&
+      typeof scheme.name === "string"
+    ) {
+      result.push({ kind: "apiKeyHeader", key, headerName: scheme.name });
+    } else if (
+      type === "apiKey" &&
+      scheme.in === "query" &&
+      typeof scheme.name === "string"
+    ) {
+      result.push({ kind: "apiKeyQuery", key, paramName: scheme.name });
+    } else if (
+      type === "apiKey" &&
+      scheme.in === "cookie" &&
+      typeof scheme.name === "string"
+    ) {
       // Injected via the Cookie request header, which browsers refuse to set —
       // the credential silently goes missing there, so tell the user up front.
       reportFinding({
-        kind: 'browser-unsupported',
+        kind: "browser-unsupported",
         message:
           `security scheme "${key}" sends its credential in the Cookie header, ` +
           `which browsers ignore — cookie auth works only in server-side clients.`,
         operations: [],
       });
-      result.push({ kind: 'apiKeyCookie', key, cookieName: scheme.name });
+      result.push({ kind: "apiKeyCookie", key, cookieName: scheme.name });
     }
     // Everything else (http schemes other than bearer/basic, mutualTLS) is not
     // injectable by the generated client — intentionally skipped.
@@ -440,7 +507,12 @@ function buildNamedSchemas(doc: Oas3Definition): NamedSchemaModel[] {
   if (!namedSchemas) return [];
 
   return Object.entries(namedSchemas).map(([name, schema]) => {
-    const built = buildNamedSchema(schema, `components.schemas.${name}`, doc, new Set());
+    const built = buildNamedSchema(
+      schema,
+      `components.schemas.${name}`,
+      doc,
+      new Set()
+    );
     return {
       name,
       schema: built,
@@ -463,7 +535,7 @@ function buildNamedSchema(
   if (!isRef(schema)) return buildSchema(schema, location, doc);
 
   const composed = buildComposedRef(schema, location, doc);
-  if (composed.kind !== 'ref' || visited.has(schema.$ref)) return composed;
+  if (composed.kind !== "ref" || visited.has(schema.$ref)) return composed;
 
   visited.add(schema.$ref);
   const target = resolveRef<Referenced<Oas3Schema>>(doc, schema.$ref);
@@ -493,7 +565,11 @@ function buildServices(
     const pathItem = deref<Oas3PathItem>(doc, pathItemRaw);
 
     const pathLevelParams = (pathItem.parameters ?? []).map((p) =>
-      buildParameter(deref<Oas3Parameter>(doc, p), `paths.${path}.parameters`, doc)
+      buildParameter(
+        deref<Oas3Parameter>(doc, p),
+        `paths.${path}.parameters`,
+        doc
+      )
     );
 
     for (const method of HTTP_METHODS) {
@@ -509,7 +585,10 @@ function buildServices(
   const operations = entries.map((entry) => {
     const name =
       entry.operation.operationId ??
-      takeUniqueName(fallbackOperationName(entry.method, entry.path), usedNames);
+      takeUniqueName(
+        fallbackOperationName(entry.method, entry.path),
+        usedNames
+      );
     return buildOperation(
       entry.method,
       entry.path,
@@ -520,7 +599,7 @@ function buildServices(
       injectable
     );
   });
-  return [{ name: 'Default', operations }];
+  return [{ name: "Default", operations }];
 }
 
 /**
@@ -532,10 +611,10 @@ function buildServices(
  */
 function fallbackOperationName(method: string, path: string): string {
   const segments = path
-    .split('/')
+    .split("/")
     .filter(Boolean)
-    .map((segment) => pascalSegment(segment.replace(/[{}]/g, '')));
-  return `${method}${segments.join('')}`;
+    .map((segment) => pascalSegment(segment.replace(/[{}]/g, "")));
+  return `${method}${segments.join("")}`;
 }
 
 function pascalSegment(segment: string): string {
@@ -543,7 +622,7 @@ function pascalSegment(segment: string): string {
     .split(/[^A-Za-z0-9]+/)
     .filter(Boolean)
     .map((word) => word[0].toUpperCase() + word.slice(1))
-    .join('');
+    .join("");
 }
 
 /** Return `base`, or `base2`/`base3`/… if already taken; records the result in `used`. */
@@ -565,7 +644,11 @@ function buildOperation(
   injectable: Set<string>
 ): OperationModel {
   const operationParams = (operation.parameters ?? []).map((p) =>
-    buildParameter(deref<Oas3Parameter>(doc, p), `paths.${path}.${method}.parameters`, doc)
+    buildParameter(
+      deref<Oas3Parameter>(doc, p),
+      `paths.${path}.${method}.parameters`,
+      doc
+    )
   );
 
   // Operation-level parameters override path-level ones (by name + in).
@@ -581,24 +664,32 @@ function buildOperation(
     }
   }
 
-  const pathParams = allParams.filter((p) => p.in === 'path');
-  const queryParams = allParams.filter((p) => p.in === 'query');
-  const headerParams = allParams.filter((p) => p.in === 'header');
+  const pathParams = allParams.filter((p) => p.in === "path");
+  const queryParams = allParams.filter((p) => p.in === "query");
+  const headerParams = allParams.filter((p) => p.in === "header");
   // Serialized into the `Cookie` header by the runtime — server-side only, since
   // browsers own that header (same caveat as cookie-borne apiKey auth).
-  const cookieParams = allParams.filter((p) => p.in === 'cookie');
+  const cookieParams = allParams.filter((p) => p.in === "cookie");
 
   const requestBody = operation.requestBody
-    ? buildRequestBody(deref(doc, operation.requestBody), `${method} ${path}`, doc)
+    ? buildRequestBody(
+        deref(doc, operation.requestBody),
+        `${method} ${path}`,
+        doc
+      )
     : undefined;
 
-  const { successResponses, successResponseHeaders } = buildSuccessResponse(operation, path, doc);
+  const { successResponses, successResponseHeaders } = buildSuccessResponse(
+    operation,
+    path,
+    doc
+  );
   const errorResponses = buildErrorResponses(operation, path, doc);
   const security = resolveOperationSecurity(operation, doc, injectable);
 
   // Extensions aren't in the @redocly operation type — read loosely, like `deprecated`.
   const extensions = operation as unknown as Record<string, unknown>;
-  const paginationExtension = extensions['x-redoclyPagination'];
+  const paginationExtension = extensions["x-redoclyPagination"];
 
   const sse = sseFromResponses(successResponses);
 
@@ -617,7 +708,9 @@ function buildOperation(
     ...(successResponseHeaders === undefined ? {} : { successResponseHeaders }),
     errorResponses,
     security,
-    tags: Array.isArray(operation.tags) ? operation.tags.filter((t) => typeof t === 'string') : [],
+    tags: Array.isArray(operation.tags)
+      ? operation.tags.filter((t) => typeof t === "string")
+      : [],
     ...(paginationExtension !== undefined ? { paginationExtension } : {}),
     ...(sse === undefined ? {} : { sse }),
   };
@@ -629,33 +722,43 @@ function buildOperation(
  * the response `schema`, skipping typeless slots; structured kinds stream as JSON,
  * scalar-ish ones as raw text.
  */
-export function sseFromResponses(successResponses: ResponseBodyModel[]): SseModel | undefined {
+export function sseFromResponses(
+  successResponses: ResponseBodyModel[]
+): SseModel | undefined {
   const response = successResponses.find(
-    (candidate) => candidate.contentType.split(';')[0].trim().toLowerCase() === 'text/event-stream'
+    (candidate) =>
+      candidate.contentType.split(";")[0].trim().toLowerCase() ===
+      "text/event-stream"
   );
   if (response === undefined) return undefined;
   const declared =
-    response.itemSchema && response.itemSchema.kind !== 'unknown'
+    response.itemSchema && response.itemSchema.kind !== "unknown"
       ? response.itemSchema
-      : response.schema.kind !== 'unknown'
-        ? response.schema
-        : undefined;
-  if (declared === undefined) return { dataKind: 'text' };
+      : response.schema.kind !== "unknown"
+      ? response.schema
+      : undefined;
+  if (declared === undefined) return { dataKind: "text" };
   const streamsJson =
-    declared.kind === 'object' ||
-    declared.kind === 'ref' ||
-    declared.kind === 'array' ||
-    declared.kind === 'record' ||
-    declared.kind === 'union' ||
-    declared.kind === 'intersection';
-  return { eventSchema: declared, dataKind: streamsJson ? 'json' : 'text' };
+    declared.kind === "object" ||
+    declared.kind === "ref" ||
+    declared.kind === "array" ||
+    declared.kind === "record" ||
+    declared.kind === "union" ||
+    declared.kind === "intersection";
+  return { eventSchema: declared, dataKind: streamsJson ? "json" : "text" };
 }
 
-function buildParameter(param: Oas3Parameter, location: string, doc: Oas3Definition): ParamModel {
+function buildParameter(
+  param: Oas3Parameter,
+  location: string,
+  doc: Oas3Definition
+): ParamModel {
   if (!param.in) {
-    throw new NotSupportedError(`Parameter ${param.name} at ${location} is missing "in"`);
+    throw new NotSupportedError(
+      `Parameter ${param.name} at ${location} is missing "in"`
+    );
   }
-  if (!['path', 'query', 'header', 'cookie'].includes(param.in)) {
+  if (!["path", "query", "header", "cookie"].includes(param.in)) {
     throw new NotSupportedError(
       `Unsupported parameter location "${param.in}" for ${param.name} at ${location}`
     );
@@ -674,7 +777,7 @@ function buildParameter(param: Oas3Parameter, location: string, doc: Oas3Definit
 
   const model: ParamModel = {
     name: param.name,
-    in: param.in as ParamModel['in'],
+    in: param.in as ParamModel["in"],
     schema,
     required: Boolean(param.required),
     description: param.description,
@@ -684,41 +787,56 @@ function buildParameter(param: Oas3Parameter, location: string, doc: Oas3Definit
   // Parameter Object and aren't in the @redocly types — read them loosely, like
   // `deprecated`. Only set them for query params, and only when present (absence ⇒
   // the defaults, so the IR stays clean and downstream takes the default path).
-  if (model.in === 'query') {
-    const p = param as { style?: string; explode?: boolean; allowReserved?: boolean };
+  if (model.in === "query") {
+    const p = param as {
+      style?: string;
+      explode?: boolean;
+      allowReserved?: boolean;
+    };
     if (
-      p.style === 'form' ||
-      p.style === 'spaceDelimited' ||
-      p.style === 'pipeDelimited' ||
-      p.style === 'deepObject'
+      p.style === "form" ||
+      p.style === "spaceDelimited" ||
+      p.style === "pipeDelimited" ||
+      p.style === "deepObject"
     ) {
       model.style = p.style;
     }
-    if (typeof p.explode === 'boolean') model.explode = p.explode;
-    if (typeof p.allowReserved === 'boolean') model.allowReserved = p.allowReserved;
+    if (typeof p.explode === "boolean") model.explode = p.explode;
+    if (typeof p.allowReserved === "boolean")
+      model.allowReserved = p.allowReserved;
   }
 
   return model;
 }
 
 function buildRequestBody(
-  rb: { content?: Record<string, Oas3MediaType>; required?: boolean; description?: string },
+  rb: {
+    content?: Record<string, Oas3MediaType>;
+    required?: boolean;
+    description?: string;
+  },
   location: string,
   doc: Oas3Definition
 ): RequestBodyModel | undefined {
   const content = rb.content ?? {};
   // Prefer JSON; fall back to first available.
   const preferred =
-    content['application/json'] ??
-    content['application/merge-patch+json'] ??
-    content['application/x-www-form-urlencoded'] ??
-    content['multipart/form-data'] ??
+    content["application/json"] ??
+    content["application/merge-patch+json"] ??
+    content["application/x-www-form-urlencoded"] ??
+    content["multipart/form-data"] ??
     Object.values(content)[0];
   if (!preferred) return undefined;
   // `preferred` is one of the values we sampled out of `content`, so its key must exist there.
-  const contentType = Object.keys(content).find((k) => content[k] === preferred)!;
+  const contentType = Object.keys(content).find(
+    (k) => content[k] === preferred
+  )!;
 
-  const schema = schemaFromSlot(preferred.schema, `${location}.requestBody`, doc);
+  const schema = schemaFromSlot(
+    preferred.schema,
+    `${location}.requestBody`,
+    doc
+  );
   return {
     contentType,
     schema,
@@ -737,10 +855,12 @@ function buildSuccessResponse(
 } {
   const responses = operation.responses ?? {};
   // An explicit code beats the `2XX` range wildcard (per the spec), which beats `default`.
-  const successCodes = Object.keys(responses).filter((code) => /^2\d\d$/.test(code));
+  const successCodes = Object.keys(responses).filter((code) =>
+    /^2\d\d$/.test(code)
+  );
   if (successCodes.length === 0) {
-    if (responses['2XX']) successCodes.push('2XX');
-    else if (responses['default']) successCodes.push('default');
+    if (responses["2XX"]) successCodes.push("2XX");
+    else if (responses["default"]) successCodes.push("default");
   }
   // Pick the first success response.
   const code = successCodes[0];
@@ -757,11 +877,13 @@ function buildSuccessResponse(
   if (!content) {
     return {
       successResponses: [],
-      ...(successResponseHeaders === undefined ? {} : { successResponseHeaders }),
+      ...(successResponseHeaders === undefined
+        ? {}
+        : { successResponseHeaders }),
     };
   }
 
-  const status = code === 'default' || code === '2XX' ? code : Number(code);
+  const status = code === "default" || code === "2XX" ? code : Number(code);
   const result: ResponseBodyModel[] = [];
   for (const [contentType, media] of Object.entries(content)) {
     const schema = schemaFromSlot(
@@ -772,7 +894,11 @@ function buildSuccessResponse(
     const itemSlot = media.itemSchema;
     const item =
       itemSlot !== undefined
-        ? schemaFromSlot(itemSlot, `paths.${path}.response.${code}.${contentType}.itemSchema`, doc)
+        ? schemaFromSlot(
+            itemSlot,
+            `paths.${path}.response.${code}.${contentType}.itemSchema`,
+            doc
+          )
         : undefined;
     result.push({
       contentType,
@@ -801,7 +927,10 @@ function buildResponseHeaders(
   if (!headers) return undefined;
   const result: ResponseHeaderModel[] = [];
   for (const [rawName, rawHeader] of Object.entries(headers)) {
-    const header = deref<Oas3HeaderShape>(doc, rawHeader as Referenced<Oas3HeaderShape>);
+    const header = deref<Oas3HeaderShape>(
+      doc,
+      rawHeader as Referenced<Oas3HeaderShape>
+    );
     const model: ResponseHeaderModel = {
       name: rawName.toLowerCase(),
       schema: schemaFromSlot(
@@ -822,11 +951,15 @@ function buildErrorResponses(
   doc: Oas3Definition
 ): ResponseBodyModel[] {
   const responses = operation.responses ?? {};
-  const codes = Object.keys(responses).filter((code) => /^([45]\d\d|4XX|5XX)$/.test(code));
+  const codes = Object.keys(responses).filter((code) =>
+    /^([45]\d\d|4XX|5XX)$/.test(code)
+  );
   // `default` is an error only when a 2xx success exists; otherwise
   // `buildSuccessResponses` already consumes it as the success response.
-  const hasSuccess = Object.keys(responses).some((code) => /^(2\d\d|2XX)$/.test(code));
-  if (hasSuccess && responses['default']) codes.push('default');
+  const hasSuccess = Object.keys(responses).some((code) =>
+    /^(2\d\d|2XX)$/.test(code)
+  );
+  if (hasSuccess && responses["default"]) codes.push("default");
 
   const result: ResponseBodyModel[] = [];
   for (const code of codes) {
@@ -835,7 +968,10 @@ function buildErrorResponses(
     const response = deref<Oas3ResponseShape>(doc, responseRaw);
     const content = response.content;
     if (!content) continue;
-    const status = code === 'default' || code === '4XX' || code === '5XX' ? code : Number(code);
+    const status =
+      code === "default" || code === "4XX" || code === "5XX"
+        ? code
+        : Number(code);
     for (const [contentType, media] of Object.entries(content)) {
       const schema = schemaFromSlot(
         media.schema,
@@ -864,7 +1000,8 @@ function schemaFromSlot(
   location: string,
   doc: Oas3Definition
 ): SchemaModel {
-  if (slot === undefined || typeof slot === 'boolean') return { kind: 'unknown' };
+  if (slot === undefined || typeof slot === "boolean")
+    return { kind: "unknown" };
   return buildSchema(slot as Referenced<Oas3Schema>, location, doc);
 }
 
@@ -873,9 +1010,15 @@ function schemaFromSlot(
  * into the composition of `buildComposedRef` when the keywords beside it add structure.
  * Keywords that only annotate the reference leave it as it is.
  */
-function buildRef(ref: { $ref: string }, location: string, doc: Oas3Definition): SchemaModel {
+function buildRef(
+  ref: { $ref: string },
+  location: string,
+  doc: Oas3Definition
+): SchemaModel {
   const composed = buildComposedRef(ref, location, doc);
-  return composed.kind === 'ref' ? { kind: 'ref', name: composed.name } : composed;
+  return composed.kind === "ref"
+    ? { kind: "ref", name: composed.name }
+    : composed;
 }
 
 /**
@@ -890,7 +1033,7 @@ function buildComposedRef(
   doc: Oas3Definition
 ): SchemaModel {
   if (!isRefWithSiblings(ref) || !refSiblingsApply(doc)) {
-    return { kind: 'ref', name: refName(ref.$ref) };
+    return { kind: "ref", name: refName(ref.$ref) };
   }
 
   const {
@@ -903,7 +1046,11 @@ function buildComposedRef(
   }: { $ref: string } & Oas3Schema = ref;
   const union = oneOf || anyOf ? [{ oneOf, anyOf, discriminator }] : [];
 
-  return buildSchema({ ...keywords, allOf: [{ $ref }, ...union, ...allOf] }, location, doc);
+  return buildSchema(
+    { ...keywords, allOf: [{ $ref }, ...union, ...allOf] },
+    location,
+    doc
+  );
 }
 
 function buildSchema(
@@ -917,7 +1064,9 @@ function buildSchema(
 
   const oneOfish = schema.oneOf ?? schema.anyOf;
   if (oneOfish) {
-    const allMembers = oneOfish.map((sub, idx) => buildSchema(sub, `${location}.[${idx}]`, doc));
+    const allMembers = oneOfish.map((sub, idx) =>
+      buildSchema(sub, `${location}.[${idx}]`, doc)
+    );
     // Drop `unknown` members (typeless/empty branches): `T | unknown` collapses to
     // `unknown` in TS, erasing the real members. When only one real member remains,
     // the union degenerates to it.
@@ -933,11 +1082,16 @@ function buildSchema(
       };
     }
     const composedMembers = oneOfish.flatMap((sub, idx) =>
-      isRef(sub) && allMembers[idx].kind !== 'ref' ? [refName(sub.$ref)] : []
+      isRef(sub) && allMembers[idx].kind !== "ref" ? [refName(sub.$ref)] : []
     );
     const discriminator = buildDiscriminator(schema, oneOfish, composedMembers);
     return withMetadata(
-      { kind: 'union', members, discriminator, description: schema.description },
+      {
+        kind: "union",
+        members,
+        discriminator,
+        description: schema.description,
+      },
       metadata
     );
   }
@@ -951,7 +1105,7 @@ function buildSchema(
     // object into the intersection so those properties aren't dropped.
     const ownProperties = buildProperties(schema, location, doc);
     if (ownProperties.length > 0) {
-      members.unshift({ kind: 'object', properties: ownProperties });
+      members.unshift({ kind: "object", properties: ownProperties });
     }
     if (members.length === 1) {
       // Single-member allOf collapses to its target. Preserve the wrapper's
@@ -964,7 +1118,7 @@ function buildSchema(
       };
     }
     return withMetadata(
-      { kind: 'intersection', members, description: schema.description },
+      { kind: "intersection", members, description: schema.description },
       metadata
     );
   }
@@ -972,8 +1126,8 @@ function buildSchema(
   // OpenAPI 3.1 style nullable: `type: ['string', 'null']`.
   const rawType = (schema as { type?: string | string[] }).type;
   if (Array.isArray(rawType)) {
-    const nonNull = rawType.filter((t) => t !== 'null');
-    const hasNull = rawType.includes('null');
+    const nonNull = rawType.filter((t) => t !== "null");
+    const hasNull = rawType.includes("null");
     const baseMembers = nonNull.map((t) => {
       // Strip `null` out of any `enum` before recursing: the array-type null is
       // the single source of nullability here, so the enum branch must not add a
@@ -985,12 +1139,12 @@ function buildSchema(
       }
       return buildSchema(sub as Oas3Schema, location, doc);
     });
-    if (hasNull) baseMembers.push({ kind: 'null' });
+    if (hasNull) baseMembers.push({ kind: "null" });
     if (baseMembers.length === 1) {
       return baseMembers[0];
     }
     return withMetadata(
-      { kind: 'union', members: baseMembers, description: schema.description },
+      { kind: "union", members: baseMembers, description: schema.description },
       metadata
     );
   }
@@ -1003,30 +1157,42 @@ function buildSchema(
       doc
     );
     return {
-      kind: 'union',
-      members: [base, { kind: 'null' }],
+      kind: "union",
+      members: [base, { kind: "null" }],
       description: schema.description,
     };
   }
 
   if ((schema as { const?: unknown }).const !== undefined) {
     const value = (schema as { const: unknown }).const;
-    if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+    if (
+      typeof value !== "string" &&
+      typeof value !== "number" &&
+      typeof value !== "boolean"
+    ) {
       throw new NotSupportedError(
         `Unsupported const value at ${location}: ${JSON.stringify(value)}`
       );
     }
-    return withMetadata({ kind: 'literal', value, description: schema.description }, metadata);
+    return withMetadata(
+      { kind: "literal", value, description: schema.description },
+      metadata
+    );
   }
 
   if (schema.enum) {
     // OAS 3.1 allows `null` among enum values. Model it as `<enum> | null` and
     // keep the enum itself null-free so scalar inference stays simple.
     const rawValues = schema.enum as unknown[];
-    const nonNullValues = rawValues.filter((v) => v !== null) as Array<string | number | boolean>;
+    const nonNullValues = rawValues.filter((v) => v !== null) as Array<
+      string | number | boolean
+    >;
     const enumHasNull = nonNullValues.length !== rawValues.length;
     if (nonNullValues.length === 0) {
-      return withMetadata({ kind: 'null', description: schema.description }, metadata);
+      return withMetadata(
+        { kind: "null", description: schema.description },
+        metadata
+      );
     }
     const scalar = scalarForEnumValues(nonNullValues, rawType, location);
     // A boolean `enum` conveys no useful narrowing: `[true, false]` is just `boolean`, and a
@@ -1034,12 +1200,21 @@ function buildSchema(
     // `boolean` so a normal boolean field never becomes a literal. (`const: false` stays a
     // literal — that's an explicit, deliberate single-value constraint, handled above.)
     const base: SchemaModel =
-      scalar === 'boolean'
-        ? { kind: 'scalar', scalar: 'boolean', description: schema.description }
-        : { kind: 'enum', values: nonNullValues, scalar, description: schema.description };
+      scalar === "boolean"
+        ? { kind: "scalar", scalar: "boolean", description: schema.description }
+        : {
+            kind: "enum",
+            values: nonNullValues,
+            scalar,
+            description: schema.description,
+          };
     if (enumHasNull) {
       return withMetadata(
-        { kind: 'union', members: [base, { kind: 'null' }], description: schema.description },
+        {
+          kind: "union",
+          members: [base, { kind: "null" }],
+          description: schema.description,
+        },
         metadata
       );
     }
@@ -1048,22 +1223,31 @@ function buildSchema(
 
   const type = rawType;
 
-  if (type === 'null') {
+  if (type === "null") {
     // OAS 3.1 single null type — a value that is always `null` (e.g. a field a
     // variant pins to null). Without this it would fall through to `unknown`.
-    return withMetadata({ kind: 'null', description: schema.description }, metadata);
+    return withMetadata(
+      { kind: "null", description: schema.description },
+      metadata
+    );
   }
 
-  if (type === 'array') {
-    const itemsRaw = (schema as { items?: Referenced<Oas3Schema> | boolean }).items;
+  if (type === "array") {
+    const itemsRaw = (schema as { items?: Referenced<Oas3Schema> | boolean })
+      .items;
     const items = schemaFromSlot(itemsRaw, `${location}.items`, doc);
-    return withMetadata({ kind: 'array', items, description: schema.description }, metadata);
+    return withMetadata(
+      { kind: "array", items, description: schema.description },
+      metadata
+    );
   }
 
-  if (type === 'object' || schema.properties || schema.additionalProperties) {
+  if (type === "object" || schema.properties || schema.additionalProperties) {
     const properties = buildProperties(schema, location, doc);
     const additional = (
-      schema as { additionalProperties?: boolean | Oas3Schema | { $ref: string } }
+      schema as {
+        additionalProperties?: boolean | Oas3Schema | { $ref: string };
+      }
     ).additionalProperties;
 
     if (properties.length === 0 && additional !== false) {
@@ -1072,23 +1256,41 @@ function buildSchema(
       // additionalProperties schema, or `unknown` when it's absent/`true` — rather
       // than `{}`, which in TS forbids member access. An explicit
       // `additionalProperties: false` is closed and stays an empty object.
-      const value = schemaFromSlot(additional, `${location}.additionalProperties`, doc);
-      return withMetadata({ kind: 'record', value, description: schema.description }, metadata);
+      const value = schemaFromSlot(
+        additional,
+        `${location}.additionalProperties`,
+        doc
+      );
+      return withMetadata(
+        { kind: "record", value, description: schema.description },
+        metadata
+      );
     }
 
-    return withMetadata({ kind: 'object', properties, description: schema.description }, metadata);
+    return withMetadata(
+      { kind: "object", properties, description: schema.description },
+      metadata
+    );
   }
 
-  if (type === 'string' || type === 'number' || type === 'integer' || type === 'boolean') {
+  if (
+    type === "string" ||
+    type === "number" ||
+    type === "integer" ||
+    type === "boolean"
+  ) {
     return withMetadata(
-      { kind: 'scalar', scalar: type, description: schema.description },
+      { kind: "scalar", scalar: type, description: schema.description },
       metadata
     );
   }
 
   // No usable type information — fall back to `unknown` instead of erroring,
   // so generation still succeeds for sparsely-typed schemas.
-  return withMetadata({ kind: 'unknown', description: schema.description }, metadata);
+  return withMetadata(
+    { kind: "unknown", description: schema.description },
+    metadata
+  );
 }
 
 function scalarForEnumValues(
@@ -1100,21 +1302,21 @@ function scalarForEnumValues(
   let hasNum = false;
   let hasBool = false;
   for (const v of values) {
-    if (typeof v === 'string') hasStr = true;
-    else if (typeof v === 'number') hasNum = true;
-    else if (typeof v === 'boolean') hasBool = true;
+    if (typeof v === "string") hasStr = true;
+    else if (typeof v === "number") hasNum = true;
+    else if (typeof v === "boolean") hasBool = true;
     else
       throw new NotSupportedError(
         `Unsupported enum value type at ${location}: ${JSON.stringify(v)}`
       );
   }
-  if (hasStr && !hasNum && !hasBool) return 'string';
+  if (hasStr && !hasNum && !hasBool) return "string";
   if (hasNum && !hasStr && !hasBool) {
     // The values cannot tell an integer from a number, so the declared type decides.
-    return declaredType === 'integer' ? 'integer' : 'number';
+    return declaredType === "integer" ? "integer" : "number";
   }
-  if (hasBool && !hasStr && !hasNum) return 'boolean';
-  return 'string';
+  if (hasBool && !hasStr && !hasNum) return "boolean";
+  return "string";
 }
 
 /**
@@ -1125,7 +1327,7 @@ function scalarForEnumValues(
  * `3.0.3`, so it takes the 3.0 path.
  */
 function refSiblingsApply(doc: Oas3Definition): boolean {
-  return !(doc.openapi ?? '').startsWith('3.0');
+  return !(doc.openapi ?? "").startsWith("3.0");
 }
 
 function buildProperties(
@@ -1144,14 +1346,14 @@ function buildProperties(
     const ignored = isRef(sub) && !siblingsApply;
     if (ignored && flags.readOnly === true) {
       reportFinding({
-        kind: 'description-ignored',
+        kind: "description-ignored",
         message: `"${name}" declares readOnly beside a $ref, which OpenAPI ${doc.openapi} ignores — the property stays in request bodies. Inline the schema, wrap the $ref in allOf, or move the description to OpenAPI 3.1.`,
         operations: [],
       });
     }
     if (ignored && flags.writeOnly === true) {
       reportFinding({
-        kind: 'description-ignored',
+        kind: "description-ignored",
         message: `"${name}" declares writeOnly beside a $ref, which OpenAPI ${doc.openapi} ignores — the property stays in responses. Inline the schema, wrap the $ref in allOf, or move the description to OpenAPI 3.1.`,
         operations: [],
       });
