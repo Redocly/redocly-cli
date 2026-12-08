@@ -20,7 +20,8 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
   function getStepSourceType(step: Step) {
     if (step.workflowId !== undefined) return 'arazzo';
 
-    const reference = step.operationId ?? step.operationPath ?? step.channelPath;
+    // a step with `channelPath` calls an AsyncAPI channel, so it is never reported
+    const reference = step.operationId ?? step.operationPath;
     if (typeof reference !== 'string') return undefined;
 
     const sourceName = reference.match(SOURCE_DESCRIPTION_REFERENCE)?.[1];
@@ -28,8 +29,7 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
 
     // An `operationId` without a source name belongs to one of the source descriptions that
     // define operations, so the kind of the step is known when they all have the same type.
-    const [sourceType, ...otherSourceTypes] = operationSourceTypes;
-    return otherSourceTypes.length === 0 ? sourceType : undefined;
+    return operationSourceTypes.size === 1 ? [...operationSourceTypes][0] : undefined;
   }
 
   // A request body payload and a parameter value can nest expressions at any depth.
@@ -56,11 +56,13 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
   return {
     SourceDescriptions(sourceDescriptions) {
       for (const sourceDescription of sourceDescriptions) {
-        if (typeof sourceDescription?.name !== 'string') continue;
-
-        sourceDescriptionTypes.set(sourceDescription.name, sourceDescription.type);
-        if (sourceDescription.type !== 'arazzo') {
-          operationSourceTypes.add(sourceDescription.type);
+        // every source description counts: one without a `name` still defines operations,
+        // and the `type` of one behind a `$ref` is not known here
+        if (sourceDescription?.type !== 'arazzo') {
+          operationSourceTypes.add(sourceDescription?.type);
+        }
+        if (typeof sourceDescription?.name === 'string') {
+          sourceDescriptionTypes.set(sourceDescription.name, sourceDescription.type);
         }
       }
     },

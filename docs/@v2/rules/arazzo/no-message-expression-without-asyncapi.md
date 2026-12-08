@@ -1,6 +1,6 @@
 # no-message-expression-without-asyncapi
 
-Disallows the `$message` runtime expression in a step that does not call an AsyncAPI operation.
+Disallows the `$message` runtime expression in a step that calls an OpenAPI operation or a workflow.
 
 | Arazzo | Compatibility |
 | ------ | ------------- |
@@ -11,7 +11,9 @@ Disallows the `$message` runtime expression in a step that does not call an Asyn
 
 Arazzo 1.1.0 adds the `$message` runtime expression, which reads the header or the payload of a message.
 Only a step that calls an AsyncAPI operation sends or receives a message.
-A step that calls an OpenAPI operation gets an HTTP response, and a step that uses `workflowId` gets the outputs of a workflow, so `$message` has no value there.
+A step that calls an OpenAPI operation gets an HTTP response.
+A step that uses `workflowId` gets the outputs of a workflow.
+In both, `$message` has no value.
 An output or a criterion that reads it can never work, and a tool can leave the value empty without telling you.
 
 To read the result of an OpenAPI operation, use `$response`, `$statusCode`, and the other HTTP expressions.
@@ -19,8 +21,11 @@ To read the result of a workflow, use `$outputs`.
 To use a message that another step received, define an output in that step and reference it with `$steps.<stepId>.outputs.<name>`.
 
 The rule checks the `parameters`, `requestBody`, `successCriteria`, `onSuccess`, `onFailure`, and `outputs` of a step.
-It reads the kind of the step from the `type` of the source description that the step names, and skips a step whose source description is not defined or has no `type`.
-A step that names no source description, for example with a plain `operationId`, is checked when all source descriptions with operations have the same `type`.
+It reads the kind of the step from the `type` of the source description that the step names.
+It skips a step whose source description is not defined or has no `type`, and a step that uses `channelPath`.
+A step with a plain `operationId` names no source description.
+The rule checks it when all source descriptions with operations have the same `type`.
+The rule does not follow a Reusable Object into `components`.
 
 The specification does not forbid the expression with a `MUST NOT`, and the runtime expression grammar accepts `$message` everywhere.
 That is why the [spec-no-invalid-runtime-expressions](./spec-no-invalid-runtime-expressions.md) rule does not report it, and why the `no-message-expression-without-asyncapi` rule is not part of the `spec` ruleset.
