@@ -21,13 +21,21 @@ vi.mock('../collect-metrics.js', () => ({
   collectMetrics: vi.fn(),
 }));
 
-import { bundle, detectSpec, logger, normalizeTypes, resolveDocument } from '@redocly/openapi-core';
+import {
+  BaseResolver,
+  bundle,
+  detectSpec,
+  logger,
+  normalizeTypes,
+  resolveDocument,
+} from '@redocly/openapi-core';
 
 import { getFallbackApisOrExit } from '../../../utils/miscellaneous.js';
 import { collectMetrics } from '../collect-metrics.js';
 import { handleScore, type ScoreArgv } from '../index.js';
 import type { DocumentMetrics, OperationMetrics } from '../types.js';
 
+const mockedBaseResolver = vi.mocked(BaseResolver);
 const mockedBundle = vi.mocked(bundle);
 const mockedDetectSpec = vi.mocked(detectSpec);
 const mockedGetFallback = vi.mocked(getFallbackApisOrExit);
@@ -97,6 +105,9 @@ function createArgs(overrides: Partial<ScoreArgv> = {}) {
 describe('handleScore', () => {
   beforeEach(() => {
     mockedGetFallback.mockResolvedValue([{ path: 'test.yaml' }] as any);
+    mockedBaseResolver.mockImplementation(function () {
+      return { resolveDocument: async () => ({ parsed: { openapi: '3.0.0' } }) };
+    } as any);
     mockedBundle.mockResolvedValue({ bundle: { parsed: {} }, problems: [] } as any);
     mockedDetectSpec.mockReturnValue('oas3_0');
     mockedNormalizeTypes.mockReturnValue({ Root: {} } as any);
@@ -121,13 +132,6 @@ describe('handleScore', () => {
     const parsed = JSON.parse(output);
     expect(parsed.agentReadiness).toBeDefined();
     expect(parsed.rawMetrics.operationCount).toBe(1);
-  });
-
-  it('should reject non-oas3 documents', async () => {
-    mockedDetectSpec.mockReturnValue('oas2');
-
-    await expect(handleScore(createArgs())).rejects.toThrow('Failed to score 1 of 1 API.');
-    expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('OpenAPI 3.x'));
   });
 
   it('should handle document with no operations', async () => {

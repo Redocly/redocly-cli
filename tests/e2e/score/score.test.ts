@@ -65,6 +65,11 @@ describe('score', () => {
       'second.yaml',
       'missing.yaml',
       '../score-{invalid-yaml,minimal}/*.yaml',
+      'empty.yaml',
+      'not-an-api.yaml',
+      'swagger.yaml',
+      '../score-unresolved-ref/openapi.yaml',
+      'remote-ref.yaml',
       '--format=ndjson',
     ]);
     const result = getCommandOutput(args, { testPath });

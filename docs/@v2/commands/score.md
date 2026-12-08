@@ -188,13 +188,24 @@ Each line has the fields of the JSON output, plus `api` and `totalTimeMs`.
 `api` is the argument as you passed it, or the matched path for a glob.
 `totalTimeMs` is the time to score that API in milliseconds.
 
-When the command can't score an API, the line has `error` instead of the scores, and the command goes on with the next API.
+When the command can't score an API, the line has `errorCode` and `error` instead of the scores, and the command goes on with the next API.
+`errorCode` names the kind of failure, and `error` describes it.
 The command exits with code `1` when any API fails.
 
 ```json
 {"api":"users.yaml","totalTimeMs":412,"agentReadiness":81.9,"reachableScore":86.8,...}
-{"api":"orders.yaml","totalTimeMs":35,"error":"Failed to parse API description at orders.yaml: ..."}
+{"api":"orders.yaml","totalTimeMs":35,"errorCode":"parse","error":"Failed to parse API description at orders.yaml: ..."}
 ```
+
+| `errorCode`        | The API description                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `not-found`        | Doesn't exist or can't be read.                                                                                   |
+| `parse`            | Isn't valid YAML or JSON.                                                                                         |
+| `not-an-api`       | Is empty or isn't an API description.                                                                             |
+| `unsupported-spec` | Is a description other than OpenAPI 3.x, such as Swagger 2.0 or AsyncAPI.                                         |
+| `unresolved-ref`   | Has a `$ref` that doesn't resolve, such as a missing file or a URL that can't be loaded.                          |
+| `config`           | Fails with the configuration file, such as a decorator that can't read its file or an overlay that fails to load. |
+| `unexpected`       | Hits an error in the CLI. Please report it.                                                                       |
 
 ### Rank the edits that raise the score
 

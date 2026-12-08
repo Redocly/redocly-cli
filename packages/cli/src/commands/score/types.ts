@@ -2,6 +2,15 @@ import type { OutputFormat } from '@redocly/openapi-core';
 
 export type ScoreFormat = Extract<OutputFormat, 'stylish' | 'json'> | 'ndjson';
 
+export type ScoreErrorCode =
+  | 'not-found'
+  | 'parse'
+  | 'not-an-api'
+  | 'unsupported-spec'
+  | 'unresolved-ref'
+  | 'config'
+  | 'unexpected';
+
 export interface OperationMetrics {
   path: string;
   method: string;

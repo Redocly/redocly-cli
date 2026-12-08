@@ -2,7 +2,7 @@
 Failed to resolve API description at openapi.yaml:
 
   - Can't resolve $ref at openapi.yaml#/paths/~1menu~1{menuItemId}/parameters/0
-  - Can't resolve $ref: ENOENT: no such file or directory './tests/e2e/score/score-unresolved-ref/responses/NotFound.yaml' at openapi.yaml#/paths/~1menu~1{menuItemId}/delete/responses/404
+  - Can't resolve $ref: ENOENT: no such file or directory 'responses/NotFound.yaml' at openapi.yaml#/paths/~1menu~1{menuItemId}/delete/responses/404
 
 Failed to score 1 of 1 API.
 

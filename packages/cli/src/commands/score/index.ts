@@ -6,13 +6,18 @@ import {
   getMajorSpecVersion,
   getTypes,
   bundle,
+  isPlainObject,
   logger,
   HandledError,
+  ResolveError,
+  YamlParseError,
   type BundleResult,
   type CollectSpecData,
   type Config,
+  type SpecVersion,
 } from '@redocly/openapi-core';
 import * as colors from 'colorette';
+import { sep } from 'node:path';
 import { performance } from 'perf_hooks';
 
 import type { Entrypoint } from '../../types.js';
@@ -20,7 +25,6 @@ import { renderBanner } from '../../utils/banner.js';
 import {
   formatPath,
   getFallbackApisOrExit,
-  handleError,
   printExecutionTime,
   printUnexpectedError,
 } from '../../utils/miscellaneous.js';
@@ -37,9 +41,27 @@ import {
   computeDiscoverability,
   computeDocumentScores,
 } from './scoring.js';
-import type { DebugMediaTypeLog, ScoreFormat, ScoreResult } from './types.js';
+import type { DebugMediaTypeLog, ScoreErrorCode, ScoreFormat, ScoreResult } from './types.js';
 
 const SCORE_DOCS_URL = 'https://redocly.com/docs/cli/commands/score?source=cli';
+
+const SPEC_NAMES: Record<string, string> = {
+  openapi: 'OpenAPI',
+  swagger: 'Swagger',
+  asyncapi: 'AsyncAPI',
+  arazzo: 'Arazzo',
+  overlay: 'Overlay',
+  openrpc: 'OpenRPC',
+};
+
+class ScoreError extends HandledError {
+  constructor(
+    message: string,
+    readonly code: ScoreErrorCode
+  ) {
+    super(message);
+  }
+}
 
 export type ScoreArgv = {
   apis?: string[];
@@ -71,7 +93,10 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
         targets.push({ api: entrypoint.alias === arg ? arg : entrypoint.path, entrypoint });
       }
     } catch (error) {
-      targets.push({ api: arg, error });
+      targets.push({
+        api: arg,
+        error: error instanceof HandledError ? new ScoreError(error.message, 'not-found') : error,
+      });
     }
   }
   if (targets.length > 1 && argv.format === 'json') {
@@ -132,11 +157,33 @@ async function scoreApi(
 ) {
   const aliasConfig = config.forAlias(alias);
   const externalRefResolver = new BaseResolver(aliasConfig.resolve);
+  // The resolver rejects with the error that its return type lists.
+  const rootDocument = await externalRefResolver
+    .resolveDocument(null, path, true)
+    .catch((error: Error) => error);
+  if (rootDocument instanceof YamlParseError) {
+    throw new ScoreError(
+      `Failed to parse API description at ${path}:\n\n  - ${rootDocument.message}`,
+      'parse'
+    );
+  }
+  if (rootDocument instanceof ResolveError) {
+    throw new ScoreError(
+      `Failed to read API description at ${path}:\n\n  - ${rootDocument.message}`,
+      'not-found'
+    );
+  }
+  if (rootDocument instanceof Error) throw rootDocument;
+  collectSpecData?.(rootDocument);
+  const specVersion = getSpecVersion(rootDocument.parsed, path);
+
   let bundleResult: BundleResult;
   try {
-    bundleResult = await bundle({ config: aliasConfig, ref: path });
+    bundleResult = await bundle({ config: aliasConfig, doc: rootDocument, externalRefResolver });
   } catch (error) {
-    handleError(error, path);
+    // An overlay of the configuration file fails to load.
+    if (error instanceof HandledError) throw new ScoreError(error.message, 'config');
+    throw error;
   }
   // The score would leave out the target of a $ref that doesn't resolve.
   const bundleErrors = bundleResult.problems.filter(
@@ -147,17 +194,16 @@ async function scoreApi(
       ({ message, location: [{ source, pointer }] }) =>
         `  - ${message} at ${formatPath(source.absoluteRef)}${pointer ?? ''}`
     );
-    throw new HandledError(`Failed to resolve API description at ${path}:\n\n${causes.join('\n')}`);
-  }
-  const document = bundleResult.bundle;
-  collectSpecData?.(document);
-
-  const specVersion = detectSpec(document.parsed);
-  if (getMajorSpecVersion(specVersion) !== 'oas3') {
-    throw new HandledError(
-      `The score command currently supports only OpenAPI 3.x. Detected: ${specVersion}`
+    // A decorator of the configuration file reports its errors here too.
+    const code = bundleErrors.some(({ ruleId }) => ruleId === 'bundler')
+      ? 'unresolved-ref'
+      : 'config';
+    throw new ScoreError(
+      `Failed to resolve API description at ${path}:\n\n${causes.join('\n')}`,
+      code
     );
   }
+  const document = bundleResult.bundle;
 
   const types = normalizeTypes(
     aliasConfig.extendTypes(getTypes(specVersion), specVersion),
@@ -227,13 +273,39 @@ function printScore(
   printExecutionTime('score', startedAt, api);
 }
 
+function getSpecVersion(parsed: unknown, path: string): SpecVersion {
+  if (!isPlainObject(parsed)) {
+    throw new ScoreError(`${path} is empty or is not a YAML or JSON object.`, 'not-an-api');
+  }
+  const keyword = Object.keys(SPEC_NAMES).find((name) => name in parsed);
+  if (keyword === undefined) {
+    throw new ScoreError(
+      `${path} is not an API description: it has no \`openapi\` field.`,
+      'not-an-api'
+    );
+  }
+  try {
+    const specVersion = detectSpec(parsed);
+    if (getMajorSpecVersion(specVersion) === 'oas3') return specVersion;
+  } catch {
+    // An unsupported version gets the error below.
+  }
+  throw new ScoreError(
+    `The score command supports only OpenAPI 3.x, and ${path} is ${SPEC_NAMES[keyword]} ${parsed[keyword]}.`,
+    'unsupported-spec'
+  );
+}
+
 function printFailure(api: string, startedAt: number, error: Error, format: ScoreFormat) {
   if (!(error instanceof HandledError)) printUnexpectedError(error);
+  // shortcut: a path outside the working directory stays absolute; fix it where the message is made if that shows up.
+  const message = error.message.replaceAll(`${process.cwd()}${sep}`, '');
   if (format === 'ndjson') {
     const totalTimeMs = Math.ceil(performance.now() - startedAt);
-    logger.output(`${JSON.stringify({ api, totalTimeMs, error: error.message })}\n`);
+    const errorCode = error instanceof ScoreError ? error.code : 'unexpected';
+    logger.output(`${JSON.stringify({ api, totalTimeMs, errorCode, error: message })}\n`);
   } else if (error instanceof HandledError) {
-    logger.error(`${error.message}\n\n`);
+    logger.error(`${message}\n\n`);
   }
 }
 
