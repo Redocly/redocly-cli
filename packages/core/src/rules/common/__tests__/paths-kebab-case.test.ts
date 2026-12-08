@@ -111,4 +111,33 @@ describe('Oas3 paths-kebab-case', () => {
     });
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
+
+  it('should not report on webhook names and callback expressions', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+          openapi: 3.1.0
+          paths:
+            /orders:
+              post:
+                callbacks:
+                  orderUpdated:
+                    '{$request.body#/callbackUrl}':
+                      post:
+                        summary: Order updated
+          webhooks:
+            newOrder:
+              post:
+                summary: New order
+        `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'paths-kebab-case': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
 });
