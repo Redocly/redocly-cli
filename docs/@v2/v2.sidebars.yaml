@@ -202,6 +202,7 @@
             - page: rules/respect/x-security-scheme-name-reference.md
             - page: rules/respect/x-security-scheme-required-values.md
             - page: rules/arazzo/criteria-unique.md
+            - page: rules/arazzo/no-message-expression-without-asyncapi.md
             - page: rules/arazzo/no-step-requestBody-with-workflowId.md
             - page: rules/arazzo/parameters-unique.md
             - page: rules/arazzo/requestBody-replacements-unique.md

@@ -141,6 +141,7 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 ### Arazzo
 
 - [criteria-unique](./arazzo/criteria-unique.md): the criteria list must not contain duplicated assertions
+- [no-message-expression-without-asyncapi](./arazzo/no-message-expression-without-asyncapi.md): the `$message` runtime expression must be used only in a step that calls an AsyncAPI operation (Arazzo 1.1)
 - [no-step-requestBody-with-workflowId](./arazzo/no-step-requestBody-with-workflowId.md): a step that uses `workflowId` should not define `requestBody`
 - [outputs-defined](./arazzo/outputs-defined.md): the output value should be defined before usage
 - [parameters-unique](./arazzo/parameters-unique.md): the `parameters` list must not include duplicate parameters

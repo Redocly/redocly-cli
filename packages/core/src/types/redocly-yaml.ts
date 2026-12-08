@@ -206,6 +206,7 @@ const builtInArazzo1Rules = [
   'step-onFailure-unique',
   'requestBody-replacements-unique',
   'no-step-requestBody-with-workflowId',
+  'no-message-expression-without-asyncapi',
   'no-criteria-xpath',
   'criteria-unique',
   'no-x-security-scheme-name-without-openapi',
