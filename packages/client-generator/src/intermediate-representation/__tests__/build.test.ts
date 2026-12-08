@@ -1909,25 +1909,78 @@ describe('resolveRef (via $ref edge cases)', () => {
     });
   });
 
-  it('does not loop on a $ref below a component schema that points back to itself', () => {
+  it('inlines a schema $ref that points outside components.schemas', () => {
     const model = buildApiModel(
       doc({
+        paths: {
+          '/orders': {
+            get: {
+              operationId: 'listOrders',
+              responses: {
+                '200': {
+                  description: 'ok',
+                  content: {
+                    'application/json': {
+                      schema: { type: 'object', properties: { total: { type: 'integer' } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
         components: {
           schemas: {
-            Node: {
+            Report: {
               type: 'object',
               properties: {
-                next: { $ref: '#/components/schemas/Node/properties/next' },
+                summary: {
+                  $ref: '#/paths/~1orders/get/responses/200/content/application~1json/schema',
+                },
               },
             },
           },
         },
       } as Partial<Oas3Definition>)
     );
-    expect(model.schemas[0].schema).toMatchObject({
+    expect(model.schemas.find((s) => s.name === 'Report')?.schema).toMatchObject({
       kind: 'object',
-      properties: [{ name: 'next', schema: { kind: 'unknown' } }],
+      properties: [
+        {
+          name: 'summary',
+          schema: { kind: 'object', properties: [{ name: 'total', schema: { kind: 'scalar' } }] },
+        },
+      ],
     });
+  });
+
+  it('does not loop on an inlined $ref that points back to itself, and says so', () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    try {
+      const model = buildApiModel(
+        doc({
+          components: {
+            schemas: {
+              Node: {
+                type: 'object',
+                properties: {
+                  next: { $ref: '#/components/schemas/Node/properties/next' },
+                },
+              },
+            },
+          },
+        } as Partial<Oas3Definition>)
+      );
+      expect(model.schemas[0].schema).toMatchObject({
+        kind: 'object',
+        properties: [{ name: 'next', schema: { kind: 'unknown' } }],
+      });
+      const messages = warn.mock.calls.map(([message]) => message).join('');
+      expect(messages).toContain('#/components/schemas/Node/properties/next');
+      expect(messages).toContain('components.schemas');
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('rejects external $refs', () => {

@@ -856,10 +856,11 @@ function buildErrorResponses(
 function schemaFromSlot(
   slot: Referenced<Oas3Schema | Oas3_1Schema> | boolean | undefined,
   location: string,
-  doc: Oas3Definition
+  doc: Oas3Definition,
+  inlining: readonly string[] = []
 ): SchemaModel {
   if (slot === undefined || typeof slot === 'boolean') return { kind: 'unknown' };
-  return buildSchema(slot as Referenced<Oas3Schema>, location, doc);
+  return buildSchema(slot as Referenced<Oas3Schema>, location, doc, inlining);
 }
 
 /**
@@ -867,8 +868,13 @@ function schemaFromSlot(
  * into the composition of `buildComposedRef` when the keywords beside it add structure.
  * Keywords that only annotate the reference leave it as it is.
  */
-function buildRef(ref: { $ref: string }, location: string, doc: Oas3Definition): SchemaModel {
-  const composed = buildComposedRef(ref, location, doc);
+function buildRef(
+  ref: { $ref: string },
+  location: string,
+  doc: Oas3Definition,
+  inlining: readonly string[]
+): SchemaModel {
+  const composed = buildComposedRef(ref, location, doc, inlining);
   return composed.kind === 'ref' ? { kind: 'ref', name: composed.name } : composed;
 }
 
@@ -881,12 +887,13 @@ function buildRef(ref: { $ref: string }, location: string, doc: Oas3Definition):
 function buildComposedRef(
   ref: { $ref: string },
   location: string,
-  doc: Oas3Definition
+  doc: Oas3Definition,
+  inlining: readonly string[] = []
 ): SchemaModel {
   if (!isRefWithSiblings(ref) || !refSiblingsApply(doc)) {
-    return isBelowComponentSchema(ref.$ref)
-      ? buildBelowComponentSchema(ref.$ref, location, doc)
-      : { kind: 'ref', name: refName(ref.$ref) };
+    return isComponentSchemaRef(ref.$ref) || !ref.$ref.startsWith('#/')
+      ? { kind: 'ref', name: refName(ref.$ref) }
+      : buildInlineRef(ref.$ref, location, doc, inlining);
   }
 
   const {
@@ -899,47 +906,60 @@ function buildComposedRef(
   }: { $ref: string } & Oas3Schema = ref;
   const union = oneOf || anyOf ? [{ oneOf, anyOf, discriminator }] : [];
 
-  return buildSchema({ ...keywords, allOf: [{ $ref }, ...union, ...allOf] }, location, doc);
+  return buildSchema(
+    { ...keywords, allOf: [{ $ref }, ...union, ...allOf] },
+    location,
+    doc,
+    inlining
+  );
 }
 
-/** Whether a `$ref` points at a part of a component schema, such as one of its properties. */
-function isBelowComponentSchema(ref: string): boolean {
-  return /^#\/components\/schemas\/[^/]+\/./.test(ref);
+/** Whether a `$ref` points at a whole `components.schemas` entry, which has a named type. */
+function isComponentSchemaRef(ref: string): boolean {
+  return /^#\/components\/schemas\/[^/]+$/.test(ref);
 }
-
-/** Pointers being inlined by `buildBelowComponentSchema`, to stop a pointer that loops. */
-const inliningPointers = new Set<string>();
 
 /**
- * A `$ref` below a component schema has no named type to point at, so the target is built
- * in place. A pointer that leads back to itself becomes `unknown`.
+ * A `$ref` to anything other than a whole component schema (a property of one, a schema
+ * under `paths`, and so on) has no named type to point at, so the target is built in place.
+ * `inlining` holds the pointers inlined on the way here. A pointer that leads back to one of
+ * them cannot be written inline, so it becomes `unknown`, with a warning.
  */
-function buildBelowComponentSchema(
+function buildInlineRef(
   ref: string,
   location: string,
-  doc: Oas3Definition
+  doc: Oas3Definition,
+  inlining: readonly string[]
 ): SchemaModel {
-  if (inliningPointers.has(ref)) return { kind: 'unknown' };
-  inliningPointers.add(ref);
-  try {
-    return buildSchema(resolveRef<Referenced<Oas3Schema>>(doc, ref), location, doc);
-  } finally {
-    inliningPointers.delete(ref);
+  if (inlining.includes(ref)) {
+    reportFinding({
+      kind: 'description-ignored',
+      message: `The schema at ${ref} refers to itself, so its type at ${location} is unknown. Move it to components.schemas to give it a named type.`,
+      operations: [],
+    });
+    return { kind: 'unknown' };
   }
+  return buildSchema(resolveRef<Referenced<Oas3Schema>>(doc, ref), location, doc, [
+    ...inlining,
+    ref,
+  ]);
 }
 
 function buildSchema(
   schema: Referenced<Oas3Schema>,
   location: string,
-  doc: Oas3Definition
+  doc: Oas3Definition,
+  inlining: readonly string[] = []
 ): SchemaModel {
-  if (isRef(schema)) return buildRef(schema, location, doc);
+  if (isRef(schema)) return buildRef(schema, location, doc, inlining);
 
   const metadata = extractMetadata(schema);
 
   const oneOfish = schema.oneOf ?? schema.anyOf;
   if (oneOfish) {
-    const allMembers = oneOfish.map((sub, idx) => buildSchema(sub, `${location}.[${idx}]`, doc));
+    const allMembers = oneOfish.map((sub, idx) =>
+      buildSchema(sub, `${location}.[${idx}]`, doc, inlining)
+    );
     // Drop `unknown` members (typeless/empty branches): `T | unknown` collapses to
     // `unknown` in TS, erasing the real members. When only one real member remains,
     // the union degenerates to it.
@@ -966,12 +986,12 @@ function buildSchema(
 
   if (schema.allOf) {
     const members = schema.allOf.map((sub, idx) =>
-      buildSchema(sub, `${location}.allOf[${idx}]`, doc)
+      buildSchema(sub, `${location}.allOf[${idx}]`, doc, inlining)
     );
     // `allOf` does not replace sibling `properties`: a schema may declare its own
     // object shape (often a `const` discriminant) alongside `allOf`. Fold that own
     // object into the intersection so those properties aren't dropped.
-    const ownProperties = buildProperties(schema, location, doc);
+    const ownProperties = buildProperties(schema, location, doc, inlining);
     if (ownProperties.length > 0) {
       members.unshift({ kind: 'object', properties: ownProperties });
     }
@@ -1005,7 +1025,7 @@ function buildSchema(
         const filtered = sub.enum.filter((v) => v !== null);
         sub.enum = filtered.length > 0 ? filtered : undefined;
       }
-      return buildSchema(sub as Oas3Schema, location, doc);
+      return buildSchema(sub as Oas3Schema, location, doc, inlining);
     });
     if (hasNull) baseMembers.push({ kind: 'null' });
     if (baseMembers.length === 1) {
@@ -1022,7 +1042,8 @@ function buildSchema(
     const base = buildSchema(
       { ...(schema as object), nullable: undefined } as Oas3Schema,
       location,
-      doc
+      doc,
+      inlining
     );
     return {
       kind: 'union',
@@ -1078,12 +1099,12 @@ function buildSchema(
 
   if (type === 'array') {
     const itemsRaw = (schema as { items?: Referenced<Oas3Schema> | boolean }).items;
-    const items = schemaFromSlot(itemsRaw, `${location}.items`, doc);
+    const items = schemaFromSlot(itemsRaw, `${location}.items`, doc, inlining);
     return withMetadata({ kind: 'array', items, description: schema.description }, metadata);
   }
 
   if (type === 'object' || schema.properties || schema.additionalProperties) {
-    const properties = buildProperties(schema, location, doc);
+    const properties = buildProperties(schema, location, doc, inlining);
     const additional = (
       schema as { additionalProperties?: boolean | Oas3Schema | { $ref: string } }
     ).additionalProperties;
@@ -1094,7 +1115,7 @@ function buildSchema(
       // additionalProperties schema, or `unknown` when it's absent/`true` — rather
       // than `{}`, which in TS forbids member access. An explicit
       // `additionalProperties: false` is closed and stays an empty object.
-      const value = schemaFromSlot(additional, `${location}.additionalProperties`, doc);
+      const value = schemaFromSlot(additional, `${location}.additionalProperties`, doc, inlining);
       return withMetadata({ kind: 'record', value, description: schema.description }, metadata);
     }
 
@@ -1153,7 +1174,8 @@ function refSiblingsApply(doc: Oas3Definition): boolean {
 function buildProperties(
   schema: Oas3Schema,
   location: string,
-  doc: Oas3Definition
+  doc: Oas3Definition,
+  inlining: readonly string[]
 ): PropertyModel[] {
   const props = schema.properties ?? {};
   const required = new Set(schema.required ?? []);
@@ -1180,7 +1202,7 @@ function buildProperties(
     }
     return {
       name,
-      schema: schemaFromSlot(sub, `${location}.${name}`, doc),
+      schema: schemaFromSlot(sub, `${location}.${name}`, doc, inlining),
       required: required.has(name),
       description: (sub as { description?: string }).description,
       ...(flags.readOnly === true && !ignored ? { readOnly: true } : {}),
