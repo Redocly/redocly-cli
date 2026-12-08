@@ -3022,7 +3022,7 @@ describe('loadConfig', () => {
 
     it('should resolve a path of a referenced file to an absolute path when the config has no file', async () => {
       const { resolvedConfig } = await createConfig(
-        { recheck: { $ref: `${path.join(fixtureDir, 'nested/config.yaml')}#/recheck` } },
+        `recheck:\n  $ref: ${path.join(fixtureDir, 'nested/config.yaml')}#/recheck`,
         { externalRefResolver: new BaseResolver() }
       );
 
