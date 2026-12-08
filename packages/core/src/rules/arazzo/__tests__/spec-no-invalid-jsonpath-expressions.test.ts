@@ -33,7 +33,8 @@ describe('Arazzo spec-no-invalid-jsonpath-expressions', () => {
                     criteria:
                       - context: $response.body
                         condition: $.errors[*
-                        type: jsonpath
+                        type:
+                          type: jsonpath
       `,
       'arazzo.yaml'
     );
@@ -115,6 +116,14 @@ describe('Arazzo spec-no-invalid-jsonpath-expressions', () => {
                     context: $response.body
                     selector: /id
                     type: jsonpath
+              - stepId: repeat-order
+                operationId: createOrder
+                requestBody:
+                  contentType: application/json
+                  payload:
+                    context: $steps.create-order.outputs.order
+                    selector: order
+                    type: jsonpath
       `,
       'arazzo.yaml'
     );
@@ -166,6 +175,20 @@ describe('Arazzo spec-no-invalid-jsonpath-expressions', () => {
             },
           ],
           "message": "\`customerName\` is not a valid JSONPath expression (RFC 9535).",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-no-invalid-jsonpath-expressions",
+          "ruleId": "spec-no-invalid-jsonpath-expressions",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/1/requestBody/payload/selector",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "\`order\` is not a valid JSONPath expression (RFC 9535).",
           "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-no-invalid-jsonpath-expressions",
           "ruleId": "spec-no-invalid-jsonpath-expressions",
           "severity": "error",

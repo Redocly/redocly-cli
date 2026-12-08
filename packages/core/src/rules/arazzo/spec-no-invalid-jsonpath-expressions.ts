@@ -11,7 +11,7 @@ const EMBEDDED_EXPRESSION = /\{\s*\$[^{}]*\}/;
 // RFC 9535 is the default version. An Expression Type Object can name an older draft with its own syntax.
 function isRfc9535JsonPath(type: unknown): boolean {
   return isPlainObject(type)
-    ? type.type === 'jsonpath' && type.version === 'rfc9535'
+    ? type.type === 'jsonpath' && type.version !== 'draft-goessner-dispatch-jsonpath-00'
     : type === 'jsonpath';
 }
 
