@@ -100,10 +100,7 @@ describe('getFallbackApisOrExit', () => {
   it('should error if file from config do not exist', async () => {
     vi.mocked(fs.existsSync).mockImplementationOnce(() => false);
     await expect(getFallbackApisOrExit(undefined, config)).rejects.toThrow(
-      'Please provide a valid path.'
-    );
-    expect(process.stderr.write).toHaveBeenCalledWith(
-      '\nsomeFile.yaml does not exist or is invalid.\n\n'
+      'someFile.yaml does not exist or is invalid.\nPlease provide a valid path.'
     );
   });
 
@@ -129,10 +126,7 @@ describe('getFallbackApisOrExit', () => {
     });
     vi.mocked(fs.existsSync).mockImplementationOnce(() => false);
     await expect(getFallbackApisOrExit(['someFile.yaml'], apisConfig)).rejects.toThrow(
-      'Please provide a valid path.'
-    );
-    expect(process.stderr.write).toHaveBeenCalledWith(
-      '\nsomeFile.yaml does not exist or is invalid.\n\n'
+      'someFile.yaml does not exist or is invalid.\nPlease provide a valid path.'
     );
   });
 
@@ -143,9 +137,8 @@ describe('getFallbackApisOrExit', () => {
     vi.mocked(fs.existsSync).mockImplementationOnce(() => false);
     await expect(
       getFallbackApisOrExit(['someFile.yaml', 'someFile2.yaml'], apisConfig)
-    ).rejects.toThrow('Please provide a valid path.');
-    expect(process.stderr.write).toHaveBeenCalledWith(
-      '\nsomeFile.yaml does not exist or is invalid.\n\n'
+    ).rejects.toThrow(
+      'someFile.yaml does not exist or is invalid.\nsomeFile2.yaml does not exist or is invalid.\nPlease provide a valid path.'
     );
   });
 
@@ -163,12 +156,8 @@ describe('getFallbackApisOrExit', () => {
     );
 
     await expect(getFallbackApisOrExit(undefined, configStub)).rejects.toThrow(
-      'Please provide a valid path.'
+      'notExist.yaml does not exist or is invalid.\nPlease provide a valid path.'
     );
-    expect(process.stderr.write).toHaveBeenCalledWith(
-      '\nnotExist.yaml does not exist or is invalid.\n\n'
-    );
-    expect(process.stderr.write).toHaveBeenCalledTimes(1);
   });
 
   it('should work ok if it is url passed', async () => {
@@ -194,8 +183,8 @@ describe('getFallbackApisOrExit', () => {
     ]);
   });
 
-  it('should work ok if wildcard param is passed', async () => {
-    const specFiles = ['spec1.yaml', 'spec2.yaml'];
+  it('should return the files that a wildcard matches, sorted by path', async () => {
+    const specFiles = ['spec2.yaml', 'spec1.yaml'];
 
     vi.mocked(fs.existsSync).mockImplementation((path) => specFiles.includes(path.toString()));
     vi.spyOn(glob, 'glob').mockImplementation(async () => specFiles);
