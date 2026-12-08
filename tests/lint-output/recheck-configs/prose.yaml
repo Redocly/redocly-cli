@@ -1,0 +1,7 @@
+extends:
+  - recheck/prose
+  - recheck/google
+  - recheck/microsoft
+  - recheck/inclusive-language
+  - recheck/plain-language
+  - recheck/technical-english

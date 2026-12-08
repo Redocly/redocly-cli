@@ -43,16 +43,24 @@ export REDOCLY_SUPPRESS_UPDATE_NOTICE=true
 export NO_COLOR=1
 unset FORCE_COLOR
 
-lint_cell() {
-  local name="$1"
-  shift
+run_cell() {
+  local command="$1"
+  local name="$2"
+  shift 2
   local exit_code=0
-  node "$cli" lint "$@" --format=json --max-problems 1000000 > "$out/$name.json" 2> "$out/$name.stderr" || exit_code=$?
+  node "$cli" "$command" "$@" --format=json --max-problems 1000000 > "$out/$name.json" 2> "$out/$name.stderr" || exit_code=$?
   echo "$exit_code" > "$out/$name.exit"
   echo "$name: exit $exit_code"
 }
 
-lint_cell Rebilly.custom all@latest --config api-definitions/redocly.yaml
-lint_cell Rebilly.recommended api-definitions/openapi/openapi.yaml --extends=recommended
-lint_cell GitHub.recommended "$github_spec" --extends=recommended
-lint_cell Okta.recommended "$okta_spec" --extends=recommended
+run_cell lint Rebilly.custom all@latest --config api-definitions/redocly.yaml
+run_cell lint Rebilly.recommended api-definitions/openapi/openapi.yaml --extends=recommended
+run_cell lint GitHub.recommended "$github_spec" --extends=recommended
+run_cell lint Okta.recommended "$okta_spec" --extends=recommended
+
+run_cell recheck Docs.recheck-markdown ../../docs --config recheck-configs/markdown.yaml
+run_cell recheck Docs.recheck-markdoc ../../docs --config recheck-configs/markdoc.yaml
+run_cell recheck Docs.recheck-prose ../../docs --config recheck-configs/prose.yaml
+run_cell recheck Rebilly.recheck-api-descriptions api-definitions/openapi/openapi.yaml --config recheck-configs/api-descriptions.yaml
+run_cell recheck GitHub.recheck-api-descriptions "$github_spec" --config recheck-configs/api-descriptions.yaml
+run_cell recheck Okta.recheck-api-descriptions "$okta_spec" --config recheck-configs/api-descriptions.yaml

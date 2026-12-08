@@ -1,6 +1,9 @@
 # Lint output comparison
 
-Compares the lint output of two CLI builds on the Rebilly, GitHub, and Okta API descriptions.
+Compares the output of `lint` and `recheck` of two CLI builds.
+`lint` runs on the Rebilly, GitHub, and Okta API descriptions.
+`recheck` runs on the descriptions of the same APIs, and on the `docs` folder of the checkout that runs the script.
+Both builds read the same input, so a difference comes from the CLI.
 `run.sh` pins every spec to a commit.
 
 ## In CI
@@ -29,5 +32,6 @@ node tests/lint-output/compare.mjs tests/lint-output/out/base tests/lint-output/
 
 ## Add a spec
 
-Add a download step and a `lint_cell` line in `run.sh`.
-The cell name has the form `<API description>.<config>`.
+Add a download step and a `run_cell` line in `run.sh`.
+The cell name has the form `<input>.<config>`.
+A `recheck` cell reads its config from `recheck-configs/`.

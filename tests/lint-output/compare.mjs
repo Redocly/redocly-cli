@@ -15,13 +15,32 @@ if (!baseDir || !headDir || !reportPath) {
   process.exit(2);
 }
 
+// Gives a `recheck` issue the shape of a `lint` problem, so both commands compare in the same way.
+function recheckIssueToProblem(issue) {
+  const position = { line: issue.line, col: issue.column };
+  return {
+    ruleId: issue.ruleName,
+    severity: issue.severity,
+    message: issue.message,
+    location: [{ source: { ref: issue.file }, pointer: '', start: position, end: position }],
+  };
+}
+
 function readCell(dir, name) {
   const exitCode = fs.readFileSync(path.join(dir, `${name}.exit`), 'utf8').trim();
   const stderr = fs.readFileSync(path.join(dir, `${name}.stderr`), 'utf8');
   const stdout = fs.readFileSync(path.join(dir, `${name}.json`), 'utf8');
   let problems = null;
   try {
-    problems = JSON.parse(stdout).problems;
+    const report = JSON.parse(stdout);
+    if (report.issues) {
+      problems = [];
+      for (const issue of report.issues) {
+        problems.push(recheckIssueToProblem(issue));
+      }
+    } else {
+      problems = report.problems;
+    }
   } catch {
     // A crashed run leaves empty or partial stdout.
   }
@@ -315,7 +334,7 @@ if (failedCells > 0) {
 reportLines.push('');
 
 if (failedCells + differingCells === 0) {
-  reportLines.push('| API description | Config | Problems |', '| :-- | :-- | --: |');
+  reportLines.push('| Input | Config | Problems |', '| :-- | :-- | --: |');
   for (const cell of cells) {
     reportLines.push(
       `| ${cell.spec} | \`${cell.config}\` | ${formatCount(cell.head.problems.length)} |`

@@ -1,0 +1,5 @@
+extends:
+  - recheck/markdown
+  - recheck/markdoc
+recheck:
+  markdoc: true
