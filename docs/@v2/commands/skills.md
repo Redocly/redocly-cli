@@ -60,8 +60,9 @@ With `--global`, the command writes to the home folder.
 
 Run the command again after you upgrade Redocly CLI, and to get the latest version of the other Redocly skills.
 The command replaces the skill files that changed and reports each file as `created`, `updated`, or `unchanged`.
-The command manages its own skill files, so it overwrites changes you make to them.
-It does not touch other skills in the same folders.
+The command overwrites the skill file of each skill that has the name of a Redocly skill, also if you changed the file or created that skill yourself.
+To see the names, run `redocly skills --list`.
+The command does not touch skills with other names.
 
 ## Related pages
 

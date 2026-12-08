@@ -146,12 +146,16 @@ async function getSkills(cliOnly?: boolean): Promise<Skill[]> {
 }
 
 async function fetchWebsiteSkills(): Promise<Skill[]> {
-  let index;
+  let entries;
   try {
-    index = JSON.parse(await download(SKILLS_INDEX_URL));
-  } catch {
+    const index = JSON.parse(await download(SKILLS_INDEX_URL));
+    if (!Array.isArray(index?.skills)) {
+      throw new Error('The list has no skills.');
+    }
+    entries = index.skills;
+  } catch (error) {
     logger.warn(
-      `Could not get the list of Redocly skills from ${SKILLS_INDEX_URL}.\n` +
+      `Could not get the list of Redocly skills from ${SKILLS_INDEX_URL}: ${getErrorReason(error)}\n` +
         'The command installs only the Redocly CLI skills.\n\n'
     );
     return [];
@@ -159,18 +163,21 @@ async function fetchWebsiteSkills(): Promise<Skill[]> {
 
   const skills: Skill[] = [];
   const indexOrigin = new URL(SKILLS_INDEX_URL).origin;
-  const entries = Array.isArray(index?.skills) ? index.skills : [];
   for (const entry of entries) {
-    if (
-      entry?.type !== 'skill-md' ||
-      typeof entry.name !== 'string' ||
-      !SKILL_NAME_PATTERN.test(entry.name) ||
-      typeof entry.url !== 'string'
-    ) {
+    const name = entry?.name;
+    if (bundledSkills.includes(name)) {
       continue;
     }
-    // The bundled copy matches the installed version of Redocly CLI.
-    if (bundledSkills.includes(entry.name)) {
+    if (typeof name !== 'string' || !SKILL_NAME_PATTERN.test(name)) {
+      logger.warn(
+        `Skipped the skill ${JSON.stringify(name)} because its name is not a valid folder name.\n`
+      );
+      continue;
+    }
+    if (entry.type !== 'skill-md' || typeof entry.url !== 'string') {
+      logger.warn(
+        `Skipped the ${name} skill because this version of Redocly CLI cannot install it.\n`
+      );
       continue;
     }
 
@@ -179,28 +186,39 @@ async function fetchWebsiteSkills(): Promise<Skill[]> {
       const url = new URL(entry.url, SKILLS_INDEX_URL);
       // The command downloads skill files only from redocly.com.
       if (url.origin !== indexOrigin) {
-        continue;
+        throw new Error(`The file is not on ${indexOrigin}.`);
       }
       content = await download(url.href);
-    } catch {
-      logger.warn(`Could not download the ${entry.name} skill.\n`);
+    } catch (error) {
+      logger.warn(`Could not download the ${name} skill: ${getErrorReason(error)}\n`);
       continue;
     }
 
     const digest = `sha256:${createHash('sha256').update(content).digest('hex')}`;
     if (digest !== entry.digest) {
       logger.warn(
-        `Skipped the ${entry.name} skill because the downloaded file does not match its checksum.\n`
+        `Skipped the ${name} skill because the downloaded file does not match its checksum.\n`
       );
       continue;
     }
     skills.push({
-      name: entry.name,
+      name,
       description: typeof entry.description === 'string' ? entry.description : '',
       content,
     });
   }
   return skills;
+}
+
+function getErrorReason(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return String(error);
+  }
+  let reason = error;
+  while (reason.cause instanceof Error) {
+    reason = reason.cause;
+  }
+  return reason.message;
 }
 
 async function download(url: string): Promise<string> {
