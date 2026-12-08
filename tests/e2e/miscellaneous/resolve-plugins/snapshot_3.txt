@@ -1,5 +1,5 @@
 
-Please provide a valid path to the configuration file.
+Provide a valid path to the configuration file.
 
 
 Exit code: 2
