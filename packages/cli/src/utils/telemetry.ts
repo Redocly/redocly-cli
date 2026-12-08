@@ -15,7 +15,7 @@ import * as fs from 'node:fs';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import * as os from 'node:os';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join, parse } from 'node:path';
 import { ulid } from 'ulid';
 import type { Arguments } from 'yargs';
 
@@ -373,8 +373,10 @@ function cleanString(value: string): string {
   if (extension) {
     return 'file-' + extension;
   }
-  // A single segment, such as `/docs`, is a mount path or a server path and stays.
-  if (/^((\.{1,2}|~)[\\/]|([a-z]:)?[\\/][^\\/]+[\\/])/i.test(value)) {
+  // A path right under the root, such as `/docs`, is a mount path or a server path and stays.
+  const isRelativePath = /^(\.\.?|~)[\\/]/.test(value);
+  const isAbsolutePathInFolder = isAbsolute(value) && dirname(value) !== parse(value).root;
+  if (isRelativePath || isAbsolutePathInFolder) {
     return 'path';
   }
 
