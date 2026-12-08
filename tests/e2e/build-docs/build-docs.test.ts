@@ -227,10 +227,8 @@ describe('build-docs', () => {
     await expect(output).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
-  // FIXME: when `getDeprecatedFirstApi` in packages/cli/src/commands/build-docs/index.ts goes,
-  // update the snapshot: it must hold "No API to process".
-  test('build docs for the first API with a deprecation banner when no API is passed', async () => {
-    const testPath = join(folderPath, 'build-docs-first-api-deprecated');
+  test('fail when no API is passed', async () => {
+    const testPath = join(folderPath, 'build-docs-without-api');
     const args = getParams(indexEntryPoint, ['build-docs']);
     const result = getCommandOutput(args, { testPath });
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
