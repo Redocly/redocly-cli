@@ -148,6 +148,7 @@ const Step: NodeType = {
     dependsOn: {
       type: 'array',
       items: { type: 'string' },
+      minItems: 1,
       description:
         'A list of steps that MUST be completed before this step can be executed. Each value provided MUST be a stepId.',
     },

@@ -165,6 +165,7 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 - [spec-step-parameters-in-required](./arazzo/spec-step-parameters-in-required.md): a parameter must define the `in` field, unless it only reaches steps that use `workflowId`
 - [spec-step-workflowId-defined](./arazzo/spec-step-workflowId-defined.md): the `workflowId` of a step must reference an existing workflow
 - [stepId-unique](./arazzo/stepId-unique.md): the `stepId` must be unique amongst all steps described in the workflow
+- [step-dependsOn-unique](./arazzo/step-dependsOn-unique.md): a step must not be listed more than once in the `dependsOn` list of a step (Arazzo 1.1)
 - [step-onFailure-unique](./arazzo/step-onFailure-unique.md): the `onFailure` actions of the `step` object must be unique
 - [step-onSuccess-unique](./arazzo/step-onSuccess-unique.md): the `onSuccess` actions of the `step` object must be unique
 - [workflow-dependsOn](./arazzo/workflow-dependsOn.md): the items in the `workflow` `dependsOn` property must exist and be unique

@@ -38,6 +38,7 @@ import { SpecStepMutuallyExclusiveFields } from './spec-step-mutually-exclusive-
 import { SpecStepOperationIdResolved } from './spec-step-operationId-resolved.js';
 import { SpecStepParametersInRequired } from './spec-step-parameters-in-required.js';
 import { SpecStepWorkflowIdDefined } from './spec-step-workflowId-defined.js';
+import { StepDependsOnUnique } from './step-dependsOn-unique.js';
 import { StepOnFailureUnique } from './step-onFailure-unique.js';
 import { StepOnSuccessUnique } from './step-onSuccess-unique.js';
 import { StepIdUnique } from './stepId-unique.js';
@@ -81,6 +82,7 @@ export const rules: Arazzo1RuleSet<'built-in'> = {
   'spec-step-operationId-resolved': SpecStepOperationIdResolved,
   'spec-step-parameters-in-required': SpecStepParametersInRequired,
   'spec-step-workflowId-defined': SpecStepWorkflowIdDefined,
+  'step-dependsOn-unique': StepDependsOnUnique,
   'step-onFailure-unique': StepOnFailureUnique,
   'step-onSuccess-unique': StepOnSuccessUnique,
   'stepId-unique': StepIdUnique,

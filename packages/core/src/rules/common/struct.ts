@@ -197,6 +197,18 @@ export const Struct:
           }
         }
 
+        if (
+          propSchema.minItems !== undefined &&
+          Array.isArray(propValue) &&
+          propValue.length < propSchema.minItems
+        ) {
+          report({
+            message: `The \`${propName}\` list must have at least ${propSchema.minItems === 1 ? 'one entry' : `${propSchema.minItems} entries`}.`,
+            from: refLocation,
+            location: propLocation,
+          });
+        }
+
         // A type built from a JSON Schema keeps `pattern` as a string, and struct does not check it.
         if (
           propSchema.pattern instanceof RegExp &&
