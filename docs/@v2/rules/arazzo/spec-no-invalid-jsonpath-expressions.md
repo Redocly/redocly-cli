@@ -12,7 +12,7 @@ A JSONPath expression, such as `$.items[*]`, selects values from structured data
 The Arazzo specification requires an expression of the `jsonpath` type to conform to [RFC 9535](https://www.rfc-editor.org/rfc/rfc9535).
 A value that does not follow that syntax selects nothing, so a tool that runs the workflow fails the criterion or cannot read the value.
 
-The rule checks the syntax of these fields:
+The `spec-no-invalid-jsonpath-expressions` rule checks the syntax of these fields:
 
 - the `condition` of a criterion with `type: jsonpath`
 - the `selector` of a selector object with `type: jsonpath` (Arazzo 1.1)
