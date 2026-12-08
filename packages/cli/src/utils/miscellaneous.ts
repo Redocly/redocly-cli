@@ -319,6 +319,12 @@ export function handleError(e: Error, ref: string): never {
   }
 }
 
+export function printUnexpectedError(error: unknown) {
+  logger.error('An unexpected error occurred. This is likely a bug that should be reported.\n');
+  logger.error(error instanceof Error ? error.stack || error.message : String(error));
+  logger.error('\n');
+}
+
 export function printLintTotals(totals: Totals, definitionsCount: number) {
   const ignored = totals.ignored
     ? yellow(`${totals.ignored} ${pluralize('problem is', totals.ignored)} explicitly ignored.\n\n`)

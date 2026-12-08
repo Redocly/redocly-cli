@@ -21,6 +21,7 @@ import {
   getFallbackApisOrExit,
   handleError,
   printExecutionTime,
+  printUnexpectedError,
 } from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { collectMetrics } from './collect-metrics.js';
@@ -215,13 +216,13 @@ function printScore(
 }
 
 function printFailure(api: string, startedAt: number, error: Error, format: ScoreFormat) {
-  if (format !== 'ndjson') {
-    logger.error(`${error instanceof HandledError ? error.message : error.stack}\n\n`);
-    return;
+  if (!(error instanceof HandledError)) printUnexpectedError(error);
+  if (format === 'ndjson') {
+    const totalTimeMs = Math.ceil(performance.now() - startedAt);
+    logger.output(`${JSON.stringify({ api, totalTimeMs, error: error.message })}\n`);
+  } else if (error instanceof HandledError) {
+    logger.error(`${error.message}\n\n`);
   }
-  if (!(error instanceof HandledError)) logger.error(`${error.stack}\n`);
-  const totalTimeMs = Math.ceil(performance.now() - startedAt);
-  logger.output(`${JSON.stringify({ api, totalTimeMs, error: error.message })}\n`);
 }
 
 // FIXME: remove this function when the deprecation period ends, a week to a month after the release.
