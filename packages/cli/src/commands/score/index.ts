@@ -139,7 +139,9 @@ async function scoreApi(
     handleError(error, path);
   }
   // The score would leave out the target of a $ref that doesn't resolve.
-  const bundleErrors = bundleResult.problems.filter(({ severity }) => severity === 'error');
+  const bundleErrors = bundleResult.problems.filter(
+    ({ severity, ignored }) => severity === 'error' && !ignored
+  );
   if (bundleErrors.length > 0) {
     const causes = bundleErrors.map(
       ({ message, location: [{ source, pointer }] }) =>
