@@ -200,6 +200,9 @@ describe('Arazzo spec-step-operationId-resolved', () => {
           - name: loyalty-events
             type: asyncapi
             url: cafe-loyalty-events.yaml
+          - name: delivery-events
+            type: asyncapi
+            url: cafe-delivery-events.yaml
         workflows:
           - workflowId: prepare-order
             steps:
@@ -227,8 +230,11 @@ describe('Arazzo spec-step-operationId-resolved', () => {
               - stepId: reusable-operation
                 operationId: $sourceDescriptions.account-events.receiveCustomerSignedUp
                 action: receive
-              - stepId: operation-of-a-referenced-operations-map
+              - stepId: operation-of-an-operations-map-in-another-file
                 operationId: $sourceDescriptions.loyalty-events.sendPointsEarned
+                action: send
+              - stepId: operation-of-an-operations-map-in-components
+                operationId: $sourceDescriptions.delivery-events.sendOrderDispatched
                 action: send
       `,
       path.join(fixturesDir, 'arazzo.yaml')

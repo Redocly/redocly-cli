@@ -16,6 +16,7 @@ import { Struct } from './rules/common/struct.js';
 import { normalizeTypes, type NodeType } from './types/index.js';
 import { createConfigTypes } from './types/redocly-yaml.js';
 import type { Async2Operation } from './typings/asyncapi2.js';
+import type { Async3Definition } from './typings/asyncapi3.js';
 import { isPlainObject } from './utils/is-plain-object.js';
 import type { CollectSpecData } from './utils/types.js';
 import {
@@ -205,9 +206,9 @@ async function collectSourceDescriptionOperationIds(opts: {
             },
           },
           // AsyncAPI 3: the keys of the root `operations` map, not of the reusable operations in `components`
-          NamedOperations(operations: Record<string, unknown>, { rawLocation }: UserContext) {
-            if (rawLocation.pointer !== '#/operations') return;
-            for (const operationId of Object.keys(operations)) operationIds.add(operationId);
+          Root(root: Async3Definition, { resolve }: UserContext) {
+            const operations = root.operations && resolve(root.operations).node;
+            for (const operationId of Object.keys(operations ?? {})) operationIds.add(operationId);
           },
         };
 
