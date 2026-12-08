@@ -20,7 +20,7 @@ To read the result of an OpenAPI operation, use `$response`, `$statusCode`, and 
 To read the result of a workflow, use `$outputs`.
 To use a message that another step received, define an output in that step and reference it with `$steps.<stepId>.outputs.<name>`.
 
-The rule checks the `parameters`, `requestBody`, `successCriteria`, `onSuccess`, `onFailure`, and `outputs` of a step.
+The `no-message-expression-without-asyncapi` rule checks the `parameters`, `requestBody`, `successCriteria`, `onSuccess`, `onFailure`, and `outputs` of a step.
 The rule does not follow a Reusable Object into `components`.
 
 It reads the kind of the step from the `type` of the source description that the step names.
