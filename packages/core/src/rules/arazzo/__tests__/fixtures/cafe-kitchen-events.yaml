@@ -10,6 +10,7 @@ channels:
         $ref: '#/components/messages/PreparationCommand'
   cafe/orders/preparation/cancel:
     publish:
+      operationId: stopPreparation
       traits:
         - $ref: '#/components/operationTraits/CancelPreparation'
       message:
@@ -38,3 +39,5 @@ components:
   operationTraits:
     CancelPreparation:
       operationId: cancelPreparation
+    PausePreparation:
+      operationId: pausePreparation

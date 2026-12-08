@@ -197,6 +197,9 @@ describe('Arazzo spec-step-operationId-resolved', () => {
           - name: account-events
             type: asyncapi
             url: cafe-account-events.yaml
+          - name: loyalty-events
+            type: asyncapi
+            url: cafe-loyalty-events.yaml
         workflows:
           - workflowId: prepare-order
             steps:
@@ -205,6 +208,12 @@ describe('Arazzo spec-step-operationId-resolved', () => {
                 action: send
               - stepId: operation-id-from-a-trait
                 operationId: $sourceDescriptions.kitchen-events.cancelPreparation
+                action: send
+              - stepId: operation-id-replaced-by-a-trait
+                operationId: $sourceDescriptions.kitchen-events.stopPreparation
+                action: send
+              - stepId: operation-id-of-an-unused-trait
+                operationId: $sourceDescriptions.kitchen-events.pausePreparation
                 action: send
               - stepId: operation-of-a-referenced-channel
                 operationId: $sourceDescriptions.kitchen-events.finishPreparation
@@ -218,6 +227,9 @@ describe('Arazzo spec-step-operationId-resolved', () => {
               - stepId: reusable-operation
                 operationId: $sourceDescriptions.account-events.receiveCustomerSignedUp
                 action: receive
+              - stepId: operation-of-a-referenced-operations-map
+                operationId: $sourceDescriptions.loyalty-events.sendPointsEarned
+                action: send
       `,
       path.join(fixturesDir, 'arazzo.yaml')
     );
@@ -233,7 +245,35 @@ describe('Arazzo spec-step-operationId-resolved', () => {
         {
           "location": [
             {
+              "pointer": "#/workflows/0/steps/2/operationId",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The operation \`stopPreparation\` is not defined in the source description \`kitchen-events\`.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-operationid-resolved",
+          "ruleId": "spec-step-operationId-resolved",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
               "pointer": "#/workflows/0/steps/3/operationId",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The operation \`pausePreparation\` is not defined in the source description \`kitchen-events\`.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-operationid-resolved",
+          "ruleId": "spec-step-operationId-resolved",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/5/operationId",
               "reportOnKey": false,
               "source": "arazzo.yaml",
             },
@@ -247,7 +287,7 @@ describe('Arazzo spec-step-operationId-resolved', () => {
         {
           "location": [
             {
-              "pointer": "#/workflows/0/steps/5/operationId",
+              "pointer": "#/workflows/0/steps/7/operationId",
               "reportOnKey": false,
               "source": "arazzo.yaml",
             },

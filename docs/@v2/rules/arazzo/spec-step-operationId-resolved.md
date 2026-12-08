@@ -18,8 +18,8 @@ A step then never depends on which source description happens to define the oper
 The `spec-step-operationId-resolved` rule loads each source description with the `openapi` or `asyncapi` type and reads its operation IDs:
 
 - In an OpenAPI description, the `operationId` of the operations under `paths`.
-- In an AsyncAPI 2 description, the `operationId` of the operations under `channels` and of the operation traits.
-  A trait can set the `operationId` of an operation.
+- In an AsyncAPI 2 description, the `operationId` of the operations under `channels`.
+  The traits of an operation apply in order, so the `operationId` of the last trait that sets one replaces it.
 - In an AsyncAPI 3 description, the keys of the `operations` map.
 
 It reports a step when:

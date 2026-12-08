@@ -15,6 +15,7 @@ import { NoUnresolvedRefs } from './rules/common/no-unresolved-refs.js';
 import { Struct } from './rules/common/struct.js';
 import { normalizeTypes, type NodeType } from './types/index.js';
 import { createConfigTypes } from './types/redocly-yaml.js';
+import type { Async2Operation } from './typings/asyncapi2.js';
 import { isPlainObject } from './utils/is-plain-object.js';
 import type { CollectSpecData } from './utils/types.js';
 import {
@@ -183,25 +184,29 @@ async function collectSourceDescriptionOperationIds(opts: {
           externalRefResolver,
         });
         const operationIds = new Set<string>();
-        const addOperationId = (operation: { operationId?: unknown }) => {
-          if (typeof operation.operationId === 'string') {
-            operationIds.add(operation.operationId);
-          }
-        };
         const visitor: Oas3Visitor | Oas2Visitor | Async2Visitor | Async3Visitor = {
           Paths: {
-            Operation: addOperationId,
+            Operation(operation: { operationId?: unknown }) {
+              if (typeof operation.operationId === 'string') {
+                operationIds.add(operation.operationId);
+              }
+            },
           },
           // AsyncAPI 2: the operations of the root `channels`, not of the reusable channels in `components`
           ChannelMap: {
             skip: (_channels, _key, { location }) => location.pointer !== '#/channels',
-            Operation: addOperationId,
+            Operation(operation: Async2Operation, { resolve }: UserContext) {
+              let operationId = operation.operationId;
+              // the traits are merged into the operation in order, so the `operationId` of the last one wins
+              for (const trait of operation.traits ?? []) {
+                operationId = resolve(trait).node?.operationId ?? operationId;
+              }
+              if (typeof operationId === 'string') operationIds.add(operationId);
+            },
           },
-          // AsyncAPI 2: a trait is merged into its operation, so it can set the `operationId`
-          OperationTrait: addOperationId,
           // AsyncAPI 3: the keys of the root `operations` map, not of the reusable operations in `components`
-          NamedOperations(operations: Record<string, unknown>, { location }: UserContext) {
-            if (location.pointer !== '#/operations') return;
+          NamedOperations(operations: Record<string, unknown>, { rawLocation }: UserContext) {
+            if (rawLocation.pointer !== '#/operations') return;
             for (const operationId of Object.keys(operations)) operationIds.add(operationId);
           },
         };
