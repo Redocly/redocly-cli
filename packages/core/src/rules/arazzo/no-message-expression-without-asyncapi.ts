@@ -11,9 +11,9 @@ const SOURCE_DESCRIPTION_REFERENCE = /\$sourceDescriptions\.([^.}#]+)/;
 const MESSAGE_EXPRESSION = /\$message\.(header|query|path|body|payload)/;
 
 export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
-  const sourceDescriptionTypes = new Map<string, string | undefined>();
-  // an `arazzo` source description defines workflows, not operations
+  // an `arazzo` source description defines workflows, not operations, so it is in neither collection
   const operationSourceTypes = new Set<string | undefined>();
+  const operationSourceTypesByName = new Map<string, string | undefined>();
   let isStepWithoutMessage = false;
 
   // `undefined` when the source description of the step is not known or has no `type`
@@ -25,7 +25,13 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
     if (typeof reference !== 'string') return undefined;
 
     const sourceName = reference.match(SOURCE_DESCRIPTION_REFERENCE)?.[1];
-    if (sourceName) return sourceDescriptionTypes.get(sourceName);
+    if (sourceName) return operationSourceTypesByName.get(sourceName);
+
+    // Respect also accepts the short form <sourceDescriptionName>.<operationId>
+    const [shortFormName, ...operationIdParts] = reference.split('.');
+    if (operationIdParts.length > 0 && operationSourceTypesByName.has(shortFormName)) {
+      return operationSourceTypesByName.get(shortFormName);
+    }
 
     // An `operationId` without a source name belongs to one of the source descriptions that
     // define operations, so the kind of the step is known when they all have the same type.
@@ -56,13 +62,13 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
   return {
     SourceDescriptions(sourceDescriptions) {
       for (const sourceDescription of sourceDescriptions) {
-        // every source description counts: one without a `name` still defines operations,
+        if (sourceDescription?.type === 'arazzo') continue;
+
+        // every other source description counts: one without a `name` still defines operations,
         // and the `type` of one behind a `$ref` is not known here
-        if (sourceDescription?.type !== 'arazzo') {
-          operationSourceTypes.add(sourceDescription?.type);
-        }
+        operationSourceTypes.add(sourceDescription?.type);
         if (typeof sourceDescription?.name === 'string') {
-          sourceDescriptionTypes.set(sourceDescription.name, sourceDescription.type);
+          operationSourceTypesByName.set(sourceDescription.name, sourceDescription.type);
         }
       }
     },
