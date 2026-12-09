@@ -16,6 +16,7 @@ import { NoXSecuritySchemeNameWithoutOpenAPI } from '../respect/no-x-security-sc
 import { XSecuritySchemeNameReference } from '../respect/x-security-scheme-name-reference.js';
 import { XSecuritySchemaRequiredValues } from '../respect/x-security-scheme-required-values.js';
 import { CriteriaUnique } from './criteria-unique.js';
+import { NoMessageExpressionWithoutAsyncAPI } from './no-message-expression-without-asyncapi.js';
 import { NoStepRequestBodyWithWorkflowId } from './no-step-requestBody-with-workflowId.js';
 import { OutputsDefined } from './outputs-defined.js';
 import { ParametersUnique } from './parameters-unique.js';
@@ -50,6 +51,7 @@ export const rules: Arazzo1RuleSet<'built-in'> = {
   'no-duplicated-enum-values': NoDuplicatedEnumValues as Arazzo1Rule,
   'no-unsafe-markdown': NoUnsafeMarkdown as Arazzo1Rule,
   'no-enum-type-mismatch': NoEnumTypeMismatch as Arazzo1Rule,
+  'no-message-expression-without-asyncapi': NoMessageExpressionWithoutAsyncAPI,
   'no-mixed-number-range-constraints': NoMixedNumberRangeConstraints as Arazzo1Rule,
   'no-required-schema-properties-undefined': NoRequiredSchemaPropertiesUndefined as Arazzo1Rule,
   'no-schema-type-mismatch': NoSchemaTypeMismatch as Arazzo1Rule,
