@@ -1,5 +1,24 @@
 # @redocly/openapi-core
 
+## 2.89.0
+
+### Minor Changes
+
+- Added the `spec-no-invalid-jsonpath-expressions` rule for Arazzo descriptions.
+  It reports a JSONPath expression that does not follow the RFC 9535 syntax in the `condition` of a criterion, in the `selector` of a selector object, and in the `target` of a payload replacement.
+- Added the `spec-reusableObject-reference-defined` rule for Arazzo descriptions.
+  The rule reports a Reusable Object whose `reference` does not link to a parameter, a success action, or a failure action defined in `components`.
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report a step of an Arazzo 1.1 description that had a `channelPath` and no `action`.
+- Fixed an issue where the `struct` and `spec-no-invalid-runtime-expressions` rules did not check a Selector Object used as the `payload` of a request body in Arazzo 1.1 descriptions.
+- Fixed an issue where the `spec-step-operationId-resolved` rule did not report a step of an Arazzo description whose `operationId` was not defined in a source description with the `asyncapi` type.
+  To check that, `lint` loads the AsyncAPI source descriptions of an Arazzo description.
+- Updated @redocly/config to v0.84.0.
+
 ## 2.88.0
 
 ### Minor Changes

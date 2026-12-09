@@ -1,5 +1,6 @@
 import {
   isPlainObject,
+  isSelectorObject,
   parseRuntimeExpression,
   type LoggerInterface,
   type SelectorObject,
@@ -16,7 +17,6 @@ import { lintExpression } from './lint.js';
 // resolved first to construct the final JSONPath expression. Nested braces are not
 // supported, which aligns with Arazzo runtime-expression syntax.
 const EMBEDDED_EXPRESSION_REGEX = /\{(\$[^{}]+)\}/g;
-const SELECTOR_TYPES = ['jsonpath', 'xpath', 'jsonpointer'];
 
 // Used when evaluating expressions in a string that can contain other text, like request bodies payload, output values, etc.
 export function evaluateRuntimeExpressionPayload({
@@ -240,19 +240,6 @@ function withoutBraces(expression: string): string {
   return trimmedExpression.startsWith('{') && trimmedExpression.endsWith('}')
     ? trimmedExpression.slice(1, -1).trim()
     : trimmedExpression;
-}
-
-// A literal object is a Selector Object (Arazzo 1.1.0) only when it has all three of its fields.
-export function isSelectorObject(value: unknown): value is SelectorObject {
-  if (
-    !isPlainObject(value) ||
-    typeof value.context !== 'string' ||
-    typeof value.selector !== 'string'
-  ) {
-    return false;
-  }
-  const type = isPlainObject(value.type) ? value.type.type : value.type;
-  return typeof type === 'string' && SELECTOR_TYPES.includes(type);
 }
 
 function evaluateSelectorObject(
