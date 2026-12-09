@@ -15,14 +15,14 @@ The JSON Schema of the Arazzo specification requires the values in the list to b
 A repeated value adds nothing: the step waits for the same step once.
 It usually means that another step was meant, so the rule reports each repeated value.
 
-The rule compares the values as they are written.
+The `step-dependsOn-unique` rule compares the values as they are written.
 It does not report a step that is listed once by its `stepId` and once as `$workflows.<workflowId>.steps.<stepId>`.
 
 ## Configuration
 
-| Option   | Type   | Description                                                                                |
-| -------- | ------ | ------------------------------------------------------------------------------------------ |
-| severity | string | Possible values: `off`, `warn`, `error`. Default `error` (in `recommended` configuration). |
+| Option   | Type   | Description                                                                                 |
+| -------- | ------ | ------------------------------------------------------------------------------------------- |
+| severity | string | Possible values: `off`, `warn`, `error`. Default: `error` (in `recommended` configuration). |
 
 An example configuration:
 
