@@ -18,19 +18,33 @@ export function nonProseRanges(segment: ScopedSegment, includeCode?: boolean): T
   return code.length === 0 ? masked : [...code, ...masked];
 }
 
+// Compiled glob matchers by pattern, so a glob compiles once and not once per file and rule.
+const matcherByPattern = new Map<string, (input: string) => boolean>();
+
+function getMatcher(pattern: string): (input: string) => boolean {
+  let matcher = matcherByPattern.get(pattern);
+  if (matcher === undefined) {
+    matcher = picomatch(pattern);
+    matcherByPattern.set(pattern, matcher);
+  }
+  return matcher;
+}
+
 /** Checks if a file matches a pattern, trying the basename, the relative path and path suffixes. */
 function matchesFilePattern(pattern: string, basename: string, normalizedPath: string): boolean {
+  const isMatch = getMatcher(pattern);
+
   // Try basename match first (for simple patterns like "*.md")
-  if (picomatch.isMatch(basename, pattern)) return true;
+  if (isMatch(basename)) return true;
 
   // Try full relative path match
-  if (picomatch.isMatch(normalizedPath, pattern)) return true;
+  if (isMatch(normalizedPath)) return true;
 
   // Try matching path segments for patterns like "docs/**" or "**/config/*.md"
   const pathParts = normalizedPath.split('/');
   for (let i = 0; i < pathParts.length; i++) {
     const suffix = pathParts.slice(i).join('/');
-    if (picomatch.isMatch(suffix, pattern)) return true;
+    if (isMatch(suffix)) return true;
   }
 
   return false;
