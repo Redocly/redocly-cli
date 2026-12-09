@@ -87,25 +87,16 @@ Try these with any of the other commands.
 
 ## Case-sensitive file paths
 
-Redocly CLI treats file paths as case-sensitive on every operating system, including macOS and Windows, where file systems ignore letter case by default.
-As a result, a command that works on your machine also works on Linux, for example in CI.
-
-Redocly CLI checks the letter case of the following paths:
-
-- The files you pass to a command, including globs and the `--config` file.
-- The paths in `redocly.yaml`, such as plugin paths.
-- The file paths in a `$ref`.
-
+Redocly CLI treats file paths as case-sensitive on every operating system, as Linux does.
+A command that works on macOS or Windows also works in CI.
+Write each path in the letter case of the name on disk.
 For example, if the API description file is named `openapi.yaml`, the following command fails, and the error message displays the name to use:
 
 ```bash
 npx @redocly/cli@latest lint Openapi.yaml
 ```
 
-Redocly CLI doesn't check output paths, imports inside a plugin, or the paths of the `preview`, `eject`, and `translate` commands.
-
-Redocly CLI finds `redocly.yaml` and `.redocly.lint-ignore.yaml` only when their names are in lowercase.
-If one of these files has a name in another letter case, Redocly CLI ignores the file and displays a warning.
+If `redocly.yaml` or `.redocly.lint-ignore.yaml` has a name in another letter case, Redocly CLI ignores the file and displays a warning.
 
 ## Config file
 

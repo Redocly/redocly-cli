@@ -207,17 +207,25 @@ export class BaseResolver {
     return doc;
   }
 
-  // Only a path written in a local file is compared: the caller is responsible for the path it passes.
+  // A path from a remote document is a URL, so only a path from a local file or from the caller is compared.
   async #checkPathCasing(base: string | null, absoluteRef: string) {
     // A browser has no file system to compare with.
-    if (isBrowser || base === null || (isAbsoluteUrl(base) && !isFileUrl(base))) return;
+    if (isBrowser || (base !== null && isAbsoluteUrl(base) && !isFileUrl(base))) return;
     if (isAbsoluteUrl(absoluteRef) && !isFileUrl(absoluteRef)) return;
 
-    const casingError = checkPathCasing(
-      isFileUrl(absoluteRef) ? url.fileURLToPath(absoluteRef) : absoluteRef,
-      path.dirname(isFileUrl(base) ? url.fileURLToPath(base) : base),
-      this.#folderEntries
-    );
+    const filePath = isFileUrl(absoluteRef) ? url.fileURLToPath(absoluteRef) : absoluteRef;
+    const casingError =
+      base === null
+        ? checkPathCasing(
+            path.relative(process.cwd(), filePath),
+            process.cwd(),
+            this.#folderEntries
+          )
+        : checkPathCasing(
+            filePath,
+            path.dirname(isFileUrl(base) ? url.fileURLToPath(base) : base),
+            this.#folderEntries
+          );
     if (casingError !== undefined) {
       throw new ResolveError(new Error(casingError));
     }

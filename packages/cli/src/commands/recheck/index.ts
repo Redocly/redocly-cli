@@ -24,7 +24,6 @@ import { existsSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 
 import { getAliasOrPath, getConfigDirectory } from '../../utils/miscellaneous.js';
-import { validatePathCasing } from '../../utils/validate-path-casing.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { collectEmbeddedInputs, isApiDescription } from './descriptions.js';
 import {
@@ -163,7 +162,7 @@ async function runAction(
     roots.push('.');
     // Two aliases may share one root, which is walked once.
     for (const alias of Object.keys(config.resolvedConfig.apis ?? {})) {
-      const path = validatePathCasing(getAliasOrPath(config, alias).path);
+      const { path } = getAliasOrPath(config, alias);
       if (!apiPaths.includes(path)) apiPaths.push(path);
     }
   } else {
@@ -174,10 +173,11 @@ async function runAction(
         config.resolvedConfig.apis?.[requestedPath] !== undefined &&
         !(existsSync(requestedPath) && checkPathCasing(requestedPath, process.cwd()) === undefined);
       if (isAlias) {
-        apiPaths.push(validatePathCasing(getAliasOrPath(config, requestedPath).path));
-      } else if (isAbsoluteUrl(requestedPath)) {
-        apiPaths.push(requestedPath);
-      } else if (await isApiDescription(validatePathCasing(requestedPath), resolver)) {
+        apiPaths.push(getAliasOrPath(config, requestedPath).path);
+      } else if (
+        isAbsoluteUrl(requestedPath) ||
+        (await isApiDescription(requestedPath, resolver))
+      ) {
         apiPaths.push(requestedPath);
       } else {
         roots.push(requestedPath);

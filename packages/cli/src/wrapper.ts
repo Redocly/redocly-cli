@@ -13,6 +13,7 @@ import {
   type SpecVersion,
   AbortFlowError,
   HandledError,
+  ResolveError,
 } from '@redocly/openapi-core';
 import type { Arguments } from 'yargs';
 
@@ -33,7 +34,6 @@ import {
   isTelemetryEnabled,
   sendTelemetry,
 } from './utils/telemetry.js';
-import { validatePathCasing } from './utils/validate-path-casing.js';
 
 export type CollectResults = (results: NormalizedProblem[]) => void;
 
@@ -122,7 +122,7 @@ export function commandWrapper<T extends CommandArgv>(
     };
 
     try {
-      if (argv.config && !doesYamlFileExist(validatePathCasing(argv.config))) {
+      if (argv.config && !doesYamlFileExist(argv.config)) {
         throw new HandledError('Please provide a valid path to the configuration file.');
       }
       config = await loadAndCheckConfig(argv as Exact<T>, version, options.plugins);
@@ -134,7 +134,7 @@ export function commandWrapper<T extends CommandArgv>(
     } catch (err) {
       if (err instanceof AbortFlowError) {
         // do nothing
-      } else if (err instanceof HandledError) {
+      } else if (err instanceof HandledError || err instanceof ResolveError) {
         logger.error(err.message + '\n\n');
       } else {
         logger.error(

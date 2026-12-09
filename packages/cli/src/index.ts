@@ -43,7 +43,6 @@ import { cacheLatestVersion, notify } from './utils/notifier.js';
 import { version } from './utils/package.js';
 import { setOptionAliases } from './utils/telemetry.js';
 import { validateMountPath } from './utils/validate-mount-path.js';
-import { coerceEachPathCasing, coercePathCasing } from './utils/validate-path-casing.js';
 import { validatePositiveNumber } from './utils/validate-positive-number.js';
 import { commandWrapper } from './wrapper.js';
 
@@ -246,7 +245,6 @@ cli
         .positional('api', {
           description: 'API description file that you want to split',
           type: 'string',
-          coerce: coercePathCasing,
         })
         .option({
           outDir: {
@@ -393,7 +391,6 @@ cli
         .env('REDOCLY_CLI_PUSH')
         .positional('files', {
           type: 'string',
-          coerce: coerceEachPathCasing,
           array: true,
           demandOption: true,
         })
@@ -665,7 +662,6 @@ cli
             description: 'Overlay file to apply. Repeat to apply several, in order.',
             array: true,
             type: 'string',
-            coerce: coerceEachPathCasing,
             requiresArg: true,
           },
           dereferenced: {
@@ -840,7 +836,6 @@ cli
                   description: 'Read the body from a file. Use `-` to read from standard input.',
                   alias: ['F'],
                   type: 'string',
-                  coerce: coercePathCasing,
                   conflicts: 'body',
                 },
                 base: {
@@ -1107,7 +1102,6 @@ cli
         .positional('files', {
           describe: 'Test files or glob pattern.',
           type: 'string',
-          coerce: coerceEachPathCasing,
           array: true,
           default: [],
         })
@@ -1201,7 +1195,6 @@ cli
         .positional('descriptionPath', {
           describe: 'Description file path.',
           type: 'string',
-          coerce: coercePathCasing,
         })
         .options({
           'output-file': {
@@ -1429,7 +1422,6 @@ cli
         .positional('traffic', {
           describe: 'Path to a traffic log file or folder (HAR, Kong, Nginx/Apache JSON, NDJSON).',
           type: 'string',
-          coerce: coercePathCasing,
         })
         .option({
           type: {
@@ -1602,13 +1594,11 @@ cli
         .positional('traffic', {
           describe: 'Path to a traffic log file or folder (HAR, Kong, Nginx/Apache JSON, NDJSON).',
           type: 'string',
-          coerce: coercePathCasing,
         })
         .option({
           api: {
             describe: 'OpenAPI description file or folder to validate against.',
             type: 'string',
-            coerce: coercePathCasing,
             demandOption: true,
           },
           'traffic-format': {
@@ -1722,7 +1712,6 @@ cli
           describe:
             'OpenAPI description file or folder to validate captured traffic against (live).',
           type: 'string',
-          coerce: coercePathCasing,
         },
         'report-format': {
           describe: 'Output format for the validation report printed on shutdown.',
