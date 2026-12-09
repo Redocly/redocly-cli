@@ -26,10 +26,11 @@ export function resolveInputValuesToSchema(
     strictSchema: false,
     // Without it, `98.8` fails `multipleOf: 0.1` because of floating point division.
     multipleOfPrecision: 6,
+    // Ajv logs an unknown format to the console; it is ignored, as in `SCHEMA_CHECK`.
+    logger: false,
   });
 
-  // ajv-formats comparison keywords can fail with @redocly/ajv, so inputs keep ignoring them.
-  addRespectFormats(ajv, { keywords: false });
+  addRespectFormats(ajv);
 
   // The Arazzo description is dereferenced, so a recursive schema holds a copy of itself.
   const validate = ajv.compile(toAjvSchema(schema));
