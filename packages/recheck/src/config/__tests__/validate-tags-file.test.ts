@@ -33,7 +33,7 @@ describe('markdoc.extend.tagsFile', () => {
     await writeTags('my-widget:\n  selfClosing: true\n  attributes:\n    id: { type: string }\n');
     const problems = await lintContent(
       '{% my-widget id="a" /%}\n',
-      { markdoc: { schema: 'realm', extend: { tagsFile: './tags.yaml' } }, ...RULE },
+      { markdoc: { schema: 'framework', extend: { tagsFile: './tags.yaml' } }, ...RULE },
       { configDir: dir }
     );
     expect(problems).toEqual([]);
@@ -43,7 +43,7 @@ describe('markdoc.extend.tagsFile', () => {
     await writeTags('my-widget:\n  attributes:\n    size: { type: string, enum: [small] }\n');
     const config: RecheckConfig = {
       markdoc: {
-        schema: 'realm',
+        schema: 'framework',
         extend: {
           tagsFile: './tags.yaml',
           tags: { 'my-widget': { attributes: { size: { type: 'string', enum: ['large'] } } } },
@@ -68,7 +68,7 @@ describe('markdoc.extend.tagsFile', () => {
 
   it('missing file is a config error naming path and resolved location', async () => {
     const result = await validate(
-      { markdoc: { schema: 'realm', extend: { tagsFile: './nope.yaml' } }, ...RULE },
+      { markdoc: { schema: 'framework', extend: { tagsFile: './nope.yaml' } }, ...RULE },
       { configDir: dir }
     );
     expect(result.isValid).toBe(false);
@@ -79,7 +79,7 @@ describe('markdoc.extend.tagsFile', () => {
   it('unparseable YAML is a config error at the same path', async () => {
     await writeTags('my-widget: [unclosed\n');
     const result = await validate(
-      { markdoc: { schema: 'realm', extend: { tagsFile: './tags.yaml' } }, ...RULE },
+      { markdoc: { schema: 'framework', extend: { tagsFile: './tags.yaml' } }, ...RULE },
       { configDir: dir }
     );
     expect(result.isValid).toBe(false);
@@ -89,7 +89,7 @@ describe('markdoc.extend.tagsFile', () => {
   it('a file tag failing the tag-schema shape is a config error naming the tag', async () => {
     await writeTags('my-widget:\n  attributes:\n    id: { type: number, bogusKey: 1 }\n');
     const result = await validate(
-      { markdoc: { schema: 'realm', extend: { tagsFile: './tags.yaml' } }, ...RULE },
+      { markdoc: { schema: 'framework', extend: { tagsFile: './tags.yaml' } }, ...RULE },
       { configDir: dir }
     );
     expect(result.isValid).toBe(false);
@@ -100,7 +100,7 @@ describe('markdoc.extend.tagsFile', () => {
   it('extend with only tagsFile (no inline tags) validates', async () => {
     await writeTags('my-widget: { selfClosing: true }\n');
     const result = await validate(
-      { markdoc: { schema: 'realm', extend: { tagsFile: './tags.yaml' } }, ...RULE },
+      { markdoc: { schema: 'framework', extend: { tagsFile: './tags.yaml' } }, ...RULE },
       { configDir: dir }
     );
     expect(result.isValid).toBe(true);

@@ -23,7 +23,7 @@ recheck:
   markdoc: true
 ```
 
-`markdoc: true` is the short form of `markdoc: { schema: realm }`, which validates tags against the built-in schema of the Redocly theme.
+`markdoc: true` is the short form of `markdoc: { schema: framework }`, which validates tags against the tags that Redocly Framework accepts on a page.
 
 The preset's four rules only report when parsing is on.
 With the preset but without `markdoc`, the command prints a warning that the rules can never report.
@@ -38,7 +38,7 @@ The object form picks the schema and adds your own tags:
 ```yaml
 recheck:
   markdoc:
-    schema: realm
+    schema: framework
     extend:
       tagsFile: ./markdoc-tags.yaml
       tags:
@@ -50,11 +50,14 @@ recheck:
               required: true
 ```
 
-| Key               | Description                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `schema`          | **Required.** `realm` validates tags against the built-in Redocly schema. `false` parses and pairs tags without a schema check. |
-| `extend.tags`     | Your own tags, merged over the schema.                                                                                          |
-| `extend.tagsFile` | A YAML file of tags, relative to `redocly.yaml`. Inline `tags` win over it. Set `tags`, `tagsFile`, or both.                    |
+| Key               | Description                                                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`          | **Required.** `framework` validates tags against the tags that Redocly Framework accepts. `false` parses and pairs tags without a schema check. |
+| `extend.tags`     | Your own tags, merged over the schema.                                                                                                          |
+| `extend.tagsFile` | A YAML file of tags, relative to `redocly.yaml`. Inline `tags` win over it. Set `tags`, `tagsFile`, or both.                                    |
+
+`realm` is the deprecated name of `framework`.
+It still works, and the command prints a warning.
 
 With `schema: false`, tag pairing and the `markdoc.tag` scope still work, and `markdoc-syntax` and `markdoc-pairing` still report.
 Only `markdoc-unknown-tag` and `markdoc-attributes` go quiet, because there is no schema to check against.

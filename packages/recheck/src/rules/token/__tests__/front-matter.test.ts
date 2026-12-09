@@ -88,26 +88,26 @@ describe('front-matter assertion', () => {
     expect(await lint('docs/other/page.md', '---\ntitle: X\n---\n', ordered)).toEqual([]);
   });
 
-  describe('built-in realm schema', () => {
-    const realmRule = rule({ schemas: [{ files: ['docs/**'], schema: 'realm' }] });
-    const strictRealmRule = rule({
-      schemas: [{ files: ['docs/**'], schema: 'realm', strict: true }],
+  describe('built-in framework schema', () => {
+    const frameworkRule = rule({ schemas: [{ files: ['docs/**'], schema: 'framework' }] });
+    const strictFrameworkRule = rule({
+      schemas: [{ files: ['docs/**'], schema: 'framework', strict: true }],
     });
 
-    it('accepts documented Realm front matter', async () => {
+    it('accepts documented Framework front matter', async () => {
       const md =
         '---\nexcludeFromSearch: true\nslug: /custom/page\nseo:\n  title: A page\n---\n\nBody.\n';
-      expect(await lint('docs/realm/page.md', md, realmRule)).toEqual([]);
+      expect(await lint('docs/page.md', md, frameworkRule)).toEqual([]);
     });
 
     it('accepts a slug list as well as a single slug', async () => {
       const md = '---\nslug:\n  - /one\n  - /two\n---\n\nBody.\n';
-      expect(await lint('docs/realm/page.md', md, realmRule)).toEqual([]);
+      expect(await lint('docs/page.md', md, frameworkRule)).toEqual([]);
     });
 
     it('flags a known key with the wrong type', async () => {
       const md = "---\nexcludeFromSearch: 'true'\n---\n\nBody.\n";
-      const problems = await lint('docs/realm/page.md', md, realmRule);
+      const problems = await lint('docs/page.md', md, frameworkRule);
       expect(problems).toHaveLength(1);
       expect(problems[0].line).toBe(2);
       expect(problems[0].message).toContain('excludeFromSearch');
@@ -116,31 +116,37 @@ describe('front-matter assertion', () => {
     it('allows project-specific keys by default', async () => {
       // Pages can have extra keys like `products` that Markdoc templates read.
       const md = '---\nproducts:\n  - realm\nplans:\n  - enterprise\n---\n\nBody.\n';
-      expect(await lint('docs/realm/page.md', md, realmRule)).toEqual([]);
+      expect(await lint('docs/page.md', md, frameworkRule)).toEqual([]);
     });
 
     it('flags an unknown key under strict', async () => {
       const md = '---\nexcludeFromsearch: true\n---\n\nBody.\n';
-      const problems = await lint('docs/realm/page.md', md, strictRealmRule);
+      const problems = await lint('docs/page.md', md, strictFrameworkRule);
       expect(problems).toHaveLength(1);
       expect(problems[0].message).toContain('excludeFromsearch');
     });
 
     it('still accepts documented front matter under strict', async () => {
       const md = '---\ntemplate: ./custom\nrbac:\n  Developers: read\n---\n\nBody.\n';
-      expect(await lint('docs/realm/page.md', md, strictRealmRule)).toEqual([]);
+      expect(await lint('docs/page.md', md, strictFrameworkRule)).toEqual([]);
     });
 
-    it('flags sidebar: false, which Realm ignores rather than honors', async () => {
+    it('accepts sidebar: false, which hides the sidebar in Framework', async () => {
       const md = '---\nsidebar: false\n---\n\nBody.\n';
-      const problems = await lint('docs/realm/page.md', md, realmRule);
+      expect(await lint('docs/page.md', md, frameworkRule)).toEqual([]);
+    });
+
+    it('accepts the deprecated name realm', async () => {
+      const realmRule = rule({ schemas: [{ files: ['docs/**'], schema: 'realm' }] });
+      const md = "---\nexcludeFromSearch: 'true'\n---\n\nBody.\n";
+      const problems = await lint('docs/page.md', md, realmRule);
       expect(problems).toHaveLength(1);
-      expect(problems[0].message).toContain('sidebar');
+      expect(problems[0].message).toContain('excludeFromSearch');
     });
 
     it('fails at the rule severity for an unknown built-in name', async () => {
-      const bogus = rule({ schemas: [{ files: ['docs/**'], schema: 'realmm' }] });
-      const problems = await lint('docs/realm/page.md', '---\ntitle: X\n---\n', bogus);
+      const bogus = rule({ schemas: [{ files: ['docs/**'], schema: 'frameworkk' }] });
+      const problems = await lint('docs/page.md', '---\ntitle: X\n---\n', bogus);
       expect(problems).toHaveLength(1);
       expect(problems[0].message).toContain('unknown built-in schema');
     });

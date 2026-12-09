@@ -42,7 +42,7 @@ A severity string for a key that no preset defines is a configuration error, bec
 - markdoc
 - boolean or [Markdoc object](#markdoc-object)
 - Turn on Markdoc-aware parsing.
-  `true` is the same as `{ schema: realm }`.
+  `true` is the same as `{ schema: framework }`.
 
 ---
 
@@ -184,9 +184,10 @@ Use a rule object to change a preset rule's options or to add a rule.
 ---
 
 - schema
-- `realm` or `false`
+- `framework` or `false`
 - **REQUIRED**.
-  `realm` validates tags against the built-in Redocly schema.
+  `framework` validates tags against the tags that Redocly Framework accepts.
+  `realm` is the deprecated name of `framework`.
   `false` parses and pairs Markdoc tags without a schema check.
 
 ---

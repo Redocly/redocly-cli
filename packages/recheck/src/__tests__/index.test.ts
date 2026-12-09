@@ -251,10 +251,10 @@ describe('markdoc config -> rules (production path via lintContent)', () => {
       expect(problems[0].message).toContain('quote the value: name="star"');
     });
 
-    it('the object form { schema: "realm" } behaves identically to the boolean shorthand', async () => {
+    it('the object form { schema: "framework" } behaves identically to the boolean shorthand', async () => {
       const shorthand = await lint(SELF_CLOSING_MISUSE, { markdoc: true, ...RULES });
       const objectForm = await lint(SELF_CLOSING_MISUSE, {
-        markdoc: { schema: 'realm' },
+        markdoc: { schema: 'framework' },
         ...RULES,
       });
       expect(objectForm).toEqual(shorthand);
@@ -298,7 +298,7 @@ describe('markdoc config -> rules (production path via lintContent)', () => {
   describe('extend.tags', () => {
     it("a project's own self-closing tag reaches the rules", async () => {
       const problems = await lint('{% widget %}\n', {
-        markdoc: { schema: 'realm', extend: { tags: { widget: { selfClosing: true } } } },
+        markdoc: { schema: 'framework', extend: { tags: { widget: { selfClosing: true } } } },
         ...RULES,
       });
       expect(problems.map((problem) => problem.message)).toEqual([
@@ -317,7 +317,7 @@ describe('markdoc config -> rules (production path via lintContent)', () => {
 
     it('extend layers over the Realm base rather than replacing it', async () => {
       const config: RecheckConfig = {
-        markdoc: { schema: 'realm', extend: { tags: { widget: { selfClosing: true } } } },
+        markdoc: { schema: 'framework', extend: { tags: { widget: { selfClosing: true } } } },
         ...RULES,
       };
       const problems = await lint('{% img src="a.png" %}\n\n{% widget %}\n', config);

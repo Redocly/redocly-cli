@@ -1034,6 +1034,25 @@ function warnStalePatternPrefix(
   }
 }
 
+/** Warns about `schema: realm` in a `front-matter` mapping. `realm` is the deprecated name of `framework`. */
+function warnRealmFrontMatterSchema(
+  rule: BaseRule,
+  name: string,
+  warnOnce: (message: string) => void
+): void {
+  const frontMatterConfig = rule.assertions?.['front-matter'] as { schemas?: unknown } | undefined;
+  if (!frontMatterConfig || !Array.isArray(frontMatterConfig.schemas)) return;
+
+  for (const mapping of frontMatterConfig.schemas) {
+    if (isPlainObject(mapping) && mapping.schema === 'realm') {
+      warnOnce(
+        `recheck: Rule "${name}": \`schema: realm\` is deprecated. Use \`schema: framework\` instead.`
+      );
+      return;
+    }
+  }
+}
+
 /**
  * Forces `scope: summary` on rules with a `metric` assertion, because readability is scored over
  * the whole document's prose. Warns if the user set another scope.
@@ -1171,6 +1190,7 @@ function validateSemantics(
       validateScope(rule, name, errors);
 
       warnStalePatternPrefix(rule, name, warnOnce);
+      warnRealmFrontMatterSchema(rule, name, warnOnce);
 
       const normalizedRule: NormalizedRule = {
         ...rule,

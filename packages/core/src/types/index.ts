@@ -10,6 +10,8 @@ export type ScalarSchema = {
   minimum?: number;
   description?: string;
   documentationLink?: string;
+  deprecated?: boolean;
+  replacement?: string;
 };
 
 export type NormalizedScalarSchema = {
@@ -23,6 +25,8 @@ export type NormalizedScalarSchema = {
   minimum?: number;
   description?: string;
   documentationLink?: string;
+  deprecated?: boolean;
+  replacement?: string;
 };
 
 export type NodeType = {

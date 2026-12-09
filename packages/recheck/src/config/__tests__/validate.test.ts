@@ -1,7 +1,7 @@
+import { frameworkMarkdocTags } from '@redocly/config';
 import { describe, it, expect } from 'vitest';
 
 import { presetConfig } from '../../__tests__/preset-block.js';
-import { MARKDOC_REALM_SCHEMA } from '../../data/markdoc-realm-schema.js';
 import { resolveAssertion } from '../../rules/registry.js';
 import { validate } from '../validate.js';
 
@@ -442,8 +442,8 @@ describe('validate — markdoc flag', () => {
     });
     expect(result.isValid).toBe(true);
     expect(result.markdoc.enabled).toBe(true);
-    // `true` is shorthand for `{ schema: 'realm' }`.
-    expect(result.markdoc.schema).toBe(MARKDOC_REALM_SCHEMA);
+    // `true` is shorthand for `{ schema: 'framework' }`.
+    expect(result.markdoc.schema?.tags).toBe(frameworkMarkdocTags);
   });
   it('defaults markdoc to disabled when absent', async () => {
     const result = await validate({
@@ -458,20 +458,23 @@ describe('validate — markdoc flag', () => {
 });
 
 describe('validate — markdoc object form', () => {
-  it('accepts { schema: "realm" } and resolves the built-in schema', async () => {
-    const result = await validate({ markdoc: { schema: 'realm' } });
-    expect(result.isValid).toBe(true);
-    expect(result.markdoc).toEqual({ enabled: true, schema: MARKDOC_REALM_SCHEMA });
-  });
+  it.each(['framework', 'realm'] as const)(
+    'accepts { schema: "%s" } and resolves the built-in schema',
+    async (schema) => {
+      const result = await validate({ markdoc: { schema } });
+      expect(result.isValid).toBe(true);
+      expect(result.markdoc).toEqual({ enabled: true, schema: { tags: frameworkMarkdocTags } });
+    }
+  );
   it('accepts { schema: false }: parsing stays on, schema is null', async () => {
     const result = await validate({ markdoc: { schema: false } });
     expect(result.isValid).toBe(true);
     expect(result.markdoc).toEqual({ enabled: true, schema: null });
   });
-  it('merges extend.tags over the realm base, overriding a colliding name', async () => {
+  it('merges extend.tags over the framework base, overriding a colliding name', async () => {
     const result = await validate({
       markdoc: {
-        schema: 'realm',
+        schema: 'framework',
         extend: {
           tags: {
             'my-widget': {
@@ -492,9 +495,7 @@ describe('validate — markdoc object form', () => {
     expect(result.markdoc.schema?.tags['icon']).toEqual({
       attributes: { name: { type: 'string', required: true } },
     });
-    expect(result.markdoc.schema?.tags['admonition']).toEqual(
-      MARKDOC_REALM_SCHEMA.tags['admonition']
-    );
+    expect(result.markdoc.schema?.tags['admonition']).toEqual(frameworkMarkdocTags['admonition']);
   });
   it('rejects an unrecognized schema value', async () => {
     const result = await validate({ markdoc: { schema: 'bogus' } } as any);
@@ -510,21 +511,21 @@ describe('validate — markdoc object form', () => {
     expect(result.errors[0]?.message).toContain('must be boolean');
   });
   it('rejects an unknown top-level key on the markdoc object', async () => {
-    const result = await validate({ markdoc: { schema: 'realm', bogus: true } } as any);
+    const result = await validate({ markdoc: { schema: 'framework', bogus: true } } as any);
     expect(result.isValid).toBe(false);
     expect(result.errors[0]?.message).toContain('additional properties');
     expect(result.errors.some((error) => error.message.includes('must be boolean'))).toBe(false);
   });
   it('rejects an unknown key inside an extend.tags tag entry', async () => {
     const result = await validate({
-      markdoc: { schema: 'realm', extend: { tags: { widget: { bogus: true } } } },
+      markdoc: { schema: 'framework', extend: { tags: { widget: { bogus: true } } } },
     } as any);
     expect(result.isValid).toBe(false);
   });
   it('rejects an unknown key inside an extend.tags attribute entry', async () => {
     const result = await validate({
       markdoc: {
-        schema: 'realm',
+        schema: 'framework',
         extend: { tags: { widget: { attributes: { id: { type: 'string', bogus: true } } } } },
       },
     } as any);
@@ -605,6 +606,26 @@ describe('markdoc rules without markdoc parsing', () => {
   it('rejects an `extends` key', async () => {
     const result = await validate({ extends: ['recheck/markdown'] });
     expect(result.isValid).toBe(false);
+  });
+});
+
+describe('front-matter schema names', () => {
+  function frontMatterRule(schema: string) {
+    return {
+      severity: 'error' as const,
+      assertions: { 'front-matter': { schemas: [{ files: ['**/*.md'], schema }] } },
+    };
+  }
+
+  it('warns about the deprecated `realm` name and not about `framework`', async () => {
+    const warnings: string[] = [];
+    const warn = (message: string) => void warnings.push(message);
+    await validate({ 'recheck/fm': frontMatterRule('framework') }, { warn });
+    expect(warnings).toEqual([]);
+    await validate({ 'recheck/fm': frontMatterRule('realm') }, { warn });
+    expect(warnings).toEqual([
+      'recheck: Rule "recheck/fm": `schema: realm` is deprecated. Use `schema: framework` instead.',
+    ]);
   });
 });
 

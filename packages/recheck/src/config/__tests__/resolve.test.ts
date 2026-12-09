@@ -56,7 +56,7 @@ describe('resolveRecheckConfig', () => {
 
   it('reports a markdoc tagsFile error at its block path without repeating it', async () => {
     const result = await resolveRecheckConfig({
-      block: { markdoc: { schema: 'realm', extend: { tagsFile: 'missing-tags.yaml' } } },
+      block: { markdoc: { schema: 'framework', extend: { tagsFile: 'missing-tags.yaml' } } },
       configDir,
     });
     expect(result.success).toBe(false);
@@ -139,7 +139,7 @@ describe('resolveRecheckConfig', () => {
     ]);
   });
 
-  it('enables markdoc with the built-in realm schema for `markdoc: true`', async () => {
+  it('enables markdoc with the built-in framework schema for `markdoc: true`', async () => {
     const result = await resolveRecheckConfig({
       block: await presetBlock(['recheck/markdown'], { markdoc: true }),
       configDir,

@@ -6,9 +6,6 @@
 import { filterByTypes } from '../../parser/index.js';
 import type { TokenRule } from '../types.js';
 
-/** Realm registers `schemaDefinition` inline, so it never appears in the generated schema. */
-const KNOWN_UNKNOWN_TAGS: ReadonlySet<string> = new Set(['schemaDefinition']);
-
 interface UnknownTagReport {
   line: number;
   column: number;
@@ -37,7 +34,7 @@ export const markdocUnknownTag: TokenRule = {
       const name = nameChild?.text;
       if (!name) continue;
 
-      if (schema.tags[name] || KNOWN_UNKNOWN_TAGS.has(name)) continue;
+      if (schema.tags[name]) continue;
 
       reports.push({
         line: token.startLine,

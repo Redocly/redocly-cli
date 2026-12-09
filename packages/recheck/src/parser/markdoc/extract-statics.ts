@@ -1,5 +1,5 @@
 // Turns a real Markdoc tag map into recheck's `MarkdocSchema`, keeping only what can
-// be checked statically. Used by the generator for the built-in `realm` schema (in the
+// be checked statically. Used by the generator for the built-in `framework` schema (in the
 // Redocly monorepo) and by `src/actions/markdoc-schema.ts`.
 //
 // The raw types below are loose on purpose, so this file does not import
