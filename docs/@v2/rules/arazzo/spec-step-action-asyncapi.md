@@ -1,6 +1,7 @@
 # spec-step-action-asyncapi
 
-A step that calls an AsyncAPI operation must have the `action` field, and a step that calls an OpenAPI operation or runs a workflow must not have it.
+A step that calls an AsyncAPI operation must have the `action` field.
+A step that calls an OpenAPI operation or runs a workflow **must not** have it.
 
 | Arazzo | Compatibility |
 | ------ | ------------- |
@@ -18,8 +19,10 @@ A step that uses `workflowId` runs another workflow.
 Neither sends or receives a message, so the `action` field has no meaning there.
 The `spec-step-action-asyncapi` rule reports the `action` field of such a step.
 
-A step that calls an AsyncAPI operation needs the `action` field: without it, a tool cannot tell whether to send a message or to wait for one.
-The JSON Schema of the Arazzo specification requires the field in an AsyncAPI step, but it cannot read the `type` of a source description, so it accepts a step with an `operationId` and no `action`.
+A step that calls an AsyncAPI operation needs the `action` field.
+Without it, a tool cannot tell whether to send a message or to wait for one.
+The JSON Schema of the Arazzo specification requires the field in an AsyncAPI step, but it cannot read the `type` of a source description.
+The schema accepts a step with an `operationId` and no `action`.
 The rule reports such a step when its `operationId` belongs to a source description with the `asyncapi` type.
 The `struct` rule reports a step with a `channelPath` and no `action`.
 
