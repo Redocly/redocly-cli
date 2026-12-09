@@ -332,6 +332,7 @@ const recommendedStrict: RawGovernanceConfig<'built-in'> = {
     'no-criteria-xpath': 'off',
     'no-duplicated-enum-values': 'error',
     'no-enum-type-mismatch': 'error',
+    'no-message-expression-without-asyncapi': 'error',
     'no-mixed-number-range-constraints': 'error',
     'no-required-schema-properties-undefined': 'error',
     'no-schema-type-mismatch': 'error',

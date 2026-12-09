@@ -406,6 +406,7 @@ rules:
   criteria-unique: warn
   no-duplicated-enum-values: warn
   no-enum-type-mismatch: error
+  no-message-expression-without-asyncapi: error
   no-mixed-number-range-constraints: warn
   no-required-schema-properties-undefined: warn
   no-schema-type-mismatch: error

@@ -332,6 +332,7 @@ const minimal: RawGovernanceConfig<'built-in'> = {
     'no-criteria-xpath': 'off',
     'no-duplicated-enum-values': 'off',
     'no-enum-type-mismatch': 'warn',
+    'no-message-expression-without-asyncapi': 'off',
     'no-mixed-number-range-constraints': 'off',
     'no-required-schema-properties-undefined': 'warn',
     'no-schema-type-mismatch': 'warn',
