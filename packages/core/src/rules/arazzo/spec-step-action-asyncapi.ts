@@ -3,6 +3,8 @@ import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
 import { getArazzoStepSourceType } from '../utils.js';
 
+const REFERENCE = 'https://redocly.com/docs/cli/rules/arazzo/spec-step-action-asyncapi';
+
 export const SpecStepActionAsyncapi: Arazzo1Rule = () => {
   let sourceDescriptions: SourceDescription[] = [];
 
@@ -13,16 +15,28 @@ export const SpecStepActionAsyncapi: Arazzo1Rule = () => {
     },
     Step: {
       enter(step, { report, location }: UserContext) {
-        if (step.action === undefined) return;
-
         const sourceType = getArazzoStepSourceType(step, sourceDescriptions);
-        if (sourceType !== 'openapi' && sourceType !== 'arazzo') return;
+
+        if (step.action !== undefined) {
+          if (sourceType !== 'openapi' && sourceType !== 'arazzo') return;
+
+          report({
+            message:
+              'The `action` field applies only to AsyncAPI steps. Remove it from a step that runs a workflow or calls an OpenAPI operation.',
+            location: location.child(['action']).key(),
+            reference: REFERENCE,
+          });
+          return;
+        }
+
+        // `struct` reports a step with a `channelPath` and no `action`
+        if (typeof step.operationId !== 'string' || sourceType !== 'asyncapi') return;
 
         report({
           message:
-            'The `action` field applies only to AsyncAPI steps. Remove it from a step that runs a workflow or calls an OpenAPI operation.',
-          location: location.child(['action']).key(),
-          reference: 'https://redocly.com/docs/cli/rules/arazzo/spec-step-action-asyncapi',
+            'A step that calls an AsyncAPI operation must have the `action` field. Add `action: send` or `action: receive`.',
+          location: location.key(),
+          reference: REFERENCE,
         });
       },
     },
