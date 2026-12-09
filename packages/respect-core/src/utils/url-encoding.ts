@@ -9,7 +9,7 @@ function toPercentEncoded(char: string): string {
 }
 
 /**
- * Encodes value for query string.
+ * Encodes a query or path parameter value for the URL.
  * @param allowReserved – when true, reserved chars (:/?#[]@!$&'()*+,;=) stay unencoded (RFC 3986).
  */
 export function encodeURIValue(value: string, allowReserved = false): string {

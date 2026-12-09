@@ -1,6 +1,7 @@
 import { isPlainObject } from '@redocly/openapi-core';
 
 import { deepCopy } from '../../utils/deep-copy.js';
+import { encodeURIValue } from '../../utils/url-encoding.js';
 
 export const POTENTIALLY_SECRET_FIELDS = [
   'token',
@@ -26,6 +27,8 @@ function collectSecretPatterns(secretsSet: Set<string>): string[] {
     // encodeURIComponent throw; URLSearchParams substitutes U+FFFD instead.
     if (secret.isWellFormed()) {
       patterns.add(encodeURIComponent(secret));
+      patterns.add(encodeURIValue(secret));
+      patterns.add(encodeURIValue(secret, true));
     }
     // URLSearchParams serializes to `secret=value`; drop the key to keep
     // the form-urlencoded variant (spaces become `+`, unlike encodeURIComponent).
