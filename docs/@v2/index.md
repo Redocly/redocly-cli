@@ -67,7 +67,7 @@ This means that you can run it with Node.js v22.12.0 or higher.
 
 Redoc is our open source API documentation tool. Use `redocly` (this project) to work with your Redoc documentation projects.
 
-The Redocly CLI also supports many of the other operations you need to be successful working with API descriptions.
+Redocly CLI also supports many of the other operations you need to be successful working with API descriptions.
 API linting, enhancement, bundling, and other tools are also available as part of this open source CLI tool.
 
 Redocly offers a full suite of API lifecycle tools as commercial offerings; you can manage those from this tool too.

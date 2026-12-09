@@ -61,8 +61,8 @@ Woohoo! Your API description is valid. 🎉
 You have 1 warning.
 ```
 
-The output shows any aspects where the API description doesn't meet the standard.
-If you get too much output, try adding the `--format summary` parameter to the command.
+The output lists each problem that the linter found in the API description, and the rule that reported it.
+If the output is too long, add the `--format summary` option to display only the number of problems for each rule.
 The `lint` command also works with AsyncAPI and Arazzo descriptions.
 
 Feeling brave and highly API compliant? Try the `recommended` or `spec` ruleset instead and see how yours measures up.
