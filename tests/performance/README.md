@@ -15,8 +15,15 @@ Two version sets live in [package.json](./package.json):
 
 The [performance workflow](../../.github/workflows/performance.yaml) promotes `_historicalVersions` into `dependencies` (overwriting it) only on the release PR (`changeset-release/main`). This keeps the deep-dive across many versions off the normal PR path while leaving it a single label away.
 
+## Recheck benchmark
+
+The recheck benchmark runs `recheck` on the repository `docs/` folder with `docs/redocly.yaml`.
+It compares only `cli-latest` and `cli-next`, also on the release PR.
+It runs recheck 24 times (2 warm-up runs and 10 measured runs for each version), so it runs only on the release PR and on a PR that changes `packages/recheck`.
+
 ## Scripts
 
-- `npm run make-test` — reads the `dependencies` keys and generates the `test:bundle` / `test:lint` / `test:check-config` hyperfine commands into `package.json` (overwriting the committed placeholders by design).
-- `npm test` — runs the three generated benchmarks, exporting `benchmark_<op>.md` / `.json`.
-- `npm run chart` — renders the combined comparison chart (`benchmark_chart.md`) from the JSON exports.
+- `npm run make-test` — reads the `dependencies` keys and generates the `test:bundle` / `test:lint` / `test:check-config` / `test:recheck` hyperfine commands into `package.json` (overwriting the committed placeholders by design).
+- `npm test` — runs the bundle, lint, and check-config benchmarks, exporting `benchmark_<op>.md` / `.json`.
+- `npm run test:recheck` — runs the recheck benchmark, exporting `benchmark_recheck.md` / `.json`.
+- `npm run chart` — renders the combined comparison chart (`benchmark_chart.md`) from the JSON exports. It adds the recheck column only when `benchmark_recheck.json` exists.
