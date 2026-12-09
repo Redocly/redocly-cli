@@ -202,6 +202,7 @@
             - page: rules/respect/x-security-scheme-name-reference.md
             - page: rules/respect/x-security-scheme-required-values.md
             - page: rules/arazzo/criteria-unique.md
+            - page: rules/arazzo/no-message-expression-without-asyncapi.md
             - page: rules/arazzo/no-step-requestBody-with-workflowId.md
             - page: rules/arazzo/parameters-unique.md
             - page: rules/arazzo/requestBody-replacements-unique.md
@@ -210,9 +211,11 @@
             - page: rules/arazzo/spec-action-mutually-exclusive-fields.md
             - page: rules/arazzo/spec-action-stepId-defined.md
             - page: rules/arazzo/spec-action-workflowId-defined.md
+            - page: rules/arazzo/spec-no-invalid-jsonpath-expressions.md
             - page: rules/arazzo/spec-no-invalid-runtime-expressions.md
             - page: rules/arazzo/spec-outputs-invalid-map-name.md
             - page: rules/arazzo/spec-querystring-parameters.md
+            - page: rules/arazzo/spec-reusableObject-reference-defined.md
             - page: rules/arazzo/spec-sourceDescriptions-defined.md
             - page: rules/arazzo/spec-step-dependsOn-defined.md
             - page: rules/arazzo/spec-step-mutually-exclusive-fields.md
