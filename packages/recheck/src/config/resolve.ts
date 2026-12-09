@@ -1,3 +1,4 @@
+import { recheckRuleObjectSchema, recheckSeveritySchema } from '@redocly/config';
 import { existsSync } from 'node:fs';
 import * as path from 'node:path';
 
@@ -39,7 +40,7 @@ export type ResolveResult =
 
 export const DEFAULT_BASELINE_FILE = '.redocly.recheck-baseline.yaml';
 
-const SEVERITIES = new Set(['off', 'info', 'warn', 'error']);
+const SEVERITIES = new Set<string>(recheckSeveritySchema.enum);
 const ENGINE_SETTINGS = new Set(['excludes', 'markdoc']);
 
 // The block nests rules under `rules`; the engine's own config shape keeps
@@ -56,19 +57,7 @@ function toEngineConfig(block: Record<string, unknown>): Record<string, unknown>
   return engineConfig;
 }
 
-const OVERRIDE_KEYS = new Set([
-  'severity',
-  'message',
-  'tags',
-  'description',
-  'link',
-  'scope',
-  'appliesTo',
-  'excludes',
-  'exceptions',
-  'fix',
-  'assertions',
-]);
+const OVERRIDE_KEYS = new Set(Object.keys(recheckRuleObjectSchema.properties));
 
 // Applies `apiDescriptions.rules` on top of the effective rules. A severity
 // string sets the severity; an object merges its fields. Every key must name
