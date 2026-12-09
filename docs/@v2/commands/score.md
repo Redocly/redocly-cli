@@ -12,7 +12,6 @@ Before scoring, the command applies the decorators from the [configuration file]
 The `score` command is considered an experimental feature. This means it's still a work in progress and may go through major changes.
 
 The `score` command supports OpenAPI 3.x descriptions only.
-It fails on a description with a `$ref` that doesn't resolve, because the score would leave out the target of that `$ref`.
 {% /admonition %}
 
 ### Metrics
