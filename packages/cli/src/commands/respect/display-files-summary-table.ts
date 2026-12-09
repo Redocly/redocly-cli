@@ -34,8 +34,12 @@ export function displayFilesSummaryTable(
   );
 
   logger.output(
-    renderTable(['Filename', 'Workflows', 'Passed', 'Failed', 'Warnings'], rows, {
-      minWidths: [filenameWidth, 10, 7, 7, 8],
-    })
+    renderTable(['Filename', 'Workflows', 'Passed', 'Failed', 'Warnings'], rows, [
+      filenameWidth,
+      10,
+      7,
+      7,
+      8,
+    ])
   );
 }

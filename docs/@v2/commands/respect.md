@@ -241,7 +241,7 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 
   `npx @redocly/cli@latest respect test-file.yaml --coverage`
 
-  Add `--verbose` to list the parameters, response codes, and schema properties of every operation that no step covered:
+  Add `--verbose` to see the coverage of every operation, and what no step covered in it:
 
   `npx @redocly/cli@latest respect test-file.yaml --coverage --verbose`
 
@@ -488,38 +488,39 @@ The requests of different files add up there.
 
 With `--verbose`, the command also prints a table for every API description.
 The table has a row for every operation.
-Under `Not covered`, the table lists the parameters, the response codes, and the schema properties of the operation that no step covered.
-The table displays an operation as its path and method, with its `operationId` on the next line.
-Every item of an operation that no step called is not covered.
-For such an operation, the table lists the parameters and the response codes, and gives the number of schema properties, for example `all 2`.
+For its parameters, responses, and schema properties, the row gives the number of covered items out of the documented ones.
+A dash means that the operation documents no items of that kind.
+The last row has the totals of the API description.
 
-After each schema property, the table displays the response code of its body, or `request` for a property of the request body.
+The `Not covered` column lists what no step covered in the operation, one line for each topic:
+
+- `query parameters`, and the same for `path`, `header`, and `querystring` parameters.
+- `responses`, for the response codes that no step received.
+- `request body`, for the properties of the request body that no step sent.
+- A response code and `body`, such as `201 body`, for the properties that a received response did not have.
+
+The table does not list the properties of a response that no step received, because the response itself is in `responses`.
+An operation that no step called has `not called` in the column.
+
 In a property, `[]` stands for the items of a list.
 For example, `items[].id` is the `id` of every item of `items`.
 A property that starts with `[]`, such as `[].id`, belongs to the items of a body that is a list.
-In a terminal that is narrower than the table, long paths and names continue on the next line of their column.
-
-The following table is the verbose output for `menu-api`:
+In a terminal, a list that does not fit the width continues on the next line.
 
 The following table is the verbose output for `menu-api`:
 
 ```bash
-┌──────────────────────────────────────┬──────────────────────────────────────────────────────────┐
-│ Operations of menu-api               │ Not covered                                              │
-│                                      ├───────────────────┬────────────────┬─────────────────────┤
-│                                      │ Parameters        │ Response codes │ Schema properties   │
-├──────────────────────────────────────┼───────────────────┼────────────────┼─────────────────────┤
-│ ✓ /menu GET                          │ search (query)    │ 200            │ object (200)        │
-│   listMenuItems                      │                   │                │ items (200)         │
-│                                      │                   │                │ items[].id (200)    │
-│                                      │                   │                │ items[].name (200)  │
-│                                      │                   │                │ items[].price (200) │
-│                                      │                   │                │ details (400)       │
-│ x /menu POST                         │                   │ 201            │ all 2               │
-│   createMenuItem                     │                   │                │                     │
-│ ✓ /menu-item-images/{menuItemId} GET │ photoSize (query) │ 200            │ details (404)       │
-│   getMenuItemPhoto                   │                   │                │                     │
-└──────────────────────────────────────┴───────────────────┴────────────────┴─────────────────────┘
+Operations of menu-api               Parameters  Responses  Properties  Not covered
+---------------------------------------------------------------------------------------------------
+GET  /menu                                  1/2        1/2        4/10  query parameters: search
+                                                                        responses: 200
+                                                                        400 body: details
+POST /menu                                    -        0/1         0/2  not called
+GET  /menu-item-images/{menuItemId}         1/2        1/2         4/5  query parameters: photoSize
+                                                                        responses: 200
+                                                                        404 body: details
+---------------------------------------------------------------------------------------------------
+All operations                              2/4        2/5        8/17  2 of 3 operations called
 ```
 
 Keep the following in mind when you read the numbers:

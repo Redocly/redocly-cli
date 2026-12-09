@@ -80,35 +80,25 @@ API coverage of orders-api (menu-errors.arazzo.yaml)
   schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
   response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
 
-┌──────────────────────────────────────┬──────────────────────────────────────────────────────────┐
-│ Operations of menu-api               │ Not covered                                              │
-│                                      ├───────────────────┬────────────────┬─────────────────────┤
-│                                      │ Parameters        │ Response codes │ Schema properties   │
-├──────────────────────────────────────┼───────────────────┼────────────────┼─────────────────────┤
-│ ✓ /menu GET                          │ search (query)    │ 200            │ object (200)        │
-│   listMenuItems                      │                   │                │ items (200)         │
-│                                      │                   │                │ items[].id (200)    │
-│                                      │                   │                │ items[].name (200)  │
-│                                      │                   │                │ items[].price (200) │
-│                                      │                   │                │ details (400)       │
-│ x /menu POST                         │                   │ 201            │ all 2               │
-│   createMenuItem                     │                   │                │                     │
-│ ✓ /menu-item-images/{menuItemId} GET │ photoSize (query) │ 200            │ details (404)       │
-│   getMenuItemPhoto                   │                   │                │                     │
-└──────────────────────────────────────┴───────────────────┴────────────────┴─────────────────────┘
+Operations of menu-api               Parameters  Responses  Properties  Not covered
+---------------------------------------------------------------------------------------------------
+GET  /menu                                  1/2        1/2        4/10  query parameters: search
+                                                                        responses: 200
+                                                                        400 body: details
+POST /menu                                    -        0/1         0/2  not called
+GET  /menu-item-images/{menuItemId}         1/2        1/2         4/5  query parameters: photoSize
+                                                                        responses: 200
+                                                                        404 body: details
+---------------------------------------------------------------------------------------------------
+All operations                              2/4        2/5        8/17  2 of 3 operations called
 
-┌──────────────────────────┬─────────────────────────────────────────────────────┐
-│ Operations of orders-api │ Not covered                                         │
-│                          ├────────────────┬────────────────┬───────────────────┤
-│                          │ Parameters     │ Response codes │ Schema properties │
-├──────────────────────────┼────────────────┼────────────────┼───────────────────┤
-│ x /orders GET            │ limit (query)  │ 200            │ all 3             │
-│   listOrders             │                │                │                   │
-│ x /orders POST           │                │ 201            │ all 11            │
-│   createOrder            │                │ 400            │                   │
-│ x /orders/{orderId} GET  │ orderId (path) │ 200            │ all 2             │
-│   getOrderById           │                │                │                   │
-└──────────────────────────┴────────────────┴────────────────┴───────────────────┘
+Operations of orders-api  Parameters  Responses  Properties  Not covered
+-------------------------------------------------------------------------------------
+GET  /orders                     0/1        0/1         0/3  not called
+POST /orders                       -        0/2        0/11  not called
+GET  /orders/{orderId}           0/1        0/1         0/2  not called
+-------------------------------------------------------------------------------------
+All operations                   0/2        0/4        0/16  0 of 3 operations called
  
 
 

@@ -260,32 +260,31 @@ npx @redocly/cli@latest respect cafe.arazzo.yaml --coverage --verbose
 After the coverage numbers, Respect prints a table for the API description:
 
 ```bash
-┌────────────────────────────┬─────────────────────────────────────────────────────┐
-│ Operations of cafe         │ Not covered                                         │
-│                            ├────────────────┬────────────────┬───────────────────┤
-│                            │ Parameters     │ Response codes │ Schema properties │
-├────────────────────────────┼────────────────┼────────────────┼───────────────────┤
-│ ✓ /menu GET                │                │                │                   │
-│   listMenuItems            │                │                │                   │
-│ ✓ /orders/{orderId} GET    │                │ 200            │ id (200)          │
-│   getOrder                 │                │                │ status (200)      │
-│                            │                │                │ detail (404)      │
-│ x /orders/{orderId} DELETE │ force (query)  │ 204            │ all 2             │
-│   deleteOrder              │ orderId (path) │ 404            │                   │
-└────────────────────────────┴────────────────┴────────────────┴───────────────────┘
+Operations of cafe        Parameters  Responses  Properties  Not covered
+-------------------------------------------------------------------------------------
+GET    /menu                     1/1        1/1         3/3
+GET    /orders/{orderId}         2/2        1/2         1/4  responses: 200
+                                                             404 body: detail
+DELETE /orders/{orderId}         0/2        0/2         0/2  not called
+-------------------------------------------------------------------------------------
+All operations                   3/5        2/5         4/9  2 of 3 operations called
+
 ```
 
 Read the table one operation at a time:
 
-- `/menu GET` has nothing left, because the steps covered every item of the operation.
-- A step called `/orders/{orderId} GET`, but only with an unknown order.
-  The `200` response and its two properties are left, and so is `detail` of the `404` response.
-- The table marks `/orders/{orderId} DELETE` with `x`, because no step called it.
+- `GET /menu` has nothing in the `Not covered` column, because the steps covered every item of the operation.
+- A step called `GET /orders/{orderId}`, but only with an unknown order.
+  The `200` response is not covered, and the `404` body had no `detail`.
+  The properties are `1/4`, because the two properties of the `200` response count as not covered too.
+  The table does not list them, because their response is already in `responses`.
+- No step called `DELETE /orders/{orderId}`, so the table says `not called`.
   Every item of such an operation is not covered.
-  The table lists its parameters and response codes, and gives only the number of its schema properties: `all 2`.
+
+The last row has the same totals as the numbers above the table.
 
 The table also shows what to test next.
-A step that gets an existing order covers `200`, `id`, and `status`.
+A step that gets an existing order covers the `200` response and its properties.
 A step that deletes an order covers the last operation.
 
 ## Rules to remember

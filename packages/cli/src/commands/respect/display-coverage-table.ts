@@ -1,15 +1,17 @@
-import { type LoggerInterface } from '@redocly/openapi-core';
+import { type CoverageCount, type CoverageItem, type LoggerInterface } from '@redocly/openapi-core';
 import {
   calculateCoverage,
-  type OperationCoverage,
   type RunFileResult,
   type SourceDescriptionCoverage,
 } from '@redocly/respect-core';
-import { green, isColorSupported, red } from 'colorette';
+import { bold, gray, isColorSupported, red } from 'colorette';
 import * as path from 'node:path';
 
 import { renderCoverageOverview } from '../../utils/render-coverage-overview.js';
-import { renderTable, type Row } from './render-table.js';
+import { stripAnsiCodes } from '../../utils/strip-ansi-codes.js';
+
+// the texts in the `Not covered` column are not wrapped to less than this width
+const MIN_NOT_COVERED_WIDTH = 24;
 
 export function displayCoverageTable(
   filesResult: RunFileResult[],
@@ -54,7 +56,7 @@ export function displayCoverageTable(
 
   if (verbose) {
     for (const { label, description } of totalDescriptions) {
-      output += formatOperationsDetails(label, description);
+      output += `\n${formatOperationsCoverage(label, description, process.stdout.columns)}`;
     }
   } else {
     output += '\n  Run with --verbose to see what is not covered in every operation.\n';
@@ -63,42 +65,128 @@ export function displayCoverageTable(
   logger.output(output);
 }
 
-function formatOperationsDetails(label: string, description: SourceDescriptionCoverage): string {
-  const rows = description.operations.map(formatOperationRow);
+/**
+ * The coverage of every operation in numbers, and what a called operation still misses, topic by topic.
+ * In a terminal, the texts of the last column continue on the next line where they do not fit the width.
+ */
+export function formatOperationsCoverage(
+  label: string,
+  { operations, totals }: SourceDescriptionCoverage,
+  maxWidth?: number
+): string {
+  const methodWidth = Math.max(...operations.map(({ method }) => method.length));
+  const rows = operations.map(({ method, path: operationPath, covered, missing, ...operation }) => {
+    const countOf = (kind: CoverageItem['kind'], notListed = 0) => {
+      const coveredCount = covered.filter((item) => item.kind === kind).length;
+      const missingCount = missing.filter((item) => item.kind === kind).length + notListed;
+      return formatCount({ covered: coveredCount, total: coveredCount + missingCount });
+    };
 
-  return `\n${renderTable(
-    [`Operations of ${label}`, 'Parameters', 'Response codes', 'Schema properties'],
-    rows,
-    { groupHeader: { title: 'Not covered', firstColumn: 1 }, maxWidth: process.stdout.columns }
-  )}`;
+    const isCalled = covered.some((item) => item.kind === 'operation');
+
+    return {
+      name: `${method.padEnd(methodWidth)} ${operationPath}`,
+      counts: [
+        countOf('parameter'),
+        countOf('response'),
+        // the properties of an operation that no step called are counted, not listed
+        countOf('property', operation.missingProperties),
+      ],
+      notCovered: isCalled ? formatNotCoveredTopics(missing) : ['not called'],
+      isCalled,
+    };
+  });
+  rows.push({
+    name: 'All operations',
+    counts: [totals.parameters, totals.responses, totals.properties].map(formatCount),
+    notCovered: [`${totals.operations.covered} of ${totals.operations.total} operations called`],
+    isCalled: true,
+  });
+
+  const headers = [`Operations of ${label}`, 'Parameters', 'Responses', 'Properties'];
+  const nameWidth = Math.max(headers[0].length, ...rows.map(({ name }) => name.length));
+  const countWidths = [0, 1, 2].map((countIndex) =>
+    Math.max(headers[countIndex + 1].length, ...rows.map(({ counts }) => counts[countIndex].length))
+  );
+  const formatLine = (name: string, counts: string[], notCovered = '') =>
+    [
+      name.padEnd(nameWidth),
+      ...counts.map((count, countIndex) => count.padStart(countWidths[countIndex])),
+      notCovered,
+    ]
+      .join('  ')
+      .trimEnd();
+  // the columns before `Not covered`, each followed by two spaces
+  const notCoveredStart = countWidths.reduce((sum, width) => sum + width + 2, nameWidth + 2);
+  const notCoveredWidth = (maxWidth ?? Infinity) - notCoveredStart;
+
+  const lines = rows.flatMap(({ name, counts, notCovered, isCalled }) => {
+    const texts = (
+      notCoveredWidth >= MIN_NOT_COVERED_WIDTH
+        ? notCovered.flatMap((text) => wrapWords(text, notCoveredWidth))
+        : notCovered
+    ).map((text) => (isCalled ? text : red(text)));
+    return [
+      formatLine(name, counts, texts[0]),
+      ...texts.slice(1).map((text) => `${' '.repeat(notCoveredStart)}${text}`),
+    ];
+  });
+  const header = formatLine(headers[0], headers.slice(1), 'Not covered');
+  const rule = gray(
+    '-'.repeat(
+      Math.min(
+        maxWidth ?? Infinity,
+        Math.max(...[header, ...lines].map((line) => stripAnsiCodes(line).length))
+      )
+    )
+  );
+
+  return `${[bold(header), rule, ...lines.slice(0, -1), rule, lines[lines.length - 1]].join('\n')}\n`;
 }
 
-// The not covered parameters, response codes, and schema properties of an operation, side by side.
-function formatOperationRow(operation: OperationCoverage): Row {
-  const { method, path: operationPath, operationId, covered, missing } = operation;
-  const { missingProperties = 0 } = operation;
-  const isCalled = covered.some((item) => item.kind === 'operation');
-  // the operationId has a line of its own, so a long one does not widen the table
-  const operationLines = [
-    `${isCalled ? '✓' : 'x'} ${operationPath} ${method}`,
-    ...(operationId ? [`  ${operationId}`] : []),
-  ];
+function formatCount({ covered, total }: CoverageCount): string {
+  return total === 0 ? '-' : `${covered}/${total}`;
+}
 
-  const parameters = missing.flatMap((item) =>
-    item.kind === 'parameter' ? [`${item.name} (${item.in})`] : []
+// What is not covered, a line for each topic: the parameters of a location, the responses, and the properties of a body.
+function formatNotCoveredTopics(missing: CoverageItem[]): string[] {
+  const topics = new Map<string, string[]>();
+  const add = (topic: string, name: string) =>
+    topics.set(topic, [...(topics.get(topic) ?? []), name]);
+  const missingStatuses = missing.flatMap((item) =>
+    item.kind === 'response' ? [item.status] : []
   );
-  const responses = missing.flatMap((item) => (item.kind === 'response' ? [item.status] : []));
-  // a property is followed by the response code of its body, or by `request`
-  const properties = missing.flatMap((item) =>
-    item.kind === 'property' ? [`${item.path} (${item.status ?? item.target})`] : []
-  );
-  // the properties of an operation that no step called are counted instead of being listed
-  if (missingProperties > 0) {
-    properties.push(`all ${missingProperties}`);
+
+  for (const item of missing) {
+    if (item.kind === 'parameter') {
+      add(`${item.in} parameters`, item.name);
+    }
+  }
+  if (missingStatuses.length > 0) {
+    topics.set('responses', missingStatuses);
+  }
+  for (const item of missing) {
+    // a response that no step received is in `responses`, and its properties are not repeated
+    if (item.kind === 'property' && !missingStatuses.includes(item.status ?? '')) {
+      add(item.status ? `${item.status} body` : 'request body', item.path);
+    }
   }
 
-  return [
-    { text: operationLines.join('\n'), paint: isCalled ? green : red },
-    ...[parameters, responses, properties].map((names) => ({ text: names.join('\n'), paint: red })),
-  ];
+  return Array.from(topics, ([topic, names]) => `${topic}: ${names.join(', ')}`);
+}
+
+// Breaks a line between words where it does not fit the width; the lines after the first start with two spaces.
+function wrapWords(line: string, width: number): string[] {
+  const lines: string[] = [];
+  let current = '';
+  for (const word of line.split(' ')) {
+    if (current && current.length + 1 + word.length > width) {
+      lines.push(current);
+      current = `  ${word}`;
+    } else {
+      current = current ? `${current} ${word}` : word;
+    }
+  }
+
+  return [...lines, current];
 }
