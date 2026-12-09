@@ -25,9 +25,11 @@ import { SourceDescriptionsNotEmpty } from './sourceDescriptions-not-empty.js';
 import { SpecActionMutuallyExclusiveFields } from './spec-action-mutually-exclusive-fields.js';
 import { SpecActionStepIdDefined } from './spec-action-stepId-defined.js';
 import { SpecActionWorkflowIdDefined } from './spec-action-workflowId-defined.js';
+import { SpecNoInvalidJsonPathExpressions } from './spec-no-invalid-jsonpath-expressions.js';
 import { SpecNoInvalidRuntimeExpressions } from './spec-no-invalid-runtime-expressions.js';
 import { SpecOutputsInvalidMapName } from './spec-outputs-invalid-map-name.js';
 import { SpecQuerystringParameters } from './spec-querystring-parameters.js';
+import { SpecReusableObjectReferenceDefined } from './spec-reusableObject-reference-defined.js';
 import { SpecSourceDescriptionsDefined } from './spec-sourceDescriptions-defined.js';
 import { SpecStepDependsOnDefined } from './spec-step-dependsOn-defined.js';
 import { SpecStepMutuallyExclusiveFields } from './spec-step-mutually-exclusive-fields.js';
@@ -64,8 +66,10 @@ export const rules: Arazzo1RuleSet<'built-in'> = {
   'spec-action-mutually-exclusive-fields': SpecActionMutuallyExclusiveFields,
   'spec-action-stepId-defined': SpecActionStepIdDefined,
   'spec-action-workflowId-defined': SpecActionWorkflowIdDefined,
+  'spec-no-invalid-jsonpath-expressions': SpecNoInvalidJsonPathExpressions,
   'spec-no-invalid-runtime-expressions': SpecNoInvalidRuntimeExpressions,
   'spec-outputs-invalid-map-name': SpecOutputsInvalidMapName,
+  'spec-reusableObject-reference-defined': SpecReusableObjectReferenceDefined,
   'spec-sourceDescriptions-defined': SpecSourceDescriptionsDefined,
   'spec-querystring-parameters': SpecQuerystringParameters,
   'spec-step-dependsOn-defined': SpecStepDependsOnDefined,

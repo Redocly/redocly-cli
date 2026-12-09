@@ -21,7 +21,6 @@ import { sep } from 'node:path';
 import { performance } from 'perf_hooks';
 
 import type { Entrypoint } from '../../types.js';
-import { renderBanner } from '../../utils/banner.js';
 import {
   formatPath,
   getFallbackApisOrExit,
@@ -64,20 +63,14 @@ class ScoreError extends HandledError {
 }
 
 export type ScoreArgv = {
-  apis?: string[];
+  apis: string[];
   format: ScoreFormat;
   'operation-details'?: boolean;
   'debug-operation-id'?: string;
 };
 
 export async function handleScore({ argv, config, collectSpecData }: CommandArgs<ScoreArgv>) {
-  // FIXME: replace these lines with `const { apis = [] } = argv;` when `getDeprecatedFirstApi` goes.
-  // The first API stays out of `argv`, so the usage data shows that the run had no API argument.
-  const firstApi = argv.apis?.length ? undefined : getDeprecatedFirstApi(config);
-  const apis = firstApi === undefined ? (argv.apis ?? []) : [firstApi];
-  if (apis.length === 0) {
-    throw new HandledError('No API to process. Pass an API to the command: `redocly score <api>`.');
-  }
+  const { apis } = argv;
   const debugOpId = argv['debug-operation-id'];
   if (debugOpId !== undefined && argv.format === 'ndjson') {
     throw new HandledError('To debug an operation, use the `stylish` or `json` format.');
@@ -307,23 +300,4 @@ function printFailure(api: string, startedAt: number, error: Error, format: Scor
   } else if (error instanceof HandledError) {
     logger.error(`${message}\n\n`);
   }
-}
-
-// FIXME: remove this function when the deprecation period ends, a week to a month after the release.
-// Before, `score` without an API took the first API of the configuration file.
-// Such a run now fails, because the command processes the APIs that the command line names.
-// Until then, it gets the first API as its `api` argument and a deprecation banner.
-// `build-docs`, `stats`, `score`, and `scorecard-classic` each hold a copy of this function.
-function getDeprecatedFirstApi(config: Config): string | undefined {
-  const [firstApi] = Object.keys(config.resolvedConfig.apis ?? {});
-  if (firstApi !== undefined) {
-    logger.info(
-      renderBanner([
-        'Deprecated: score without an API takes the first API of the configuration file.',
-        'A later release requires the API.',
-        `Pass the API: ${colors.cyan('redocly score <api>')}`,
-      ])
-    );
-  }
-  return firstApi;
 }
