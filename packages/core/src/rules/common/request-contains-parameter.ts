@@ -20,6 +20,9 @@ const isRequiredParameter = (parameter: Parameter, required: RequiredParameter) 
 
 export const RequestContainsParameter: Oas3Rule | Oas2Rule = (options) => {
   const requiredParameters: RequiredParameter[] = options.parameters || [];
+  if (!Array.isArray(requiredParameters)) {
+    throw new Error('request-contains-parameter `parameters` option must be an array');
+  }
   // A callback nests a path item in an operation, so each level keeps its own parameters.
   const pathItems: { path: string; parameters: Parameter[] }[] = [];
   const operations: { parameters: Parameter[] }[] = [];
@@ -48,7 +51,9 @@ export const RequestContainsParameter: Oas3Rule | Oas2Rule = (options) => {
           for (const required of requiredParameters) {
             if (
               (!required.methods ||
-                required.methods.some((method) => method.toLowerCase() === key)) &&
+                required.methods.some(
+                  (method) => method.toLowerCase() === `${key}`.toLowerCase()
+                )) &&
               !required.excludedPaths?.includes(pathItem.path) &&
               !parameters.some((parameter) => isRequiredParameter(parameter, required))
             ) {

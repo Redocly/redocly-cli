@@ -21,6 +21,9 @@ describe('request-contains-parameter', () => {
               summary: List menu items
             post:
               summary: Create a menu item
+            additionalOperations:
+              LINK:
+                summary: Link a menu item
           /orders:
             post:
               summary: Create an order
@@ -62,7 +65,12 @@ describe('request-contains-parameter', () => {
             severity: 'error',
             parameters: [
               { name: 'X-Request-Id', in: 'header' },
-              { name: 'X-User-Id', in: 'header', methods: ['GET'], excludedPaths: ['/health'] },
+              {
+                name: 'X-User-Id',
+                in: 'header',
+                methods: ['GET', 'link'],
+                excludedPaths: ['/health'],
+              },
             ],
           },
         },
@@ -75,6 +83,20 @@ describe('request-contains-parameter', () => {
           "location": [
             {
               "pointer": "#/paths/~1menu/get/parameters",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Operation must contain the "X-User-Id" header parameter.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/request-contains-parameter",
+          "ruleId": "request-contains-parameter",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1menu/additionalOperations/LINK/parameters",
               "reportOnKey": true,
               "source": "foobar.yaml",
             },

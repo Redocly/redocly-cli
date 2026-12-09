@@ -21,6 +21,10 @@ The `request-contains-parameter` rule helps achieve the desired consistency acro
 
 A parameter defined on the path item counts for every operation of that path.
 
+The rule also checks the operations of callbacks and webhooks.
+To exclude a callback, list its expression, such as `{$request.query.callbackUrl}`, in `excludedPaths`, separately from the path that holds it.
+To exclude a webhook, list its name.
+
 ## Configuration
 
 | Option     | Type                                    | Description                                            |
