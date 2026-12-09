@@ -1,5 +1,39 @@
 # @redocly/cli
 
+## 2.89.0
+
+### Minor Changes
+
+- Added the `spec-no-invalid-jsonpath-expressions` rule for Arazzo descriptions.
+  It reports a JSONPath expression that does not follow the RFC 9535 syntax in the `condition` of a criterion, in the `selector` of a selector object, and in the `target` of a payload replacement.
+- Added the `spec-reusableObject-reference-defined` rule for Arazzo descriptions.
+  The rule reports a Reusable Object whose `reference` does not link to a parameter, a success action, or a failure action defined in `components`.
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+- Made the `api` argument required in the `build-docs`, `stats`, `score`, and `scorecard-classic` commands.
+
+  **Warning:** These commands now fail without the argument. Pass an API alias or path, for example `redocly build-docs <api>`.
+
+- Updated the `skills` command to also install the other Redocly agent skills from `redocly.com`.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report a step of an Arazzo 1.1 description that had a `channelPath` and no `action`.
+- Fixed an issue where the `struct` and `spec-no-invalid-runtime-expressions` rules did not check a Selector Object used as the `payload` of a request body in Arazzo 1.1 descriptions.
+- Fixed an issue where the `spec-step-operationId-resolved` rule did not report a step of an Arazzo description whose `operationId` was not defined in a source description with the `asyncapi` type.
+  To check that, `lint` loads the AsyncAPI source descriptions of an Arazzo description.
+- Improved the error of the experimental `generate-client` command for an `--output` path that does not end in `.ts`.
+  The message says that the `python`, `go`, `php`, and `java` generators write a file with their own extension beside that path.
+- Fixed an issue where commands failed with `An unexpected error occurred` and a stack trace for a repeated or dotted `--config` option.
+  For example, `--config.rules.struct=off`.
+- Fixed an issue where the `join` command printed the problems of an API description to stdout instead of stderr.
+- Fixed an issue where Respect could not resolve a Reusable Object that referenced a component whose name contains a dot, such as `$components.parameters.page.size`.
+- Updated @redocly/client-generator to v0.11.0.
+- Updated @redocly/openapi-core to v2.89.0.
+- Updated @redocly/platform-integration to v2.89.0.
+- Updated @redocly/recheck to v2.89.0.
+- Updated @redocly/respect-core to v2.89.0.
+
 ## 2.88.0
 
 ### Minor Changes
