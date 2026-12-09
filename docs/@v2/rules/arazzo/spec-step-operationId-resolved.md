@@ -12,21 +12,28 @@ The Arazzo specification defines the `operationId` of a step as the name of an e
 A step that names an operation that does not exist cannot be executed.
 A typo in the `operationId`, or an operation renamed in the API description, otherwise stays unnoticed until the workflow runs.
 
-The `spec-step-operationId-resolved` rule loads each source description with the `openapi` type and reads the `operationId` of the operations under its `paths`.
+When a description has more than one source description with a type other than `arazzo`, the specification requires the `$sourceDescriptions.<name>.<operationId>` form.
+A step then never depends on which source description happens to define the operation.
+
+The `spec-step-operationId-resolved` rule loads each source description with the `openapi` or `asyncapi` type and reads its operation IDs:
+
+- In an OpenAPI description, the `operationId` of the operations under `paths`.
+- In an AsyncAPI 2 description, the `operationId` of the operations under `channels`.
+  The traits of an operation apply in order, so the `operationId` of the last trait that sets one replaces it.
+- In an AsyncAPI 3 description, the keys of the `operations` map.
+
 It reports a step when:
 
 - The `operationId` is not defined in any of the source descriptions.
-- The `operationId` is defined in more than one source description.
-  Use the `$sourceDescriptions.<name>.<operationId>` form to pick one.
+- The `operationId` is a plain name, and the `sourceDescriptions` list has more than one source description with a type other than `arazzo`.
+  Use the `$sourceDescriptions.<name>.<operationId>` form to pick one, also when only one of them defines the operation.
 - The `operationId` uses the `$sourceDescriptions.<name>.<operationId>` form, and the source description `<name>` does not define the operation.
 - The `operationId` uses the `$sourceDescriptions.<name>.<operationId>` form, and `<name>` is not in the `sourceDescriptions` list.
 
 The rule also accepts the `<name>.<operationId>` short form that Respect supports in addition to the specification.
 
-The rule does not report a step when it cannot read the operations it has to check:
-
-- A source description file that cannot be loaded.
-- A source description with the `asyncapi` type.
+The rule does not check that the operation exists when it cannot load the file of the source description.
+The same applies to a file with a specification version that Redocly CLI does not support.
 
 ## Configuration
 
@@ -64,6 +71,38 @@ workflows:
     steps:
       - stepId: list-menu-items
         operationId: listMenu
+```
+
+Given a `cafe-events.yaml` AsyncAPI description that defines the `sendCustomerSignedUp` operation, example of an **incorrect** step that names an operation it does not define:
+
+```yaml Incorrect example
+sourceDescriptions:
+  - name: cafe-events
+    type: asyncapi
+    url: cafe-events.yaml
+workflows:
+  - workflowId: sign-up-customer
+    steps:
+      - stepId: send-customer-signed-up
+        operationId: sendCustomerSignup
+        action: send
+```
+
+Example of an **incorrect** step that uses a plain `operationId` in a description with several source descriptions:
+
+```yaml Incorrect example
+sourceDescriptions:
+  - name: cafe-api
+    type: openapi
+    url: cafe.yaml
+  - name: cafe-events
+    type: asyncapi
+    url: cafe-events.yaml
+workflows:
+  - workflowId: place-order
+    steps:
+      - stepId: list-menu-items
+        operationId: listMenuItems
 ```
 
 Example of **correct** steps:

@@ -1,0 +1,52 @@
+openapi: 3.1.0
+info:
+  title: Local Name Params API
+  version: 1.0.0
+  description: >-
+    Parameter names that a generated Python method body also uses: its own variables
+    (`op`, `params`, `url`, `base`), the runtime functions it calls (`encode`, `cast`, `send`),
+    and the builtin types it names (`str`). The values the caller passes must still reach the request.
+servers:
+  - url: https://api.example.com
+paths:
+  /things/{op}:
+    get:
+      operationId: getThing
+      parameters:
+        - { name: op, in: path, required: true, schema: { type: string } }
+        - { name: params, in: query, required: false, schema: { type: string } }
+        - { name: encode, in: query, required: false, schema: { type: string } }
+        - { name: cast, in: query, required: false, schema: { type: string } }
+        - { name: str, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: One thing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thing'
+  /stores/{url}/items:
+    get:
+      operationId: listStoreItems
+      x-redoclyPagination: { style: cursor, cursorParam: cursor, nextCursor: /next, items: /items }
+      parameters:
+        - { name: url, in: path, required: true, schema: { type: string } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: base, in: query, required: false, schema: { type: string } }
+        - { name: send, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: One page of items.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { type: object } }
+                  next: { type: string }
+components:
+  schemas:
+    Thing:
+      type: object
+      properties:
+        name: { type: string }

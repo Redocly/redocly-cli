@@ -3,7 +3,11 @@ import { logger } from '@redocly/openapi-core';
 import type { ScoreResult } from '../types.js';
 
 export function printScoreJson(result: ScoreResult): void {
-  const output = {
+  logger.output(JSON.stringify(getScoreJson(result), null, 2));
+}
+
+export function getScoreJson(result: ScoreResult) {
+  return {
     agentReadiness: result.agentReadiness,
     reachableScore: result.reachableScore,
     discoverability: Math.round(result.discoverability * 100),
@@ -12,7 +16,7 @@ export function printScoreJson(result: ScoreResult): void {
       operationCount: result.rawMetrics.operationCount,
       operations: Object.fromEntries(
         Array.from(result.rawMetrics.operations.entries()).map(([key, m]) => {
-          const { refsUsed: _, ...rest } = m;
+          const { refsUsed: _, editTargets: __, ...rest } = m;
           return [key, rest];
         })
       ),
@@ -23,6 +27,4 @@ export function printScoreJson(result: ScoreResult): void {
     recommendations: result.recommendations,
     designFindings: result.designFindings,
   };
-
-  logger.output(JSON.stringify(output, null, 2));
 }

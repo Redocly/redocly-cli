@@ -4,9 +4,8 @@
 // Operations with a JSON request or response body additionally land in the
 // `operationSchemas` map, which powers the `zodValidation` client middleware.
 //
-// Only the refinement methods stable across zod 3.23 and 4 are emitted
-// (`.min/.max/.int/.gt/.lt/.regex`); format helpers (`.email/.uuid/.url`) diverge
-// between major versions and are deferred. Refs become `z.lazy(() => …Schema)`,
+// Only the `.min/.max/.int/.gt/.lt/.regex` refinements are emitted; format helpers
+// (`.email/.uuid/.url`) are deferred. Refs become `z.lazy(() => …Schema)`,
 // which sidesteps declaration ordering and recursion uniformly.
 
 import {
@@ -181,7 +180,7 @@ function applyOmit(
 }
 
 /**
- * Chain the stable-subset metadata refinements onto `expr`. Order: numeric/length
+ * Chain the metadata refinements onto `expr`. Order: numeric/length
  * bounds, then `.regex` (the `.int()` for integers is already on the base).
  * `.optional()` is NOT applied here — optionality is a property-level concern
  * handled in `objectExpression`, so a top-level schema is never spuriously optional.
@@ -310,9 +309,9 @@ export class ZodValidationError extends Error {
     }
 }
 
-// Flatten zod issues into leaf violations. Union branches (zod 3 \`unionErrors\`, zod 4
-// nested \`errors\`) are recursed into, so the message names the actual failing fields
-// instead of just the union root ("Invalid input").
+// Flatten zod issues into leaf violations. Union branches (the nested \`errors\` of an
+// \`invalid_union\` issue) are recursed into, so the message names the actual failing
+// fields instead of just the union root ("Invalid input").
 function flattenIssues(
     issues: z.ZodError["issues"],
     value: unknown,
@@ -321,7 +320,7 @@ function flattenIssues(
     const violations: ZodViolation[] = [];
     for (const issue of issues) {
         const path = [...base, ...issue.path];
-        const nested = nestedIssueLists(issue);
+        const nested = issue.code === "invalid_union" ? issue.errors : [];
         if (nested.length > 0) {
             for (const sub of nested) violations.push(...flattenIssues(sub, value, path));
         } else {
@@ -333,17 +332,6 @@ function flattenIssues(
         }
     }
     return violations;
-}
-
-/** The nested issue lists of a union-ish issue, across zod 3 (\`unionErrors\`) and zod 4 (\`errors\`). */
-function nestedIssueLists(issue: unknown): Array<z.ZodError["issues"]> {
-    const candidate = issue as {
-        unionErrors?: Array<{ issues: z.ZodError["issues"] }>;
-        errors?: Array<z.ZodError["issues"]>;
-    };
-    if (Array.isArray(candidate.unionErrors)) return candidate.unionErrors.map((error) => error.issues);
-    if (Array.isArray(candidate.errors)) return candidate.errors;
-    return [];
 }
 
 function valueAt(value: unknown, path: PropertyKey[]): unknown {
@@ -441,7 +429,7 @@ export function renderZodModule(model: ApiModel): string {
   const entries = operationSchemaEntries(model, byName);
   if (model.schemas.length === 0 && entries.length === 0) return '';
   const blocks = [
-    'import { z } from "zod";',
+    'import { z } from "zod/v4";',
     ...model.schemas.map(
       (named) =>
         `export const ${schemaConstName(named.name)} = ${schemaToZodExpression(named.schema, byName)};`

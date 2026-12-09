@@ -91,6 +91,11 @@ describe('javaType', () => {
       { kind: 'enum', values: ['a'], scalar: 'string' },
       'String',
     ],
+    [
+      'an inline integer enum keeps its wire type',
+      { kind: 'enum', values: [1, 2, 3], scalar: 'integer' },
+      'Long',
+    ],
     ['a number literal', { kind: 'literal', value: 1 }, 'Double'],
     ['a boolean literal', { kind: 'literal', value: true }, 'Boolean'],
     ['an omit is its base record', { kind: 'omit', base: 'Order', keys: ['id'] }, 'Order'],

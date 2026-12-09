@@ -1,0 +1,6 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  title: Redocly Cafe
+  version: 1.0.0
+paths: {}

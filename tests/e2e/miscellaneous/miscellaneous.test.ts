@@ -59,6 +59,13 @@ describe('miscellaneous', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot_2.txt'));
   });
 
+  test('report a --config option that is not a path', async () => {
+    const testPath = join(folderPath, 'resolve-plugins');
+    const args = getParams(indexEntryPoint, ['lint', 'openapi.yaml', '--config.rules.struct=off']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot_3.txt'));
+  });
+
   test('apply a decorator to a specific api (without specifying the api)', async () => {
     const testPath = join(folderPath, 'apply-per-api-decorators');
     const args = getParams(indexEntryPoint, ['bundle', '--config=nested/redocly.yaml']);

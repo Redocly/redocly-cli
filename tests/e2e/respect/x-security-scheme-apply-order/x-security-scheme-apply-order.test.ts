@@ -12,6 +12,8 @@ test('should apply x-security schemes in Top-Down order, the Last one have bigge
     'respect',
     fixturesPath,
     '--verbose',
+    // the masked output would not show which entry won
+    '--no-secrets-masking',
     '--input',
     'secret="some-password"',
   ]);

@@ -7,6 +7,7 @@ const Root: NodeType = {
   ...Oas3_1Types.Root,
   properties: {
     ...Oas3_1Types.Root.properties,
+    openapi: { type: 'string', pattern: /^3\.2\.\d+(-.+)?$/ },
     $self: {
       type: 'string',
       description:
@@ -212,6 +213,25 @@ const Parameter: NodeType = {
       description:
         'REQUIRED. The location of the parameter. Possible values are "query", "querystring", "header", "path" or "cookie".',
       enum: ['query', 'header', 'path', 'cookie', 'querystring'],
+    },
+    style: {
+      enum: [
+        'form',
+        'simple',
+        'label',
+        'matrix',
+        'spaceDelimited',
+        'pipeDelimited',
+        'deepObject',
+        'cookie',
+      ],
+      description:
+        'Describes how the parameter value will be serialized depending on the type of the parameter value. The default depends on the value of in: "form" for "query" and "cookie", and "simple" for "path" and "header". "cookie" parameters SHOULD use the "cookie" style; the "form" default is kept for compatibility.',
+    },
+    explode: {
+      type: 'boolean',
+      description:
+        'When this is true, parameter values of type array or object generate separate parameters for each value of the array or key-value pair of the map. For other types of parameters, or when style is "deepObject", this field has no effect. When style is "form" or "cookie", the default value is true. For all other styles, the default value is false.',
     },
   },
 };
