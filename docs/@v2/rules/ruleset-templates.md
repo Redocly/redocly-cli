@@ -176,6 +176,7 @@ rules:
   spec-no-invalid-runtime-expressions: warn
   spec-outputs-invalid-map-name: warn
   spec-querystring-parameters: warn
+  spec-reusableObject-reference-defined: warn
   spec-sourceDescriptions-defined: warn
   spec-step-dependsOn-defined: warn
   spec-step-mutually-exclusive-fields: warn
@@ -423,6 +424,7 @@ rules:
   spec-no-invalid-runtime-expressions: error
   spec-outputs-invalid-map-name: error
   spec-querystring-parameters: error
+  spec-reusableObject-reference-defined: error
   spec-sourceDescriptions-defined: error
   spec-step-dependsOn-defined: error
   spec-step-mutually-exclusive-fields: error

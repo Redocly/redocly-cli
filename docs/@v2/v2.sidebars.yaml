@@ -214,6 +214,7 @@
             - page: rules/arazzo/spec-no-invalid-runtime-expressions.md
             - page: rules/arazzo/spec-outputs-invalid-map-name.md
             - page: rules/arazzo/spec-querystring-parameters.md
+            - page: rules/arazzo/spec-reusableObject-reference-defined.md
             - page: rules/arazzo/spec-sourceDescriptions-defined.md
             - page: rules/arazzo/spec-step-dependsOn-defined.md
             - page: rules/arazzo/spec-step-mutually-exclusive-fields.md

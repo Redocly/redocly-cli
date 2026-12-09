@@ -192,6 +192,7 @@ const builtInArazzo1Rules = [
   'spec-no-invalid-jsonpath-expressions',
   'spec-no-invalid-runtime-expressions',
   'spec-outputs-invalid-map-name',
+  'spec-reusableObject-reference-defined',
   'spec-sourceDescriptions-defined',
   'spec-querystring-parameters',
   'spec-step-dependsOn-defined',

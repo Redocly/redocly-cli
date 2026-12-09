@@ -43,6 +43,7 @@ All the rules are of severity `error`:
 - [spec-action-mutually-exclusive-fields](./arazzo/spec-action-mutually-exclusive-fields.md)
 - [spec-action-workflowId-defined](./arazzo/spec-action-workflowId-defined.md)
 - [spec-querystring-parameters (Arazzo)](./arazzo/spec-querystring-parameters.md)
+- [spec-reusableObject-reference-defined](./arazzo/spec-reusableObject-reference-defined.md)
 - [spec-sourceDescriptions-defined](./arazzo/spec-sourceDescriptions-defined.md)
 - [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md)
 - [spec-step-mutually-exclusive-fields](./arazzo/spec-step-mutually-exclusive-fields.md)
