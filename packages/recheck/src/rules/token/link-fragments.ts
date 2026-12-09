@@ -215,9 +215,7 @@ const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 type TargetEntry = {
   mtimeMs: number;
   exists: boolean;
-  // Path of a Markdown target that can have anchors. `null` for any other target.
   markdownPath: string | null;
-  // Anchors of the target. `undefined` until a link with a fragment needs them.
   fragments?: Map<string, number> | null;
 };
 const targetCache = new Map<string, TargetEntry>();
@@ -246,7 +244,6 @@ function resolveTargetFile(absolutePath: string): TargetEntry {
   return entry;
 }
 
-// Anchors of a target. The file is read and parsed only when a link with a fragment needs them.
 function targetFragments(entry: TargetEntry, markdoc: boolean): Map<string, number> | null {
   if (entry.fragments !== undefined) return entry.fragments;
   entry.fragments = null;
