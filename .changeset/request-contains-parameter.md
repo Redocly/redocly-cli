@@ -3,4 +3,4 @@
 '@redocly/cli': minor
 ---
 
-Added the `request-contains-parameter` rule, which requires that OpenAPI operations define the specified parameters.
+Added the `request-contains-parameter` rule, which requires OpenAPI operations to define the specified parameters.

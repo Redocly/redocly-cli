@@ -17,7 +17,7 @@ Requires that operations define the specified parameters.
 
 In some cases, it is important to design an API so that every request carries specific parameters.
 A common example is a request ID header for tracing.
-This rule helps achieve the desired consistency across all or some operations in an API.
+The `request-contains-parameter` rule helps achieve the desired consistency across all or some operations in an API.
 
 A parameter defined on the path item counts for every operation of that path.
 
