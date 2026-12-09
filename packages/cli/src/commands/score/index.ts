@@ -8,16 +8,16 @@ import {
   bundle,
   logger,
   HandledError,
+  type BundleResult,
   type CollectSpecData,
   type Config,
-  type Document,
 } from '@redocly/openapi-core';
 import * as colors from 'colorette';
 import { performance } from 'perf_hooks';
 
 import type { Entrypoint } from '../../types.js';
-import { renderBanner } from '../../utils/banner.js';
 import {
+  formatPath,
   getFallbackApisOrExit,
   handleError,
   printExecutionTime,
@@ -41,20 +41,14 @@ import type { DebugMediaTypeLog, ScoreFormat, ScoreResult } from './types.js';
 const SCORE_DOCS_URL = 'https://redocly.com/docs/cli/commands/score?source=cli';
 
 export type ScoreArgv = {
-  apis?: string[];
+  apis: string[];
   format: ScoreFormat;
   'operation-details'?: boolean;
   'debug-operation-id'?: string;
 };
 
 export async function handleScore({ argv, config, collectSpecData }: CommandArgs<ScoreArgv>) {
-  // FIXME: replace these lines with `const { apis = [] } = argv;` when `getDeprecatedFirstApi` goes.
-  // The first API stays out of `argv`, so the usage data shows that the run had no API argument.
-  const firstApi = argv.apis?.length ? undefined : getDeprecatedFirstApi(config);
-  const apis = firstApi === undefined ? (argv.apis ?? []) : [firstApi];
-  if (apis.length === 0) {
-    throw new HandledError('No API to process. Pass an API to the command: `redocly score <api>`.');
-  }
+  const { apis } = argv;
   const debugOpId = argv['debug-operation-id'];
   if (debugOpId !== undefined && argv.format === 'ndjson') {
     throw new HandledError('To debug an operation, use the `stylish` or `json` format.');
@@ -131,13 +125,24 @@ async function scoreApi(
 ) {
   const aliasConfig = config.forAlias(alias);
   const externalRefResolver = new BaseResolver(aliasConfig.resolve);
-  let document: Document;
+  let bundleResult: BundleResult;
   try {
-    const bundleResult = await bundle({ config: aliasConfig, ref: path });
-    document = bundleResult.bundle;
+    bundleResult = await bundle({ config: aliasConfig, ref: path });
   } catch (error) {
     handleError(error, path);
   }
+  // The score would leave out the target of a $ref that doesn't resolve.
+  const bundleErrors = bundleResult.problems.filter(
+    ({ severity, ignored }) => severity === 'error' && !ignored
+  );
+  if (bundleErrors.length > 0) {
+    const causes = bundleErrors.map(
+      ({ message, location: [{ source, pointer }] }) =>
+        `  - ${message} at ${formatPath(source.absoluteRef)}${pointer ?? ''}`
+    );
+    throw new HandledError(`Failed to resolve API description at ${path}:\n\n${causes.join('\n')}`);
+  }
+  const document = bundleResult.bundle;
   collectSpecData?.(document);
 
   const specVersion = detectSpec(document.parsed);
@@ -223,23 +228,4 @@ function printFailure(api: string, startedAt: number, error: Error, format: Scor
   } else if (error instanceof HandledError) {
     logger.error(`${error.message}\n\n`);
   }
-}
-
-// FIXME: remove this function when the deprecation period ends, a week to a month after the release.
-// Before, `score` without an API took the first API of the configuration file.
-// Such a run now fails, because the command processes the APIs that the command line names.
-// Until then, it gets the first API as its `api` argument and a deprecation banner.
-// `build-docs`, `stats`, `score`, and `scorecard-classic` each hold a copy of this function.
-function getDeprecatedFirstApi(config: Config): string | undefined {
-  const [firstApi] = Object.keys(config.resolvedConfig.apis ?? {});
-  if (firstApi !== undefined) {
-    logger.info(
-      renderBanner([
-        'Deprecated: score without an API takes the first API of the configuration file.',
-        'A later release requires the API.',
-        `Pass the API: ${colors.cyan('redocly score <api>')}`,
-      ])
-    );
-  }
-  return firstApi;
 }

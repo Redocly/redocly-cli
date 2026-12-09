@@ -1559,6 +1559,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "boolean",
       },
       "schemasExpansionLevel": [Function],
+      "servers": "GrpcServerList",
       "sortRequiredPropsFirst": {
         "type": "boolean",
       },
@@ -1574,6 +1575,34 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "languages": "CodeSampleLanguageList",
     },
+    "required": undefined,
+  },
+  "GrpcServer": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "description": {
+        "type": "string",
+      },
+      "url": {
+        "pattern": "^(grpcs?://)?[^/\\s]+:\\d+$",
+        "type": "string",
+      },
+    },
+    "required": [
+      "url",
+    ],
+  },
+  "GrpcServerList": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "GrpcServer",
+    "properties": {},
     "required": undefined,
   },
   "MockServer": {
@@ -3376,6 +3405,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         ],
         "type": "string",
       },
+      "pullRequests": "PlatformAgentDutyPullRequests",
       "rules": {
         "type": "string",
       },
@@ -3483,6 +3513,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "minLength": 1,
         "type": "string",
       },
+      "pullRequests": "PlatformAgentDutyPullRequests",
       "sourceRepositories": [Function],
       "sources": [Function],
       "title": {
@@ -3523,6 +3554,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         ],
         "type": "string",
       },
+      "pullRequests": "PlatformAgentDutyPullRequests",
       "rules": {
         "type": "string",
       },
@@ -3542,6 +3574,22 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {},
     "required": undefined,
   },
+  "PlatformAgentDutyPullRequests": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "autofix": {
+        "type": "boolean",
+      },
+      "autoreply": {
+        "type": "boolean",
+      },
+    },
+    "required": undefined,
+  },
   "PlatformAgentFeedbackDuty": {
     "additionalProperties": undefined,
     "deprecatedProperties": undefined,
@@ -3559,6 +3607,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         ],
         "type": "string",
       },
+      "pullRequests": "PlatformAgentDutyPullRequests",
       "rules": {
         "type": "string",
       },
@@ -3814,6 +3863,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         ],
         "type": "string",
       },
+      "pullRequests": "PlatformAgentDutyPullRequests",
       "rules": {
         "type": "string",
       },
@@ -3878,6 +3928,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         ],
         "type": "string",
       },
+      "pullRequests": "PlatformAgentDutyPullRequests",
       "rules": {
         "type": "string",
       },
@@ -3897,6 +3948,34 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {},
     "required": undefined,
   },
+  "PlatformAgentTranslationDuty": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "disabled": {
+        "type": "boolean",
+      },
+      "mcpServers": [Function],
+      "name": {
+        "enum": [
+          "translation",
+        ],
+        "type": "string",
+      },
+      "pullRequests": "PlatformAgentDutyPullRequests",
+      "rules": {
+        "type": "string",
+      },
+      "sourceRepositories": [Function],
+      "trigger": [Function],
+    },
+    "required": [
+      "name",
+    ],
+  },
   "PlatformAgentWriterDuty": {
     "additionalProperties": undefined,
     "deprecatedProperties": undefined,
@@ -3909,11 +3988,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "name": {
         "enum": [
-          "followUpOnPullRequest",
           "updateFromCodeChanges",
         ],
         "type": "string",
       },
+      "pullRequests": "PlatformAgentDutyPullRequests",
     },
     "required": [
       "name",
@@ -15799,6 +15878,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "array",
       },
       "suggestedPages": "rootRedoclyConfigSchema.env_additionalProperties.search.suggestedPages",
+      "synonyms": "rootRedoclyConfigSchema.env_additionalProperties.search.synonyms",
     },
     "required": undefined,
   },
@@ -15907,6 +15987,30 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "page",
     ],
   },
+  "rootRedoclyConfigSchema.env_additionalProperties.search.synonyms": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": [Function],
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.search.synonyms_items_1": {
+    "additionalProperties": {
+      "items": {
+        "type": "string",
+      },
+      "minItems": 1,
+      "type": "array",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
   "rootRedoclyConfigSchema.env_additionalProperties.seo": {
     "additionalProperties": undefined,
     "deprecatedProperties": undefined,
@@ -15914,6 +16018,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
+      "apiCatalog": "rootRedoclyConfigSchema.env_additionalProperties.seo.apiCatalog",
       "description": {
         "type": "string",
         "uiHint": "textarea",
@@ -15940,6 +16045,19 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "title": {
         "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.seo.apiCatalog": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
       },
     },
     "required": undefined,
@@ -21610,6 +21728,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "array",
       },
       "suggestedPages": "rootRedoclyConfigSchema.env_additionalProperties.theme.search.suggestedPages",
+      "synonyms": "rootRedoclyConfigSchema.env_additionalProperties.theme.search.synonyms",
     },
     "required": undefined,
   },
@@ -21717,6 +21836,30 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "required": [
       "page",
     ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.search.synonyms": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": [Function],
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.search.synonyms_items_1": {
+    "additionalProperties": {
+      "items": {
+        "type": "string",
+      },
+      "minItems": 1,
+      "type": "array",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
   },
   "rootRedoclyConfigSchema.env_additionalProperties.theme.sidebar": {
     "additionalProperties": undefined,
@@ -24919,6 +25062,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "array",
       },
       "suggestedPages": "rootRedoclyConfigSchema.search.suggestedPages",
+      "synonyms": "rootRedoclyConfigSchema.search.synonyms",
     },
     "required": undefined,
   },
@@ -25027,6 +25171,30 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "page",
     ],
   },
+  "rootRedoclyConfigSchema.search.synonyms": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": [Function],
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.search.synonyms_items_1": {
+    "additionalProperties": {
+      "items": {
+        "type": "string",
+      },
+      "minItems": 1,
+      "type": "array",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
   "rootRedoclyConfigSchema.seo": {
     "additionalProperties": undefined,
     "deprecatedProperties": undefined,
@@ -25034,6 +25202,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
+      "apiCatalog": "rootRedoclyConfigSchema.seo.apiCatalog",
       "description": {
         "type": "string",
         "uiHint": "textarea",
@@ -25060,6 +25229,19 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "title": {
         "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.seo.apiCatalog": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
       },
     },
     "required": undefined,
