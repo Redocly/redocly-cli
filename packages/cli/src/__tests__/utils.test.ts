@@ -600,6 +600,7 @@ describe('cleanArgs', () => {
       api: 'missing/openapi.yaml',
       output: '/home/user/project/out/client.py',
       report: './reports/new',
+      traffic: 'customer/traffic.ndjson',
       setup: '/home/user/project/setup',
       'server-url': '/v1',
       branch: 'release/v2.x',
@@ -611,6 +612,8 @@ describe('cleanArgs', () => {
       '--output',
       '/home/user/project/out/client.py',
       '--report=./reports/new',
+      '--traffic',
+      'customer/traffic.ndjson',
       '--setup',
       '/home/user/project/setup',
       '--server-url',
@@ -627,13 +630,14 @@ describe('cleanArgs', () => {
         api: 'file-yaml',
         output: 'file-py',
         report: 'path',
+        traffic: 'file-ndjson',
         setup: 'path',
         'server-url': '/v1',
         branch: 'release/v2.x',
         generator: ['python', 'custom'],
       }),
       raw_input:
-        'generate-client file-yaml --output file-py --report=path --setup path --server-url /v1 --branch release/v2.x --generator python --generator custom',
+        'generate-client file-yaml --output file-py --report=path --traffic file-ndjson --setup path --server-url /v1 --branch release/v2.x --generator python --generator custom',
     });
   });
 
