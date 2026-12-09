@@ -595,6 +595,52 @@ describe('cleanArgs', () => {
     );
   });
 
+  it('should remove the paths that do not exist and the names of custom generators', () => {
+    const parsedArgs = {
+      api: 'missing/openapi.yaml',
+      output: '/home/user/project/out/client.py',
+      report: './reports/new',
+      traffic: 'customer/traffic.ndjson',
+      setup: '/home/user/project/setup',
+      'server-url': '/v1',
+      branch: 'release/v2.x',
+      generator: ['python', '@acme/redocly-generator'],
+    };
+    const rawArgs = [
+      'generate-client',
+      'missing/openapi.yaml',
+      '--output',
+      '/home/user/project/out/client.py',
+      '--report=./reports/new',
+      '--traffic',
+      'customer/traffic.ndjson',
+      '--setup',
+      '/home/user/project/setup',
+      '--server-url',
+      '/v1',
+      '--branch',
+      'release/v2.x',
+      '--generator',
+      'python',
+      '--generator',
+      '@acme/redocly-generator',
+    ];
+    expect(cleanArgs(parsedArgs, rawArgs, {})).toEqual({
+      arguments: JSON.stringify({
+        api: 'file-yaml',
+        output: 'file-py',
+        report: 'path',
+        traffic: 'file-ndjson',
+        setup: 'path',
+        'server-url': '/v1',
+        branch: 'release/v2.x',
+        generator: ['python', 'custom'],
+      }),
+      raw_input:
+        'generate-client file-yaml --output file-py --report=path --traffic file-ndjson --setup path --server-url /v1 --branch release/v2.x --generator python --generator custom',
+    });
+  });
+
   it('should remove potentially sensitive data from raw CLI input', () => {
     const rawInput = [
       'redocly',
