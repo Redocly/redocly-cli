@@ -33,7 +33,7 @@ describe('Arazzo no-message-expression-without-asyncapi', () => {
                     customer:
                       name: $message.payload#/customerName
                 successCriteria:
-                  - condition: $message.payload#/status == 'placed'
+                  - condition: $statusCode == 201 && $message.payload#/status == 'placed'
                 onSuccess:
                   - name: finish
                     type: end
@@ -62,6 +62,12 @@ describe('Arazzo no-message-expression-without-asyncapi', () => {
                 parameters:
                   - name: status
                     value: $message.payload#/status
+              - stepId: ping
+                x-operation:
+                  url: http://localhost:4000/ping
+                  method: post
+                outputs:
+                  orderId: $message.payload#/id
           - workflowId: notify-customer
             steps:
               - stepId: list-orders
@@ -192,6 +198,20 @@ describe('Arazzo no-message-expression-without-asyncapi', () => {
           "severity": "error",
           "suggest": [],
         },
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/3/outputs/orderId",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "\`$message\` has no value in this step. Only a step that calls an AsyncAPI operation receives a message.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/no-message-expression-without-asyncapi",
+          "ruleId": "no-message-expression-without-asyncapi",
+          "severity": "error",
+          "suggest": [],
+        },
       ]
     `);
   });
@@ -277,7 +297,7 @@ describe('Arazzo no-message-expression-without-asyncapi', () => {
                 operationId: $sourceDescriptions.cafe-api.createOrder
                 requestBody:
                   payload:
-                    note: Reply to this $message.
+                    note: Read the $message.payload section of the guide.
                 outputs:
                   orderId: $response.body#/id
               - stepId: receive-order-update
@@ -398,6 +418,39 @@ describe('Arazzo no-message-expression-without-asyncapi', () => {
           version: 1.0.0
         sourceDescriptions:
           - name: cafe-api
+            type: openapi
+            url: openapi.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: create-order
+                operationId: createOrder
+                outputs:
+                  orderId: $message.payload#/id
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        rules: { 'no-message-expression-without-asyncapi': 'error' },
+      }),
+    });
+
+    expect(results).toEqual([]);
+  });
+
+  it('does not stop the lint when sourceDescriptions is not a list', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.0
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          cafe-api:
             type: openapi
             url: openapi.yaml
         workflows:

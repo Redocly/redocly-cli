@@ -6,9 +6,12 @@ import type { UserContext } from '../../walk.js';
 // The name in `$sourceDescriptions.<name>.<reference>` and in `{$sourceDescriptions.<name>.url}#/paths/...`
 const SOURCE_DESCRIPTION_REFERENCE = /\$sourceDescriptions\.([^.}#]+)/;
 
-// `$message.` followed by one of the sources the runtime expression grammar allows after it,
-// so a sentence that ends with `$message.` is not taken for an expression
-const MESSAGE_EXPRESSION = /\$message\.(header|query|path|body|payload)/;
+// A value is an expression when it starts with `$`, and it embeds an expression inside `{}`.
+// Other text that mentions `$message.` is sent as it is.
+const MESSAGE_EXPRESSION = /^\$message\.|\{\s*\$message\./;
+
+// A condition also uses an expression as an operand, such as `$message.payload#/status == 'ready'`.
+const MESSAGE_EXPRESSION_IN_CONDITION = /\$message\./;
 
 export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
   // an `arazzo` source description defines workflows, not operations, so it is in neither collection
@@ -19,6 +22,8 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
   // `undefined` when the source description of the step is not known or has no `type`
   function getStepSourceType(step: Step) {
     if (step.workflowId !== undefined) return 'arazzo';
+    // the Respect `x-operation` extension sends an HTTP request, as a call to an OpenAPI operation does
+    if (step['x-operation'] !== undefined) return 'openapi';
 
     // a step with `channelPath` calls an AsyncAPI channel, so it is never reported
     const reference = step.operationId ?? step.operationPath;
@@ -39,11 +44,16 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
   }
 
   // A request body payload and a parameter value can nest expressions at any depth.
-  function checkMessageExpressions(value: unknown, ctx: UserContext, path: string[] = []) {
+  function checkMessageExpressions(
+    value: unknown,
+    ctx: UserContext,
+    path: string[] = [],
+    messageExpression = MESSAGE_EXPRESSION
+  ) {
     if (!isStepWithoutMessage) return;
 
     if (typeof value === 'string') {
-      if (!MESSAGE_EXPRESSION.test(value)) return;
+      if (!messageExpression.test(value)) return;
 
       ctx.report({
         message:
@@ -61,6 +71,9 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
 
   return {
     SourceDescriptions(sourceDescriptions) {
+      // The value can have a wrong type: this rule also runs on a description that `struct` rejects.
+      if (!Array.isArray(sourceDescriptions)) return;
+
       for (const sourceDescription of sourceDescriptions) {
         if (sourceDescription?.type === 'arazzo') continue;
 
@@ -95,7 +108,12 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
     },
     CriterionObject(criterion, ctx: UserContext) {
       checkMessageExpressions(criterion.context, ctx, ['context']);
-      checkMessageExpressions(criterion.condition, ctx, ['condition']);
+      checkMessageExpressions(
+        criterion.condition,
+        ctx,
+        ['condition'],
+        MESSAGE_EXPRESSION_IN_CONDITION
+      );
     },
     Outputs(outputs, ctx: UserContext) {
       checkMessageExpressions(outputs, ctx);
