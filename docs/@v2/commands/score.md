@@ -46,7 +46,8 @@ The following subscores are normalized to 0–1 and combined into the composite 
 
 `parameterSimplicity`, `schemaSimplicity`, `documentationQuality`, `constraintClarity`, `exampleCoverage`, `errorClarity`, `dependencyClarity`, `identifierClarity`, `polymorphismClarity`, `discoverability`.
 
-The `discoverability` subscore reflects the total number of operations in the API. Larger APIs (approaching 1,000+ operations) receive a lower discoverability score because finding the right endpoint becomes harder for both humans and AI agents.
+The `discoverability` subscore reflects the total number of operations in the API.
+Larger APIs (approaching 1,000+ operations) receive a lower discoverability score because finding the right endpoint becomes harder for both humans and AI agents.
 
 ### Hotspots
 
@@ -187,7 +188,8 @@ Each line has the fields of the JSON output, plus `api` and `totalTimeMs`.
 `api` is the argument as you passed it, or the matched path for a glob.
 `totalTimeMs` is the time to score that API in milliseconds.
 
-When the command can't score an API, the line has `errorCode` and `error` instead of the scores, and the command goes on with the next API.
+When the command can't score an API, the line has `errorCode` and `error` instead of the scores.
+The command continues with the next API.
 `errorCode` names the kind of failure, and `error` describes it.
 The command exits with code `1` when any API fails.
 

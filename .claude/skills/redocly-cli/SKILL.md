@@ -21,7 +21,8 @@ Read `redocly.yaml` first. It tells you:
 
 A command run (like lint or bundle) with no API argument applies to every entry in `apis`.
 `build-docs`, `stats`, and `scorecard-classic` process one API, so always pass it: `redocly build-docs my-api`.
-`score` processes the APIs you pass, and `--format=ndjson` prints one JSON line for each of them; the line of an API that fails has `errorCode` and `error`.
+`score` processes the APIs you pass, and `--format=ndjson` prints one JSON line for each of them.
+The line of an API that fails has `errorCode` and `error`.
 Point at a different config with `--config <path>`.
 
 ## Quick reference
