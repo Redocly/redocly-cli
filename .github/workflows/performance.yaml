@@ -61,8 +61,8 @@ jobs:
           npm run test # This command is generated and injected into package.json in the previous step.
           cat benchmark_bundle.md benchmark_lint.md benchmark_check-config.md
 
-      # The recheck benchmark runs recheck on the `docs` folder 24 times, so it runs only
-      # on the release PR and on a PR that changes `packages/recheck`.
+      # The recheck benchmark runs recheck on the `docs` folder 12 times for each version,
+      # so it runs only on the release PR and on a PR that changes `packages/recheck`.
       - name: Check for recheck changes
         id: recheck-changes
         run: |
