@@ -884,6 +884,45 @@ describe('Oas3.2 struct', () => {
       ]
     `);
   });
+
+  it('should report a $self with a fragment identifier', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        $self: https://cafe.cloud.redocly.com/openapi.yaml#/paths
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths: {}
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/$self",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "The "$self" field must match the pattern "^[^#]*$".",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
 });
 
 describe('AsyncAPI bindings struct', () => {
