@@ -14,7 +14,9 @@ const STEP_PATH_FIELDS = [
 
 export const SpecSourceDescriptionsDefined: Arazzo1Rule = () => {
   const sourceDescriptionNames = new Set<string>();
-  const sourceDescriptionUrls = new Set<string>();
+  // Respect also resolves an `operationPath` that starts with the `url` of an OpenAPI or an Arazzo
+  // source description.
+  const operationSourceUrls = new Set<string>();
 
   // The value can have a wrong type: this rule also runs on a description that `struct` rejects.
   function checkReference(
@@ -47,8 +49,12 @@ export const SpecSourceDescriptionsDefined: Arazzo1Rule = () => {
         const name = sourceDescription?.name;
         if (typeof name === 'string') sourceDescriptionNames.add(name);
 
-        const url = sourceDescription?.url;
-        if (typeof url === 'string') sourceDescriptionUrls.add(url);
+        if (
+          (sourceDescription?.type === 'openapi' || sourceDescription?.type === 'arazzo') &&
+          typeof sourceDescription.url === 'string'
+        ) {
+          operationSourceUrls.add(sourceDescription.url);
+        }
       }
     },
     Step(step, ctx) {
@@ -61,9 +67,8 @@ export const SpecSourceDescriptionsDefined: Arazzo1Rule = () => {
           continue;
         }
 
-        // Respect also resolves a path that starts with the `url` of a source description.
         const [documentUrl] = path.split('#');
-        if (sourceDescriptionUrls.has(documentUrl)) continue;
+        if (field === 'operationPath' && operationSourceUrls.has(documentUrl)) continue;
 
         ctx.report({
           message: `The \`${field}\` must reference a source description with a runtime expression, for example \`{$sourceDescriptions.<name>.url}\`.`,

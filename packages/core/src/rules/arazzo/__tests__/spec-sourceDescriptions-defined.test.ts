@@ -193,6 +193,11 @@ describe('Arazzo spec-sourceDescriptions-defined', () => {
               - stepId: wait-for-order
                 channelPath: orderReady
                 action: receive
+              - stepId: list-menu-items
+                operationPath: 'order-events.yaml#/paths/~1menu/get'
+              - stepId: wait-for-delivery
+                channelPath: 'order-events.yaml#/channels/orderDelivered'
+                action: receive
       `,
       'arazzo.yaml'
     );
@@ -225,6 +230,34 @@ describe('Arazzo spec-sourceDescriptions-defined', () => {
           "location": [
             {
               "pointer": "#/workflows/0/steps/1/channelPath",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The \`channelPath\` must reference a source description with a runtime expression, for example \`{$sourceDescriptions.<name>.url}\`.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-sourcedescriptions-defined",
+          "ruleId": "spec-sourceDescriptions-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/2/operationPath",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The \`operationPath\` must reference a source description with a runtime expression, for example \`{$sourceDescriptions.<name>.url}\`.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-sourcedescriptions-defined",
+          "ruleId": "spec-sourceDescriptions-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/3/channelPath",
               "reportOnKey": false,
               "source": "arazzo.yaml",
             },
