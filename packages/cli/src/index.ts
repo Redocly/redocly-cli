@@ -68,12 +68,12 @@ cli
   .help('help', 'Show help.')
   .parserConfiguration({ 'greedy-arrays': false, 'boolean-negation': false })
   .command(
-    'stats [api]',
+    'stats <api>',
     'Show statistics for an API description.',
     (yargs) =>
       yargs
         .env('REDOCLY_CLI_STATS')
-        .positional('api', { type: 'string' })
+        .positional('api', { type: 'string', demandOption: true })
         .option({
           config: { description: 'Path to the config file.', type: 'string' },
           'lint-config': {
@@ -204,12 +204,12 @@ cli
     }
   )
   .command(
-    'score [apis...]',
+    'score <apis...>',
     'Score API descriptions for integration simplicity and agent readiness.',
     (yargs) =>
       yargs
         .env('REDOCLY_CLI_SCORE')
-        .positional('apis', { array: true, type: 'string' })
+        .positional('apis', { array: true, type: 'string', demandOption: true })
         .option({
           config: { description: 'Path to the config file.', type: 'string' },
           'lint-config': {
@@ -950,11 +950,11 @@ cli
     }
   )
   .command(
-    'build-docs [api]',
+    'build-docs <api>',
     'Produce API documentation as an HTML file',
     (yargs) =>
       yargs
-        .positional('api', { type: 'string' })
+        .positional('api', { type: 'string', demandOption: true })
         .options({
           o: {
             describe: 'Output destination file.',
@@ -1554,10 +1554,10 @@ cli
     }
   )
   .command(
-    'scorecard-classic [api]',
+    'scorecard-classic <api>',
     'Run quality scorecards with multiple rule levels to validate and maintain API description standards.',
     (yargs) => {
-      return yargs.positional('api', { type: 'string' }).option({
+      return yargs.positional('api', { type: 'string', demandOption: true }).option({
         config: {
           describe: 'Path to the config file.',
           type: 'string',
