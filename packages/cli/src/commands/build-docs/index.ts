@@ -47,15 +47,7 @@ export const handlerBuildCommand = async ({
 
   const startedAt = performance.now();
 
-  // FIXME: replace this line with `const { api } = argv;` when `getDeprecatedFirstApi` goes.
-  // The first API stays out of `argv`, so the usage data shows that the run had no API argument.
-  const api = argv.api ?? getDeprecatedFirstApi(config);
-  if (api === undefined) {
-    throw new HandledError(
-      'No API to process. Pass an API to the command: `redocly build-docs <api>`.'
-    );
-  }
-  const [{ path: pathToApi, alias }] = await getFallbackApisOrExit([api], config);
+  const [{ path: pathToApi, alias }] = await getFallbackApisOrExit([argv.api], config);
 
   const apiRef = isAbsoluteUrl(pathToApi) ? pathToApi : resolve(pathToApi);
   const aliasConfig = config.forAlias(alias);
@@ -92,25 +84,6 @@ export const handlerBuildCommand = async ({
     `\n🎉 bundled successfully in: ${options.output} (${sizeInKiB} KiB) [⏱ ${elapsed}].\n`
   );
 };
-
-// FIXME: remove this function when the deprecation period ends, a week to a month after the release.
-// Before, `build-docs` without an API took the first API of the configuration file.
-// Such a run now fails, because the command processes one API, which the command line names.
-// Until then, it gets the first API as its `api` argument and a deprecation banner.
-// `build-docs`, `stats`, `score`, and `scorecard-classic` each hold a copy of this function.
-function getDeprecatedFirstApi(config: Config): string | undefined {
-  const [firstApi] = Object.keys(config.resolvedConfig.apis ?? {});
-  if (firstApi !== undefined) {
-    logger.info(
-      renderBanner([
-        'Deprecated: build-docs without an API takes the first API of the configuration file.',
-        'A later release requires the API.',
-        `Pass the API: ${cyan('redocly build-docs <api>')}`,
-      ])
-    );
-  }
-  return firstApi;
-}
 
 const unsupportedSpecNames: Partial<Record<SpecMajorVersion, string>> = {
   arazzo1: 'Arazzo',
