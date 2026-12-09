@@ -80,25 +80,25 @@ API coverage of orders-api (menu-errors.arazzo.yaml)
   schema properties  ░░░░░░░░░░░░░░░░░░░░    0%    0/16
   response codes     ░░░░░░░░░░░░░░░░░░░░    0%     0/4
 
-Operations of menu-api               Parameters  Responses  Properties  Not covered
----------------------------------------------------------------------------------------------------
-GET  /menu                                  1/2        1/2        4/10  query parameters: search
-                                                                        responses: 200
-                                                                        400 body: details
-POST /menu                                    -        0/1         0/2  not called
-GET  /menu-item-images/{menuItemId}         1/2        1/2         4/5  query parameters: photoSize
-                                                                        responses: 200
-                                                                        404 body: details
----------------------------------------------------------------------------------------------------
-All operations                              2/4        2/5        8/17  2 of 3 operations called
+Operations of menu-api               Parameters  Response codes  Schema properties  Not covered
+---------------------------------------------------------------------------------------------------------------
+GET  /menu                                  1/2             1/2               4/10  query parameters: search
+                                                                                    response codes: 200
+                                                                                    400 body: details
+POST /menu                                    -             0/1                0/2  not called
+GET  /menu-item-images/{menuItemId}         1/2             1/2                4/5  query parameters: photoSize
+                                                                                    response codes: 200
+                                                                                    404 body: details
+---------------------------------------------------------------------------------------------------------------
+All operations                              2/4             2/5               8/17  2 of 3 operations called
 
-Operations of orders-api  Parameters  Responses  Properties  Not covered
--------------------------------------------------------------------------------------
-GET  /orders                     0/1        0/1         0/3  not called
-POST /orders                       -        0/2        0/11  not called
-GET  /orders/{orderId}           0/1        0/1         0/2  not called
--------------------------------------------------------------------------------------
-All operations                   0/2        0/4        0/16  0 of 3 operations called
+Operations of orders-api  Parameters  Response codes  Schema properties  Not covered
+-------------------------------------------------------------------------------------------------
+GET  /orders                     0/1             0/1                0/3  not called
+POST /orders                       -             0/2               0/11  not called
+GET  /orders/{orderId}           0/1             0/1                0/2  not called
+-------------------------------------------------------------------------------------------------
+All operations                   0/2             0/4               0/16  0 of 3 operations called
  
 
 

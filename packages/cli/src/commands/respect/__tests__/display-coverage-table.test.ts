@@ -54,17 +54,16 @@ describe('formatOperationsCoverage', () => {
 
     expect(stripAnsiCodes(formatOperationsCoverage('cafe', description, 96)))
       .toMatchInlineSnapshot(`
-      "Operations of cafe        Parameters  Responses  Properties  Not covered
-      ------------------------------------------------------------------------------------------------
-      GET    /menu                     1/5        1/2         2/4  query parameters: search, category,
-                                                                     includeUnavailable
-                                                                   header parameters: Accept-Language
-                                                                   responses: 400
-                                                                   200 body: items[].price
-      DELETE /orders/{orderId}         0/1        0/2         0/2  not called
-      ------------------------------------------------------------------------------------------------
-      All operations                   1/6        1/4         2/6  1 of 2 operations called
-      "
-    `);
+        "Operations of cafe        Parameters  Response codes  Schema properties  Not covered
+        ------------------------------------------------------------------------------------------------
+        GET    /menu                     1/5             1/2                2/4  query parameters: search, category, includeUnavailable
+                                                                                 header parameters: Accept-Language
+                                                                                 response codes: 400
+                                                                                 200 body: items[].price
+        DELETE /orders/{orderId}         0/1             0/2                0/2  not called
+        ------------------------------------------------------------------------------------------------
+        All operations                   1/6             1/4                2/6  1 of 2 operations called
+        "
+      `);
   });
 });

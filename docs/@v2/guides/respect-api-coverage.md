@@ -260,14 +260,14 @@ npx @redocly/cli@latest respect cafe.arazzo.yaml --coverage --verbose
 After the coverage numbers, Respect prints a table for the API description:
 
 ```bash
-Operations of cafe        Parameters  Responses  Properties  Not covered
--------------------------------------------------------------------------------------
-GET    /menu                     1/1        1/1         3/3
-GET    /orders/{orderId}         2/2        1/2         1/4  responses: 200
-                                                             404 body: detail
-DELETE /orders/{orderId}         0/2        0/2         0/2  not called
--------------------------------------------------------------------------------------
-All operations                   3/5        2/5         4/9  2 of 3 operations called
+Operations of cafe        Parameters  Response codes  Schema properties  Not covered
+-------------------------------------------------------------------------------------------------
+GET    /menu                     1/1             1/1                3/3
+GET    /orders/{orderId}         2/2             1/2                1/4  response codes: 200
+                                                                         404 body: detail
+DELETE /orders/{orderId}         0/2             0/2                0/2  not called
+-------------------------------------------------------------------------------------------------
+All operations                   3/5             2/5                4/9  2 of 3 operations called
 
 ```
 
@@ -277,7 +277,7 @@ Read the table one operation at a time:
 - A step called `GET /orders/{orderId}`, but only with an unknown order.
   The `200` response is not covered, and the `404` body had no `detail`.
   The properties are `1/4`, because the two properties of the `200` response count as not covered too.
-  The table does not list them, because their response is already in `responses`.
+  The table does not list them, because their response is already in `response codes`.
 - No step called `DELETE /orders/{orderId}`, so the table says `not called`.
   Every item of such an operation is not covered.
 

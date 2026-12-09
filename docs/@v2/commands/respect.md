@@ -488,18 +488,18 @@ The requests of different files add up there.
 
 With `--verbose`, the command also prints a table for every API description.
 The table has a row for every operation.
-For its parameters, responses, and schema properties, the row gives the number of covered items out of the documented ones.
+For its parameters, response codes, and schema properties, the row gives the number of covered items out of the documented ones.
 A dash means that the operation documents no items of that kind.
 The last row has the totals of the API description.
 
 The `Not covered` column lists what no step covered in the operation, one line for each topic:
 
 - `query parameters`, and the same for `path`, `header`, and `querystring` parameters.
-- `responses`, for the response codes that no step received.
+- `response codes`, for the response codes that no step received.
 - `request body`, for the properties of the request body that no step sent.
 - A response code and `body`, such as `201 body`, for the properties that a received response did not have.
 
-The table does not list the properties of a response that no step received, because the response itself is in `responses`.
+The table does not list the properties of a response that no step received, because the response itself is in `response codes`.
 An operation that no step called has `not called` in the column.
 
 In a property, `[]` stands for the items of a list.
@@ -510,17 +510,17 @@ In a terminal, a list that does not fit the width continues on the next line.
 The following table is the verbose output for `menu-api`:
 
 ```bash
-Operations of menu-api               Parameters  Responses  Properties  Not covered
----------------------------------------------------------------------------------------------------
-GET  /menu                                  1/2        1/2        4/10  query parameters: search
-                                                                        responses: 200
-                                                                        400 body: details
-POST /menu                                    -        0/1         0/2  not called
-GET  /menu-item-images/{menuItemId}         1/2        1/2         4/5  query parameters: photoSize
-                                                                        responses: 200
-                                                                        404 body: details
----------------------------------------------------------------------------------------------------
-All operations                              2/4        2/5        8/17  2 of 3 operations called
+Operations of menu-api               Parameters  Response codes  Schema properties  Not covered
+---------------------------------------------------------------------------------------------------------------
+GET  /menu                                  1/2             1/2               4/10  query parameters: search
+                                                                                    response codes: 200
+                                                                                    400 body: details
+POST /menu                                    -             0/1                0/2  not called
+GET  /menu-item-images/{menuItemId}         1/2             1/2                4/5  query parameters: photoSize
+                                                                                    response codes: 200
+                                                                                    404 body: details
+---------------------------------------------------------------------------------------------------------------
+All operations                              2/4             2/5               8/17  2 of 3 operations called
 ```
 
 Keep the following in mind when you read the numbers:

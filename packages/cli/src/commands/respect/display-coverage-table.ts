@@ -103,7 +103,7 @@ export function formatOperationsCoverage(
     isCalled: true,
   });
 
-  const headers = [`Operations of ${label}`, 'Parameters', 'Responses', 'Properties'];
+  const headers = [`Operations of ${label}`, 'Parameters', 'Response codes', 'Schema properties'];
   const nameWidth = Math.max(headers[0].length, ...rows.map(({ name }) => name.length));
   const countWidths = [0, 1, 2].map((countIndex) =>
     Math.max(headers[countIndex + 1].length, ...rows.map(({ counts }) => counts[countIndex].length))
@@ -148,7 +148,7 @@ function formatCount({ covered, total }: CoverageCount): string {
   return total === 0 ? '-' : `${covered}/${total}`;
 }
 
-// What is not covered, a line for each topic: the parameters of a location, the responses, and the properties of a body.
+// What is not covered, a line for each topic: the parameters of a location, the response codes, and the properties of a body.
 function formatNotCoveredTopics(missing: CoverageItem[]): string[] {
   const topics = new Map<string, string[]>();
   const add = (topic: string, name: string) =>
@@ -163,10 +163,10 @@ function formatNotCoveredTopics(missing: CoverageItem[]): string[] {
     }
   }
   if (missingStatuses.length > 0) {
-    topics.set('responses', missingStatuses);
+    topics.set('response codes', missingStatuses);
   }
   for (const item of missing) {
-    // a response that no step received is in `responses`, and its properties are not repeated
+    // a response that no step received is in `response codes`, and its properties are not repeated
     if (item.kind === 'property' && !missingStatuses.includes(item.status ?? '')) {
       add(item.status ? `${item.status} body` : 'request body', item.path);
     }
