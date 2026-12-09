@@ -1,6 +1,7 @@
 # spec-sourceDescriptions-defined
 
 Requires a `$sourceDescriptions.<name>` reference to use the `name` of a source description defined in `sourceDescriptions`.
+Requires the `operationPath` and the `channelPath` of a step to reference a source description.
 
 | Arazzo | Compatibility |
 | ------ | ------------- |
@@ -19,6 +20,13 @@ The `spec-sourceDescriptions-defined` rule reports such a reference in the follo
 - `channelPath` and `dependsOn` of a step (Arazzo 1.1).
 
 The rule does not check the `workflowId` of an action with the `end` type, because the field is not relevant there.
+
+The `operationPath` and the `channelPath` of a step combine a reference to a source description with a JSON Pointer.
+The Arazzo specification requires a runtime expression to identify the source description, such as `{$sourceDescriptions.<name>.url}#/paths/~1orders/post`.
+The rule reports an `operationPath` or a `channelPath` without a `$sourceDescriptions.<name>` reference, such as `#/paths/~1orders/post`, because the JSON Pointer alone does not tell which description it belongs to.
+
+Respect also resolves an `operationPath` that starts with the `url` of a source description, such as `cafe.yaml#/paths/~1orders/post`.
+The specification does not define this form, but the rule accepts it in both fields.
 
 The rule checks only the name of the source description.
 It does not check that the operation or the workflow exists in that source description.
@@ -62,6 +70,21 @@ workflows:
         operationPath: '{$sourceDescriptions.bakery-api.url}#/paths/~1orders/post'
 ```
 
+Example of an **incorrect** `channelPath` that references no source description:
+
+```yaml Incorrect example
+sourceDescriptions:
+  - name: order-events
+    type: asyncapi
+    url: order-events.yaml
+workflows:
+  - workflowId: place-order
+    steps:
+      - stepId: wait-for-order
+        channelPath: orderReady
+        action: receive
+```
+
 Example of a **correct** reference to a defined source description:
 
 ```yaml Correct example
@@ -74,6 +97,21 @@ workflows:
     steps:
       - stepId: create-order
         operationPath: '{$sourceDescriptions.cafe-api.url}#/paths/~1orders/post'
+```
+
+Example of a **correct** `channelPath` that references a source description:
+
+```yaml Correct example
+sourceDescriptions:
+  - name: order-events
+    type: asyncapi
+    url: order-events.yaml
+workflows:
+  - workflowId: place-order
+    steps:
+      - stepId: wait-for-order
+        channelPath: '{$sourceDescriptions.order-events.url}#/channels/orderReady'
+        action: receive
 ```
 
 ## Related rules

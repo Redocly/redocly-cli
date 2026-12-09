@@ -5,15 +5,16 @@ import type { UserContext } from '../../walk.js';
 // The name in `$sourceDescriptions.<name>.<reference>` and in `{$sourceDescriptions.<name>.url}#/paths/...`
 const SOURCE_DESCRIPTION_REFERENCE = /\$sourceDescriptions\.([^.}#]+)/;
 
-// The `spec-step-operationId-resolved` rule checks `operationId`.
-const STEP_REFERENCE_FIELDS = [
+// These fields must name the source description. A `workflowId` can also be a workflow of the same
+// document, and the `spec-step-operationId-resolved` rule checks `operationId`.
+const STEP_PATH_FIELDS = [
   'operationPath',
   'channelPath', // added in Arazzo 1.1
-  'workflowId',
 ] as const;
 
 export const SpecSourceDescriptionsDefined: Arazzo1Rule = () => {
   const sourceDescriptionNames = new Set<string>();
+  const sourceDescriptionUrls = new Set<string>();
 
   // The value can have a wrong type: this rule also runs on a description that `struct` rejects.
   function checkReference(
@@ -45,12 +46,33 @@ export const SpecSourceDescriptionsDefined: Arazzo1Rule = () => {
       for (const sourceDescription of sourceDescriptions) {
         const name = sourceDescription?.name;
         if (typeof name === 'string') sourceDescriptionNames.add(name);
+
+        const url = sourceDescription?.url;
+        if (typeof url === 'string') sourceDescriptionUrls.add(url);
       }
     },
     Step(step, ctx) {
-      for (const field of STEP_REFERENCE_FIELDS) {
-        checkReference(step[field], ctx, [field]);
+      for (const field of STEP_PATH_FIELDS) {
+        const path = step[field];
+        if (typeof path !== 'string') continue;
+
+        if (SOURCE_DESCRIPTION_REFERENCE.test(path)) {
+          checkReference(path, ctx, [field]);
+          continue;
+        }
+
+        // Respect also resolves a path that starts with the `url` of a source description.
+        const [documentUrl] = path.split('#');
+        if (sourceDescriptionUrls.has(documentUrl)) continue;
+
+        ctx.report({
+          message: `The \`${field}\` must reference a source description with a runtime expression, for example \`{$sourceDescriptions.<name>.url}\`.`,
+          location: ctx.location.child([field]),
+          reference: 'https://redocly.com/docs/cli/rules/arazzo/spec-sourcedescriptions-defined',
+        });
       }
+
+      checkReference(step.workflowId, ctx, ['workflowId']);
 
       // added in Arazzo 1.1
       if (Array.isArray(step.dependsOn)) {
