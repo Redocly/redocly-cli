@@ -9,6 +9,7 @@ export type ScalarSchema = {
   directResolveAs?: string;
   minimum?: number;
   format?: string;
+  uriReference?: 'srcSet' | 'icon';
   description?: string;
   documentationLink?: string;
 };
@@ -23,6 +24,7 @@ export type NormalizedScalarSchema = {
   resolvable: boolean;
   minimum?: number;
   format?: string;
+  uriReference?: 'srcSet' | 'icon';
   description?: string;
   documentationLink?: string;
 };
@@ -46,7 +48,7 @@ export type ResolveTypeFn = (value: any, key: string) => string | PropType;
 export type NormalizedNodeType = {
   name: string;
   properties: Record<string, NormalizedPropType | NormalizedResolveTypeFn>;
-  // the properties whose schema, or whose list items' schema, has `format: uri-reference`
+  // the properties whose schema has `uriReference`, or it or its list items have `format: uri-reference`
   uriReferenceProperties?: string[];
   additionalProperties?: NormalizedPropType | NormalizedResolveTypeFn;
   items?: NormalizedPropType | NormalizedResolveTypeFn;
@@ -178,9 +180,17 @@ export function isNamedType(t: NormalizedPropType): t is NormalizedNodeType {
   return typeof t?.name === 'string';
 }
 
-function isUriReference(prop: NormalizedPropType | NormalizedResolveTypeFn) {
+// how a property holds file paths: one path or a list of paths (`path`), `<path> <name>` pairs
+// (`srcSet`), a path or an icon name (`icon`); undefined when it holds none
+export function getUriReferenceKind(
+  prop: NormalizedPropType | NormalizedResolveTypeFn
+): 'path' | 'srcSet' | 'icon' | undefined {
   if (typeof prop === 'function' || !prop || isNamedType(prop)) {
-    return false;
+    return undefined;
   }
-  return (prop.format ?? prop.items?.format) === 'uri-reference';
+  return (prop.format ?? prop.items?.format) === 'uri-reference' ? 'path' : prop.uriReference;
+}
+
+function isUriReference(prop: NormalizedPropType | NormalizedResolveTypeFn) {
+  return getUriReferenceKind(prop) !== undefined;
 }

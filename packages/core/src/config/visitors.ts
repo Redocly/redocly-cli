@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import * as url from 'node:url';
 
 import { isAbsoluteUrl, isFileUrl, isRef, replaceRef } from '../ref-utils.js';
+import { getUriReferenceKind } from '../types/index.js';
 import { NormalizedConfigTypes } from '../types/redocly-yaml.js';
 import type { OasRef } from '../typings/openapi.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
@@ -98,7 +99,10 @@ function bundlerHandleNode(node: unknown, ctx: UserContext) {
   }
 }
 
-function rewritePaths(value: unknown, dir: string) {
+// the extensions that make an `icon` value a file and not an icon name
+const ICON_FILE_EXTENSIONS = ['.svg', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.webp'];
+
+function rewritePaths(value: unknown, dir: string, kind: 'path' | 'srcSet' | 'icon') {
   const rewritePath = (item: unknown) => {
     if (
       !isString(item) ||
@@ -111,6 +115,22 @@ function rewritePaths(value: unknown, dir: string) {
     }
     return slash(path.join(dir, item));
   };
+  if (kind === 'srcSet') {
+    return isString(value)
+      ? value
+          .split(', ')
+          .map((pair) => {
+            const [item, ...names] = pair.split(' ');
+            return [rewritePath(item), ...names].join(' ');
+          })
+          .join(', ')
+      : value;
+  }
+  if (kind === 'icon') {
+    return isString(value) && ICON_FILE_EXTENSIONS.includes(path.extname(value))
+      ? rewritePath(value)
+      : value;
+  }
   return Array.isArray(value) ? value.map(rewritePath) : rewritePath(value);
 }
 
@@ -132,8 +152,16 @@ function getReferencedLocalDir(sourceRef: string, rootRef: string): string | und
 // file is rewritten relative to that folder
 function rewriteUriReferenceProperties(node: unknown, ctx: UserContext) {
   const { rewrittenNodes, rootRef } = ctx.getVisitorData() as ConfigBundlerVisitorData;
-  const fields = ctx.type.uriReferenceProperties;
-  if (!fields || !isPlainObject(node) || rewrittenNodes.has(node)) {
+  const { properties, uriReferenceProperties = [] } = ctx.type;
+  if (!isPlainObject(node) || rewrittenNodes.has(node)) {
+    return;
+  }
+  // the type of a `oneOf` property is known only with its value
+  const fields = [
+    ...uriReferenceProperties,
+    ...Object.keys(node).filter((field) => typeof properties[field] === 'function'),
+  ];
+  if (!fields.length) {
     return;
   }
   rewrittenNodes.add(node);
@@ -142,9 +170,13 @@ function rewriteUriReferenceProperties(node: unknown, ctx: UserContext) {
     const { node: value, location } = isRef(node[field])
       ? ctx.resolve(node[field])
       : { node: node[field], location: ctx.location };
+    const property = properties[field];
+    const kind = getUriReferenceKind(
+      typeof property === 'function' ? property(value, field) : property
+    );
     const sourceDir = location && getReferencedLocalDir(location.source.absoluteRef, rootRef);
-    if (value !== undefined && sourceDir !== undefined) {
-      node[field] = rewritePaths(value, sourceDir);
+    if (kind && value !== undefined && sourceDir !== undefined) {
+      node[field] = rewritePaths(value, sourceDir, kind);
     }
   }
 }

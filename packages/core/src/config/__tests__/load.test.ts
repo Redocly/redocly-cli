@@ -2988,14 +2988,19 @@ describe('loadConfig', () => {
       });
     });
 
-    it('should resolve the pages and the linked sidebars of a referenced navbar from the folder of its file', async () => {
+    it('should resolve the pages, the linked sidebars and the icon files of a referenced navbar from the folder of its file', async () => {
       const { navbar } = await loadFilePathsConfig();
 
       expect(navbar?.items).toEqual([
         { page: 'organization/security.md' },
         { page: 'nested/guides/index.md#roles' },
         { page: '/apis/' },
-        { href: 'https://example.com', icon: './icons/external.svg' },
+        { href: 'https://example.com', icon: 'nested/icons/external.svg' },
+        { href: 'https://example.com/named', icon: 'book' },
+        {
+          href: 'https://example.com/set',
+          icon: { srcSet: 'nested/icons/light.svg light, /icons/dark.svg dark' },
+        },
         { page: 'nested/products/index.md', linkedSidebars: ['products/sidebars.yaml'] },
         {
           group: 'Guides',
@@ -3004,7 +3009,10 @@ describe('loadConfig', () => {
               group: 'Start',
               items: [
                 { page: 'nested/guides/start.md' },
-                { group: 'Advanced', items: [{ page: 'nested/guides/advanced.md' }] },
+                {
+                  group: 'Advanced',
+                  items: [{ page: 'nested/guides/advanced.md', icon: 'nested/icons/advanced.png' }],
+                },
               ],
             },
           ],
@@ -3030,12 +3038,12 @@ describe('loadConfig', () => {
       expect(footer?.items?.[0]).toEqual({ page: 'organization/security.md' });
     });
 
-    it('should keep srcSet as written next to the resolved logo paths', async () => {
+    it('should resolve each path of a srcSet from the folder of the referenced file', async () => {
       const { logo } = await loadFilePathsConfig();
 
       expect(logo).toEqual({
         image: 'nested/images/logo.svg',
-        srcSet: './images/logo-dark.svg dark, ./images/logo.svg light',
+        srcSet: 'nested/images/logo-dark.svg dark, nested/images/logo.svg light',
         favicon: 'nested/images/favicon.ico',
       });
     });

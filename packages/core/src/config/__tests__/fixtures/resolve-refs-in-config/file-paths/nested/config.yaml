@@ -41,6 +41,11 @@ navbar:
     - page: /apis/
     - href: https://example.com
       icon: ./icons/external.svg
+    - href: https://example.com/named
+      icon: book
+    - href: https://example.com/set
+      icon:
+        srcSet: ./icons/light.svg light, /icons/dark.svg dark
     - page: ./products/index.md
       linkedSidebars:
         - ../products/sidebars.yaml
@@ -52,6 +57,7 @@ navbar:
             - group: Advanced
               items:
                 - page: ./guides/advanced.md
+                  icon: ./icons/advanced.png
 logo:
   image: ./images/logo.svg
   srcSet: ./images/logo-dark.svg dark, ./images/logo.svg light
