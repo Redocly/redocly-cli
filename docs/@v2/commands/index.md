@@ -57,7 +57,7 @@ seo:
 
 **Tooling**
 
-- [`skills`](skills.md): Install the Redocly CLI agent skills for AI coding agents.
+- [`skills`](skills.md): Install the Redocly agent skills for AI coding agents.
 - [`completion`](completion.md): Generate the autocomplete script for your shell.
 
 ## Additional options

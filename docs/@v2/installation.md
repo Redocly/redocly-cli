@@ -18,7 +18,7 @@ Choose the most appropriate installation method for your needs:
 
 To install Redocly CLI with `npm` or run it with `npx`, you need:
 
-- Node.js 20.19.0 or a later 20.x version, or Node.js 22.12.0 or later.
+- Node.js 22.13.0 or later.
 - npm 10 or later.
 
 The standalone binary and the Docker image don't need Node.js or npm.

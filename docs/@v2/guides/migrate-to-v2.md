@@ -292,7 +292,7 @@ paths:
 
 ## Migration checklist
 
-1. **Update Node.js** to a [supported version (../installation.md#requirements).
+1. **Update Node.js** to a [supported version](../installation.md#requirements).
 1. **Rename configuration file name** to `redocly.yaml` (if it differs).
 1. **Replace `spec` rule** with `struct`.
 1. **Update configurable rules** to use `rule/` prefix instead of `assert/`.
