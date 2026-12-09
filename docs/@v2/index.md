@@ -59,11 +59,11 @@ The TypeScript client has zero runtime dependencies and comes with companions li
 
 {% admonition type="warning" %}
 Starting with v2, Redocly CLI becomes a ESM-only package.
-It needs Node.js 20.19.0 or a later 20.x version, or Node.js 22.12.0 or later.
+To install it with npm or run it with npx, you need a [supported Node.js version](./installation.md#requirements).
 
 {% /admonition %}
 
-## About Redocly and Redoc
+## About Redocly and Redoc CE
 
 Redoc CE is our open source API documentation tool.
 Use `redocly` (this project) to work with your Redoc CE documentation projects.

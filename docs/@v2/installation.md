@@ -169,7 +169,7 @@ This example assumes that the API description file is in your current working fo
 
 When a newer version of Redocly CLI is available, the CLI displays an update notice when you run a command.
 The CLI also displays each Redocly announcement once.
-It skips these notices in CI, when its output isn't a terminal, and in AWS Lambda.
+It shows these notices only in an interactive terminal, and never in CI or in AWS Lambda.
 
 To turn off the notices, set the `REDOCLY_SUPPRESS_NOTIFICATIONS` environment variable to `true`:
 
