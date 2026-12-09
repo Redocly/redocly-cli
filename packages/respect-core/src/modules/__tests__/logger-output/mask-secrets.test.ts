@@ -108,6 +108,14 @@ describe('maskSecrets', () => {
     expect(result).toEqual('password=********');
   });
 
+  it('should mask a secret as a parameter value encodes it', () => {
+    const result = maskSecrets(
+      '/hooks/p%20ss%2Aw%2Fd and /hooks/p%20ss*w/d',
+      new Set(['p ss*w/d'])
+    );
+    expect(result).toEqual('/hooks/******** and /hooks/********');
+  });
+
   it('should mask a JSON-escaped occurrence of a secret', () => {
     const result = maskSecrets(JSON.stringify({ password: 'pa"ss' }), new Set(['pa"ss']));
     expect(result).toEqual('{"password":"********"}');

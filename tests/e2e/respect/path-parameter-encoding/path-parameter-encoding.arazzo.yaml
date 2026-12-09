@@ -1,0 +1,28 @@
+arazzo: 1.0.1
+info:
+  title: Path parameter encoding
+  version: 1.0.0
+sourceDescriptions:
+  - name: cafe-api
+    type: openapi
+    url: https://cafe.redocly.com/_bundle/openapi/cafe.yaml
+workflows:
+  - workflowId: path-parameter-encoding
+    steps:
+      - stepId: encode-path-value
+        operationId: cafe-api.getMenuItemPhoto
+        parameters:
+          - in: path
+            name: menuItemId
+            value: seasonal/iced tea
+        successCriteria:
+          - condition: $statusCode == 404
+      - stepId: keep-reserved-characters
+        operationId: cafe-api.getMenuItemPhoto
+        parameters:
+          - in: path
+            name: menuItemId
+            value: seasonal/iced tea
+            x-allowReserved: true
+        successCriteria:
+          - condition: $statusCode == 404
