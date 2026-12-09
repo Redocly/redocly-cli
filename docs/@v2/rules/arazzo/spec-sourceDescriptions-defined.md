@@ -23,7 +23,8 @@ The rule does not check the `workflowId` of an action with the `end` type, becau
 
 The `operationPath` and the `channelPath` of a step combine a reference to a source description with a JSON Pointer.
 The Arazzo specification requires a runtime expression to identify the source description, such as `{$sourceDescriptions.<name>.url}#/paths/~1orders/post`.
-The rule reports an `operationPath` or a `channelPath` without a `$sourceDescriptions.<name>` reference, such as `#/paths/~1orders/post`, because the JSON Pointer alone does not tell which description it belongs to.
+The rule reports an `operationPath` or a `channelPath` without a `$sourceDescriptions.<name>` reference, such as `#/paths/~1orders/post`.
+The JSON Pointer alone does not tell which description it belongs to.
 
 Respect also resolves an `operationPath` that starts with the `url` of a source description, such as `cafe.yaml#/paths/~1orders/post`.
 The specification does not define this form, but the rule accepts it in both fields.
