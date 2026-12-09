@@ -1,5 +1,41 @@
 # @redocly/respect-core
 
+## 2.89.0
+
+### Minor Changes
+
+- Added the `spec-reusableObject-reference-defined` rule for Arazzo descriptions.
+  The rule reports a Reusable Object whose `reference` does not link to a parameter, a success action, or a failure action defined in `components`.
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+
+### Patch Changes
+
+- Fixed an issue where Respect could not resolve a Reusable Object that referenced a component whose name contains a dot, such as `$components.parameters.page.size`.
+- Updated @redocly/openapi-core to v2.89.0.
+
+## 2.88.0
+
+### Patch Changes
+
+- Fixed an issue where the `spec-step-operationId-resolved` rule did not report a step with a plain `operationId` in an Arazzo description that defined several non-`arazzo` source descriptions.
+  Use the `$sourceDescriptions.<name>.<operationId>` form in such a description.
+- Fixed an issue where the `outputs-defined` rule did not check the `context` of a criterion for references to a step, a workflow, or an output that is not defined.
+- Fixed an issue where `lint` reported an output whose name contains a dot, such as `order.status`, as not defined, and `respect` failed to read its value.
+- Fixed an issue where Respect did not mask a response header described with `format: password`.
+- Fixed an issue where Respect did not mask a `format: password` value nested under `allOf`, `anyOf`, `oneOf` or array `items`.
+- Updated @redocly/openapi-core to v2.88.0.
+
+## 2.87.0
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report an `arazzo` field that was not a version number of the Arazzo specification, such as `1.0.x`.
+- Fixed an issue where a digest security scheme ignored the order of `x-security` entries.
+  The scheme overrode the `Authorization` header set by a later entry, and its first request sent the `Authorization` header set by an earlier entry or by a parameter.
+- Fixed an issue where Respect failed with `r.trim is not a function` when a bearer, OAuth2, or OpenID Connect token in `x-security` was written as a number.
+- Updated @redocly/openapi-core to v2.87.0.
+
 ## 2.86.0
 
 ### Minor Changes

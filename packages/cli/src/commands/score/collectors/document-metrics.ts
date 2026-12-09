@@ -1,12 +1,15 @@
 import {
   isNotEmptyObject,
   isPlainObject,
+  isRef,
+  isRefWithSiblings,
   type Oas3MediaType,
   type Oas3Visitor,
   type UserContext,
   type Oas3PathItem,
   type Oas3Operation,
   type Oas3Parameter,
+  type Oas3RequestBody,
   type Oas3Schema,
   type Oas3_1Schema,
   type Referenced,
@@ -19,6 +22,7 @@ import type {
   DebugSchemaEntry,
   DocumentMetrics,
   OperationMetrics,
+  RecommendationKind,
   SchemaStats,
 } from '../types.js';
 
@@ -75,6 +79,19 @@ const CONSTRAINT_KEYS: readonly string[] = [
   'uniqueItems',
 ];
 
+// A property is also constrained through its array items
+// or through a schema it composes with `allOf`, `oneOf`, or `anyOf`.
+function hasConstraint(schema: unknown, resolve: ResolveFn, visited = new Set<unknown>()): boolean {
+  if (!isPlainObject(schema) || visited.has(schema)) return false;
+  visited.add(schema);
+  if (CONSTRAINT_KEYS.some((key) => schema[key] !== undefined)) return true;
+  return [schema.items, schema.allOf, schema.oneOf, schema.anyOf]
+    .flat()
+    .some((subschema) =>
+      hasConstraint(isRef(subschema) ? resolve(subschema)?.node : subschema, resolve, visited)
+    );
+}
+
 export interface SchemaWalkState {
   depth: number;
   maxDepth: number;
@@ -87,6 +104,8 @@ export interface SchemaWalkState {
   hasPropertyExamples: boolean;
   writableTopLevelFields: number;
   refsUsed: string[];
+  propertiesWithoutDescription: unknown[];
+  propertiesWithoutConstraint: unknown[];
   debugEntries: DebugSchemaEntry[] | null;
   pendingRef: string | null;
 }
@@ -105,6 +124,8 @@ export function createSchemaWalkState(): SchemaWalkState {
     hasPropertyExamples: false,
     writableTopLevelFields: 0,
     refsUsed: [],
+    propertiesWithoutDescription: [],
+    propertiesWithoutConstraint: [],
     debugEntries: null,
     pendingRef: null,
   };
@@ -115,6 +136,9 @@ export function resetSchemaWalkState(s: SchemaWalkState): void {
 }
 
 export function createSchemaMetricVisitor(state: SchemaWalkState): Oas3Visitor {
+  // A boolean schema is not an object, so each boolean property gets an object that stands for its place.
+  const booleanPropertyPlaces = new WeakMap<object, Map<string, object>>();
+
   return {
     ref: {
       enter(ref: { $ref: string }) {
@@ -123,19 +147,15 @@ export function createSchemaMetricVisitor(state: SchemaWalkState): Oas3Visitor {
           state.pendingRef = ref.$ref;
         }
       },
+      // The walker skips a target it has already visited, so the next schema must not take its name.
+      leave() {
+        state.pendingRef = null;
+      },
     },
     Schema: {
       enter(schema: any, ctx: UserContext) {
         state.depth++;
         state.maxDepth = Math.max(state.maxDepth, state.depth);
-
-        let localConstraints = 0;
-        for (const key of CONSTRAINT_KEYS) {
-          if (schema[key] !== undefined) {
-            state.constraintCount++;
-            localConstraints++;
-          }
-        }
 
         if (schema.discriminator?.propertyName) state.hasDiscriminator = true;
 
@@ -149,18 +169,39 @@ export function createSchemaMetricVisitor(state: SchemaWalkState): Oas3Visitor {
         }
 
         const localPropertyNames: string[] = [];
+        let constrainedProperties = 0;
         if (isPlainObject(schema.properties)) {
           const props = Object.entries(schema.properties) as [string, any][];
           state.totalSchemaProperties += props.length;
 
           for (const [name, prop] of props) {
             localPropertyNames.push(name);
-            const res =
-              prop && '$ref' in prop && prop.$ref ? (ctx.resolve(prop)?.node ?? prop) : prop;
-            if (res?.description) state.schemaPropertiesWithDescription++;
-            if (res?.example !== undefined || res?.examples) state.hasPropertyExamples = true;
-            if (!res?.readOnly) state.writableTopLevelFields++;
+            const res = isRef(prop) ? (ctx.resolve(prop)?.node ?? prop) : prop;
+            let place = res;
+            if (!isPlainObject(res)) {
+              const places = booleanPropertyPlaces.get(schema.properties) ?? new Map();
+              place = places.get(name) ?? {};
+              booleanPropertyPlaces.set(schema.properties, places.set(name, place));
+            }
+            // From OpenAPI 3.1, the keywords next to a schema `$ref` apply too.
+            const siblings: Record<string, unknown> =
+              ctx.specVersion !== 'oas3_0' && isRefWithSiblings(prop) ? prop : {};
+            if (siblings.description || res?.description) {
+              state.schemaPropertiesWithDescription++;
+            } else {
+              state.propertiesWithoutDescription.push(place);
+            }
+            if (hasConstraint(siblings, ctx.resolve) || hasConstraint(res, ctx.resolve)) {
+              constrainedProperties++;
+            } else {
+              state.propertiesWithoutConstraint.push(place);
+            }
+            if ([siblings, res].some((node) => node?.example !== undefined || node?.examples)) {
+              state.hasPropertyExamples = true;
+            }
+            if (!siblings.readOnly && !res?.readOnly) state.writableTopLevelFields++;
           }
+          state.constraintCount += constrainedProperties;
         }
 
         if (state.debugEntries !== null) {
@@ -169,7 +210,7 @@ export function createSchemaMetricVisitor(state: SchemaWalkState): Oas3Visitor {
             depth: state.depth,
             propertyNames: localPropertyNames,
             polymorphism: Object.keys(localPoly).length > 0 ? localPoly : {},
-            constraintCount: localConstraints,
+            constraintCount: constrainedProperties,
           });
         }
 
@@ -220,6 +261,7 @@ interface CurrentOperationContext {
   maxEffectivePolymorphism: number;
 
   refsUsed: Set<string>;
+  editTargets: Record<RecommendationKind, unknown[]>;
 }
 
 export interface ScoreAccumulator {
@@ -293,6 +335,15 @@ function createOperationContext(
     maxEffectivePolymorphism: -1,
 
     refsUsed: new Set(),
+    editTargets: {
+      constraint: [],
+      'operation-description': [operation],
+      'parameter-description': [],
+      'property-description': [],
+      'request-example': [],
+      'response-example': [],
+      'structured-error': [],
+    },
   };
 }
 
@@ -340,6 +391,8 @@ export function createScoreVisitor(accumulator: ScoreAccumulator): Oas3Visitor {
           current.totalSchemaProperties = stats.totalSchemaProperties;
           current.schemaPropertiesWithDescription = stats.schemaPropertiesWithDescription;
           current.constraintCount = stats.constraintCount;
+          current.editTargets['property-description'] = stats.propertiesWithoutDescription;
+          current.editTargets.constraint = stats.propertiesWithoutConstraint;
         }
 
         const effective = effectivePolymorphismFromCounts(
@@ -405,12 +458,17 @@ export function createScoreVisitor(accumulator: ScoreAccumulator): Oas3Visitor {
             const merged = mergeParameters(
               accumulator.pathLevelParams,
               operation.parameters ?? [],
-              ctx.resolve
+              ctx.resolve,
+              ctx.specVersion
             );
-            for (const param of merged.values()) {
+            for (const { param, place } of merged.values()) {
               current.parameterCount++;
               if (param.required) current.requiredParameterCount++;
-              if (param.description) current.paramsWithDescription++;
+              if (param.description) {
+                current.paramsWithDescription++;
+              } else {
+                current.editTargets['parameter-description'].push(place);
+              }
               if (isAmbiguousParam(param)) current.ambiguousIdentifierCount++;
             }
           },
@@ -423,8 +481,9 @@ export function createScoreVisitor(accumulator: ScoreAccumulator): Oas3Visitor {
             accumulator.current = null;
           },
           RequestBody: {
-            enter() {
+            enter(requestBody: Oas3RequestBody) {
               if (!accumulator.current) return;
+              accumulator.current.editTargets['request-example'].push(requestBody);
               accumulator.current.requestBodyPresent = true;
               accumulator.current.inRequestBody = true;
             },
@@ -451,11 +510,20 @@ export function createScoreVisitor(accumulator: ScoreAccumulator): Oas3Visitor {
                   current.errorStructuredCounted = true;
                 }
               } else if (isNotEmptyObject(response.content)) {
+                // One example in any success response is enough for the operation.
+                if (!current.responseBodyPresent) {
+                  current.editTargets['response-example'].push(response);
+                }
                 current.responseBodyPresent = true;
               }
             },
-            leave() {
-              if (accumulator.current) accumulator.current.inResponse = false;
+            leave(response: object) {
+              const current = accumulator.current;
+              if (!current) return;
+              current.inResponse = false;
+              if (isErrorCode(current.currentResponseCode) && !current.errorStructuredCounted) {
+                current.editTargets['structured-error'].push(response);
+              }
             },
             MediaType,
           },
@@ -469,23 +537,36 @@ export function getDocumentMetrics(accumulator: ScoreAccumulator): DocumentMetri
   return { operationCount: accumulator.operations.size, operations: accumulator.operations };
 }
 
-function resolveParam(raw: Referenced<Param>, resolve: ResolveFn): Param | undefined {
-  return resolve<Param>(raw).node;
+/** The parameter as it applies, and the node to edit for its description. */
+type ResolvedParam = { param: Param; place: object };
+
+function resolveParam(
+  raw: Referenced<Param>,
+  resolve: ResolveFn,
+  specVersion: UserContext['specVersion']
+): ResolvedParam | undefined {
+  const param = resolve<Param>(raw).node;
+  if (!param) return undefined;
+  // From OpenAPI 3.1, a description next to `$ref` overrides the description of the component,
+  // so that `$ref` is the place to edit.
+  if (specVersion !== 'oas3_0' && isRefWithSiblings(raw) && typeof raw.description === 'string') {
+    return { param: { ...param, description: raw.description }, place: raw };
+  }
+  return { param, place: param };
 }
 
 function mergeParameters(
   pathLevel: Array<Referenced<Param>>,
   opLevel: Array<Referenced<Param>>,
-  resolve: ResolveFn
-): Map<string, Param> {
-  const merged = new Map<string, Param>();
-  for (const raw of pathLevel) {
-    const p = resolveParam(raw, resolve);
-    if (p?.name && p.in) merged.set(`${p.in}:${p.name}`, p);
-  }
-  for (const raw of opLevel) {
-    const p = resolveParam(raw, resolve);
-    if (p?.name && p.in) merged.set(`${p.in}:${p.name}`, p);
+  resolve: ResolveFn,
+  specVersion: UserContext['specVersion']
+): Map<string, ResolvedParam> {
+  const merged = new Map<string, ResolvedParam>();
+  for (const raw of [...pathLevel, ...opLevel]) {
+    const resolved = resolveParam(raw, resolve, specVersion);
+    if (resolved?.param.name && resolved.param.in) {
+      merged.set(`${resolved.param.in}:${resolved.param.name}`, resolved);
+    }
   }
   return merged;
 }

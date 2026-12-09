@@ -4,6 +4,7 @@
 import {
   type ApiModel,
   type OperationModel,
+  type ParamModel,
   RESERVED_WORDS,
   uniqueIdentifiers,
 } from '@redocly/client-generator';
@@ -36,7 +37,42 @@ export function operationIdents(model: ApiModel): Array<{ op: OperationModel; id
 }
 
 /**
- * The argument names every request method declares itself. A parameter named after one of
- * them takes a suffixed binding instead, so the slot keeps its meaning.
+ * The names a request method uses besides its parameters: the arguments it declares itself,
+ * the runtime functions it calls, and the builtins it names. A parameter named after one of
+ * them takes a suffixed binding instead (`send_2`), because a parameter would hide the
+ * function or the type from the method body. `date` and `datetime` are left out: a method
+ * names them only to decode a bare date, and `date` is a common query parameter.
  */
-export const METHOD_ARG_SLOTS = ['self', 'body', 'headers', 'timeout', 'retry', 'idempotency_key'];
+// prettier-ignore
+export const METHOD_ARG_SLOTS = [
+  'self', 'body', 'headers', 'timeout', 'retry', 'idempotency_key',
+  'encode', 'decode', 'cast', 'resolve_auth', 'build_url', 'send', 'send_async', 'to_multipart',
+  'multipart_arguments', 'read_envelope_headers', 'iter_sse', 'aiter_sse', 'iter_pages',
+  'aiter_pages', 'iter_items', 'aiter_items',
+  'dict', 'str', 'int', 'float', 'bool',
+];
+
+/**
+ * The Python argument of every path and query parameter. The request methods, the pagination
+ * iterators, and the docs snippets all name them through this, so a call copied from one to
+ * another keeps working. Every parameter is a separate argument, so path and query names
+ * share one namespace with `METHOD_ARG_SLOTS`, and a repeat moves aside (`id`, `id_2`): a
+ * description may legally use one name in two locations, and a signature that declared it
+ * twice would not even parse. The wire name is untouched.
+ */
+export function methodArguments(op: OperationModel): {
+  pathArgs: Array<{ param: ParamModel; python: string }>;
+  queryArgs: Array<{ param: ParamModel; python: string }>;
+} {
+  const names = uniqueIdentifiers(
+    [...op.pathParams, ...op.queryParams].map((param) => param.name),
+    { style: 'snake', reserved: PY, taken: METHOD_ARG_SLOTS }
+  );
+  return {
+    pathArgs: op.pathParams.map((param, index) => ({ param, python: names[index] })),
+    queryArgs: op.queryParams.map((param, index) => ({
+      param,
+      python: names[op.pathParams.length + index],
+    })),
+  };
+}

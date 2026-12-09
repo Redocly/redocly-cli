@@ -62,6 +62,15 @@ function makeTestMetrics(overrides: Partial<OperationMetrics> = {}): OperationMe
     totalErrorResponses: 0,
     ambiguousIdentifierCount: 0,
     refsUsed: new Set(),
+    editTargets: {
+      constraint: [],
+      'operation-description': [],
+      'parameter-description': [],
+      'property-description': [],
+      'request-example': [],
+      'response-example': [],
+      'structured-error': [],
+    },
     ...overrides,
   };
 }
@@ -72,8 +81,14 @@ function makeDocumentMetrics(ops: Map<string, OperationMetrics> = new Map()): Do
 
 function createArgs(overrides: Partial<ScoreArgv> = {}) {
   return {
-    argv: { api: 'openapi.yaml', format: 'stylish' as const, ...overrides } as ScoreArgv,
-    config: { extendTypes: (types: any) => types, resolve: {} } as any,
+    argv: { apis: ['openapi.yaml'], format: 'stylish' as const, ...overrides } as ScoreArgv,
+    config: {
+      extendTypes: (types: any) => types,
+      resolve: {},
+      forAlias() {
+        return this;
+      },
+    } as any,
     version: '0.0.0-test',
     collectSpecData: vi.fn(),
   };
@@ -82,7 +97,7 @@ function createArgs(overrides: Partial<ScoreArgv> = {}) {
 describe('handleScore', () => {
   beforeEach(() => {
     mockedGetFallback.mockResolvedValue([{ path: 'test.yaml' }] as any);
-    mockedBundle.mockResolvedValue({ bundle: { parsed: {} } } as any);
+    mockedBundle.mockResolvedValue({ bundle: { parsed: {} }, problems: [] } as any);
     mockedDetectSpec.mockReturnValue('oas3_0');
     mockedNormalizeTypes.mockReturnValue({ Root: {} } as any);
     mockedResolveDocument.mockResolvedValue(new Map() as any);
@@ -111,7 +126,8 @@ describe('handleScore', () => {
   it('should reject non-oas3 documents', async () => {
     mockedDetectSpec.mockReturnValue('oas2');
 
-    await expect(handleScore(createArgs())).rejects.toThrow('OpenAPI 3.x');
+    await expect(handleScore(createArgs())).rejects.toThrow('Failed to score 1 of 1 API.');
+    expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('OpenAPI 3.x'));
   });
 
   it('should handle document with no operations', async () => {

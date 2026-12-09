@@ -1,10 +1,21 @@
-import { logger, detectSpec, HandledError, parseYaml, Source } from '@redocly/openapi-core';
+import {
+  logger,
+  detectSpec,
+  HandledError,
+  parseYaml,
+  Source,
+  YamlParseError,
+} from '@redocly/openapi-core';
 import { blue, green } from 'colorette';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { performance } from 'perf_hooks';
 
-import { printExecutionTime, getAndValidateFileExtension } from '../../utils/miscellaneous.js';
+import {
+  printExecutionTime,
+  getAndValidateFileExtension,
+  handleError,
+} from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { splitAsyncApiDefinition } from './asyncapi/split-asyncapi-definition.js';
 import { splitOASDefinition } from './oas/split-oas-definition.js';
@@ -23,7 +34,12 @@ export async function handleSplit({ argv, collectSpecData }: CommandArgs<SplitAr
   if (!fs.existsSync(api)) throw new HandledError(`File ${blue(api)} does not exist.`);
 
   const source = new Source(path.resolve(api), fs.readFileSync(api, 'utf-8'));
-  const definition = parseYaml(source.body, { filename: api }) as AnyDefinition;
+  let definition: AnyDefinition;
+  try {
+    definition = parseYaml(source.body, { filename: api }) as AnyDefinition;
+  } catch (error) {
+    handleError(new YamlParseError(error, source), api);
+  }
   collectSpecData?.({ parsed: definition });
 
   const specVersion = detectSpec(definition);

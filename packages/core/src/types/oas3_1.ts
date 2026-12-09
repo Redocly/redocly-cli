@@ -3,7 +3,7 @@ import { Oas3Types } from './oas3.js';
 
 const Root: NodeType = {
   properties: {
-    openapi: null,
+    openapi: { type: 'string', pattern: /^3\.1\.\d+(-.+)?$/ },
     info: 'Info',
     servers: 'ServerList',
     security: 'SecurityRequirementList',
