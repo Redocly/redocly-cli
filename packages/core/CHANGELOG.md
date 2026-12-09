@@ -1,5 +1,49 @@
 # @redocly/openapi-core
 
+## 2.88.0
+
+### Minor Changes
+
+- Changed the severity of the `no-step-requestBody-with-workflowId` rule for Arazzo in the `recommended` ruleset from `warn` to `error`.
+  The `lint` command fails on a step that uses `workflowId` together with `requestBody`, because the request body is not passed to the workflow.
+  To keep the warning, set `no-step-requestBody-with-workflowId: warn` in the `rules` of your `redocly.yaml`.
+- Changed the severity of the `outputs-defined` rule for Arazzo in the `recommended` ruleset from `warn` to `error`.
+  The `lint` command fails on a runtime expression that references a step, a workflow, or an output that is not defined, such as `$steps.missing.outputs.id`.
+  To keep the warning, set `outputs-defined: warn` in the `rules` of your `redocly.yaml`.
+
+### Patch Changes
+
+- Fixed an issue where the `no-illogical-composition-keywords` rule did not report a single-schema `allOf` that referenced a schema with a `discriminator` without declaring a subtype of it.
+- Fixed an issue where the `bundle` command failed with `Maximum call stack size exceeded` on a circular `$ref`, for example, in a specification extension or an `example`.
+- Fixed an issue where the `spec-step-operationId-resolved` rule did not report a step with a plain `operationId` in an Arazzo description that defined several non-`arazzo` source descriptions.
+  Use the `$sourceDescriptions.<name>.<operationId>` form in such a description.
+- Fixed an issue where the `outputs-defined` rule did not check the `context` of a criterion for references to a step, a workflow, or an output that is not defined.
+- Fixed an issue where `lint` reported an output whose name contains a dot, such as `order.status`, as not defined, and `respect` failed to read its value.
+- Fixed an issue where `lint` and `respect` reported a defined output as not defined when punctuation followed the reference, such as `$steps.create.outputs.id)` or `$steps.create.outputs.id==1`.
+
+## 2.87.0
+
+### Minor Changes
+
+- Added the `spec-no-invalid-additionalOperations` rule, which reports an entry in the `additionalOperations` map of an OpenAPI 3.2 path item for a method that has its own field, such as `GET`.
+- Added the `spec-no-invalid-parameter-combinations` rule for OpenAPI 3.x descriptions.
+  The rule reports a path parameter without `required: true` or with `{` or `}` in its name, and a parameter or a header that uses `schema` together with `content`, or `example` together with `examples`.
+- Added the `spec-no-invalid-xml-combinations` rule, which reports an XML Object of an OpenAPI 3.2 description that has the `nodeType` field together with the deprecated `attribute` or `wrapped` field.
+- Added two checks to the `spec-querystring-parameters` rule: it reports a parameter with `in: querystring` that has no `content` field, or that has the `schema`, `style`, `explode`, or `allowReserved` field.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report an `arazzo` field that was not a version number of the Arazzo specification, such as `1.0.x`.
+- Updated @redocly/config to v0.81.0.
+- Fixed an issue where the `struct` rule did not report the `allowReserved` and `allowEmptyValue` fields in a Header Object of an OpenAPI 3.x description.
+  The OpenAPI specification does not allow these fields in a Header Object.
+- Fixed an issue where `lint` reported the boolean schemas `true` and `false` in OpenAPI 3.1 and 3.2 descriptions as invalid.
+- Fixed an issue where `lint` reported the `cookie` value of a parameter's `style` field in OpenAPI 3.2 descriptions as invalid.
+- Fixed an issue where the `struct` rule did not report an `openapi` field that was not a version number of the OpenAPI specification, such as `3.1.x`.
+- Fixed an issue where the `remove-x-internal` decorator left security requirements that used a removed security scheme.
+- Fixed an issue where the `security-defined` rule reported a security requirement that names a security scheme by its URI in OpenAPI 3.2 descriptions.
+- Fixed an issue where the `spec-querystring-parameters` rule did not report a second `in: querystring` parameter of an operation when one of the two was a `$ref`.
+
 ## 2.86.0
 
 ### Patch Changes

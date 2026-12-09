@@ -846,6 +846,44 @@ describe('Oas3.2 struct', () => {
       ]
     `);
   });
+
+  it('should report an openapi field that is not a version number', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.x
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths: {}
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/openapi",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "The "openapi" field must match the pattern "^3\\.2\\.\\d+(-.+)?$".",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
 });
 
 describe('AsyncAPI bindings struct', () => {
@@ -1541,5 +1579,97 @@ describe('Arazzo struct', () => {
     });
 
     expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should report an arazzo field that is not a version number', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.0.x
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/arazzo",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The "arazzo" field must match the pattern "^1\\.0\\.\\d+(-.+)?$".",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should report an arazzo field that is not a version number in Arazzo 1.1', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.x
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/arazzo",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The "arazzo" field must match the pattern "^1\\.1\\.\\d+(-.+)?$".",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
   });
 });

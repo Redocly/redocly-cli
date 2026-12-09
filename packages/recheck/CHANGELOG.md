@@ -1,5 +1,18 @@
 # @redocly/recheck
 
+## 2.88.0
+
+### Patch Changes
+
+- Fixed an issue where the `recheck/ul-indent` rule reported a list that was aligned with the content of an indented Markdoc tag.
+- Updated @redocly/openapi-core to v2.88.0.
+
+## 2.87.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.87.0.
+
 ## 2.86.0
 
 ### Patch Changes

@@ -6,6 +6,12 @@ const Root: NodeType = {
   ...Arazzo1Types.Root,
   properties: {
     ...Arazzo1Types.Root.properties,
+    arazzo: {
+      type: 'string',
+      pattern: /^1\.1\.\d+(-.+)?$/,
+      description:
+        'REQUIRED. This string MUST be the version number of the Arazzo Specification that the Arazzo Description uses. The arazzo field MUST be used by tooling to interpret the Arazzo Description.',
+    },
     $self: {
       type: 'string',
       description:
@@ -126,6 +132,10 @@ const Step: NodeType = {
       description:
         'A list of steps that MUST be completed before this step can be executed. Each value provided MUST be a stepId.',
     },
+  },
+  // a channel has no direction, so a step that references one must say whether it sends or receives
+  required(value) {
+    return value?.channelPath === undefined ? ['stepId'] : ['stepId', 'action'];
   },
   requiredOneOf: ['x-operation', 'operationId', 'operationPath', 'channelPath', 'workflowId'],
 };

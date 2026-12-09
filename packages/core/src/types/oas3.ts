@@ -5,7 +5,7 @@ const responseCodeRegexp = /^[0-9][0-9Xx]{2}$/;
 
 const Root: NodeType = {
   properties: {
-    openapi: null,
+    openapi: { type: 'string', pattern: /^3\.0\.\d(-.+)?$/ },
     info: 'Info',
     servers: 'ServerList',
     security: 'SecurityRequirementList',

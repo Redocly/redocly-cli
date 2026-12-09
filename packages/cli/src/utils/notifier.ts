@@ -7,19 +7,22 @@ import * as process from 'node:process';
 import { compare, valid } from 'semver';
 
 import { renderBanner } from './banner.js';
-import { DEFAULT_FETCH_TIMEOUT } from './constants.js';
+import { DEFAULT_FETCH_TIMEOUT, REDOCLY_HOME_FOLDER } from './constants.js';
 import { cleanColors } from './miscellaneous.js';
 import { version, name } from './package.js';
 import { isStandaloneBinary } from './platform.js';
 
 // Each user sees an announcement once, until its text changes.
 const ANNOUNCEMENT = [
-  `${cyan('Redocly CLI')} comes with skills for AI coding agents:`,
+  `${cyan('Redocly CLI')} installs the Redocly skills for AI coding agents:`,
   '',
   `  ${cyan('redocly-cli')}         lint, bundle, build docs, test, and more`,
   `  ${cyan('redocly-lint-rules')}  write lint rules and plugins`,
   `  ${cyan('recheck-lint')}        lint the Markdown that the agent changed`,
   `  ${cyan('recheck-config')}      set up recheck in redocly.yaml`,
+  `  ${cyan('redocly')}             set up, write, and publish docs`,
+  `  ${cyan('redocly-api-docs')}    add and change API reference docs`,
+  `  ${cyan('redocly-authoring')}   write pages, navigation, and Markdoc tags`,
   '',
   `Install them in your project: \`${cyan('redocly skills')}\`.`,
   'Docs: https://redocly.com/docs/cli/commands/skills',
@@ -28,7 +31,7 @@ const ANNOUNCEMENT = [
 const ANNOUNCEMENT_TEXT = cleanColors(ANNOUNCEMENT.join('\n'));
 
 const VERSION_CACHE_FILE = 'redocly-cli-version';
-const SHOWN_ANNOUNCEMENT_FILE = join(homedir(), '.redocly', 'announcement');
+const SHOWN_ANNOUNCEMENT_FILE = join(homedir(), REDOCLY_HOME_FOLDER, 'announcement');
 const INTERVAL_TO_CHECK = 1000 * 60 * 60 * 12;
 const SHOULD_NOT_NOTIFY =
   process.env.NODE_ENV === 'test' ||

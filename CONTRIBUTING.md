@@ -72,7 +72,7 @@ Checklist for experimental features:
 
 ## Development guidelines
 
-[Node.js](http://nodejs.org) at v22.12.0+ and NPM v11+ are required.
+[Node.js](http://nodejs.org) at v22.13.0+ and NPM v11+ are required.
 
 After forking the repo, run:
 
@@ -226,7 +226,7 @@ There are two options for testing local changes in other local applications:
 #### NPM linking
 
 To test the local source code of the packages in other local applications, you can use npm linking.
-To learn how to use npm linking, see the [offical docs](https://docs.npmjs.com/cli/v9/commands/npm-link).
+To learn how to use npm linking, see the [official docs](https://docs.npmjs.com/cli/v9/commands/npm-link).
 
 #### Local packing and installing
 

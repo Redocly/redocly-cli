@@ -1,6 +1,6 @@
 {
   "name": "@redocly/platform-integration",
-  "version": "2.86.0",
+  "version": "2.88.0",
   "description": "Programmatic access to the Redocly platform capabilities",
   "type": "module",
   "sideEffects": false,
@@ -12,7 +12,7 @@
     }
   },
   "engines": {
-    "node": ">=22.12.0 || >=20.19.0 <21.0.0",
+    "node": ">=22.13.0",
     "npm": ">=10"
   },
   "engineStrict": true,
@@ -27,13 +27,13 @@
     "platform"
   ],
   "dependencies": {
-    "@redocly/openapi-core": "2.86.0",
+    "@redocly/openapi-core": "2.88.0",
     "undici": "^7.30.0"
   },
   "files": [
     "lib"
   ],
   "devDependencies": {
-    "@redocly/config": "^0.79.2"
+    "@redocly/config": "^0.81.0"
   }
 }

@@ -1,4 +1,4 @@
-// Ejected from @redocly/client-generator@0.10.9 — the built-in "php" generator.
+// Ejected from @redocly/client-generator@0.10.11 — the built-in "php" generator.
 // This file is yours: edit freely; the generated client stays machine-owned and is
 // rebuilt by `redocly generate-client`. Newer generator versions merge in with
 // `redocly eject-generator php --update`.
@@ -154,10 +154,10 @@ export const phpGenerator: Generator = ({ model, output, banner, emit, paginatio
         if (rule === undefined) continue;
         const success = jsonSuccessSchema(op);
         const pageHydration =
-          success === undefined ? undefined : hydration(success, '$page', model, dateType);
+          success === undefined ? undefined : hydration(success, '$_page', model, dateType);
         const element = paginationItemSchema(success, rule.items, model);
         const itemHydration =
-          element === undefined ? undefined : hydration(element, '$item', model, dateType);
+          element === undefined ? undefined : hydration(element, '$_item', model, dateType);
         writePhpPaginationWrappers(
           printer,
           op,
@@ -255,5 +255,5 @@ export default {
     "argsStyle": "inputs follow the target language's own idiom",
     "importExt": "the generated file has no relative imports"
   },
-  requiresGenerator: '^0.10.9',
+  requiresGenerator: '^0.10.11',
 };
