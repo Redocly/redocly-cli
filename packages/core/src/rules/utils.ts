@@ -490,3 +490,12 @@ export function resolveArazzoParameters(
       : undefined;
   });
 }
+
+// An expression embedded in a string, such as `{$sourceDescriptions.<name>.url}` in
+// `{$sourceDescriptions.<name>.url}#/paths/~1orders~1{orderId}/get`. Spaces can surround it.
+// A group without `$`, such as the path template `{orderId}`, is not an expression.
+const EMBEDDED_EXPRESSION = /\{\s*(\$[^{}]*)\}/g;
+
+export function embeddedExpressions(text: string): string[] {
+  return Array.from(text.matchAll(EMBEDDED_EXPRESSION), ([, expression]) => expression.trimEnd());
+}

@@ -20,7 +20,10 @@ The `spec-no-invalid-jsonpath-expressions` rule checks the syntax of these field
 
 A common mistake is a comparison written after a query, such as `$.access_token != null`.
 A JSONPath expression is a query: it starts with `$` and continues with segments, and a comparison is valid only inside a filter selector.
-A `jsonpath` criterion passes when the query selects at least one value, so write `$[?@.access_token != null]`, or use a `simple` condition, such as `$response.body#/access_token != null`.
+A `jsonpath` criterion passes when the query selects at least one value.
+A filter that only compares a field with `null`, such as `$[?@.access_token != null]`, also passes when the field is missing.
+In RFC 9535, a missing value is not equal to `null`.
+To check that the field exists and is not `null`, write `$[?@.access_token && @.access_token != null]`, or use a `simple` condition, such as `$response.body#/access_token != null`.
 
 The rule does not check:
 
@@ -28,6 +31,8 @@ The rule does not check:
   A tool replaces the runtime expression with its value when the workflow runs, so the final JSONPath expression is not known before that.
 - An expression of a type with the `draft-goessner-dispatch-jsonpath-00` version, which has its own syntax.
 - The types of the function arguments and results, such as a `length()` call used as a filter without a comparison.
+- A selector object nested inside the `payload` of a request body, such as `payload.orderId`.
+  The rule checks only a `payload` that is itself a selector object.
 
 ## Configuration
 
@@ -75,7 +80,7 @@ workflows:
         operationId: createOrder
         successCriteria:
           - context: $response.body
-            condition: $[?@.id != null]
+            condition: $[?@.id && @.id != null]
             type: jsonpath
 ```
 

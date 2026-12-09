@@ -1,6 +1,22 @@
+import type { SelectorObject } from '../typings/arazzo.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
 import { Arazzo1Types } from './arazzo.js';
 import type { NodeType } from './index.js';
+
+const SELECTOR_TYPES = ['jsonpath', 'xpath', 'jsonpointer'];
+
+// A literal object is a Selector Object only when it has all three of its fields.
+export function isSelectorObject(value: unknown): value is SelectorObject {
+  if (
+    !isPlainObject(value) ||
+    typeof value.context !== 'string' ||
+    typeof value.selector !== 'string'
+  ) {
+    return false;
+  }
+  const type = isPlainObject(value.type) ? value.type.type : value.type;
+  return typeof type === 'string' && SELECTOR_TYPES.includes(type);
+}
 
 const Root: NodeType = {
   ...Arazzo1Types.Root,
@@ -59,7 +75,7 @@ const AsyncAPISourceDescription: NodeType = {
 // The value can be a constant (including a plain object), a runtime expression, or a Selector
 // Object. As Respect does, read an object as a Selector Object only when it has all three of
 // its required fields. Every other object is a constant.
-const constantOrSelectorObject = (value: unknown) =>
+const parameterValue = (value: unknown) =>
   isPlainObject(value) && 'context' in value && 'selector' in value && 'type' in value
     ? 'SelectorObject'
     : {};
@@ -68,7 +84,7 @@ const Parameter: NodeType = {
   ...Arazzo1Types.Parameter,
   properties: {
     ...Arazzo1Types.Parameter.properties,
-    value: constantOrSelectorObject,
+    value: parameterValue,
     in: {
       type: 'string',
       enum: ['header', 'query', 'path', 'cookie', 'querystring'],
@@ -83,7 +99,7 @@ const ActionParameter: NodeType = {
   ...Arazzo1Types.Parameter,
   properties: {
     name: Arazzo1Types.Parameter.properties.name,
-    value: constantOrSelectorObject,
+    value: parameterValue,
   },
   description:
     'Describes a single parameter of a success or failure action. The parameter is passed to the workflow that the action references with workflowId as an input.',
@@ -253,7 +269,9 @@ const RequestBody: NodeType = {
   ...Arazzo1Types.RequestBody,
   properties: {
     ...Arazzo1Types.RequestBody.properties,
-    payload: constantOrSelectorObject,
+    // A request body can be any literal value, so only an object that Respect evaluates as a
+    // Selector Object is read as one.
+    payload: (value: unknown) => (isSelectorObject(value) ? 'SelectorObject' : {}),
   },
 };
 
