@@ -180,7 +180,7 @@ function applyOmit(
 }
 
 /**
- * Chain the stable-subset metadata refinements onto `expr`. Order: numeric/length
+ * Chain the metadata refinements onto `expr`. Order: numeric/length
  * bounds, then `.regex` (the `.int()` for integers is already on the base).
  * `.optional()` is NOT applied here — optionality is a property-level concern
  * handled in `objectExpression`, so a top-level schema is never spuriously optional.
