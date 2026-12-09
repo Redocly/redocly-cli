@@ -31,14 +31,16 @@ This clearly is not optimal. Having unique component names prevents these proble
 
 ## Configuration
 
-| Option        | Type   | Description                                                                              |
-| ------------- | ------ | ---------------------------------------------------------------------------------------- |
-| severity      | string | Possible values: `off`, `warn`, `error`. Default `off` (in `recommended` configuration). |
-| schemas       | string | Possible values: `off`, `warn`, `error`. Default: not set.                               |
-| parameters    | string | Possible values: `off`, `warn`, `error`. Default: not set.                               |
-| responses     | string | Possible values: `off`, `warn`, `error`. Default: not set.                               |
-| requestBodies | string | Possible values: `off`, `warn`, `error`. Default: not set.                               |
-| strategy      | string | Possible values: `basename`, `title`. Default: `basename`.                               |
+| Option           | Type     | Description                                                                               |
+| ---------------- | -------- | ----------------------------------------------------------------------------------------- |
+| ignoreCase       | boolean  | Treats names that differ only in letter case as the same name. Default: `false`.          |
+| ignoreSeparators | [string] | Characters that the rule ignores when it compares names. Default: `['-', '_', '.']`.      |
+| parameters       | string   | Possible values: `off`, `warn`, `error`. Default: not set.                                |
+| requestBodies    | string   | Possible values: `off`, `warn`, `error`. Default: not set.                                |
+| responses        | string   | Possible values: `off`, `warn`, `error`. Default: not set.                                |
+| schemas          | string   | Possible values: `off`, `warn`, `error`. Default: not set.                                |
+| severity         | string   | Possible values: `off`, `warn`, `error`. Default: `off` (in `recommended` configuration). |
+| strategy         | string   | Possible values: `basename`, `title`. Default: `basename`.                                |
 
 An example configuration:
 
@@ -68,6 +70,28 @@ Every `$ref` except those fully inside the root document.
 A referenced schema that has no `title` can't be named under this strategy, and `bundle` fails without producing a file.
 The rule reports these schemas, so you find them before bundling.
 For the uniqueness check itself, such schemas still fall back to their file names, so a name collision is reported as well.
+
+### Names that differ only in letter case or separators
+
+Code generators often turn `menu-item`, `menu_item`, and `menu.item` into the same identifier.
+By default, the rule ignores the `-`, `_`, and `.` characters when it compares names, so it reports these three names as not unique.
+To ignore a different set of characters, set `ignoreSeparators` to a list of them.
+To compare names with all their characters, set `ignoreSeparators` to `[]`.
+
+To also report names that differ only in letter case, set `ignoreCase` to `true`.
+With the default separators, the rule then reports `MenuItem` and `menu-item` as not unique.
+Many code generators turn both names into the same class name.
+Files named after these components can't exist side by side on a case-insensitive file system, such as the default file system on macOS and Windows.
+
+The following configuration reports names that differ only in letter case, `-`, or `_`, and treats `menu.item` and `menuitem` as different names:
+
+```yaml
+rules:
+  component-name-unique:
+    severity: error
+    ignoreCase: true
+    ignoreSeparators: ['-', '_']
+```
 
 ## Examples
 
