@@ -206,7 +206,7 @@ The command exits with code `1` when any API fails.
 | `unsupported-spec` | Is a description other than OpenAPI 3.x, such as Swagger 2.0 or AsyncAPI.                                         |
 | `unresolved-ref`   | Has a `$ref` that doesn't resolve, such as a missing file or a URL that can't be loaded.                          |
 | `config`           | Fails with the configuration file, such as a decorator that can't read its file or an overlay that fails to load. |
-| `unexpected`       | Hits an error in the CLI. Please report it.                                                                       |
+| `unexpected`       | Hits an error in the CLI. Report the error in [GitHub issues](https://github.com/Redocly/redocly-cli/issues).     |
 
 ### Rank the edits that raise the score
 
