@@ -1521,6 +1521,43 @@ describe('Arazzo struct', () => {
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
 
+  it('should not report a literal payload that has the field names of a selector object in Arazzo 1.1.0', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.0
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                requestBody:
+                  contentType: application/json
+                  payload:
+                    context: kitchen
+                    selector: '#espresso'
+                    type: css
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        rules: { struct: 'error', 'spec-no-invalid-runtime-expressions': 'error' },
+      }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
   it('should not report replacements with literal values of any type in Arazzo 1.1.0', async () => {
     const document = parseYamlToDocument(
       outdent`
