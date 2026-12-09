@@ -10,3 +10,9 @@ partnerOAuth:
   type: oauth2
   flows:
     $ref: oauth-flows.yaml
+auditKey:
+  type: apiKey
+  in: header
+  name: X-Audit-Key
+  x-audit: &audit
+    parent: *audit

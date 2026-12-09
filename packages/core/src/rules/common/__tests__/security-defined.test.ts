@@ -391,6 +391,7 @@ describe('Oas3.2 security-defined', () => {
                 - './security.yaml#/components/securitySchemes/apiKey': []
                 - 'urn:cafe:security-schemes:apiKey': []
                 - bearerAuth: []
+                - bearer auth: []
               responses:
                 '201':
                   description: Created
@@ -471,6 +472,20 @@ describe('Oas3.2 security-defined', () => {
           "severity": "error",
           "suggest": [],
         },
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/post/security/6/bearer auth",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "There is no \`bearer auth\` security scheme defined.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/security-defined",
+          "ruleId": "security-defined",
+          "severity": "error",
+          "suggest": [],
+        },
       ]
     `);
   });
@@ -499,8 +514,6 @@ describe('Oas3.1 security-defined', () => {
               type: apiKey
               in: header
               name: X-API-Key
-            sameKey:
-              $ref: '#/components/securitySchemes/apiKey'
       `,
       'foobar.yaml'
     );

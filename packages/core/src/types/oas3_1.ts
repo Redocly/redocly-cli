@@ -213,9 +213,11 @@ const SchemaProperties: NodeType = {
   },
 };
 
+export const SECURITY_SCHEME_TYPES = ['apiKey', 'http', 'oauth2', 'openIdConnect', 'mutualTLS'];
+
 const SecurityScheme: NodeType = {
   properties: {
-    type: { enum: ['apiKey', 'http', 'oauth2', 'openIdConnect', 'mutualTLS'] },
+    type: { enum: SECURITY_SCHEME_TYPES },
     description: { type: 'string' },
     name: { type: 'string' },
     in: { type: 'string', enum: ['query', 'header', 'cookie'] },

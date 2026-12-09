@@ -3,6 +3,7 @@ import { distance as levenshtein } from 'fastest-levenshtein';
 
 import { isMappingRef, isRef, Location } from '../ref-utils.js';
 import type { ResolvedRefChainHop } from '../resolve.js';
+import { SECURITY_SCHEME_TYPES } from '../types/oas3_1.js';
 import type { Parameter, SourceDescription, Workflow } from '../typings/arazzo.js';
 import type { Async2Operation, Async2OperationTrait } from '../typings/asyncapi2.js';
 import type { Async3Operation, Async3OperationTrait } from '../typings/asyncapi3.js';
@@ -148,8 +149,6 @@ export function oasTypeOf(value: unknown) {
 
 type SecuredOperation = Async2Operation | Async3Operation;
 type SecuredTrait = Async2OperationTrait | Async3OperationTrait;
-
-const SECURITY_SCHEME_TYPES = ['apiKey', 'http', 'mutualTLS', 'oauth2', 'openIdConnect'];
 
 // In OpenAPI 3.2, a Security Requirement Object can name a security scheme by its URI.
 export function resolveSecuritySchemeUri(
