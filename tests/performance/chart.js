@@ -49,7 +49,6 @@ const operations = [
   { name: 'Check Config', file: 'benchmark_check-config.json' },
 ];
 
-// The recheck benchmark runs only on the release PR and on a PR that changes recheck.
 if (fs.existsSync('benchmark_recheck.json')) {
   operations.push({ name: 'Recheck', file: 'benchmark_recheck.json' });
 }

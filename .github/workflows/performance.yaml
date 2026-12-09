@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          fetch-depth: 2 # HEAD^1 is the base branch, for the recheck check below.
+          fetch-depth: 2
       - name: Install pnpm for Rebilly/api-definitions
         uses: pnpm/action-setup@41ff72655975bd51cab0327fa583b6e92b6d3061 # v4.2.0
         with:
@@ -61,8 +61,6 @@ jobs:
           npm run test # This command is generated and injected into package.json in the previous step.
           cat benchmark_bundle.md benchmark_lint.md benchmark_check-config.md
 
-      # The recheck benchmark runs recheck on the `docs` folder 12 times for each version,
-      # so it runs only on the release PR and on a PR that changes `packages/recheck`.
       - name: Check for recheck changes
         id: recheck-changes
         run: |
@@ -76,7 +74,7 @@ jobs:
         if: github.head_ref == 'changeset-release/main' || steps.recheck-changes.outputs.changed == 'true'
         run: |
           cd tests/performance/
-          npm run test:recheck # This command is generated and injected into package.json in the Prepare step.
+          npm run test:recheck
           cat benchmark_recheck.md
 
       - name: Create Chart
