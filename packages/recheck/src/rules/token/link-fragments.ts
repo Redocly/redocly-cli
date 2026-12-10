@@ -4,12 +4,12 @@
 // and a `file.md#anchor` fragment must exist in the target file.
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
-import picomatch from 'picomatch';
 
 import { filterByTypes, parseMarkdown } from '../../parser/index.js';
 import type { Token, TokenTree } from '../../parser/types.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { TokenRule } from '../types.js';
+import { getGlobMatcher } from '../utils.js';
 import {
   clearHtmlCommentText,
   filterByPredicate,
@@ -339,14 +339,9 @@ function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
     const destinationPath = rawDestination.split('#')[0].split('?')[0];
     // `**` never matches leading ./ or ../, so also test the destination without them.
     const dotless = destinationPath.replace(/^(\.\.\/|\.\/)+/, '');
-    if (
-      ignoredTargets.length > 0 &&
-      ignoredTargets.some(
-        (pattern) =>
-          picomatch.isMatch(destinationPath, pattern) || picomatch.isMatch(dotless, pattern)
-      )
-    ) {
-      return;
+    for (const pattern of ignoredTargets) {
+      const isIgnored = getGlobMatcher(pattern);
+      if (isIgnored(destinationPath) || isIgnored(dotless)) return;
     }
     const hashIndex = rawDestination.indexOf('#');
     const fragment = hashIndex === -1 ? '' : rawDestination.slice(hashIndex);
@@ -373,10 +368,10 @@ function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
       return;
     }
     if (!allowFragmentCheck || fragment.length <= 1) return;
-    const targetAnchors = targetFragments(target, ctx.markdoc !== undefined);
-    if (targetAnchors === null) return;
     const encoded = `#${encodeURIComponent(toWellFormedString(fragment.slice(1)))}`;
     if (lineFragmentRe.test(encoded) || ignoredPatternRe.test(fragment.slice(1))) return;
+    const targetAnchors = targetFragments(target, ctx.markdoc !== undefined);
+    if (targetAnchors === null) return;
     const found = ignoreCase
       ? [...targetAnchors.keys()].some((key) => key.toLowerCase() === encoded.toLowerCase())
       : targetAnchors.has(encoded);
