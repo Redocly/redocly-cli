@@ -178,6 +178,7 @@ rules:
   spec-querystring-parameters: warn
   spec-reusableObject-reference-defined: warn
   spec-sourceDescriptions-defined: warn
+  spec-step-correlationId-receive: warn
   spec-step-dependsOn-defined: warn
   spec-step-mutually-exclusive-fields: warn
   spec-step-operationId-resolved: warn
@@ -427,6 +428,7 @@ rules:
   spec-querystring-parameters: error
   spec-reusableObject-reference-defined: error
   spec-sourceDescriptions-defined: error
+  spec-step-correlationId-receive: error
   spec-step-dependsOn-defined: error
   spec-step-mutually-exclusive-fields: error
   spec-step-operationId-resolved: error
