@@ -40,7 +40,7 @@ steps:
   - run: npx @redocly/cli push docs/museum.yaml --organization <organizationId> --project <projectId> --mount-path docs/museum --branch "$GITHUB_REF_NAME" --author "$GITHUB_ACTOR <$GITHUB_ACTOR@users.noreply.github.com>" --message "Update the docs"
 ```
 
-If `REDOCLY_AUTHORIZATION` is set, the command uses it instead of the OIDC token.
+If you set `REDOCLY_AUTHORIZATION`, the command uses it instead of the OIDC token.
 
 ## Command usage
 

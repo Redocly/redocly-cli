@@ -40,7 +40,7 @@ steps:
   - run: npx @redocly/cli push-status <pushId> --organization <organizationId> --project <projectId> --wait
 ```
 
-If `REDOCLY_AUTHORIZATION` is set, the command uses it instead of the OIDC token.
+If you set `REDOCLY_AUTHORIZATION`, the command uses it instead of the OIDC token.
 
 ## Usage
 
