@@ -31,6 +31,8 @@ export const noMissingSpaceClosedAtx: TokenRule = {
       const rightEscapeReplacement = rightEscape ? `${rightEscape} ` : '';
       if (!left && !right) continue;
       const column = left ? 1 : line.length - trailSpace.length - rightHashLength;
+      const contentStart = leftHash.length + leftSpace.length;
+      const rawContent = ctx.rawLines[lineIndex].slice(contentStart, contentStart + content.length);
       ctx.onError({
         line: lineIndex + 1,
         column,
@@ -39,7 +41,7 @@ export const noMissingSpaceClosedAtx: TokenRule = {
           lineNumber: lineIndex + 1,
           editColumn: 1,
           deleteCount: line.length,
-          insertText: `${leftHash} ${content} ${rightEscapeReplacement}${rightHash}`,
+          insertText: `${leftHash} ${rawContent} ${rightEscapeReplacement}${rightHash}`,
         },
       });
     }

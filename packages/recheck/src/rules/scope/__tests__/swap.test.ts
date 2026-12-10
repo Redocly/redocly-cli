@@ -209,6 +209,27 @@ describe('swap assertion', () => {
       expect(fixedFiles.get('t.md')).toBe('The blocklist entry.\n');
     });
 
+    it('reports a match that spans a line break and does not rewrite it', async () => {
+      const content = 'We do this in order\nto win.\n';
+      const { problems, fixedFiles } = await runRules(
+        [{ path: 't.md', content }],
+        [regexSwapRule({ 'in\\s+order\\s+to': 'to' })],
+        { fix: true }
+      );
+      expect(problems.map((problem) => problem.match)).toEqual(['in order\nto']);
+      expect(problems[0].fixable).toBe(false);
+      expect(fixedFiles.size).toBe(0);
+    });
+
+    it('fixes a match that only ends with a line break', async () => {
+      const { fixedFiles } = await runRules(
+        [{ path: 't.md', content: 'This is very good and very\nnice.\n' }],
+        [regexSwapRule({ 'very\\s+': '' })],
+        { fix: true }
+      );
+      expect(fixedFiles.get('t.md')).toBe('This is good and \nnice.\n');
+    });
+
     // An invalid regex key must be ignored, so the valid `colour` pair is still reported.
     it('no-ops an invalid regex KEY while other pairs still match and fix', async () => {
       const { problems, fixedFiles } = await runRules(

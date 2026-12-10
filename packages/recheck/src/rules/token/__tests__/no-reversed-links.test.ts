@@ -33,4 +33,9 @@ describe('no-reversed-links (MD011)', () => {
     const fixed = await h.fix('(Incorrect link syntax)[https://www.example.com/]\n');
     expect(fixed).toBe('[Incorrect link syntax](https://www.example.com/)\n');
   });
+
+  it('keeps the text of an HTML comment in the fixed link', async () => {
+    const fixed = await h.fix('(text <!-- keep me -->)[https://www.example.com/]\n');
+    expect(fixed).toBe('[text <!-- keep me -->](https://www.example.com/)\n');
+  });
 });

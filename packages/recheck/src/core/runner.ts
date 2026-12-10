@@ -198,7 +198,7 @@ export async function runRules(
     const fileLines = content.split(newLineRe);
     // Token rules read lines with HTML comment text blanked out, so content inside a
     // comment is not checked. Positions are the same as in the raw `fileLines`, which
-    // are used for `Problem.text` and for skipping lines.
+    // are used for `Problem.text`, for skipping lines and for the text of a fix.
     const commentClearedLines = clearHtmlCommentText(content).split(newLineRe);
     // Undefined when Markdoc parsing is off, so a rule can check `if (!ctx.markdoc) return;`.
     const markdocCtx =
@@ -265,6 +265,7 @@ export async function runRules(
         const tokenCtx: TokenRuleContext = {
           tree,
           lines: commentClearedLines,
+          rawLines: fileLines,
           filePath: path,
           markdoc: markdocCtx,
           config: {
