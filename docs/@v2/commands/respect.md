@@ -261,8 +261,7 @@ List every required parameter in that step.
 ## Path parameter values
 
 `respect` percent-encodes a path parameter value, so `seasonal/iced tea` goes out as `seasonal%2Ficed%20tea`.
-To keep the reserved characters, such as `/`, set `allowReserved: true` on the parameter in the OpenAPI description.
-In the Arazzo description, set `x-allowReserved: true` on the parameter:
+To keep the reserved characters, such as `/`, set `x-allowReserved: true` on the parameter in the Arazzo description:
 
 ```yaml
 steps:
@@ -275,6 +274,7 @@ steps:
         x-allowReserved: true
 ```
 
+`respect` always encodes `?` and `#`, because they would end the path.
 `respect` sends a value that fills a server variable or the URL of an `x-operation` as written.
 
 ## Parameters with `in: querystring`

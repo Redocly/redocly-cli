@@ -30,6 +30,19 @@ export function encodeURIValue(value: string, allowReserved = false): string {
   return encodedValue;
 }
 
+/**
+ * Prepares the value of a path parameter for the URL.
+ * The items of an array are joined with a comma, as `style: simple` does.
+ * `?` and `#` are always encoded, because they would end the path.
+ */
+export function encodePathValue(value: unknown, allowReserved = false): string {
+  return (Array.isArray(value) ? value : [value])
+    .map((item) =>
+      encodeURIValue(String(item), allowReserved).replaceAll('?', '%3F').replaceAll('#', '%23')
+    )
+    .join(',');
+}
+
 export function buildQueryString(
   params: Array<{ name: string; value: string; allowReserved?: boolean }>
 ): string {
