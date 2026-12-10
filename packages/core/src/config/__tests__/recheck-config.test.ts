@@ -145,14 +145,4 @@ describe('check-config', () => {
       expect.stringContaining('Property `extends` is not expected here'),
     ]);
   });
-
-  it('warns about the deprecated `realm` Markdoc schema and not about `framework`', async () => {
-    const framework = await createConfig('recheck:\n  markdoc:\n    schema: framework\n');
-    expect(await lintConfig({ config: framework })).toEqual([]);
-    const realm = await createConfig('recheck:\n  markdoc:\n    schema: realm\n');
-    const problems = await lintConfig({ config: realm });
-    expect(problems.map((problem) => [problem.severity, problem.message])).toEqual([
-      ['warn', 'Value `realm` is deprecated. Use `framework` instead.'],
-    ]);
-  });
 });

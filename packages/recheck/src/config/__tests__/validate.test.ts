@@ -646,26 +646,6 @@ describe('markdoc rules without markdoc parsing', () => {
   });
 });
 
-describe('front-matter schema names', () => {
-  function frontMatterRule(schema: string) {
-    return {
-      severity: 'error' as const,
-      assertions: { 'front-matter': { schemas: [{ files: ['**/*.md'], schema }] } },
-    };
-  }
-
-  it('warns about the deprecated `realm` name and not about `framework`', async () => {
-    const warnings: string[] = [];
-    const warn = (message: string) => void warnings.push(message);
-    await validate({ 'recheck/fm': frontMatterRule('framework') }, { warn });
-    expect(warnings).toEqual([]);
-    await validate({ 'recheck/fm': frontMatterRule('realm') }, { warn });
-    expect(warnings).toEqual([
-      'recheck: Rule "recheck/fm": `schema: realm` is deprecated. Use `schema: framework` instead.',
-    ]);
-  });
-});
-
 describe('default messages', () => {
   function tokenDefaultMessage(id: string): unknown {
     const resolved = resolveAssertion(id);

@@ -212,7 +212,7 @@ const RULES: RecheckRules = {
   },
 };
 
-// The Realm schema declares `img` self-closing, so a paired open/close only reports when a schema
+// The Framework schema declares `img` self-closing, so a paired open/close only reports when a schema
 // reached the rules. An unclosed `{% img %}` reports either way.
 const SELF_CLOSING_MISUSE = '{% img src="a.png" %}\ncaption\n{% /img %}\n';
 // A bareword attribute value is a grammar error, whatever the schema.
@@ -236,7 +236,7 @@ describe('shared preset data', () => {
 
 describe('markdoc config -> rules (production path via lintContent)', () => {
   describe('markdoc: true', () => {
-    it('reaches the rules with the built-in Realm schema (a schema-dependent report fires)', async () => {
+    it('reaches the rules with the built-in Framework schema (a schema-dependent report fires)', async () => {
       const problems = await lint(SELF_CLOSING_MISUSE, { markdoc: true, ...RULES });
       expect(problems.map((problem) => problem.message)).toEqual([
         '"img" is self-closing and must not be used with a matching {% /img %} close — write {% img /%} instead',
@@ -315,7 +315,7 @@ describe('markdoc config -> rules (production path via lintContent)', () => {
       ]);
     });
 
-    it('extend layers over the Realm base rather than replacing it', async () => {
+    it('extend layers over the Framework base rather than replacing it', async () => {
       const config: RecheckConfig = {
         markdoc: { schema: 'framework', extend: { tags: { widget: { selfClosing: true } } } },
         ...RULES,
