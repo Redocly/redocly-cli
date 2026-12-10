@@ -227,6 +227,7 @@
             - page: rules/arazzo/spec-step-parameters-in-required.md
             - page: rules/arazzo/spec-step-workflowId-defined.md
             - page: rules/arazzo/stepId-unique.md
+            - page: rules/arazzo/step-dependsOn-unique.md
             - page: rules/arazzo/step-onFailure-unique.md
             - page: rules/arazzo/step-onSuccess-unique.md
             - page: rules/arazzo/workflow-dependsOn.md

@@ -112,6 +112,7 @@ export type RawGovernanceConfig<T extends 'built-in' | undefined = undefined> = 
       | 'spec-querystring-parameters'
       | 'spec-step-correlationId-receive'
       | 'spec-step-dependsOn-defined'
+      | 'step-dependsOn-unique'
     >,
     RuleConfig,
     T
