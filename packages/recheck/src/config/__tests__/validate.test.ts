@@ -536,6 +536,39 @@ describe('validate — markdoc object form', () => {
   });
 });
 
+describe('validate — file patterns', () => {
+  it('rejects an empty pattern in appliesTo, excludes and exceptions.files', async () => {
+    const result = await validate({
+      'test/a': {
+        severity: 'error',
+        message: 'm',
+        appliesTo: [''],
+        excludes: [''],
+        exceptions: { files: [''] },
+        assertions: { pattern: { tokens: ['zzz'] } },
+      },
+    } as never);
+
+    expect(result.isValid).toBe(false);
+    expect(result.errors).toMatchInlineSnapshot(`
+      [
+        {
+          "message": "must NOT have fewer than 1 characters",
+          "path": "/test~1a/appliesTo/0",
+        },
+        {
+          "message": "must NOT have fewer than 1 characters",
+          "path": "/test~1a/excludes/0",
+        },
+        {
+          "message": "must NOT have fewer than 1 characters",
+          "path": "/test~1a/exceptions/files/0",
+        },
+      ]
+    `);
+  });
+});
+
 describe('top-level excludes', () => {
   const rule = {
     severity: 'error' as const,
