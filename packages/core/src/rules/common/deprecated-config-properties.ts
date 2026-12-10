@@ -1,4 +1,5 @@
 import { isNamedType } from '../../types/index.js';
+import { getOwn } from '../../utils/get-own.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { ConfigRule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
@@ -17,15 +18,15 @@ export const DeprecatedConfigProperties: ConfigRule = () => {
               : `Property \`${key}\` is deprecated.`,
             location: location.child([key]).key(),
           });
+          continue;
         }
 
         // A deprecated value, such as a `oneOf` branch with `deprecated: true`.
         const value = node[key];
         if (isPlainObject(value) || Array.isArray(value)) continue;
-        let valueType = type.properties[key];
-        if (typeof valueType === 'function') {
-          valueType = valueType(value, key);
-        }
+        let valueType = getOwn(type.properties, key);
+        if (valueType === undefined) valueType = type.additionalProperties;
+        if (typeof valueType === 'function') valueType = valueType(value, key);
         if (!valueType || isNamedType(valueType) || !valueType.deprecated) continue;
         const { replacement } = valueType;
         report({
