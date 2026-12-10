@@ -67,6 +67,12 @@ API governance for async and streaming API applications.
 Check the validity of Arazzo descriptions for workflows.
 {% /card %}
 
+{% card title="Measure API coverage with Respect"
+    to="./respect-api-coverage"
+  %}
+Follow an example to see how Respect counts the coverage of an API description.
+{% /card %}
+
 {% card title="Lint Open-RPC descriptions"
     to="./lint-openrpc"
   %}

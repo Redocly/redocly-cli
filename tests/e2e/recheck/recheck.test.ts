@@ -15,6 +15,7 @@ const recheckCases: [dirName: string, args: string[]][] = [
   ['markdoc-framework-tags', ['recheck', 'docs']],
   ['markdoc-realm-deprecated', ['recheck', 'docs']],
   ['api-descriptions', ['recheck']],
+  ['api-description-beside-ref', ['recheck']],
   ['api-missing-pointer', ['recheck']],
   ['api-rule-off-for-pages', ['recheck', '--rule', 'recheck/line-length']],
 ];

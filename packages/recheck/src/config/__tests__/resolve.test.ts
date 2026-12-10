@@ -314,8 +314,8 @@ describe('resolveRecheckConfig', () => {
     if (result.success) return;
     expect(result.errors).toEqual([
       {
-        message: '"recheck/line-length" has an unknown severity "loud"',
-        path: 'recheck.apiDescriptions.rules.recheck/line-length',
+        message: 'must be equal to one of the allowed values',
+        path: 'recheck.apiDescriptions.rules.recheck/line-length.severity',
       },
     ]);
   });

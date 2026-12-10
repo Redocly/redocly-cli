@@ -34,7 +34,8 @@ function parseParam(param: string): Record<string, string> {
     if (param.includes(',')) {
       return param.split(',').reduce(
         (acc, pair) => {
-          const [key, value] = pair.split('=');
+          const [key, ...valueParts] = pair.split('=');
+          const value = valueParts.join('=');
           if (key && value) {
             acc[key.trim()] = value.trim();
           }
@@ -46,8 +47,8 @@ function parseParam(param: string): Record<string, string> {
 
     // Handle single key-value pair
     if (param.includes('=')) {
-      const [key, value] = param.split('=');
-      return { [key.trim()]: value.trim() };
+      const [key, ...valueParts] = param.split('=');
+      return { [key.trim()]: valueParts.join('=').trim() };
     }
   }
 
