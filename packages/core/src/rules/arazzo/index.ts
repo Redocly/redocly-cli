@@ -32,6 +32,7 @@ import { SpecOutputsInvalidMapName } from './spec-outputs-invalid-map-name.js';
 import { SpecQuerystringParameters } from './spec-querystring-parameters.js';
 import { SpecReusableObjectReferenceDefined } from './spec-reusableObject-reference-defined.js';
 import { SpecSourceDescriptionsDefined } from './spec-sourceDescriptions-defined.js';
+import { SpecStepCorrelationIdReceive } from './spec-step-correlationId-receive.js';
 import { SpecStepDependsOnDefined } from './spec-step-dependsOn-defined.js';
 import { SpecStepMutuallyExclusiveFields } from './spec-step-mutually-exclusive-fields.js';
 import { SpecStepOperationIdResolved } from './spec-step-operationId-resolved.js';
@@ -74,6 +75,7 @@ export const rules: Arazzo1RuleSet<'built-in'> = {
   'spec-reusableObject-reference-defined': SpecReusableObjectReferenceDefined,
   'spec-sourceDescriptions-defined': SpecSourceDescriptionsDefined,
   'spec-querystring-parameters': SpecQuerystringParameters,
+  'spec-step-correlationId-receive': SpecStepCorrelationIdReceive,
   'spec-step-dependsOn-defined': SpecStepDependsOnDefined,
   'spec-step-mutually-exclusive-fields': SpecStepMutuallyExclusiveFields,
   'spec-step-operationId-resolved': SpecStepOperationIdResolved,
