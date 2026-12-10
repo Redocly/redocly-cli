@@ -182,7 +182,9 @@ describe('ApiFetcher', () => {
         options: {
           logger,
           fetch: async () =>
-            new Response('{}', { headers: { 'content-type': 'application/json' } }),
+            new Response('{}', {
+              headers: { 'content-type': 'application/json' },
+            }),
           maxFetchTimeout: 1000,
         },
         workflows: [],
@@ -207,10 +209,58 @@ describe('ApiFetcher', () => {
         },
       };
 
-      await apiFetcher.fetchResult({ ctx, step: {} as any, requestData, workflowId: 'test' });
+      await apiFetcher.fetchResult({
+        ctx,
+        step: {} as any,
+        requestData,
+        workflowId: 'test',
+      });
 
       expect(apiFetcher.getVerboseLogs()?.body).toMatchInlineSnapshot(
         `""grant_type=client_credentials&client_id=client-id&client_secret=********""`
+      );
+    });
+
+    it('should repeat the name of an array field in a form-urlencoded request body', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi.fn(
+        async () =>
+          new Response('{}', {
+            headers: { 'content-type': 'application/json' },
+          })
+      );
+      const ctx = {
+        options: { logger, fetch, maxFetchTimeout: 1000 },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as any;
+      const requestData = {
+        serverUrl: { url: 'https://api.example.com' },
+        path: '/orders',
+        method: 'post' as OperationMethod,
+        parameters: [
+          {
+            in: 'header' as const,
+            name: 'content-type',
+            value: 'application/x-www-form-urlencoded',
+          },
+        ],
+        requestBody: { tag: ['a', 'b'], filter: { size: 'large' }, limit: 1 },
+      };
+
+      await apiFetcher.fetchResult({
+        ctx,
+        step: {} as any,
+        requestData,
+        workflowId: 'test',
+      });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.example.com/orders',
+        expect.objectContaining({
+          body: 'tag=a&tag=b&filter=%7B%22size%22%3A%22large%22%7D&limit=1',
+        })
       );
     });
 
@@ -220,7 +270,9 @@ describe('ApiFetcher', () => {
         options: {
           logger,
           fetch: async () =>
-            new Response('{}', { headers: { 'content-type': 'application/json' } }),
+            new Response('{}', {
+              headers: { 'content-type': 'application/json' },
+            }),
           maxFetchTimeout: 1000,
         },
         workflows: [],
@@ -235,7 +287,12 @@ describe('ApiFetcher', () => {
         requestBody: undefined,
       };
 
-      await apiFetcher.fetchResult({ ctx, step: {} as any, requestData, workflowId: 'test' });
+      await apiFetcher.fetchResult({
+        ctx,
+        step: {} as any,
+        requestData,
+        workflowId: 'test',
+      });
 
       expect(apiFetcher.getVerboseResponseLogs()?.host).toBe(
         'https://api.cafe.redocly.com/orders/ord_123'
@@ -248,7 +305,9 @@ describe('ApiFetcher', () => {
         options: {
           logger,
           fetch: async () =>
-            new Response('{}', { headers: { 'content-type': 'application/json' } }),
+            new Response('{}', {
+              headers: { 'content-type': 'application/json' },
+            }),
           maxFetchTimeout: 1000,
         },
         workflows: [],
@@ -263,7 +322,12 @@ describe('ApiFetcher', () => {
         requestBody: undefined,
       };
 
-      await apiFetcher.fetchResult({ ctx, step: {} as any, requestData, workflowId: 'test' });
+      await apiFetcher.fetchResult({
+        ctx,
+        step: {} as any,
+        requestData,
+        workflowId: 'test',
+      });
 
       expect(apiFetcher.getVerboseLogs()?.host).toBe(
         'https://api.cafe.redocly.com/share/********/orders'
@@ -306,7 +370,11 @@ describe('ApiFetcher', () => {
             path: '/login',
             descriptionName: 'api',
             responses: {
-              '200': { headers: { 'Set-Cookie': { schema: { type: 'string', format } } } },
+              '200': {
+                headers: {
+                  'Set-Cookie': { schema: { type: 'string', format } },
+                },
+              },
             },
           },
         },
@@ -363,7 +431,9 @@ describe('ApiFetcher', () => {
           })
         )
         .mockResolvedValueOnce(
-          new Response('{}', { headers: { 'content-type': 'application/json' } })
+          new Response('{}', {
+            headers: { 'content-type': 'application/json' },
+          })
         );
       const ctx = {
         options: { logger, fetch, maxFetchTimeout: 1000 },
@@ -378,7 +448,11 @@ describe('ApiFetcher', () => {
         path: '/login',
         descriptionName: 'api',
         responses: {
-          '200': { headers: { 'Set-Cookie': { schema: { type: 'string', format: 'password' } } } },
+          '200': {
+            headers: {
+              'Set-Cookie': { schema: { type: 'string', format: 'password' } },
+            },
+          },
         },
       };
 
@@ -418,11 +492,15 @@ describe('ApiFetcher', () => {
         .mockResolvedValueOnce(
           new Response('', {
             status: 401,
-            headers: { 'www-authenticate': 'Digest realm="r", nonce="n", qop="auth"' },
+            headers: {
+              'www-authenticate': 'Digest realm="r", nonce="n", qop="auth"',
+            },
           })
         )
         .mockResolvedValueOnce(
-          new Response('{}', { headers: { 'content-type': 'application/json' } })
+          new Response('{}', {
+            headers: { 'content-type': 'application/json' },
+          })
         );
       const ctx = {
         options: { logger, fetch, maxFetchTimeout: 1000 },
