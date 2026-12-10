@@ -76,54 +76,7 @@ describe('Arazzo spec-step-channelPath-asyncapi', () => {
     `);
   });
 
-  it('should report a channelPath without a source description name when no source description can be AsyncAPI', async () => {
-    const document = parseYamlToDocument(
-      outdent`
-        arazzo: 1.1.0
-        info:
-          title: Redocly Cafe
-          version: 1.0.0
-        sourceDescriptions:
-          - name: cafe-api
-            type: openapi
-            url: openapi.yaml
-        workflows:
-          - workflowId: welcome-new-customer
-            steps:
-              - stepId: await-signup
-                channelPath: customerSignedUp
-                action: receive
-      `,
-      'arazzo.yaml'
-    );
-
-    const results = await lintDocument({
-      externalRefResolver: new BaseResolver(),
-      document,
-      config: await createConfig({ rules: { 'spec-step-channelPath-asyncapi': 'error' } }),
-    });
-
-    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
-      [
-        {
-          "location": [
-            {
-              "pointer": "#/workflows/0/steps/0/channelPath",
-              "reportOnKey": false,
-              "source": "arazzo.yaml",
-            },
-          ],
-          "message": "The \`channelPath\` must reference a channel of an \`asyncapi\` source description, but \`sourceDescriptions\` defines none.",
-          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-channelpath-asyncapi",
-          "ruleId": "spec-step-channelPath-asyncapi",
-          "severity": "error",
-          "suggest": [],
-        },
-      ]
-    `);
-  });
-
-  it('should not report a channelPath that can reference an AsyncAPI source description', async () => {
+  it('should not report a channelPath that does not name an OpenAPI or an Arazzo source description', async () => {
     const document = parseYamlToDocument(
       outdent`
         arazzo: 1.1.0
