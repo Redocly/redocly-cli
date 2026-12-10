@@ -320,6 +320,24 @@ describe('resolveRecheckConfig', () => {
     ]);
   });
 
+  it('rejects an empty pattern in an apiDescriptions rule-object override', async () => {
+    const result = await resolveRecheckConfig({
+      block: {
+        ...(await presetBlock(['recheck/markdown'])),
+        apiDescriptions: { rules: { 'recheck/line-length': { excludes: [''] } } },
+      },
+      configDir: process.cwd(),
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.errors).toEqual([
+      {
+        message: 'must NOT have fewer than 1 characters',
+        path: 'recheck.apiDescriptions.rules.recheck/line-length.excludes.0',
+      },
+    ]);
+  });
+
   it('rejects a non-object apiDescriptions block', async () => {
     const result = await resolveRecheckConfig({
       block: { ...(await presetBlock(['recheck/markdown'])), apiDescriptions: 'off' },

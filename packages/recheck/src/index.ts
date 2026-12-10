@@ -119,9 +119,8 @@ export interface SkippedFile {
  *
  * Files that can't be read are skipped with a warning and listed in `skippedFiles`.
  *
- * `opts.root` is the folder that image paths and cross-file link targets must stay inside.
- * Images outside it are treated as missing, and links to targets outside it are not checked.
- * Defaults to `process.cwd()`.
+ * `opts.root` is the folder that image paths must stay inside. Images outside it
+ * are treated as missing. Defaults to `process.cwd()`.
  *
  * `opts.maxProblems` stops linting further files once that many problems are found,
  * and sets `truncated`.
@@ -184,13 +183,7 @@ export async function lintFiles(
   }
 
   // With `fix`, repeat until no more fixes apply, because one fix can create a new problem.
-  const runnerOptions = {
-    maxProblems: opts?.maxProblems,
-    root: opts?.root,
-    knownRuleNames,
-    markdoc,
-    markdocSchema,
-  };
+  const runnerOptions = { maxProblems: opts?.maxProblems, knownRuleNames, markdoc, markdocSchema };
   const result = opts?.fix
     ? await runRulesUntilStable(files, rules, runnerOptions)
     : await runRules(files, rules, runnerOptions);

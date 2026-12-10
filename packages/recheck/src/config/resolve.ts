@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import type { MarkdocSchema, MarkdocUserConfig } from '../parser/markdoc/schema.js';
 import type { BaseRule, NormalizedRule, RuleSeverity, ValidationError } from '../types/index.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
-import { validate } from './validate.js';
+import { validate, validateRuleOverride } from './validate.js';
 
 type RecheckRulesInput = Record<string, RuleSeverity | Partial<BaseRule>>;
 
@@ -112,6 +112,15 @@ function applyDescriptionOverrides(
         message: `"${name}" has an unknown severity "${String(value.severity)}"`,
         path,
       });
+      continue;
+    }
+    const overrideErrors = validateRuleOverride(value);
+    if (overrideErrors.length > 0) {
+      for (const error of overrideErrors) {
+        // The error path is a JSON pointer inside the override, for example `/excludes/0`.
+        const fieldPath = (error.path ?? '').split('/').join('.');
+        errors.push({ message: error.message, path: `${path}${fieldPath}` });
+      }
       continue;
     }
     byName.set(name, { ...rule, ...(value as Partial<NormalizedRule>) });
