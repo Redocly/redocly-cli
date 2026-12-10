@@ -360,6 +360,28 @@ describe('ApiClient', () => {
       ).rejects.toThrow(new PlatformApiError('Failed to push. Cannot push to remote.', 403));
     });
 
+    it('adds the detail of the error when it says more than the status', async () => {
+      mockFetchResponse({
+        ok: false,
+        status: 403,
+        json: vi.fn().mockResolvedValue({
+          type: 'about:blank',
+          title: 'Cannot push to remote',
+          detail: 'The branch main is protected.',
+          object: 'problem',
+        }),
+      });
+
+      await expect(
+        apiClient.remotes.push(testOrg, testProject, pushPayload, filesMock)
+      ).rejects.toThrow(
+        new PlatformApiError(
+          'Failed to push. Cannot push to remote. The branch main is protected.',
+          403
+        )
+      );
+    });
+
     it('should throw statusText error if response is not ok', async () => {
       mockFetchResponse({
         ok: false,

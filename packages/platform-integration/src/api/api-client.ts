@@ -1,4 +1,5 @@
 import type { ReadStream } from 'node:fs';
+import { STATUS_CODES } from 'node:http';
 import type { Readable } from 'node:stream';
 import { FormData } from 'undici';
 
@@ -47,7 +48,9 @@ export class PlatformApiClient implements BaseApiClient {
     const environment = getRedoclyEnvironment();
     const headers = {
       ...options.headers,
-      'user-agent': `redocly-cli/${this.version} ${this.command}${environment ? ` ${environment}` : ''}`,
+      'user-agent': `redocly-cli/${this.version} ${this.command}${
+        environment ? ` ${environment}` : ''
+      }`,
     };
 
     try {
@@ -116,7 +119,9 @@ abstract class ResourceApi {
   ) {}
 
   protected projectUrl(organization: string, project: string) {
-    return `${this.domain}/api/orgs/${encodeURIComponent(organization)}/projects/${encodeURIComponent(project)}`;
+    return `${this.domain}/api/orgs/${encodeURIComponent(
+      organization
+    )}/projects/${encodeURIComponent(project)}`;
   }
 
   // Prefixes `failure` to the message of any error.
@@ -150,11 +155,11 @@ abstract class ResourceApi {
       return responseBody as T;
     }
 
-    throw new PlatformApiError(this.getErrorMessage(response, responseBody), response.status);
-  }
+    const message = `${responseBody.title || response.statusText || 'Unknown error'}.`;
+    // The platform puts the status text in `detail` when the error has nothing more to say.
+    const detail = responseBody.detail !== STATUS_CODES[response.status] && responseBody.detail;
 
-  protected getErrorMessage(response: Response, responseBody: { title?: string }): string {
-    return `${responseBody.title || response.statusText || 'Unknown error'}.`;
+    throw new PlatformApiError(detail ? `${message} ${detail}` : message, response.status);
   }
 }
 
@@ -176,15 +181,6 @@ export class OidcCredentialsApi extends ResourceApi {
       'Failed to exchange the GitHub OIDC token for an API key'
     );
   }
-
-  // A refusal says in its detail what to fix, such as the repository ids to trust.
-  protected override getErrorMessage(
-    response: Response,
-    responseBody: { title?: string; detail?: string }
-  ): string {
-    const message = super.getErrorMessage(response, responseBody);
-    return responseBody.detail ? `${message} ${responseBody.detail}` : message;
-  }
 }
 
 export class OrganizationsApi extends ResourceApi {
@@ -203,7 +199,9 @@ export class ProjectsApi extends ResourceApi {
   async find(organization: string, project: string): Promise<ProjectResponse | undefined> {
     try {
       const response = await this.client.request(
-        `${this.domain}/api/orgs/${encodeURIComponent(organization)}/projects/${encodeURIComponent(project)}`,
+        `${this.domain}/api/orgs/${encodeURIComponent(
+          organization
+        )}/projects/${encodeURIComponent(project)}`,
         {
           timeout: DEFAULT_FETCH_TIMEOUT,
           method: 'GET',
@@ -441,7 +439,10 @@ export class PullRequestsApi extends ResourceApi {
     pullRequestId: string
   ): Promise<PullRequestCheck[]> {
     return this.fetchJson(
-      `${this.projectUrl(organization, project)}/pull-requests/${encodeURIComponent(pullRequestId)}/checks`,
+      `${this.projectUrl(
+        organization,
+        project
+      )}/pull-requests/${encodeURIComponent(pullRequestId)}/checks`,
       { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
       'Failed to get the checks'
     );
@@ -454,7 +455,10 @@ export class BuildsApi extends ResourceApi {
     project: string,
     commitHash: string
   ): Promise<ProjectBuildResponse | undefined> {
-    const query = new URLSearchParams({ limit: '1', filter: `commitHash:${commitHash}` });
+    const query = new URLSearchParams({
+      limit: '1',
+      filter: `commitHash:${commitHash}`,
+    });
     const { data } = await this.fetchJson<{ data: ProjectBuildResponse[] }>(
       `${this.projectUrl(organization, project)}/builds?${query}`,
       { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
