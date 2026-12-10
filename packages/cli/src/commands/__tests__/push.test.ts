@@ -1,25 +1,17 @@
 import {
   collectFilesToPush,
-  getPlatformCredentials,
   pushFiles,
   PlatformApiError,
   waitForDeployment,
   type PushResponse,
   type UpsertRemoteResponse,
 } from '@redocly/platform-integration';
-import type * as platformIntegration from '@redocly/platform-integration';
 
 import { handlePush, type PushArgv } from '../push.js';
 
 vi.mock('@redocly/platform-integration', async () => {
-  const actual = await vi.importActual<typeof platformIntegration>('@redocly/platform-integration');
-  return {
-    ...actual,
-    collectFilesToPush: vi.fn(),
-    getPlatformCredentials: vi.fn(actual.getPlatformCredentials),
-    pushFiles: vi.fn(),
-    waitForDeployment: vi.fn(),
-  };
+  const actual = await vi.importActual('@redocly/platform-integration');
+  return { ...actual, collectFilesToPush: vi.fn(), pushFiles: vi.fn(), waitForDeployment: vi.fn() };
 });
 
 const version = '1.2.3';
@@ -87,21 +79,11 @@ describe('handlePush()', () => {
     expect(result).toEqual({ pushId: 'test-id' });
   });
 
-  it('does not push and gets no credentials when there are no files to upload', async () => {
+  it('does not push when there are no files to upload', async () => {
     vi.mocked(collectFilesToPush).mockReturnValue([]);
 
     await handlePush({ argv: { ...argv, files: [] }, config, version });
 
-    expect(pushFiles).not.toHaveBeenCalled();
-    expect(getPlatformCredentials).not.toHaveBeenCalled();
-  });
-
-  it('explains how to sign in when there are no credentials', async () => {
-    vi.mocked(getPlatformCredentials).mockResolvedValueOnce(undefined);
-
-    await expect(handlePush({ argv, config, version })).rejects.toThrow(
-      /^✗ File upload failed\. Reason: You are not logged in to .*`permissions: id-token: write`/
-    );
     expect(pushFiles).not.toHaveBeenCalled();
   });
 

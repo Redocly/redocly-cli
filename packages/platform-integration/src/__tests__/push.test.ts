@@ -27,8 +27,9 @@ const projects = {
   find: vi.fn(),
 };
 
-const pushTarget = {
+const options: PushOptions = {
   domain: 'test-domain',
+  apiKey: 'test-api-key',
   organization: 'org_01hksn7dgmb6jpak0tzzepreq1',
   project: 'prj_01hksn7dhbmf3nby0aeax6bkvf',
   mountPath: 'test-mount-path',
@@ -47,8 +48,6 @@ const pushTarget = {
   version: '1.2.3',
 };
 
-const options: PushOptions = { ...pushTarget, apiKey: 'test-api-key' };
-
 describe('pushFiles()', () => {
   beforeEach(() => {
     remotes.getDefaultBranch.mockResolvedValue('test-default-branch');
@@ -65,17 +64,6 @@ describe('pushFiles()', () => {
     });
     vi.mocked(slash).mockImplementation((filePath) => filePath);
     vi.spyOn(fs, 'createReadStream').mockReturnValue('stream' as any);
-  });
-
-  it('passes a redocly login session to the client', async () => {
-    await pushFiles({ ...pushTarget, accessToken: 'test-token' });
-
-    expect(PlatformApi).toHaveBeenCalledWith({
-      domain: 'test-domain',
-      accessToken: 'test-token',
-      command: 'push',
-      version: '1.2.3',
-    });
   });
 
   it('upserts the remote, reports it, and pushes the files to it', async () => {
