@@ -95,6 +95,14 @@ describe('collectGeneratorUsage', () => {
       rmSync(configDir, { recursive: true, force: true });
     }
   });
+
+  it('names the typescript generator when the options have no generator', () => {
+    for (const key of Object.keys(generateClientTelemetry)) {
+      delete generateClientTelemetry[key as keyof typeof generateClientTelemetry];
+    }
+    collectGeneratorUsage([], [], process.cwd());
+    expect(generateClientTelemetry.generate_client_builtin_generators).toEqual(['typescript']);
+  });
 });
 
 describe('parseEjectedProvenance', () => {

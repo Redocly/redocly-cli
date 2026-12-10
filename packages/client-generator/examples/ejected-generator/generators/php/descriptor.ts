@@ -1,4 +1,4 @@
-// Ejected from @redocly/client-generator@0.10.10 — the built-in "php" generator.
+// Ejected from @redocly/client-generator@0.11.0 — the built-in "php" generator.
 // This file is yours: edit freely; the generated client stays machine-owned and is
 // rebuilt by `redocly generate-client`. Newer generator versions merge in with
 // `redocly eject-generator php --update`.
@@ -36,7 +36,7 @@ export function phpSecurityLiteral(op: OperationModel, model: ApiModel): string 
  * which knows the table's exact shape.
  */
 export function phpSecurityArg(op: OperationModel, model: ApiModel): string {
-  return phpSecurityLiteral(op, model) === undefined ? '[]' : "$op['security']";
+  return phpSecurityLiteral(op, model) === undefined ? '[]' : "$_op['security']";
 }
 
 export function phpPaginationLiteral(rule: NeutralPaginationRule): string {

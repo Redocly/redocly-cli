@@ -2,12 +2,13 @@
 tocMaxDepth: 2
 seo:
   title: Redocly CLI v2
-  description: Use Redocly CLI v2 to lint, split, bundle, and transform OpenAPI descriptions, build API docs, check Markdown with Recheck, and generate SDKs.
+  description: Use Redocly CLI v2 to lint, split, and bundle API descriptions, transform OpenAPI, build API docs, check Markdown with Recheck, and generate SDKs.
 ---
 
 # Redocly CLI
 
-Redocly CLI is an open source command-line tool for working with OpenAPI descriptions, developer portals, and other API lifecycle operations including API linting, enhancement, and bundling.
+Redocly CLI is an open source command-line tool for working with API descriptions, developer portals, and other API lifecycle operations including API linting, enhancement, and bundling.
+It works with OpenAPI, AsyncAPI, and Arazzo descriptions, and format support varies by command.
 
 `redocly` brings together the open source goodness with the rest of the Redocly offerings.
 Authenticate, update APIs, publish documentation, and use the other tools to manage, polish and share the APIs throughout the API lifecycle.
@@ -22,10 +23,10 @@ Use open source Redoc CE or our hosted tools to create clear and useful document
 {% /card %}
 
 {% card
-    title="Manage OpenAPI files"
+    title="Manage API description files"
     to="./file-management"
   %}
-Split an OpenAPI description into logical chunks, bundle the chunks to create a single file, or even join existing definitions into one.
+Split an OpenAPI or AsyncAPI description into logical chunks, bundle the chunks to create a single file, or join OpenAPI descriptions into one.
 {% /card %}
 
 {% card
@@ -68,7 +69,8 @@ To install it with npm or run it with npx, you need a [supported Node.js version
 Redoc CE is our open source API documentation tool.
 Use `redocly` (this project) to work with your Redoc CE documentation projects.
 
-The Redocly CLI also supports many of the other operations you need to be successful working with OpenAPI. API linting, enhancement, bundling and other tools are also available as part of this open source CLI tool.
+Redocly CLI also supports many of the other operations you need to be successful working with API descriptions.
+API linting, enhancement, bundling, and other tools are also available as part of this open source CLI tool.
 
 Redocly offers a full suite of API lifecycle tools as commercial offerings; you can manage those from this tool too.
 
