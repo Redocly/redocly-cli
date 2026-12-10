@@ -75,9 +75,7 @@ function transformParameters(params: Parameter[], logger: LoggerInterface): Para
             parameter.in === 'querystring'
               ? generateQuerystringValue(parameter, logger)
               : generateExampleValue(parameter, logger),
-          ...(parameter.allowReserved && {
-            allowReserved: parameter.allowReserved,
-          }),
+          ...(parameter.allowReserved && { allowReserved: parameter.allowReserved }),
         } as ParameterWithIn;
       }
       // Return undefined for non-matching parameters
