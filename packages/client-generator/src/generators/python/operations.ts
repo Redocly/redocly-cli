@@ -24,24 +24,24 @@ export function writeMethod(
   errorMode: 'throw' | 'result',
   isAsync: boolean,
   dateType: DateType,
-  model?: ApiModel,
+  model: ApiModel,
   envelope = false
 ): void {
   // The method body's own names start with `_` and a letter (`_params`), which no
   // snake_case argument name does.
   const { pathArgs, queryArgs } = methodArguments(op);
   const positional = pathArgs.map(
-    ({ param, python }) => `${python}: ${pythonType(param.schema, dateType)}`
+    ({ param, python }) => `${python}: ${pythonType(param.schema, dateType, model)}`
   );
   const passThrough =
     isUntypedMultipartBody(op) ||
     (op.requestBody !== undefined && isBinaryContentType(op.requestBody.contentType));
   const bodyArg = op.requestBody
-    ? [`body: ${passThrough ? 'Any' : pythonType(op.requestBody.schema, dateType)}`]
+    ? [`body: ${passThrough ? 'Any' : pythonType(op.requestBody.schema, dateType, model)}`]
     : [];
   const kwargs = [
     ...queryArgs.map(({ param, python }) => {
-      const annotation = pythonType(param.schema, dateType);
+      const annotation = pythonType(param.schema, dateType, model);
       const optional = annotation.startsWith('Optional[') ? annotation : `Optional[${annotation}]`;
       return `${python}: ${optional} = None`;
     }),
@@ -53,14 +53,14 @@ export function writeMethod(
   const success = jsonSuccessSchema(op);
   const sse = sseResponse(op);
   const returns = envelope
-    ? `Envelope[${success === undefined ? 'None' : pythonType(success, dateType)}]`
+    ? `Envelope[${success === undefined ? 'None' : pythonType(success, dateType, model)}]`
     : sse !== undefined
       ? `${isAsync ? 'AsyncIterator' : 'Iterator'}[ServerSentEvent]`
       : errorMode === 'result'
-        ? `Result[${success === undefined ? 'None' : pythonType(success, dateType)}, Any]`
+        ? `Result[${success === undefined ? 'None' : pythonType(success, dateType, model)}, Any]`
         : success === undefined
           ? 'None'
-          : pythonType(success, dateType);
+          : pythonType(success, dateType, model);
   // Streaming methods are plain defs returning an (async) iterator — an `async def`
   // would force awaiting the call before iterating it.
   const prefix = isAsync && sse === undefined ? 'async def' : 'def';
@@ -116,7 +116,7 @@ export function writeMethod(
         `headers={**_auth_headers, **(headers or {})}, params=_params${bodyKw}, ` +
         'timeout=timeout, retry=retry, idempotency_key=idempotency_key)'
     );
-    const successType = success === undefined ? undefined : pythonType(success, dateType);
+    const successType = success === undefined ? undefined : pythonType(success, dateType, model);
     const decoded =
       successType === undefined
         ? 'None'
@@ -128,7 +128,7 @@ export function writeMethod(
         );
       });
       printer.line(
-        `return Envelope(data=${decoded}, headers=read_envelope_headers(_response, ${envelopeHeaderSpecs(op, model!)}), response=_response)`
+        `return Envelope(data=${decoded}, headers=read_envelope_headers(_response, ${envelopeHeaderSpecs(op, model)}), response=_response)`
       );
     } else if (errorMode === 'result') {
       printer.block('if not _response.is_success:', () => {
