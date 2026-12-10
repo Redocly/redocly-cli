@@ -2,14 +2,15 @@
 // (https://github.com/DavidAnson/markdownlint, MIT © David Anson).
 // Adds the opt-in `crossFile` option: relative link and image targets must exist on disk,
 // and a `file.md#anchor` fragment must exist in the target file.
-import { readFileSync, statSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
-import picomatch from 'picomatch';
 
+import { isInsideRoot } from '../../core/files.js';
 import { filterByTypes, parseMarkdown } from '../../parser/index.js';
 import type { Token, TokenTree } from '../../parser/types.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { TokenRule } from '../types.js';
+import { getGlobMatcher } from '../utils.js';
 import {
   clearHtmlCommentText,
   filterByPredicate,
@@ -221,9 +222,41 @@ type TargetEntry = {
 const targetCache = new Map<string, TargetEntry>();
 
 const MISSING: TargetEntry = { mtimeMs: -1, exists: false, markdownPath: null, fragments: null };
+const OUTSIDE_ROOT: TargetEntry = {
+  mtimeMs: -1,
+  exists: false,
+  markdownPath: null,
+  fragments: null,
+};
+
+// Whether a link target stays inside the root after symlinks are followed. A part of the path
+// that does not exist cannot be a symlink, so the check uses the real path of the longest part
+// that exists. A symlink to a missing file counts as outside, so that a finding never tells
+// whether a file outside the root exists.
+function isInsideRealRoot(realRoot: string, absolutePath: string): boolean {
+  let existingPath = absolutePath;
+  while (true) {
+    try {
+      return isInsideRoot(realRoot, realpathSync.native(existingPath));
+    } catch {
+      // The path does not exist, or it is a symlink to a missing file.
+    }
+    try {
+      lstatSync(existingPath);
+      // The path exists, but it has no real path: it is a symlink to a missing file.
+      return false;
+    } catch {
+      // The path does not exist, so check its parent folder.
+    }
+    const parent = dirname(existingPath);
+    if (parent === existingPath) return false;
+    existingPath = parent;
+  }
+}
 
 // One on-disk link target, cached by path and mtime.
-function resolveTargetFile(absolutePath: string): TargetEntry {
+function resolveTargetFile(absolutePath: string, realRoot: string): TargetEntry {
+  if (!isInsideRealRoot(realRoot, absolutePath)) return OUTSIDE_ROOT;
   let stats;
   try {
     stats = statSync(absolutePath);
@@ -264,26 +297,27 @@ function targetFragments(entry: TargetEntry, markdoc: boolean): Map<string, numb
 
 // Resolves a link target like the Realm router: an extensionless path also tries `<path>.md`,
 // and a directory uses its `index.md`.
-function resolveTarget(absolutePath: string): TargetEntry {
+function resolveTarget(absolutePath: string, realRoot: string): TargetEntry {
+  if (!isInsideRealRoot(realRoot, absolutePath)) return OUTSIDE_ROOT;
   let stats;
   try {
     stats = statSync(absolutePath);
   } catch {
     if (extname(absolutePath) === '') {
-      const asMarkdown = resolveTargetFile(`${absolutePath}.md`);
-      if (asMarkdown.exists) return asMarkdown;
-      return resolveTargetFile(join(absolutePath, 'index.md'));
+      const asMarkdown = resolveTargetFile(`${absolutePath}.md`, realRoot);
+      if (asMarkdown.exists || asMarkdown === OUTSIDE_ROOT) return asMarkdown;
+      return resolveTargetFile(join(absolutePath, 'index.md'), realRoot);
     }
     return MISSING;
   }
   if (stats.isDirectory()) {
-    const viaIndex = resolveTargetFile(join(absolutePath, 'index.md'));
-    if (viaIndex.exists) return viaIndex;
-    const asSibling = resolveTargetFile(`${absolutePath}.md`);
-    if (asSibling.exists) return asSibling;
+    const viaIndex = resolveTargetFile(join(absolutePath, 'index.md'), realRoot);
+    if (viaIndex.exists || viaIndex === OUTSIDE_ROOT) return viaIndex;
+    const asSibling = resolveTargetFile(`${absolutePath}.md`, realRoot);
+    if (asSibling.exists || asSibling === OUTSIDE_ROOT) return asSibling;
     return { mtimeMs: stats.mtimeMs, exists: true, markdownPath: null, fragments: null };
   }
-  return resolveTargetFile(absolutePath);
+  return resolveTargetFile(absolutePath, realRoot);
 }
 
 // Site root for `/x/y` links: one root, or a map from source-directory prefix to root
@@ -311,6 +345,15 @@ function rootDirFor(option: unknown, filePath: string): string {
 function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
   const ignoreCase = !!ctx.config.ignoreCase;
   const crossFile = !!ctx.config.crossFile;
+  // Link targets must stay inside the root. If the root has no real path, no target is checked.
+  let realRoot: string | null = null;
+  if (crossFile) {
+    try {
+      realRoot = realpathSync.native(resolve(ctx.root));
+    } catch {
+      realRoot = null;
+    }
+  }
   const ignoredPattern = String(ctx.config.ignoredPattern ?? '');
   const ignoredPatternRe = new RegExp(ignoredPattern || '^$');
   const rootDir = rootDirFor(ctx.config.rootDir, ctx.filePath);
@@ -339,14 +382,9 @@ function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
     const destinationPath = rawDestination.split('#')[0].split('?')[0];
     // `**` never matches leading ./ or ../, so also test the destination without them.
     const dotless = destinationPath.replace(/^(\.\.\/|\.\/)+/, '');
-    if (
-      ignoredTargets.length > 0 &&
-      ignoredTargets.some(
-        (pattern) =>
-          picomatch.isMatch(destinationPath, pattern) || picomatch.isMatch(dotless, pattern)
-      )
-    ) {
-      return;
+    for (const pattern of ignoredTargets) {
+      const isIgnored = getGlobMatcher(pattern);
+      if (isIgnored(destinationPath) || isIgnored(dotless)) return;
     }
     const hashIndex = rawDestination.indexOf('#');
     const fragment = hashIndex === -1 ? '' : rawDestination.slice(hashIndex);
@@ -359,7 +397,13 @@ function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
     } catch {
       return;
     }
-    const target = resolveTarget(resolve(isAbsolute ? resolve(rootDir) : baseDir, targetPath));
+    if (realRoot === null) return;
+    const target = resolveTarget(
+      resolve(isAbsolute ? resolve(rootDir) : baseDir, targetPath),
+      realRoot
+    );
+    // A target outside the root gets no finding, so the findings tell nothing about files there.
+    if (target === OUTSIDE_ROOT) return;
     const hasRange = link.startLine === link.endLine;
     const context = hasRange ? link.text : undefined;
     const column = hasRange ? link.startColumn : undefined;
@@ -373,10 +417,10 @@ function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
       return;
     }
     if (!allowFragmentCheck || fragment.length <= 1) return;
-    const targetAnchors = targetFragments(target, ctx.markdoc !== undefined);
-    if (targetAnchors === null) return;
     const encoded = `#${encodeURIComponent(toWellFormedString(fragment.slice(1)))}`;
     if (lineFragmentRe.test(encoded) || ignoredPatternRe.test(fragment.slice(1))) return;
+    const targetAnchors = targetFragments(target, ctx.markdoc !== undefined);
+    if (targetAnchors === null) return;
     const found = ignoreCase
       ? [...targetAnchors.keys()].some((key) => key.toLowerCase() === encoded.toLowerCase())
       : targetAnchors.has(encoded);

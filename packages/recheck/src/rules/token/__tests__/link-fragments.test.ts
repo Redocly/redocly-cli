@@ -1,6 +1,6 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { runRules } from '../../../core/runner.js';
@@ -141,11 +141,9 @@ describe('link-fragments crossFile', () => {
   }
 
   async function lint(dir: string, md: string, rule: NR = crossFileRule()) {
-    const { problems } = await runRules(
-      [{ path: join(dir, 'source.md'), content: md }],
-      [rule],
-      {}
-    );
+    const { problems } = await runRules([{ path: join(dir, 'source.md'), content: md }], [rule], {
+      root: dir,
+    });
     return problems;
   }
 
@@ -193,6 +191,18 @@ describe('link-fragments crossFile', () => {
       assertions: { 'link-fragments': {} },
     };
     expect(await lint(dir, '[Bad](./missing.md#x)\n', rule)).toEqual([]);
+  });
+
+  it('does not check a target outside the root, also through a symlink', async () => {
+    const outside = fixture();
+    const dir = fixture();
+    symlinkSync(join(outside, 'target.md'), join(dir, 'linked.md'));
+    symlinkSync(join(outside, 'missing.md'), join(dir, 'broken.md'));
+    const toOutside = relative(dir, outside);
+    const md =
+      `[A](${toOutside}/target.md#no-such-anchor)\n[B](${toOutside}/missing.md)\n` +
+      '[C](./linked.md#no-such-anchor)\n[D](./broken.md)\n[E](/target.md#no-such-anchor)\n';
+    expect(await lint(dir, md, crossFileRule({ rootDir: outside }))).toEqual([]);
   });
 
   it('honors ignoreCase for cross-file fragments', async () => {
@@ -243,7 +253,7 @@ describe('link-fragments crossFile', () => {
     const { problems } = await runRules(
       [{ path: join(dir, 'sub', 'deep.md'), content: '[Ok](/target.md#target-heading)\n' }],
       [rule],
-      {}
+      { root: dir }
     );
     expect(problems).toEqual([]);
   });
@@ -269,7 +279,7 @@ describe('link-fragments crossFile', () => {
       },
     });
     const lintAt = async (path: string, md: string) =>
-      (await runRules([{ path, content: md }], [rule], {})).problems;
+      (await runRules([{ path, content: md }], [rule], { root: dir })).problems;
 
     expect(
       await lintAt(join(dir, 'website', 'docs', 'a.md'), '[Ok](/home.md#website-home)\n')
@@ -295,7 +305,7 @@ describe('link-fragments crossFile', () => {
     const { problems } = await runRules(
       [{ path: join(dir, 'site', 'sub', 'page.md'), content: '[Ok](/inner.md#inner)\n' }],
       [rule],
-      {}
+      { root: dir }
     );
     expect(problems).toEqual([]);
   });

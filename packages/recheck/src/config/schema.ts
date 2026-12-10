@@ -109,16 +109,19 @@ export const RECHECK_CONFIG_SCHEMA = {
           ],
           default: 'all',
         },
+        // picomatch throws on an empty glob pattern.
         appliesTo: {
           type: 'array',
           items: {
             type: 'string',
+            minLength: 1,
           },
         },
         excludes: {
           type: 'array',
           items: {
             type: 'string',
+            minLength: 1,
           },
         },
         exceptions: {
@@ -128,6 +131,7 @@ export const RECHECK_CONFIG_SCHEMA = {
               type: 'array',
               items: {
                 type: 'string',
+                minLength: 1,
               },
             },
             lines: {
