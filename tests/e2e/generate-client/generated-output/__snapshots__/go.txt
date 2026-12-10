@@ -997,9 +997,18 @@ func iterSSE(open func(extraHeaders map[string]string) (*http.Response, error), 
 				buffer := ""
 				chunk := make([]byte, 4096)
 				clean := false
+				skipLF := false
 				for {
 					n, readErr := resp.Body.Read(chunk)
-					buffer += string(chunk[:n])
+					// Normalize CRLF and CR to LF; a CRLF may be split across chunks.
+					data := string(chunk[:n])
+					if n > 0 {
+						if skipLF {
+							data = strings.TrimPrefix(data, "\n")
+						}
+						skipLF = chunk[n-1] == '\r'
+					}
+					buffer += strings.ReplaceAll(strings.ReplaceAll(data, "\r\n", "\n"), "\r", "\n")
 					for {
 						frame, rest, found := strings.Cut(buffer, "\n\n")
 						if !found {
