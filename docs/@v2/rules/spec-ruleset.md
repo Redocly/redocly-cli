@@ -51,6 +51,7 @@ All the rules are of severity `error`:
 - [spec-step-operationId-resolved](./arazzo/spec-step-operationId-resolved.md)
 - [spec-step-parameters-in-required](./arazzo/spec-step-parameters-in-required.md)
 - [spec-step-workflowId-defined](./arazzo/spec-step-workflowId-defined.md)
+- [step-dependsOn-unique](./arazzo/step-dependsOn-unique.md)
 - [step-onFailure-unique](./arazzo/step-onFailure-unique.md)
 - [step-onSuccess-unique](./arazzo/step-onSuccess-unique.md)
 - [stepId-unique](./arazzo/stepId-unique.md)

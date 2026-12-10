@@ -2,6 +2,7 @@ export type ScalarSchema = {
   name?: never;
   type?: 'string' | 'boolean' | 'number' | 'integer' | 'object' | 'array';
   items?: ScalarSchema;
+  minItems?: number;
   enum?: string[];
   pattern?: RegExp;
   patternMessage?: string;
@@ -19,6 +20,7 @@ export type NormalizedScalarSchema = {
   name?: never;
   type?: 'string' | 'boolean' | 'number' | 'integer' | 'object' | 'array';
   items?: NormalizedScalarSchema;
+  minItems?: number;
   enum?: string[];
   pattern?: RegExp;
   patternMessage?: string;

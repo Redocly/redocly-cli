@@ -1,5 +1,17 @@
 # @redocly/client-generator
 
+## 0.12.0
+
+### Minor Changes
+
+- Changed the `zod` generator of the `generate-client` command to generate zod 4 schemas only.
+
+  **Note:** Update zod to version 4.6.6 or later.
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.90.0.
+
 ## 0.11.0
 
 ### Minor Changes

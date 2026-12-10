@@ -365,6 +365,7 @@ const minimal: RawGovernanceConfig<'built-in'> = {
     'spec-step-operationId-resolved': 'warn',
     'spec-step-parameters-in-required': 'warn',
     'spec-step-workflowId-defined': 'warn',
+    'step-dependsOn-unique': 'off',
     'step-onFailure-unique': 'off',
     'step-onSuccess-unique': 'off',
     'stepId-unique': 'error',

@@ -206,6 +206,7 @@ const builtInArazzo1Rules = [
   'workflow-dependsOn',
   'outputs-defined',
   'parameters-unique',
+  'step-dependsOn-unique',
   'step-onSuccess-unique',
   'step-onFailure-unique',
   'requestBody-replacements-unique',

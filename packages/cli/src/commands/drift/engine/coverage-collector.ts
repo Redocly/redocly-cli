@@ -1,8 +1,15 @@
-import { isPlainObject, isPropertyExcludedFromTarget } from '@redocly/openapi-core';
+import {
+  addCoverageEntry,
+  getCoverageTotals,
+  getSchemaPropertyPaths,
+  getValuePropertyPaths,
+  isPlainObject,
+  isPropertyExcludedFromTarget,
+  markCoverageEntry,
+  type CoverageEntries,
+} from '@redocly/openapi-core';
 
 import type {
-  CoverageCount,
-  CoverageItem,
   CoverageOperationReport,
   CoverageSummary,
   MatchedOperation,
@@ -14,14 +21,9 @@ import { isJsonMime, pickSchemaByMime } from '../utils/http.js';
 import { resolveResponseKey } from '../utils/openapi.js';
 import { getActualParameterValue } from '../utils/parameters.js';
 
-interface CoverageEntry {
-  item: CoverageItem;
-  covered: boolean;
-}
-
 interface OperationCoverageState {
   operation: OpenApiOperation;
-  entries: Map<string, CoverageEntry>;
+  entries: CoverageEntries;
 }
 
 interface CoverageCollectorOptions {
@@ -29,139 +31,12 @@ interface CoverageCollectorOptions {
   ignoreCookies: boolean;
 }
 
-function entryKey(item: CoverageItem): string {
-  switch (item.kind) {
-    case 'operation':
-      return 'operation';
-    case 'parameter':
-      return `parameter:${item.in}:${item.name}`;
-    case 'response':
-      return `response:${item.status}`;
-    case 'property':
-      return `property:${item.target}:${item.status ?? ''}:${item.path}`;
-  }
-}
-
-function addEntry(entries: Map<string, CoverageEntry>, item: CoverageItem): void {
-  const key = entryKey(item);
-  if (!entries.has(key)) {
-    entries.set(key, { item, covered: false });
-  }
-}
-
-function markEntry(entries: Map<string, CoverageEntry>, item: CoverageItem): void {
-  const entry = entries.get(entryKey(item));
-  if (entry) {
-    entry.covered = true;
-  }
-}
-
-function propertyPath(parentPath: string, name: string): string {
-  return parentPath ? `${parentPath}.${name}` : name;
-}
-
-interface PropertySite {
-  target: 'request' | 'response';
-  status?: string;
-}
-
-/**
- * Register every property reachable from `schema` as a coverage entry. Composed
- * schemas (`allOf`, `oneOf`, `anyOf`) contribute their properties under the same
- * path, so a property declared in several branches is counted once. Dereferenced
- * recursive schemas are circular, so the walk stops when it meets an ancestor.
- */
-function collectPropertySites(
-  schema: unknown,
-  site: PropertySite,
-  path: string,
-  entries: Map<string, CoverageEntry>,
-  ancestors: Set<object>
-): void {
-  if (!isPlainObject(schema) || ancestors.has(schema)) {
-    return;
-  }
-  ancestors.add(schema);
-
-  for (const branches of [schema.allOf, schema.oneOf, schema.anyOf]) {
-    if (Array.isArray(branches)) {
-      for (const branch of branches) {
-        collectPropertySites(branch, site, path, entries, ancestors);
-      }
-    }
-  }
-
-  if (isPlainObject(schema.properties)) {
-    for (const [name, propertySchema] of Object.entries(schema.properties)) {
-      if (isPropertyExcludedFromTarget(propertySchema, site.target)) {
-        continue;
-      }
-      const childPath = propertyPath(path, name);
-      addEntry(entries, { kind: 'property', ...site, path: childPath });
-      collectPropertySites(propertySchema, site, childPath, entries, ancestors);
-    }
-  }
-
-  if (isPlainObject(schema.items)) {
-    collectPropertySites(schema.items, site, `${path}[]`, entries, ancestors);
-  }
-
-  ancestors.delete(schema);
-}
-
-/**
- * Walk a JSON value together with its schema and mark every documented property
- * the value carries. Every `allOf` / `oneOf` / `anyOf` branch is entered: entries
- * are keyed by path and only fields present in the value are marked, so a branch
- * can only credit a documented field the value really carries.
- */
-function observeProperties(
-  value: unknown,
-  schema: unknown,
-  site: PropertySite,
-  path: string,
-  entries: Map<string, CoverageEntry>,
-  ancestors: Set<object>
-): void {
-  if (!isPlainObject(schema) || ancestors.has(schema)) {
-    return;
-  }
-  ancestors.add(schema);
-
-  for (const branches of [schema.allOf, schema.oneOf, schema.anyOf]) {
-    if (Array.isArray(branches)) {
-      for (const branch of branches) {
-        observeProperties(value, branch, site, path, entries, ancestors);
-      }
-    }
-  }
-
-  if (isPlainObject(schema.properties) && isPlainObject(value)) {
-    for (const [name, propertySchema] of Object.entries(schema.properties)) {
-      if (value[name] === undefined) {
-        continue;
-      }
-      const childPath = propertyPath(path, name);
-      markEntry(entries, { kind: 'property', ...site, path: childPath });
-      observeProperties(value[name], propertySchema, site, childPath, entries, ancestors);
-    }
-  }
-
-  if (isPlainObject(schema.items) && Array.isArray(value)) {
-    for (const element of value) {
-      observeProperties(element, schema.items, site, `${path}[]`, entries, ancestors);
-    }
-  }
-
-  ancestors.delete(schema);
-}
-
 function createOperationState(
   operation: OpenApiOperation,
   ignoreCookies: boolean
 ): OperationCoverageState {
-  const entries = new Map<string, CoverageEntry>();
-  addEntry(entries, { kind: 'operation' });
+  const entries: CoverageEntries = new Map();
+  addCoverageEntry(entries, { kind: 'operation' });
 
   for (const parameter of operation.requestParameters) {
     if (ignoreCookies && parameter.in === 'cookie') {
@@ -173,21 +48,25 @@ function createOperationState(
       .map(([key]) => `${parameter.name}.${key}`);
 
     for (const name of formKeyNames.length > 0 ? formKeyNames : [parameter.name]) {
-      addEntry(entries, { kind: 'parameter', name, in: parameter.in });
+      addCoverageEntry(entries, { kind: 'parameter', name, in: parameter.in });
     }
   }
 
   for (const [mime, schema] of Object.entries(operation.requestBodyContent)) {
     if (isJsonMime(mime)) {
-      collectPropertySites(schema, { target: 'request' }, '', entries, new Set());
+      for (const path of getSchemaPropertyPaths(schema, 'request')) {
+        addCoverageEntry(entries, { kind: 'property', target: 'request', path });
+      }
     }
   }
 
   for (const status of operation.responseStatuses) {
-    addEntry(entries, { kind: 'response', status });
+    addCoverageEntry(entries, { kind: 'response', status });
     for (const [mime, schema] of Object.entries(operation.responseBodyContent[status] ?? {})) {
       if (isJsonMime(mime)) {
-        collectPropertySites(schema, { target: 'response', status }, '', entries, new Set());
+        for (const path of getSchemaPropertyPaths(schema, 'response')) {
+          addCoverageEntry(entries, { kind: 'property', target: 'response', status, path });
+        }
       }
     }
   }
@@ -197,22 +76,6 @@ function createOperationState(
 
 function hasJsonBody(exchange: NormalizedExchange): boolean {
   return exchange.request.bodyJson !== undefined || exchange.response?.bodyJson !== undefined;
-}
-
-function countByKind(states: OperationCoverageState[], kind: CoverageItem['kind']): CoverageCount {
-  const count = { covered: 0, total: 0 };
-  for (const state of states) {
-    for (const entry of state.entries.values()) {
-      if (entry.item.kind !== kind) {
-        continue;
-      }
-      count.total += 1;
-      if (entry.covered) {
-        count.covered += 1;
-      }
-    }
-  }
-  return count;
 }
 
 function toOperationReport(state: OperationCoverageState): CoverageOperationReport {
@@ -266,17 +129,17 @@ export class CoverageCollector {
     const { operation, pathParams } = matchedOperation;
     const { entries } = state;
 
-    markEntry(entries, { kind: 'operation' });
+    markCoverageEntry(entries, { kind: 'operation' });
 
     for (const parameter of operation.requestParameters) {
       const actualValue = getActualParameterValue(parameter, exchange.request, pathParams, cookies);
       if (actualValue === undefined) {
         continue;
       }
-      markEntry(entries, { kind: 'parameter', name: parameter.name, in: parameter.in });
+      markCoverageEntry(entries, { kind: 'parameter', name: parameter.name, in: parameter.in });
       if (parameter.formSchema && isPlainObject(actualValue)) {
         for (const key of Object.keys(actualValue)) {
-          markEntry(entries, {
+          markCoverageEntry(entries, {
             kind: 'parameter',
             name: `${parameter.name}.${key}`,
             in: parameter.in,
@@ -290,14 +153,10 @@ export class CoverageCollector {
         operation.requestBodyContent,
         exchange.request.contentType
       );
-      observeProperties(
-        exchange.request.bodyJson,
-        requestSchema,
-        { target: 'request' },
-        '',
-        entries,
-        new Set()
-      );
+      const { bodyJson } = exchange.request;
+      for (const path of getValuePropertyPaths(bodyJson, requestSchema, 'request')) {
+        markCoverageEntry(entries, { kind: 'property', target: 'request', path });
+      }
     }
 
     const response = exchange.response;
@@ -309,21 +168,16 @@ export class CoverageCollector {
     if (status === undefined) {
       return;
     }
-    markEntry(entries, { kind: 'response', status });
+    markCoverageEntry(entries, { kind: 'response', status });
 
     if (response.bodyJson !== undefined) {
       const responseSchema = pickSchemaByMime(
         operation.responseBodyContent[status] ?? {},
         response.contentType
       );
-      observeProperties(
-        response.bodyJson,
-        responseSchema,
-        { target: 'response', status },
-        '',
-        entries,
-        new Set()
-      );
+      for (const path of getValuePropertyPaths(response.bodyJson, responseSchema, 'response')) {
+        markCoverageEntry(entries, { kind: 'property', target: 'response', status, path });
+      }
     }
   }
 
@@ -336,12 +190,7 @@ export class CoverageCollector {
 
     return {
       exchanges: this.exchanges,
-      totals: {
-        operations: countByKind(states, 'operation'),
-        parameters: countByKind(states, 'parameter'),
-        properties: countByKind(states, 'property'),
-        responses: countByKind(states, 'response'),
-      },
+      totals: getCoverageTotals(states.map(({ entries }) => entries)),
       operations: states.map(toOperationReport),
     };
   }

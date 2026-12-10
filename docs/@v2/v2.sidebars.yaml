@@ -93,6 +93,8 @@
         - page: guides/lint-asyncapi.md
         - page: guides/lint-arazzo.md
         - page: guides/lint-graphql.md
+        - label: Measure API coverage with Respect
+          page: guides/respect-api-coverage.md
         - label: Change the OAuth2 token URL
           page: guides/change-token-url.md
         - label: Hide OpenAPI specification extensions
@@ -227,6 +229,7 @@
             - page: rules/arazzo/spec-step-parameters-in-required.md
             - page: rules/arazzo/spec-step-workflowId-defined.md
             - page: rules/arazzo/stepId-unique.md
+            - page: rules/arazzo/step-dependsOn-unique.md
             - page: rules/arazzo/step-onFailure-unique.md
             - page: rules/arazzo/step-onSuccess-unique.md
             - page: rules/arazzo/workflow-dependsOn.md
