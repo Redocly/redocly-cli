@@ -2,7 +2,7 @@ import { logger, pluralize, type OutputFormat } from '@redocly/openapi-core';
 import {
   collectFilesToPush,
   getDomain,
-  getProjectApiKey,
+  getPlatformCredentials,
   pushFiles,
   type FileToUpload,
   type SunsetWarning,
@@ -16,6 +16,7 @@ import {
   handlePlatformError,
   printSlugDeprecation,
   printSunsetWarning,
+  requireApiKey,
 } from './push-status.js';
 
 export type PushArgv = {
@@ -69,7 +70,9 @@ export async function handlePush({
 
     const push = await pushFiles({
       domain,
-      apiKey: await getProjectApiKey({ domain, organization, project, command: 'push', version }),
+      apiKey: requireApiKey(
+        await getPlatformCredentials(domain, version, { organization, project, command: 'push' })
+      ),
       organization,
       project,
       mountPath,

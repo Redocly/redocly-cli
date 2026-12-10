@@ -45,11 +45,10 @@ An export without an importer in this repository can still be in use.
 Everything that talks to the Redocly platform: the API client, authentication, and the
 functions behind the `push`, `push-status`, `login`, `logout`, and `scorecard-classic` commands.
 Keep Redocly platform API calls and credential handling here, not in `packages/cli`.
-One function here chooses the credential, the API key from `REDOCLY_AUTHORIZATION` or the
-`redocly login` token, and every command that accepts both gets it through that function.
-`push` and `push-status` accept only an API key for one project, from `getProjectApiKey`:
-`REDOCLY_AUTHORIZATION`, or in a GitHub Actions workflow a short-lived key that the OIDC token of
-the job is exchanged for.
+One function here, `getPlatformCredentials`, chooses the credential, and every command gets it
+through that function: the API key from `REDOCLY_AUTHORIZATION`, for a command on one project a
+short-lived key that the GitHub Actions OIDC token is exchanged for, or the `redocly login` token.
+`push` and `push-status` accept only an API key.
 A restriction such as "pull requests accept only a user session" lives next to the API that
 enforces it, not in a command.
 The package is also published so other programs, such as GitHub actions, can call it, so its

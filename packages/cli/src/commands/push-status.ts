@@ -2,7 +2,7 @@ import { capitalize, HandledError, logger, type OutputFormat } from '@redocly/op
 import {
   getDomain,
   getMostUrgentSunsetWarning,
-  getProjectApiKey,
+  getPlatformCredentials,
   getPushStatus,
   PlatformApiError,
   waitForDeployment,
@@ -12,6 +12,7 @@ import {
   type PushResponse,
   type ScorecardItem,
   type SunsetWarning,
+  type PlatformCredentials,
   type ProjectRefResolution,
 } from '@redocly/platform-integration';
 import * as colors from 'colorette';
@@ -59,13 +60,13 @@ export async function handlePushStatus({
   let projectRef = { organization, project };
 
   try {
-    const apiKey = await getProjectApiKey({
-      domain,
-      organization,
-      project,
-      command: 'push-status',
-      version,
-    });
+    const apiKey = requireApiKey(
+      await getPlatformCredentials(domain, version, {
+        organization,
+        project,
+        command: 'push-status',
+      })
+    );
     const statusOptions = {
       domain,
       apiKey,
@@ -128,6 +129,17 @@ export async function handlePushStatus({
     spinner.stop(); // Spinner can block process exit, so we need to stop it explicitly.
     printSunsetWarning('push-status', sunsetWarnings);
   }
+}
+
+// `push` and `push-status` accept only an API key, not a `redocly login` session.
+export function requireApiKey(credentials: PlatformCredentials | undefined): string {
+  if (credentials && 'apiKey' in credentials) {
+    return credentials.apiKey;
+  }
+
+  throw new Error(
+    'No api key provided. Set the environment variable REDOCLY_AUTHORIZATION. In a GitHub Actions workflow, you can also grant the job `permissions: id-token: write` and trust the repository on the CI/CD access tab of Remote content in the project.'
+  );
 }
 
 export function handlePlatformError(

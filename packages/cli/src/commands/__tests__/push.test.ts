@@ -1,6 +1,6 @@
 import {
   collectFilesToPush,
-  getProjectApiKey,
+  getPlatformCredentials,
   pushFiles,
   PlatformApiError,
   waitForDeployment,
@@ -16,7 +16,7 @@ vi.mock('@redocly/platform-integration', async () => {
   return {
     ...actual,
     collectFilesToPush: vi.fn(),
-    getProjectApiKey: vi.fn(actual.getProjectApiKey),
+    getPlatformCredentials: vi.fn(actual.getPlatformCredentials),
     pushFiles: vi.fn(),
     waitForDeployment: vi.fn(),
   };
@@ -93,7 +93,16 @@ describe('handlePush()', () => {
     await handlePush({ argv: { ...argv, files: [] }, config, version });
 
     expect(pushFiles).not.toHaveBeenCalled();
-    expect(getProjectApiKey).not.toHaveBeenCalled();
+    expect(getPlatformCredentials).not.toHaveBeenCalled();
+  });
+
+  it('refuses a redocly login session and asks for an API key', async () => {
+    vi.mocked(getPlatformCredentials).mockResolvedValueOnce({ accessToken: 'token' });
+
+    await expect(handlePush({ argv, config, version })).rejects.toThrow(
+      /^✗ File upload failed\. Reason: No api key provided\. /
+    );
+    expect(pushFiles).not.toHaveBeenCalled();
   });
 
   it('waits for the preview deployment when asked to', async () => {
