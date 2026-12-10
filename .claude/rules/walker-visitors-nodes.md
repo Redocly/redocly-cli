@@ -19,6 +19,8 @@ Write new traversal as a visitor instead of parsing or drilling into documents b
 
 There is no `Reference` node: a `$ref` and its target share the target's type.
 The `ref` visitor key visits the references themselves.
+A typed hook receives the `$ref` target without the keys next to the `$ref`.
+The `ref` hook receives the raw node with them, and the target as its third argument.
 
 When you write a rule or a decorator (or any visitor), run `redocly inspect-node-types <api>` to see the node type tree of the specification you work with.
 The names it prints are the visitor keys, and `--type=<Type> --parents` shows where a type can sit.
@@ -49,16 +51,6 @@ Every hook receives a `UserContext` (`packages/core/src/walk.ts`):
 | `type`             | Type descriptor of the current node                  |
 | `specVersion`      | Spec version of the document, for example `'OAS3_1'` |
 | `getVisitorData()` | Data store shared across one rule invocation         |
-
-## Keys next to a `$ref`
-
-Redocly CLI resolves every `$ref` and applies the keys next to it over the target, in every specification version.
-The bundler does it in `replaceRef` (`packages/core/src/ref-utils.ts`), and the walker walks these keys.
-OpenAPI 3.0 tells tools to ignore them, and the `spec-ref-siblings` rule reports that.
-Code that reads a description applies the keys too: do not add a check of the specification version.
-
-A typed hook receives the `$ref` target without these keys.
-The `ref` hook receives the raw node with them, and the target as its third argument.
 
 ## Rules, decorators, and preprocessors
 
