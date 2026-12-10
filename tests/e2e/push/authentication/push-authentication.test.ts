@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { createServer, type Server, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -10,12 +10,27 @@ import { getParams, runCommandAsync } from '../../helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-type Request = { method?: string; url?: string; cookie?: string; authorization?: string };
+type Request = {
+  method?: string;
+  url?: string;
+  authorization?: string;
+  cookie?: string;
+  body: string;
+};
 
 let server: Server;
 let port: number;
 let home: string;
+let redirectExchange = false;
 const requests: Request[] = [];
+
+async function readBody(request: IncomingMessage) {
+  let body = '';
+  for await (const chunk of request) {
+    body += chunk;
+  }
+  return body;
+}
 
 function sendJson(response: ServerResponse, status: number, body: unknown) {
   response.statusCode = status;
@@ -24,14 +39,34 @@ function sendJson(response: ServerResponse, status: number, body: unknown) {
 }
 
 beforeAll(async () => {
-  server = createServer((request, response) => {
-    request.resume();
+  server = createServer(async (request, response) => {
     requests.push({
       method: request.method,
       url: request.url,
-      cookie: request.headers.cookie,
       authorization: request.headers.authorization,
+      cookie: request.headers.cookie,
+      body: await readBody(request),
     });
+
+    if (request.url?.startsWith('/token')) {
+      sendJson(response, 200, { value: 'github-jwt' });
+      return;
+    }
+
+    if (request.url?.endsWith('/oidc-credentials')) {
+      if (redirectExchange) {
+        response.statusCode = 307;
+        response.setHeader('location', `http://127.0.0.1:${port}/elsewhere`);
+        response.end();
+        return;
+      }
+
+      sendJson(response, 403, {
+        title: 'No trusted repository matches the token',
+        detail: 'repository: acme/docs, ref: refs/heads/main.',
+      });
+      return;
+    }
 
     if (request.url === '/api/device-authorize') {
       sendJson(response, 200, {
@@ -78,14 +113,15 @@ afterAll(() => {
 
 beforeEach(() => {
   requests.length = 0;
-  home = mkdtempSync(join(tmpdir(), 'redocly-push-credentials-'));
+  redirectExchange = false;
+  home = mkdtempSync(join(tmpdir(), 'redocly-push-authentication-'));
 });
 
 afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-function runCli(args: string[]) {
+function runCli(args: string[], { inGitHubActions = false } = {}) {
   const indexEntryPoint = join(process.cwd(), 'packages/cli/lib/index.js');
 
   return runCommandAsync('node', getParams(indexEntryPoint, args), {
@@ -93,8 +129,10 @@ function runCli(args: string[]) {
       HOME: home,
       USERPROFILE: home,
       REDOCLY_AUTHORIZATION: '',
-      ACTIONS_ID_TOKEN_REQUEST_URL: '',
-      ACTIONS_ID_TOKEN_REQUEST_TOKEN: '',
+      ACTIONS_ID_TOKEN_REQUEST_URL: inGitHubActions
+        ? `http://127.0.0.1:${port}/token?api-version=2`
+        : '',
+      ACTIONS_ID_TOKEN_REQUEST_TOKEN: inGitHubActions ? 'runner-token' : '',
       REDOCLY_TELEMETRY: 'off',
       NO_PROXY: '',
       no_proxy: '',
@@ -102,25 +140,28 @@ function runCli(args: string[]) {
   });
 }
 
-function runPush() {
-  return runCli([
-    'push',
-    join(__dirname, 'openapi.yaml'),
-    '--organization',
-    'cafe',
-    '--project',
-    'docs',
-    '--domain',
-    `http://127.0.0.1:${port}`,
-    '--mount-path',
-    'docs/cafe',
-    '--branch',
-    'main',
-    '--author',
-    'Redocly <cafe@redocly.com>',
-    '--message',
-    'Push the Cafe API',
-  ]);
+function runPush(options?: { inGitHubActions?: boolean }) {
+  return runCli(
+    [
+      'push',
+      join(__dirname, 'openapi.yaml'),
+      '--organization',
+      'cafe',
+      '--project',
+      'docs',
+      '--domain',
+      `http://127.0.0.1:${port}`,
+      '--mount-path',
+      'docs/cafe',
+      '--branch',
+      'main',
+      '--author',
+      'Redocly <cafe@redocly.com>',
+      '--message',
+      'Push the Cafe API',
+    ],
+    options
+  );
 }
 
 function withoutPort(output: string) {
@@ -128,6 +169,37 @@ function withoutPort(output: string) {
 }
 
 describe('push', () => {
+  test('exchanges the GitHub Actions OIDC token and shows why the platform refused it', async () => {
+    const output = await runPush({ inGitHubActions: true });
+
+    expect(withoutPort(output)).toMatchSnapshot();
+    expect(requests).toEqual([
+      {
+        method: 'GET',
+        url: `/token?api-version=2&audience=${encodeURIComponent(`http://127.0.0.1:${port}`)}`,
+        authorization: 'bearer runner-token',
+        cookie: undefined,
+        body: '',
+      },
+      {
+        method: 'POST',
+        url: '/api/orgs/cafe/projects/docs/oidc-credentials',
+        authorization: undefined,
+        cookie: undefined,
+        body: JSON.stringify({ idToken: 'github-jwt' }),
+      },
+    ]);
+  }, 30_000);
+
+  test('does not follow a redirect of the exchange with the GitHub Actions OIDC token', async () => {
+    redirectExchange = true;
+
+    const output = await runPush({ inGitHubActions: true });
+
+    expect(output).toContain('Failed to exchange the GitHub OIDC token for an API key.');
+    expect(requests.map(({ url }) => url)).not.toContain('/elsewhere');
+  }, 30_000);
+
   test('pushes with the session of the login command', async () => {
     const login = await runCli(['login', '--residency', `http://127.0.0.1:${port}`]);
     expect(login).toContain('Logged in');
