@@ -87,7 +87,7 @@ describe('handlePush()', () => {
     expect(result).toEqual({ pushId: 'test-id' });
   });
 
-  it('does not push and gets no API key when there are no files to upload', async () => {
+  it('does not push and gets no credentials when there are no files to upload', async () => {
     vi.mocked(collectFilesToPush).mockReturnValue([]);
 
     await handlePush({ argv: { ...argv, files: [] }, config, version });
@@ -96,11 +96,11 @@ describe('handlePush()', () => {
     expect(getPlatformCredentials).not.toHaveBeenCalled();
   });
 
-  it('refuses a redocly login session and asks for an API key', async () => {
-    vi.mocked(getPlatformCredentials).mockResolvedValueOnce({ accessToken: 'token' });
+  it('explains how to sign in when there are no credentials', async () => {
+    vi.mocked(getPlatformCredentials).mockResolvedValueOnce(undefined);
 
     await expect(handlePush({ argv, config, version })).rejects.toThrow(
-      /^✗ File upload failed\. Reason: No api key provided\. /
+      /^✗ File upload failed\. Reason: You are not logged in to .*`permissions: id-token: write`/
     );
     expect(pushFiles).not.toHaveBeenCalled();
   });

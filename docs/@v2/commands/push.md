@@ -14,11 +14,12 @@ The content of the destination folder (in other words the `--mount-path`) is ove
 Have the following values ready to use with the `push` command:
 
 - A user account in a [Redocly platform project](https://auth.cloud.redocly.com/).
-- An active organization [API key](https://redocly.com/docs/platform/organization/api-keys).
+- An active organization [API key](https://redocly.com/docs/platform/organization/api-keys), or a session from the [`login`](./login.md) command.
 - [Redocly CLI](../installation.md) installed.
 
 Use the `REDOCLY_AUTHORIZATION` environment variable to set the API key.
 See the [Manage API keys](https://redocly.com/docs/platform/organization/api-keys) page in the documentation for details on how to get your API key in the Redocly platform.
+Without an API key, the command uses the session of the [`login`](./login.md) command.
 
 ## Authenticate from GitHub Actions without an API key
 

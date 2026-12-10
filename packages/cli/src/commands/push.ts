@@ -16,7 +16,7 @@ import {
   handlePlatformError,
   printSlugDeprecation,
   printSunsetWarning,
-  requireApiKey,
+  requireCredentials,
 } from './push-status.js';
 
 export type PushArgv = {
@@ -70,7 +70,8 @@ export async function handlePush({
 
     const push = await pushFiles({
       domain,
-      apiKey: requireApiKey(
+      ...requireCredentials(
+        domain,
         await getPlatformCredentials(domain, version, { organization, project, command: 'push' })
       ),
       organization,

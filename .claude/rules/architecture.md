@@ -48,7 +48,6 @@ Keep Redocly platform API calls and credential handling here, not in `packages/c
 One function here, `getPlatformCredentials`, chooses the credential, and every command gets it
 through that function: the API key from `REDOCLY_AUTHORIZATION`, for a command on one project a
 short-lived key that the GitHub Actions OIDC token is exchanged for, or the `redocly login` token.
-`push` and `push-status` accept only an API key.
 A restriction such as "pull requests accept only a user session" lives next to the API that
 enforces it, not in a command.
 The package is also published so other programs, such as GitHub actions, can call it, so its
@@ -59,7 +58,8 @@ The CLI command handler in `packages/cli/src/commands/` maps `argv` to those opt
 result, and maps the remaining errors to `HandledError`.
 
 - `src/api/` — the Redocly platform API client, residency and domain resolution, and the wire types.
-- `src/auth/` — the OAuth device flow and the encrypted credentials store.
+- `src/auth/` — the OAuth device flow, the encrypted credentials store, `getPlatformCredentials`, and
+  the GitHub Actions OIDC exchange.
 - `src/push.ts`, `src/push-status.ts` — `pushFiles`, `getPushStatus`, and `waitForDeployment`.
 - `src/scorecard-classic/` — fetching a project's scorecard and plugins, target matching, plugin
   evaluation, and `validateScorecard`.

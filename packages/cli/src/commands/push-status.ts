@@ -20,6 +20,7 @@ import * as colors from 'colorette';
 import { printExecutionTime } from '../utils/miscellaneous.js';
 import { Spinner } from '../utils/spinner.js';
 import type { CommandArgs } from '../wrapper.js';
+import { notLoggedInMessage } from './project/utils.js';
 
 export type PushStatusArgv = {
   organization: string;
@@ -60,7 +61,8 @@ export async function handlePushStatus({
   let projectRef = { organization, project };
 
   try {
-    const apiKey = requireApiKey(
+    const credentials = requireCredentials(
+      domain,
       await getPlatformCredentials(domain, version, {
         organization,
         project,
@@ -69,7 +71,7 @@ export async function handlePushStatus({
     );
     const statusOptions = {
       domain,
-      apiKey,
+      ...credentials,
       ...projectRef,
       pushId,
       version,
@@ -131,14 +133,16 @@ export async function handlePushStatus({
   }
 }
 
-// `push` and `push-status` accept only an API key, not a `redocly login` session.
-export function requireApiKey(credentials: PlatformCredentials | undefined): string {
-  if (credentials && 'apiKey' in credentials) {
-    return credentials.apiKey;
+export function requireCredentials(
+  domain: string,
+  credentials: PlatformCredentials | undefined
+): PlatformCredentials {
+  if (credentials) {
+    return credentials;
   }
 
   throw new Error(
-    'No api key provided. Set the environment variable REDOCLY_AUTHORIZATION. In a GitHub Actions workflow, you can also grant the job `permissions: id-token: write` and trust the repository on the CI/CD access tab of Remote content in the project.'
+    `${notLoggedInMessage(domain)} In a GitHub Actions workflow, you can also grant the job \`permissions: id-token: write\` and trust the repository on the CI/CD access tab of Remote content in the project.`
   );
 }
 
