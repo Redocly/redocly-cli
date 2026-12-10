@@ -1,6 +1,6 @@
 ---
 seo:
-  description: Disallow requestBody in Arazzo steps that use workflowId and pass workflow inputs with parameters using the no-step-requestBody-with-workflowId rule.
+  description: Disallow requestBody in Arazzo steps that use workflowId with the no-step-requestBody-with-workflowId rule.
 ---
 
 # no-step-requestBody-with-workflowId
