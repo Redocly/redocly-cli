@@ -15,6 +15,10 @@ import type {
 import type { UserContext } from '../../walk.js';
 import { oasTypeOf, matchesJsonSchemaType, getSuggest, validateSchemaEnumType } from '../utils.js';
 
+function minItemsMessage(listName: string | number, minItems: number) {
+  return `The \`${listName}\` list must have at least ${minItems === 1 ? 'one entry' : `${minItems} entries`}.`;
+}
+
 export const Struct:
   | ConfigRule
   | Oas3Rule
@@ -42,7 +46,7 @@ export const Struct:
           ignoreNextVisitorsOnNode();
         } else if (type.minItems !== undefined && node.length < type.minItems) {
           report({
-            message: `The \`${key}\` list must have at least ${type.minItems === 1 ? 'one entry' : `${type.minItems} entries`}.`,
+            message: minItemsMessage(key, type.minItems),
             from: refLocation,
           });
         }
@@ -203,7 +207,7 @@ export const Struct:
           propValue.length < propSchema.minItems
         ) {
           report({
-            message: `The \`${propName}\` list must have at least ${propSchema.minItems === 1 ? 'one entry' : `${propSchema.minItems} entries`}.`,
+            message: minItemsMessage(propName, propSchema.minItems),
             from: refLocation,
             location: propLocation,
           });
