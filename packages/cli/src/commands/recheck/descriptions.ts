@@ -105,7 +105,8 @@ async function walkApi(
     ref: {
       enter(node, ctx, resolved) {
         // The `any` hook gets the $ref target, so it does not see a description next to the $ref.
-        collectDescription(node, ctx.location);
+        // A $ref in a scalar value, such as an `example`, is data, so its keys stay out.
+        if (ctx.type.name !== 'scalar') collectDescription(node, ctx.location);
         const ref = node.$ref;
         const sourceFile = ctx.location.source.absoluteRef;
         if (isAbsoluteUrl(sourceFile) || isAbsoluteUrl(ref)) return;

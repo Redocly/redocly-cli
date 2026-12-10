@@ -2,8 +2,8 @@
 📋 Found 3 issue(s):
 
 line-length               ./tests/e2e/recheck/api-description-beside-ref/openapi.yaml:12:104 Line length (Expected: 80; Actual: 111)
-line-length               ./tests/e2e/recheck/api-description-beside-ref/openapi.yaml:41:104 Line length (Expected: 80; Actual: 95)
-line-length               ./tests/e2e/recheck/api-description-beside-ref/openapi.yaml:22:104 Line length (Expected: 80; Actual: 91)
+line-length               ./tests/e2e/recheck/api-description-beside-ref/openapi.yaml:49:104 Line length (Expected: 80; Actual: 95)
+line-length               ./tests/e2e/recheck/api-description-beside-ref/openapi.yaml:25:104 Line length (Expected: 80; Actual: 91)
 
    3 error(s)
 

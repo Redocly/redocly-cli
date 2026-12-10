@@ -17,6 +17,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MenuItemList'
+              example:
+                $ref: '#/components/examples/MenuItemList/value'
+                description: This key is a part of the example data of the menu item list, and it is not a description of the API.
         '400':
           $ref: '#/components/responses/BadRequest'
           description: Bad request - the filter or the sort value for the menu items has invalid input parameters.
@@ -32,6 +35,11 @@ components:
   responses:
     BadRequest:
       description: Bad request - invalid input parameters.
+  examples:
+    MenuItemList:
+      value:
+        page:
+          hasNextPage: false
   schemas:
     MenuItemList:
       type: object
