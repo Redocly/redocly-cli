@@ -14,6 +14,12 @@ import { isStandaloneBinary } from './platform.js';
 
 // Each user sees an announcement once, until its text changes.
 const ANNOUNCEMENT = [
+  'Paths in config files included with $ref are now resolved differently.',
+  'A relative path is resolved relative to the file it is written in,',
+  'not to the root config file.',
+  'If such a file is in another folder, update its paths.',
+  'Learn more: https://redocly.com/docs/cli/configuration#split-up-the-configuration-file',
+  '',
   `${cyan('Redocly CLI')} installs the Redocly skills for AI coding agents:`,
   '',
   `  ${cyan('redocly-cli')}         lint, bundle, build docs, test, and more`,
