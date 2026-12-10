@@ -1,5 +1,47 @@
 # @redocly/openapi-core
 
+## 2.90.0
+
+### Minor Changes
+
+- Added the `spec-step-correlationId-receive` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step that has a `correlationId` without `action: receive`.
+- Added the `ignoreCase` and `ignoreSeparators` options to the `component-name-unique` rule.
+  **Warning:** By default, the rule reports names that differ only in the `-`, `_`, and `.` characters, such as `menu-item` and `menu_item`, so descriptions that passed before may fail. To compare the names exactly, set `ignoreSeparators` to `[]`.
+- Added the `no-message-expression-without-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a `$message` runtime expression in a step that calls an OpenAPI operation or a workflow.
+  Only a step that calls an AsyncAPI operation receives a message.
+  The `recommended` ruleset reports it as an error.
+- Added the `request-contains-parameter` rule, which requires OpenAPI operations to define the specified parameters.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report a `$self` field of an Arazzo 1.1 description that contained a fragment identifier.
+- Fixed an issue where the `spec-sourceDescriptions-defined` rule did not report an `operationPath` or a `channelPath` of an Arazzo step that didn't reference a source description.
+  For example, `channelPath: orderReady`.
+- Fixed an issue where the `component-name-unique` rule reported schemas as not unique when a `$ref` in the root document pointed to them, such as schemas under `$defs` and `definitions`.
+- Updated @redocly/config to v0.86.0.
+- Fixed an issue where the `struct` rule did not report a `$self` field of an OpenAPI 3.2 description that contained a fragment identifier.
+
+## 2.89.0
+
+### Minor Changes
+
+- Added the `spec-no-invalid-jsonpath-expressions` rule for Arazzo descriptions.
+  It reports a JSONPath expression that does not follow the RFC 9535 syntax in the `condition` of a criterion, in the `selector` of a selector object, and in the `target` of a payload replacement.
+- Added the `spec-reusableObject-reference-defined` rule for Arazzo descriptions.
+  The rule reports a Reusable Object whose `reference` does not link to a parameter, a success action, or a failure action defined in `components`.
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report a step of an Arazzo 1.1 description that had a `channelPath` and no `action`.
+- Fixed an issue where the `struct` and `spec-no-invalid-runtime-expressions` rules did not check a Selector Object used as the `payload` of a request body in Arazzo 1.1 descriptions.
+- Fixed an issue where the `spec-step-operationId-resolved` rule did not report a step of an Arazzo description whose `operationId` was not defined in a source description with the `asyncapi` type.
+  To check that, `lint` loads the AsyncAPI source descriptions of an Arazzo description.
+- Updated @redocly/config to v0.84.0.
+
 ## 2.88.0
 
 ### Minor Changes

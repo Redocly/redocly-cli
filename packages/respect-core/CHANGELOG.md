@@ -1,5 +1,25 @@
 # @redocly/respect-core
 
+## 2.90.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.90.0.
+
+## 2.89.0
+
+### Minor Changes
+
+- Added the `spec-reusableObject-reference-defined` rule for Arazzo descriptions.
+  The rule reports a Reusable Object whose `reference` does not link to a parameter, a success action, or a failure action defined in `components`.
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+
+### Patch Changes
+
+- Fixed an issue where Respect could not resolve a Reusable Object that referenced a component whose name contains a dot, such as `$components.parameters.page.size`.
+- Updated @redocly/openapi-core to v2.89.0.
+
 ## 2.88.0
 
 ### Patch Changes

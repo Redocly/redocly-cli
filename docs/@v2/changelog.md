@@ -7,6 +7,72 @@ toc:
 
 <!-- do-not-remove -->
 
+## 2.90.0 (2026-12-10)
+
+### Minor Changes
+
+- Added the `spec-step-correlationId-receive` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step that has a `correlationId` without `action: receive`.
+- Added the `ignoreCase` and `ignoreSeparators` options to the `component-name-unique` rule.
+  **Warning:** By default, the rule reports names that differ only in the `-`, `_`, and `.` characters, such as `menu-item` and `menu_item`, so descriptions that passed before may fail. To compare the names exactly, set `ignoreSeparators` to `[]`.
+- Added the `no-message-expression-without-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a `$message` runtime expression in a step that calls an OpenAPI operation or a workflow.
+  Only a step that calls an AsyncAPI operation receives a message.
+  The `recommended` ruleset reports it as an error.
+- Added the `request-contains-parameter` rule, which requires OpenAPI operations to define the specified parameters.
+- Changed the `zod` generator of the `generate-client` command to generate zod 4 schemas only.
+
+  **Note:** Update zod to version 4.6.6 or later.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report a `$self` field of an Arazzo 1.1 description that contained a fragment identifier.
+- Fixed an issue where the `spec-sourceDescriptions-defined` rule did not report an `operationPath` or a `channelPath` of an Arazzo step that didn't reference a source description.
+  For example, `channelPath: orderReady`.
+- Fixed an issue where the experimental `score` command scored an API description with a `$ref` that didn't resolve, leaving out the target of that `$ref`.
+  The command now fails with an error that names each such `$ref`.
+- Fixed an issue where the `recheck` command did not lint a `description` next to a `$ref`.
+- Fixed an issue where the `component-name-unique` rule reported schemas as not unique when a `$ref` in the root document pointed to them, such as schemas under `$defs` and `definitions`.
+- Fixed an issue where the experimental `score` command ignored the keys next to a `$ref` in OpenAPI 3.0 descriptions.
+- Fixed an issue where the `struct` rule did not report a `$self` field of an OpenAPI 3.2 description that contained a fragment identifier.
+- Updated @redocly/client-generator to v0.12.0.
+- Updated @redocly/openapi-core to v2.90.0.
+- Updated @redocly/platform-integration to v2.90.0.
+
+## 2.89.0 (2026-12-09)
+
+### Minor Changes
+
+- Added the `spec-no-invalid-jsonpath-expressions` rule for Arazzo descriptions.
+  It reports a JSONPath expression that does not follow the RFC 9535 syntax in the `condition` of a criterion, in the `selector` of a selector object, and in the `target` of a payload replacement.
+- Added the `spec-reusableObject-reference-defined` rule for Arazzo descriptions.
+  The rule reports a Reusable Object whose `reference` does not link to a parameter, a success action, or a failure action defined in `components`.
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+- Made the `api` argument required in the `build-docs`, `stats`, `score`, and `scorecard-classic` commands.
+
+  **Warning:** These commands now fail without the argument. Pass an API alias or path, for example `redocly build-docs <api>`.
+
+- Updated the `skills` command to also install the other Redocly agent skills from `redocly.com`.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report a step of an Arazzo 1.1 description that had a `channelPath` and no `action`.
+- Fixed an issue where the `struct` and `spec-no-invalid-runtime-expressions` rules did not check a Selector Object used as the `payload` of a request body in Arazzo 1.1 descriptions.
+- Fixed an issue where the `spec-step-operationId-resolved` rule did not report a step of an Arazzo description whose `operationId` was not defined in a source description with the `asyncapi` type.
+  To check that, `lint` loads the AsyncAPI source descriptions of an Arazzo description.
+- Improved the error of the experimental `generate-client` command for an `--output` path that does not end in `.ts`.
+  The message says that the `python`, `go`, `php`, and `java` generators write a file with their own extension beside that path.
+- Fixed an issue where commands failed with `An unexpected error occurred` and a stack trace for a repeated or dotted `--config` option.
+  For example, `--config.rules.struct=off`.
+- Fixed an issue where the `join` command printed the problems of an API description to stdout instead of stderr.
+- Fixed an issue where Respect could not resolve a Reusable Object that referenced a component whose name contains a dot, such as `$components.parameters.page.size`.
+- Updated @redocly/client-generator to v0.11.0.
+- Updated @redocly/openapi-core to v2.89.0.
+- Updated @redocly/platform-integration to v2.89.0.
+- Updated @redocly/recheck to v2.89.0.
+- Updated @redocly/respect-core to v2.89.0.
+
 ## 2.88.0 (2026-12-08)
 
 ### Minor Changes

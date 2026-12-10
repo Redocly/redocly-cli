@@ -290,6 +290,55 @@ describe('Arazzo 1.1 lint', () => {
     expect(messages).toContain(`Property \`action\` is not expected here.`);
   });
 
+  it('reports a $self with a fragment identifier', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.1.0'
+        $self: https://cafe.cloud.redocly.com/workflows/cafe.arazzo.yaml#/workflows/place-order
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                successCriteria:
+                  - condition: $statusCode == 201
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/$self",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The \`$self\` field must not contain a fragment identifier (the part that starts with \`#\`).",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
   it('applies plugin typeExtension to arazzo1_1 documents without crashing', async () => {
     const document = parseYamlToDocument(
       outdent`
