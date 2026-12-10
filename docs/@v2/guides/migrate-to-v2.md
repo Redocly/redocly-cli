@@ -5,7 +5,7 @@ This guide covers the essential changes you need to make when upgrading from v1.
 
 ## Prerequisites
 
-**Node.js version**: Update to Node.js 22.13.0 or later.
+**Node.js version**: Update to a [supported Node.js version](../installation.md#requirements).
 
 ## Breaking changes
 
@@ -243,7 +243,7 @@ To control the names, see [Configure the component names strategy](../commands/b
 
 ### Platform changes
 
-- **Legacy Registry**: Support for the legacy Redocly API Registry has been removed in favor of [Redocly platform](https://app.cloud.redocly.com/).
+- **Legacy Registry**: Support for the legacy Redocly API Registry has been removed in favor of [Redocly Platform](https://app.cloud.redocly.com/).
 - **Commands**: The `preview-docs` command has been removed - use `preview` instead.
 - **Labels**: The `labels` field in the `apis` section has been removed.
 
@@ -292,7 +292,7 @@ paths:
 
 ## Migration checklist
 
-1. **Update Node.js** to a supported version (22.13.0 or later).
+1. **Update Node.js** to a [supported version](../installation.md#requirements).
 1. **Rename configuration file name** to `redocly.yaml` (if it differs).
 1. **Replace `spec` rule** with `struct`.
 1. **Update configurable rules** to use `rule/` prefix instead of `assert/`.

@@ -1,4 +1,4 @@
-import { recheckRuleObjectSchema, recheckSeveritySchema } from '@redocly/config';
+import { recheckSeveritySchema } from '@redocly/config';
 import { existsSync } from 'node:fs';
 import * as path from 'node:path';
 
@@ -57,8 +57,6 @@ function toEngineConfig(block: Record<string, unknown>): Record<string, unknown>
   return engineConfig;
 }
 
-const OVERRIDE_KEYS = new Set(Object.keys(recheckRuleObjectSchema.properties));
-
 // Applies `apiDescriptions.rules` on top of the effective rules. A severity
 // string sets the severity; an object merges its fields. Every key must name
 // a rule that is in effect.
@@ -86,21 +84,6 @@ function applyDescriptionOverrides(
     }
     if (!isPlainObject(value)) {
       errors.push({ message: `"${name}" must be a severity string or a rule object`, path });
-      continue;
-    }
-    const unknown = Object.keys(value).filter((key) => !OVERRIDE_KEYS.has(key));
-    if (unknown.length > 0) {
-      errors.push({ message: `"${name}" has unknown keys: ${unknown.join(', ')}`, path });
-      continue;
-    }
-    if (
-      'severity' in value &&
-      !(typeof value.severity === 'string' && SEVERITIES.has(value.severity))
-    ) {
-      errors.push({
-        message: `"${name}" has an unknown severity "${String(value.severity)}"`,
-        path,
-      });
       continue;
     }
     const overrideErrors = validateRuleOverride(value);

@@ -97,7 +97,7 @@ function createArgs(overrides: Partial<ScoreArgv> = {}) {
 describe('handleScore', () => {
   beforeEach(() => {
     mockedGetFallback.mockResolvedValue([{ path: 'test.yaml' }] as any);
-    mockedBundle.mockResolvedValue({ bundle: { parsed: {} } } as any);
+    mockedBundle.mockResolvedValue({ bundle: { parsed: {} }, problems: [] } as any);
     mockedDetectSpec.mockReturnValue('oas3_0');
     mockedNormalizeTypes.mockReturnValue({ Root: {} } as any);
     mockedResolveDocument.mockResolvedValue(new Map() as any);

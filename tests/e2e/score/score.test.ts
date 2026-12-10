@@ -44,6 +44,13 @@ describe('score', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('score should name each $ref that does not resolve', async () => {
+    const testPath = join(folderPath, 'score-unresolved-ref');
+    const args = getParams(indexEntryPoint, ['score', 'openapi.yaml']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   test('score should apply the decorators of the API', async () => {
     const testPath = join(folderPath, 'score-api-decorators');
     const args = getParams(indexEntryPoint, ['score', 'cafe']);
