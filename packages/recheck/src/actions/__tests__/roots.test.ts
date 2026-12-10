@@ -3,7 +3,8 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { discoverFilesForRoots, rootForFile, toRoots } from '../roots.js';
+import { resolveProjectRoot } from '../../core/project-root.js';
+import { discoverFilesForRoots, toRoots } from '../roots.js';
 
 describe('toRoots', () => {
   it('wraps a single path in an array', () => {
@@ -40,35 +41,25 @@ describe('discoverFilesForRoots', () => {
 
     // `guides` is walked first, then the parent (which re-finds guide.md),
     // then guide.md itself as a file root.
-    const files = await discoverFilesForRoots([guides, tempDir, guide]);
+    const { files } = await discoverFilesForRoots(
+      [guides, tempDir, guide],
+      resolveProjectRoot(tempDir)
+    );
 
     expect(files).toEqual([guide, top]);
   });
-});
 
-describe('rootForFile', () => {
-  const cwd = process.cwd();
+  it('does not walk a linked folder that leaves the project root, so no file name of it is known', async () => {
+    const projectDir = path.join(tempDir, 'project');
+    const outsideDir = path.join(tempDir, 'outside');
+    await fs.mkdir(projectDir);
+    await fs.mkdir(outsideDir);
+    await fs.writeFile(path.join(outsideDir, 'q3-plan.md'), '# Plan\n');
+    await fs.symlink(outsideDir, path.join(projectDir, 'docs'));
+    const linkedDocs = path.join(projectDir, 'docs');
 
-  it('returns the root that contains the file', () => {
-    expect(rootForFile('docs/guides/a.md', ['docs'])).toBe(path.join(cwd, 'docs'));
-  });
+    const discovered = await discoverFilesForRoots([linkedDocs], resolveProjectRoot(projectDir));
 
-  it('returns the file directory when the root is the file itself', () => {
-    expect(rootForFile('docs/README.md', ['docs/README.md'])).toBe(path.join(cwd, 'docs'));
-  });
-
-  it('picks the first matching root in order', () => {
-    expect(rootForFile('docs/guides/a.md', ['docs/guides', 'docs'])).toBe(
-      path.join(cwd, 'docs', 'guides')
-    );
-  });
-
-  it('does not treat a sibling with a shared prefix as an ancestor', () => {
-    expect(rootForFile('docs-old/a.md', ['docs'])).toBe(path.join(cwd, 'docs-old'));
-  });
-
-  it('falls back to the file directory outside every root', () => {
-    const outside = path.resolve('/elsewhere/a.md');
-    expect(rootForFile(outside, ['docs'])).toBe(path.dirname(outside));
+    expect(discovered).toEqual({ files: [], pathsOutsideRoot: [linkedDocs] });
   });
 });

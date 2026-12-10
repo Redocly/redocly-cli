@@ -444,32 +444,59 @@ describe('runLint', () => {
   });
 });
 
-describe('runLint image metadata', () => {
-  it('confines image lookups to the scanned root, not the working directory', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'recheck-image-root-'));
-    try {
-      await fs.writeFile(path.join(root, 'big.png'), Buffer.alloc(2048));
-      await fs.writeFile(path.join(root, 'doc.md'), '# Doc\n\n![Big](./big.png)\n');
-      const config = await resolveConfig(root, {
-        rules: {
-          'recheck/max-image-size': {
-            severity: 'error',
-            message: 'Image too large: %s',
-            assertions: { 'max-image-size': { maxSizeKB: 1 } },
-          },
+describe('runLint project root', () => {
+  let baseDir: string; // holds `project` (the config folder) and `outside`
+  let projectDir: string;
+  let outsideDir: string;
+
+  beforeEach(async () => {
+    baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'recheck-lint-root-'));
+    projectDir = path.join(baseDir, 'project');
+    outsideDir = path.join(baseDir, 'outside');
+    await fs.mkdir(path.join(projectDir, 'docs'), { recursive: true });
+    await fs.mkdir(outsideDir);
+  });
+
+  afterEach(async () => {
+    await fs.rm(baseDir, { recursive: true, force: true });
+  });
+
+  it('measures an image in the config folder beside the linted folder, and no image outside it', async () => {
+    await fs.mkdir(path.join(projectDir, 'images'));
+    await fs.writeFile(path.join(projectDir, 'images', 'big.png'), Buffer.alloc(2048));
+    await fs.writeFile(path.join(outsideDir, 'big.png'), Buffer.alloc(2048));
+    await fs.writeFile(
+      path.join(projectDir, 'docs', 'page.md'),
+      '# Page\n\n![Inside](../images/big.png)\n\n![Outside](../../outside/big.png)\n'
+    );
+    const config = await resolveConfig(projectDir, {
+      rules: {
+        'recheck/max-image-size': {
+          severity: 'error',
+          message: 'Image too large: %s',
+          assertions: { 'max-image-size': { maxSizeKB: 1 } },
         },
-      });
-      const { problems } = completed(await runLint(root, config, {}));
-      expect(errorsIn(problems).length).toBeGreaterThan(0);
-      expect(
-        problems.some(
-          (problem) =>
-            problem.ruleName === 'recheck/max-image-size' && problem.message.includes('big.png')
-        )
-      ).toBe(true);
-    } finally {
-      await fs.rm(root, { recursive: true, force: true });
-    }
+      },
+    });
+
+    const { problems } = completed(await runLint(path.join(projectDir, 'docs'), config, {}));
+
+    expect(problems.map((problem) => problem.line)).toEqual([3]);
+    expect(problems[0].message).toContain('../images/big.png');
+  });
+
+  it('does not read a linted symbolic link that leaves the project root', async () => {
+    const marker = 'SECRET_TOKEN_123';
+    await fs.writeFile(path.join(outsideDir, 'secret.md'), `${marker} ${LONG_LINE}\n`);
+    const linkPath = path.join(projectDir, 'docs', 'leak.md');
+    await fs.symlink(path.join(outsideDir, 'secret.md'), linkPath);
+    const config = await resolveConfig(projectDir, {}, ['recheck/markdown']);
+
+    const report = completed(await runLint(linkPath, config, {}));
+
+    expect(JSON.stringify(report)).not.toContain(marker);
+    expect(report.problems).toEqual([]);
+    expect(report.pathsOutsideRoot).toEqual([linkPath]);
   });
 });
 

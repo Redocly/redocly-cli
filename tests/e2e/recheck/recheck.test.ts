@@ -12,6 +12,8 @@ const recheckCases: [dirName: string, args: string[]][] = [
   ['no-config', ['recheck', 'docs']],
   ['no-recheck-config', ['recheck', 'docs']],
   ['config-error', ['recheck', 'docs']],
+  ['config-paths-outside-root', ['recheck', 'docs']],
+  ['links-outside-root/project', ['recheck', 'docs']],
   ['api-descriptions', ['recheck']],
   ['api-description-beside-ref', ['recheck']],
   ['api-missing-pointer', ['recheck']],
@@ -24,6 +26,22 @@ describe('recheck', () => {
     const params = getParams(indexEntryPoint, args);
     const result = getCommandOutput(params, { testPath });
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
+  test('paths-from-config-folder gives the same result from two working directories', async () => {
+    const testPath = join(__dirname, 'paths-from-config-folder');
+    const args = getParams(indexEntryPoint, [
+      'recheck',
+      join(testPath, 'docs'),
+      '--config',
+      join(testPath, 'redocly.yaml'),
+    ]);
+    const fromConfigFolder = cleanupOutput(getCommandOutput(args, { testPath }));
+    const fromDocsFolder = cleanupOutput(
+      getCommandOutput(args, { testPath: join(testPath, 'docs') })
+    );
+    expect(fromDocsFolder).toBe(fromConfigFolder);
+    await expect(fromConfigFolder).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
   test('conflicting-flags rejects two action flags', async () => {

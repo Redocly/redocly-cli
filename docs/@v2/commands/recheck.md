@@ -80,6 +80,23 @@ The report goes to standard output, and progress messages go to standard error, 
 Only findings with severity `error` fail the run.
 See [severity levels](../recheck/index.md#severity-levels).
 
+## Paths and the project root
+
+Paths and file globs in the `recheck` block are relative to the folder of `redocly.yaml`, so a run gives the same result from every working directory.
+
+The project root is the folder of `redocly.yaml`, or the working directory when there is no `redocly.yaml`.
+When a path on the command line is outside that folder, the project root is the closest folder that holds that path and the folder of `redocly.yaml`.
+
+For Markdown files, the command reads and writes no file outside the project root, also not through a symbolic link:
+
+- A `tagsFile`, a `schemaFile`, a `dictionary`, and the baseline file must be inside the folder of `redocly.yaml`.
+  A path outside it is a configuration error.
+- A link or image target outside the project root is not checked.
+- When the `rootDir` of `link-fragments` is outside the project root, links that start with `/` are not checked, and each file with such a link gets one finding.
+- A path on the command line that is a symbolic link to a file or folder outside the project root is not linted, and the run warns about it.
+
+This limit does not apply to API descriptions: the command reads each API description of the `apis` section and each file that a `$ref` points to.
+
 ## Examples
 
 ### Lint a folder

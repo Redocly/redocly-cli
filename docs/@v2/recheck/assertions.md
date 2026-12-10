@@ -321,12 +321,12 @@ assertions:
     ignore: ['\bAcme\w*']
 ```
 
-| Option              | Type     | Required | Description                                                                                                             |
-| ------------------- | -------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `dictionary`        | string   | No       | Base path of a custom Hunspell dictionary, without the `.aff` and `.dic` extensions, relative to the working directory. |
-| `vocab`             | [string] | No       | Words that are never reported, matched without regard to case.                                                          |
-| `ignore`            | [string] | No       | Regex patterns. A word that matches any of them is never reported.                                                      |
-| `builtinVocabulary` | boolean  | No       | Also accept the built-in list of technical proper nouns. Default `true`.                                                |
+| Option              | Type     | Required | Description                                                                                                                                                             |
+| ------------------- | -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dictionary`        | string   | No       | Base path of a custom Hunspell dictionary, without the `.aff` and `.dic` extensions, relative to `redocly.yaml`. The files must be inside the folder of `redocly.yaml`. |
+| `vocab`             | [string] | No       | Words that are never reported, matched without regard to case.                                                                                                          |
+| `ignore`            | [string] | No       | Regex patterns. A word that matches any of them is never reported.                                                                                                      |
+| `builtinVocabulary` | boolean  | No       | Also accept the built-in list of technical proper nouns. Default `true`.                                                                                                |
 
 Words in all caps and words next to a digit, such as `utf8`, are not checked.
 Inline code is never checked.
@@ -354,7 +354,7 @@ assertions:
 ### `max-image-size`
 
 Reports an image whose file is larger than the limit.
-The image path is resolved from the Markdown file and must stay inside the folder passed to the command.
+The image path is resolved from the Markdown file and must stay inside the [project root](../commands/recheck.md#paths-and-the-project-root).
 
 ```yaml
 assertions:

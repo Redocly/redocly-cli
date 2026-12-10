@@ -1,6 +1,7 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { outdent } from 'outdent';
 import { describe, expect, it } from 'vitest';
 
 import { runRules } from '../../../core/runner.js';
@@ -193,6 +194,170 @@ describe('link-fragments crossFile', () => {
       assertions: { 'link-fragments': {} },
     };
     expect(await lint(dir, '[Bad](./missing.md#x)\n', rule)).toEqual([]);
+  });
+
+  it('reports only the bad fragment among line, ignored, non-Markdown and plain links', async () => {
+    const dir = fixture();
+    const md = outdent`
+      [Line](./target.md#L10)
+      [Ignored](./target.md#generated-anchor)
+      [Asset](./image.png#anything)
+      [Plain](./target.md)
+      [Bad](./target.md#no-such-anchor)
+      [Good](./target.md#target-heading)
+    `;
+    const problems = await lint(dir, md, crossFileRule({ ignoredPattern: '^generated-' }));
+    expect(problems).toHaveLength(1);
+    expect(problems[0].line).toBe(5);
+    expect(problems[0].message).toContain('Fragment #no-such-anchor not found in ./target.md');
+  });
+
+  describe('project root', () => {
+    // `project` is the root. `outside` is next to it and holds a file that no finding can show.
+    function projectAndOutside(): { project: string; outside: string } {
+      const base = mkdtempSync(join(tmpdir(), 'recheck-crossfile-root-'));
+      const project = join(base, 'project');
+      const outside = join(base, 'outside');
+      mkdirSync(project);
+      mkdirSync(outside);
+      writeFileSync(join(outside, 'secret.md'), '# Secret Heading\n');
+      return { project, outside };
+    }
+
+    async function lintInProject(project: string, md: string, rule: NR = crossFileRule()) {
+      const { problems } = await runRules(
+        [{ path: join(project, 'source.md'), content: md }],
+        [rule],
+        {
+          configDir: project,
+          root: project,
+        }
+      );
+      return problems;
+    }
+
+    it('does not serve a cached target to a run whose root does not hold it', async () => {
+      const { project } = projectAndOutside();
+      const md = '[Fragment](../outside/secret.md#no-such-anchor)\n';
+      const file = { path: join(project, 'source.md'), content: md };
+
+      // The first run has a root that holds the target, so the target goes into the cache.
+      const wideRun = await runRules([file], [crossFileRule()], {
+        configDir: project,
+        root: dirname(project),
+      });
+      const narrowRun = await runRules([file], [crossFileRule()], {
+        configDir: project,
+        root: project,
+      });
+
+      expect(wideRun.problems).toHaveLength(1);
+      expect(narrowRun.problems).toEqual([]);
+    });
+
+    it('does not check a target that a symbolic link takes outside the root', async () => {
+      const { project, outside } = projectAndOutside();
+      symlinkSync(join(outside, 'secret.md'), join(project, 'linked.md'));
+      symlinkSync(join(outside, 'missing.md'), join(project, 'broken.md'));
+      symlinkSync(outside, join(project, 'folder'));
+      const md = outdent`
+        [File link](./linked.md#no-such-anchor)
+        [Broken link](./broken.md)
+        [Folder link](./folder/secret.md#no-such-anchor)
+        [Folder link, no file](./folder/missing.md)
+        [Extensionless](./linked#no-such-anchor)
+      `;
+      expect(await lintInProject(project, md)).toEqual([]);
+    });
+
+    it('reports one finding for a rootDir outside the root, the same with and without the targets', async () => {
+      const { project, outside } = projectAndOutside();
+      const md = outdent`
+        [Fragment](/secret.md#no-such-anchor)
+        [Plain](/secret.md)
+      `;
+      const rule = crossFileRule({ rootDir: '../outside' });
+      const withFile = await lintInProject(project, md, rule);
+      rmSync(join(outside, 'secret.md'));
+      const withoutFile = await lintInProject(project, md, rule);
+
+      expect(withFile.map((problem) => [problem.line, problem.message])).toEqual([
+        [
+          1,
+          'Link fragments should be valid (The `rootDir` folder is outside the project root, so links that start with `/` are not checked)',
+        ],
+      ]);
+      expect(withoutFile).toEqual(withFile);
+    });
+
+    it('reports a broken symbolic link that points inside the root as a missing target', async () => {
+      const { project } = projectAndOutside();
+      symlinkSync(join(project, 'gone.md'), join(project, 'broken.md'));
+
+      const problems = await lintInProject(project, '[Broken](./broken.md)\n');
+
+      expect(problems.map((problem) => problem.message)).toEqual([
+        'Link fragments should be valid (Link target not found: ./broken.md)',
+      ]);
+    });
+
+    it('reports one finding for a file outside the root, and still checks its other links', async () => {
+      const { project, outside } = projectAndOutside();
+      mkdirSync(join(project, 'site'));
+      writeFileSync(join(project, 'site', 'home.md'), '# Home\n');
+      const md = outdent`
+        # Title
+
+        [Other file](./secret.md#no-such-anchor)
+        [Second file](./missing.md)
+        [Same file](#no-such-heading)
+        [Site root](/home.md#no-such-anchor)
+      `;
+      const { problems } = await runRules(
+        [{ path: join(outside, 'page.md'), content: md }],
+        [crossFileRule({ rootDir: 'site' })],
+        { configDir: project, root: project }
+      );
+
+      expect(problems.map((problem) => [problem.line, problem.message])).toEqual([
+        [
+          3,
+          'Link fragments should be valid (The file is outside the project root, so its links to other files are not checked)',
+        ],
+        [5, 'Link fragments should be valid'],
+        [6, 'Link fragments should be valid (Fragment #no-such-anchor not found in home.md)'],
+      ]);
+    });
+
+    it('reports one finding when the project root does not exist', async () => {
+      const { project } = projectAndOutside();
+      const md = outdent`
+        [First](./a.md)
+        [Second](./b.md#anchor)
+      `;
+      const { problems } = await runRules(
+        [{ path: join(project, 'page.md'), content: md }],
+        [crossFileRule()],
+        { configDir: project, root: join(project, 'no-such-folder') }
+      );
+
+      expect(problems.map((problem) => [problem.line, problem.message])).toEqual([
+        [
+          1,
+          'Link fragments should be valid (The project root does not exist, so links to other files are not checked)',
+        ],
+      ]);
+    });
+
+    it('resolves a relative rootDir from the config folder', async () => {
+      const { project } = projectAndOutside();
+      mkdirSync(join(project, 'site'));
+      writeFileSync(join(project, 'site', 'home.md'), '# Home\n');
+      const rule = crossFileRule({ rootDir: 'site' });
+
+      expect(await lintInProject(project, '[Ok](/home.md#home)\n', rule)).toEqual([]);
+      expect(await lintInProject(project, '[Gone](/missing.md)\n', rule)).toHaveLength(1);
+    });
   });
 
   it('honors ignoreCase for cross-file fragments', async () => {

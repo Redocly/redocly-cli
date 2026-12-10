@@ -352,6 +352,41 @@ describe('markdoc config -> rules (production path via lintContent)', () => {
   });
 });
 
+describe('lintContent project root', () => {
+  it('checks link targets only inside opts.root, which defaults to the config folder', async () => {
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'recheck-content-root-'));
+    const projectDir = path.join(tempDir, 'project');
+    await fs.mkdir(projectDir);
+    await fs.mkdir(path.join(tempDir, 'outside'));
+    await fs.writeFile(path.join(tempDir, 'outside', 'notes.md'), '# Notes\n');
+    const linksConfig: RecheckConfig = {
+      'recheck/links': {
+        severity: 'error',
+        message: 'Broken link: %s',
+        assertions: { 'link-fragments': { crossFile: true } },
+      },
+    };
+    const content = '[Notes](../outside/notes.md#no-such-heading)\n';
+    const filePath = path.join(projectDir, 'page.md');
+
+    const inConfigFolder = await lintContent(content, linksConfig, {
+      filePath,
+      configDir: projectDir,
+    });
+    const inWiderRoot = await lintContent(content, linksConfig, {
+      filePath,
+      configDir: projectDir,
+      root: tempDir,
+    });
+    await fs.rm(tempDir, { recursive: true, force: true });
+
+    expect(inConfigFolder).toEqual([]);
+    expect(inWiderRoot.map((problem) => problem.message)).toEqual([
+      'Broken link: [Notes](../outside/notes.md#no-such-heading) (Fragment #no-such-heading not found in ../outside/notes.md)',
+    ]);
+  });
+});
+
 describe('lintFiles', () => {
   let tempDir: string;
 
@@ -378,7 +413,7 @@ describe('lintFiles', () => {
       },
     };
 
-    // Image metadata is limited to the lint root (default cwd), and these fixtures are in os.tmpdir().
+    // The project root is the folder of the fixtures.
     const { problems } = await lintFiles([mdPath], config, { root: tempDir });
 
     expect(problems).toHaveLength(1);
@@ -586,6 +621,32 @@ describe('lintFiles', () => {
 
     const { skippedFiles } = await lintFiles([mdPath], config);
     expect(skippedFiles).toEqual([]);
+  });
+
+  it('does not read a linted path that is a symbolic link to a file outside the root', async () => {
+    const marker = 'SECRET_TOKEN_123';
+    const projectDir = path.join(tempDir, 'project');
+    const outsideDir = path.join(tempDir, 'outside');
+    await fs.mkdir(projectDir);
+    await fs.mkdir(outsideDir);
+    // The trailing space makes the rule report the line, with the text of the line.
+    await fs.writeFile(path.join(outsideDir, 'secret.md'), `${marker} \n`);
+    const linkPath = path.join(projectDir, 'page.md');
+    await fs.symlink(path.join(outsideDir, 'secret.md'), linkPath);
+
+    const config: RecheckConfig = {
+      'recheck/no-trailing-spaces': {
+        severity: 'error',
+        message: 'No trailing spaces.',
+        assertions: { 'no-trailing-spaces': {} },
+      },
+    };
+
+    const result = await lintFiles([linkPath], config, { configDir: projectDir });
+
+    expect(JSON.stringify(result)).not.toContain(marker);
+    expect(result.problems).toEqual([]);
+    expect(result.skippedFiles.map((skippedFile) => skippedFile.path)).toEqual([linkPath]);
   });
 
   it('honors opts.maxProblems, capping problems and reporting truncated', async () => {

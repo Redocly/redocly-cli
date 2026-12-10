@@ -6,6 +6,7 @@ import { parseMarkdown } from '../parser/index.js';
 import { getImageDestinations } from '../rules/token/helpers.js';
 import type { ScopeRuleContext } from '../rules/types.js';
 import type { NormalizedRule } from '../types/index.js';
+import { resolveProjectRoot, resolvePathInProjectRoot } from './project-root.js';
 
 const SKIP_DIRS = ['node_modules', 'dist', 'build'];
 
@@ -127,21 +128,12 @@ function extractImageReferences(content: string): string[] {
  */
 export const MAX_IMAGE_REFS_PER_FILE = 1000;
 
-/** Whether `resolved` (an absolute path) is `root` itself or inside it. */
-function isInsideRoot(root: string, resolved: string): boolean {
-  const relative = path.relative(root, resolved);
-  return (
-    relative === '' ||
-    (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
-  );
-}
-
 /**
  * Loads size and existence for the images in a markdown file, keyed by the path as written.
  *
- * Refs are limited to `root` (default `process.cwd()`). A ref that leaves it, by `../` or an
- * absolute path, is marked as missing without being checked, so a document cannot probe other
- * files. Symlinks are followed only if they resolve inside the root.
+ * Refs are limited to `root` (default `process.cwd()`). A ref that leaves it, by `../`, an
+ * absolute path or a symbolic link, is marked as missing, so a document cannot probe other
+ * files.
  *
  * At most `MAX_IMAGE_REFS_PER_FILE` unique refs are checked. The rest are left out, so
  * `max-image-size` skips them instead of reporting them as missing.
@@ -153,16 +145,9 @@ export async function loadImageMetadata(
 ): Promise<ScopeRuleContext['fileMetadata']> {
   const images = new Map();
   const baseDir = path.dirname(file);
-  const resolvedRoot = path.resolve(root);
   const imageReferences = extractImageReferences(content);
-
-  // The root's real path, resolved once. `undefined` if the root does not exist.
-  let realRoot: string | undefined;
-  try {
-    realRoot = await fs.realpath(resolvedRoot);
-  } catch {
-    realRoot = undefined;
-  }
+  if (imageReferences.length === 0) return undefined;
+  const projectRoot = resolveProjectRoot(root);
 
   for (const imagePath of imageReferences) {
     if (images.has(imagePath)) {
@@ -172,28 +157,14 @@ export async function loadImageMetadata(
       break;
     }
 
-    const fullPath = path.resolve(baseDir, imagePath);
-    if (!isInsideRoot(resolvedRoot, fullPath)) {
+    const located = resolvePathInProjectRoot(projectRoot, path.resolve(baseDir, imagePath));
+    if (located.status !== 'found') {
       images.set(imagePath, { path: imagePath, size: 0, exists: false });
       continue;
     }
 
-    // Follow symlinks, and reject any that end up outside the root. If the path cannot be
-    // resolved, the `fs.stat` below reports it as missing.
-    if (realRoot !== undefined) {
-      try {
-        const realPath = await fs.realpath(fullPath);
-        if (!isInsideRoot(realRoot, realPath)) {
-          images.set(imagePath, { path: imagePath, size: 0, exists: false });
-          continue;
-        }
-      } catch {
-        // Fall through to the stat below.
-      }
-    }
-
     try {
-      const stats = await fs.stat(fullPath);
+      const stats = await fs.stat(located.realPath);
       images.set(imagePath, {
         path: imagePath,
         size: stats.size,

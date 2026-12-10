@@ -29,6 +29,9 @@ The package exports the engine for tools that embed it:
   Pass it in `plugins` to `loadConfig` or `createConfig` of `@redocly/openapi-core`, and read the merged block from `config.recheck`.
 - `resolveRecheckConfig({ block, configDir })` turns a resolved `recheck` block into normalized rules.
 - `lintFiles` and `lintContent` run those rules over files or strings.
+  Both take a `configDir`, which paths and file globs of the config are relative to, and a `root`.
+  No file outside `root` is read, also not through a symbolic link.
+  Pass `root` when the paths or the content come from a source that you do not trust.
 - `runLint`, `generateBaseline`, `runReadability`, and `generateMarkdocSchema` are the actions the CLI command calls.
   Each action returns a result object.
   The CLI prints it.

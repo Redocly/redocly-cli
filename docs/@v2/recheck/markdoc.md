@@ -50,11 +50,11 @@ recheck:
               required: true
 ```
 
-| Key               | Description                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `schema`          | **Required.** `realm` validates tags against the built-in Redocly schema. `false` parses and pairs tags without a schema check. |
-| `extend.tags`     | Your own tags, merged over the schema.                                                                                          |
-| `extend.tagsFile` | A YAML file of tags, relative to `redocly.yaml`. Inline `tags` win over it. Set `tags`, `tagsFile`, or both.                    |
+| Key               | Description                                                                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`          | **Required.** `realm` validates tags against the built-in Redocly schema. `false` parses and pairs tags without a schema check.    |
+| `extend.tags`     | Your own tags, merged over the schema.                                                                                             |
+| `extend.tagsFile` | A YAML file of tags, relative to `redocly.yaml` and inside its folder. Inline `tags` win over it. Set `tags`, `tagsFile`, or both. |
 
 With `schema: false`, tag pairing and the `markdoc.tag` scope still work, and `markdoc-syntax` and `markdoc-pairing` still report.
 Only `markdoc-unknown-tag` and `markdoc-attributes` go quiet, because there is no schema to check against.
@@ -62,7 +62,7 @@ Only `markdoc-unknown-tag` and `markdoc-attributes` go quiet, because there is n
 Tags merge in the order built-in schema, then `tagsFile`, then inline `tags`.
 A tag defined twice is replaced whole, not merged attribute by attribute.
 
-A `tagsFile` that does not exist, is not valid YAML, or holds an invalid tag entry is a configuration error.
+A `tagsFile` that does not exist, is outside the folder of `redocly.yaml`, is not valid YAML, or holds an invalid tag entry is a configuration error.
 The run fails rather than silently skipping the Markdoc checks.
 
 ### Tag schema shape

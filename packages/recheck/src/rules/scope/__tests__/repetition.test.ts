@@ -241,7 +241,7 @@ describe('repetition assertion', () => {
 
     const tree = parseMarkdown(content);
     const segments = extractScopes(tree, content).filter((s) => s.scope === 'heading.h2');
-    const ctx: ScopeRuleContext = { segments, content, tree };
+    const ctx: ScopeRuleContext = { segments, content, tree, configDir: '.', root: '.' };
 
     const problems = await repetition.execute(rule, 'test.md', ctx);
 

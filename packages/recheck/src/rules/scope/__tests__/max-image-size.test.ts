@@ -46,6 +46,8 @@ describe('max-image-size', () => {
       segments: [wholeFileSegment(content)],
       content,
       tree: parseMarkdown(content),
+      configDir: '.',
+      root: '.',
       fileMetadata,
     };
   }
@@ -355,6 +357,8 @@ text](./images/big.png) more text.
         segments,
         content,
         tree,
+        configDir: '.',
+        root: '.',
         fileMetadata: createFileMetadata({
           './images/large.png': { size: 150 * 1024, exists: true },
         }),
@@ -376,6 +380,8 @@ text](./images/big.png) more text.
         segments,
         content,
         tree,
+        configDir: '.',
+        root: '.',
         fileMetadata: createFileMetadata({
           './images/large.png': { size: 150 * 1024, exists: true },
         }),

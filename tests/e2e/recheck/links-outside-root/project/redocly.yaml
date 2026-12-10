@@ -1,0 +1,8 @@
+recheck:
+  rules:
+    recheck/no-broken-links:
+      severity: error
+      message: 'Broken link: %s'
+      assertions:
+        link-fragments:
+          crossFile: true

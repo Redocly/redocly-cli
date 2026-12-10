@@ -2,9 +2,15 @@
 // (https://github.com/DavidAnson/markdownlint, MIT © David Anson).
 // Adds the opt-in `crossFile` option: relative link and image targets must exist on disk,
 // and a `file.md#anchor` fragment must exist in the target file.
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync, type Stats } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 
+import {
+  pathFromRoot,
+  resolvePathInProjectRoot,
+  resolveProjectRoot,
+  type ProjectRoot,
+} from '../../core/project-root.js';
 import { filterByTypes, parseMarkdown } from '../../parser/index.js';
 import type { Token, TokenTree } from '../../parser/types.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
@@ -212,44 +218,55 @@ function collectFragments(tree: TokenTree, content: string): Map<string, number>
 
 const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 
-type TargetEntry = {
+interface FoundTarget {
+  status: 'found';
+  realPath: string;
   mtimeMs: number;
-  exists: boolean;
-  markdownPath: string | null;
+  isMarkdown: boolean;
   fragments?: Map<string, number> | null;
-};
-const targetCache = new Map<string, TargetEntry>();
+}
 
-const MISSING: TargetEntry = { mtimeMs: -1, exists: false, markdownPath: null, fragments: null };
+// A link target on disk. `missing` and `outside-root` come from the project root check.
+type TargetEntry = { status: 'missing' } | { status: 'outside-root' } | FoundTarget;
 
-// One on-disk link target, cached by path and mtime.
-function resolveTargetFile(absolutePath: string): TargetEntry {
-  let stats;
-  try {
-    stats = statSync(absolutePath);
-  } catch {
-    return MISSING;
-  }
+const targetCache = new Map<string, FoundTarget>();
+
+// One file on disk, cached by path, real path and mtime.
+function toFileTarget(absolutePath: string, realPath: string, stats: Stats): FoundTarget {
   const cached = targetCache.get(absolutePath);
-  if (cached && cached.mtimeMs === stats.mtimeMs) return cached;
+  if (cached && cached.realPath === realPath && cached.mtimeMs === stats.mtimeMs) return cached;
 
-  const isMarkdown =
-    stats.isFile() && ['.md', '.markdown'].includes(extname(absolutePath).toLowerCase());
-  const entry: TargetEntry = {
+  const entry: FoundTarget = {
+    status: 'found',
+    realPath,
     mtimeMs: stats.mtimeMs,
-    exists: true,
-    markdownPath: isMarkdown ? absolutePath : null,
+    isMarkdown:
+      stats.isFile() && ['.md', '.markdown'].includes(extname(absolutePath).toLowerCase()),
   };
   targetCache.set(absolutePath, entry);
   return entry;
 }
 
-function targetFragments(entry: TargetEntry, markdoc: boolean): Map<string, number> | null {
+// The project root check runs before the cache is read, so a cached target of one root is not
+// served to a run with another root.
+function resolveTargetFile(root: ProjectRoot, absolutePath: string): TargetEntry {
+  const located = resolvePathInProjectRoot(root, absolutePath);
+  if (located.status !== 'found') return { status: located.status };
+  let stats;
+  try {
+    stats = statSync(located.realPath);
+  } catch {
+    return { status: 'missing' };
+  }
+  return toFileTarget(absolutePath, located.realPath, stats);
+}
+
+function targetFragments(entry: FoundTarget, markdoc: boolean): Map<string, number> | null {
   if (entry.fragments !== undefined) return entry.fragments;
   entry.fragments = null;
-  if (entry.markdownPath !== null) {
+  if (entry.isMarkdown) {
     try {
-      const targetContent = readFileSync(entry.markdownPath, 'utf8');
+      const targetContent = readFileSync(entry.realPath, 'utf8');
       // A <details> inside an HTML comment never renders, so it gives no anchor.
       entry.fragments = collectFragments(
         parseMarkdown(targetContent, { markdoc }),
@@ -263,46 +280,63 @@ function targetFragments(entry: TargetEntry, markdoc: boolean): Map<string, numb
 }
 
 // Resolves a link target like the Realm router: an extensionless path also tries `<path>.md`,
-// and a directory uses its `index.md`.
-function resolveTarget(absolutePath: string): TargetEntry {
+// and a directory uses its `index.md`. A candidate outside the project root ends the search.
+function resolveTarget(root: ProjectRoot, absolutePath: string): TargetEntry {
+  const located = resolvePathInProjectRoot(root, absolutePath);
+  if (located.status === 'outside-root') return { status: 'outside-root' };
+  if (located.status === 'missing') {
+    if (extname(absolutePath) !== '') return { status: 'missing' };
+    const asMarkdown = resolveTargetFile(root, `${absolutePath}.md`);
+    if (asMarkdown.status !== 'missing') return asMarkdown;
+    return resolveTargetFile(root, join(absolutePath, 'index.md'));
+  }
   let stats;
   try {
-    stats = statSync(absolutePath);
+    stats = statSync(located.realPath);
   } catch {
-    if (extname(absolutePath) === '') {
-      const asMarkdown = resolveTargetFile(`${absolutePath}.md`);
-      if (asMarkdown.exists) return asMarkdown;
-      return resolveTargetFile(join(absolutePath, 'index.md'));
-    }
-    return MISSING;
+    return { status: 'missing' };
   }
   if (stats.isDirectory()) {
-    const viaIndex = resolveTargetFile(join(absolutePath, 'index.md'));
-    if (viaIndex.exists) return viaIndex;
-    const asSibling = resolveTargetFile(`${absolutePath}.md`);
-    if (asSibling.exists) return asSibling;
-    return { mtimeMs: stats.mtimeMs, exists: true, markdownPath: null, fragments: null };
+    const viaIndex = resolveTargetFile(root, join(absolutePath, 'index.md'));
+    if (viaIndex.status !== 'missing') return viaIndex;
+    const asSibling = resolveTargetFile(root, `${absolutePath}.md`);
+    if (asSibling.status !== 'missing') return asSibling;
+    return {
+      status: 'found',
+      realPath: located.realPath,
+      mtimeMs: stats.mtimeMs,
+      isMarkdown: false,
+      fragments: null,
+    };
   }
-  return resolveTargetFile(absolutePath);
+  return toFileTarget(absolutePath, located.realPath, stats);
 }
 
 // Site root for `/x/y` links: one root, or a map from source-directory prefix to root
 // for monorepos. The longest matching prefix wins; files under no prefix are skipped.
-function rootDirFor(option: unknown, filePath: string): string {
-  if (typeof option === 'string') return option;
+// The paths of the option resolve from the folder of the config file. The file and a prefix are
+// compared as paths from the project root, because the two can use different names of one folder.
+function rootDirFor(
+  option: unknown,
+  filePath: string,
+  configDir: string,
+  projectRoot: ProjectRoot
+): string {
+  if (typeof option === 'string') return option === '' ? '' : resolve(configDir, option);
   if (!isPlainObject(option)) return '';
-  const file = resolve(filePath);
+  const file = pathFromRoot(projectRoot, resolve(filePath));
+  if (file === undefined) return '';
   let best = '';
   let bestLength = -1;
   for (const [prefix, root] of Object.entries(option)) {
     if (typeof root !== 'string') continue;
-    const resolvedPrefix = resolve(prefix);
-    if (
-      (file === resolvedPrefix || file.startsWith(resolvedPrefix + sep)) &&
-      resolvedPrefix.length > bestLength
-    ) {
-      best = root;
-      bestLength = resolvedPrefix.length;
+    const prefixPath = pathFromRoot(projectRoot, resolve(configDir, prefix));
+    if (prefixPath === undefined) continue;
+    const isFileBelowPrefix =
+      prefixPath === '' || file === prefixPath || file.startsWith(prefixPath + sep);
+    if (isFileBelowPrefix && prefixPath.length > bestLength) {
+      best = resolve(configDir, root);
+      bestLength = prefixPath.length;
     }
   }
   return best;
@@ -313,13 +347,33 @@ function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
   const crossFile = !!ctx.config.crossFile;
   const ignoredPattern = String(ctx.config.ignoredPattern ?? '');
   const ignoredPatternRe = new RegExp(ignoredPattern || '^$');
-  const rootDir = rootDirFor(ctx.config.rootDir, ctx.filePath);
   // Destinations to skip: routes generated from data have no file to check.
   const ignoredTargets = Array.isArray(ctx.config.ignoredTargets)
     ? (ctx.config.ignoredTargets as string[])
     : [];
   const fragments = collectFragments(ctx.tree, ctx.lines.join('\n'));
   const baseDir = dirname(ctx.filePath);
+  const projectRoot = crossFile ? resolveProjectRoot(ctx.root) : undefined;
+  const rootDir =
+    projectRoot === undefined
+      ? ''
+      : rootDirFor(ctx.config.rootDir, ctx.filePath, ctx.configDir, projectRoot);
+  const isFileOutsideRoot =
+    projectRoot !== undefined &&
+    resolvePathInProjectRoot(projectRoot, ctx.filePath).status === 'outside-root';
+  // A file gets one finding when the rule cannot check its links to other files.
+  let isUncheckedReported = false;
+  const reportUncheckedLinks = (link: Token, detail: string) => {
+    if (isUncheckedReported) return;
+    isUncheckedReported = true;
+    const hasRange = link.startLine === link.endLine;
+    ctx.onError({
+      line: link.startLine,
+      column: hasRange ? link.startColumn : undefined,
+      detail,
+      context: hasRange ? link.text : undefined,
+    });
+  };
 
   const checkCrossFileDestination = (
     rawDestination: string,
@@ -327,6 +381,7 @@ function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
     allowFragmentCheck: boolean
   ) => {
     if (
+      projectRoot === undefined ||
       rawDestination === '' ||
       rawDestination.startsWith('#') ||
       rawDestination.startsWith('//') ||
@@ -354,11 +409,38 @@ function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
     } catch {
       return;
     }
-    const target = resolveTarget(resolve(isAbsolute ? resolve(rootDir) : baseDir, targetPath));
+    if (projectRoot.realPath === undefined) {
+      reportUncheckedLinks(
+        link,
+        'The project root does not exist, so links to other files are not checked'
+      );
+      return;
+    }
+    const target = resolveTarget(projectRoot, resolve(isAbsolute ? rootDir : baseDir, targetPath));
+    // A target outside the project root is not checked, so a finding tells nothing about the
+    // files there. A file that is itself outside the root has all its relative targets there,
+    // and a `rootDir` outside the root has all the targets of `/` links there.
+    if (target.status === 'outside-root') {
+      if (isFileOutsideRoot) {
+        reportUncheckedLinks(
+          link,
+          'The file is outside the project root, so its links to other files are not checked'
+        );
+      } else if (
+        isAbsolute &&
+        resolvePathInProjectRoot(projectRoot, rootDir).status === 'outside-root'
+      ) {
+        reportUncheckedLinks(
+          link,
+          'The `rootDir` folder is outside the project root, so links that start with `/` are not checked'
+        );
+      }
+      return;
+    }
     const hasRange = link.startLine === link.endLine;
     const context = hasRange ? link.text : undefined;
     const column = hasRange ? link.startColumn : undefined;
-    if (!target.exists) {
+    if (target.status === 'missing') {
       ctx.onError({
         line: link.startLine,
         column,

@@ -186,7 +186,13 @@ describe('metric assertion', () => {
   it('scores ctx.segments, not ctx.content: empty segments with prose-bearing content reports nothing', async () => {
     const content = 'Cats sit quietly. Dogs run swiftly. Birds fly high above the trees.\n';
     const rule = metricRule(undefined, { formula: 'flesch-reading-ease', min: 1000 });
-    const ctx: ScopeRuleContext = { segments: [], content, tree: parseMarkdown(content) };
+    const ctx: ScopeRuleContext = {
+      segments: [],
+      content,
+      tree: parseMarkdown(content),
+      configDir: '.',
+      root: '.',
+    };
     const problems = await metric.execute(rule, 'test.md', ctx);
     expect(problems).toEqual([]);
   });
@@ -454,7 +460,7 @@ describe('metric assertion', () => {
         'Alpha bravo charlie delta echo. Foxtrot golf hotel india juliet kilo. {% partial file="x" /%} Lima mike november oscar papa. Quebec romeo sierra tango uniform victor whiskey.\n';
       const tree = parseMarkdown(content, { markdoc: false });
       const segments = extractScopes(tree, content).filter((s) => s.scope === 'summary');
-      const ctx: ScopeRuleContext = { segments, content, tree };
+      const ctx: ScopeRuleContext = { segments, content, tree, configDir: '.', root: '.' };
       const rule = metricRule(undefined, { formula: 'flesch-reading-ease', min: 1000 });
 
       const problems = await metric.execute(rule, 'test.md', ctx);
