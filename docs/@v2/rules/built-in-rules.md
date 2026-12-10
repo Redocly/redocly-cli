@@ -96,6 +96,7 @@ The rules list is split into sections.
 - [no-invalid-schema-examples](./oas/no-invalid-schema-examples.md): Schema examples must match declared types
 - [no-required-schema-properties-undefined](./common/no-required-schema-properties-undefined.md): All properties marked as required must be defined
 - [no-schema-type-mismatch](./common/no-schema-type-mismatch.md): Detects schemas with type mismatches between object and items fields, and array and properties fields.
+- [request-contains-parameter](./oas/request-contains-parameter.md): List parameters that operations must define
 - [request-mime-type](./oas/request-mime-type.md): Configure allowed mime types for requests
 - [response-mime-type](./oas/response-mime-type.md): Configure allowed mime types for responses
 - [response-contains-header](./oas/response-contains-header.md): List headers that must be included with specific response types
@@ -141,6 +142,7 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 ### Arazzo
 
 - [criteria-unique](./arazzo/criteria-unique.md): the criteria list must not contain duplicated assertions
+- [no-message-expression-without-asyncapi](./arazzo/no-message-expression-without-asyncapi.md): the `$message` runtime expression must not be used in a step that calls an OpenAPI operation or a workflow (Arazzo 1.1)
 - [no-step-requestBody-with-workflowId](./arazzo/no-step-requestBody-with-workflowId.md): a step that uses `workflowId` should not define `requestBody`
 - [outputs-defined](./arazzo/outputs-defined.md): the output value should be defined before usage
 - [parameters-unique](./arazzo/parameters-unique.md): the `parameters` list must not include duplicate parameters
@@ -156,6 +158,7 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 - [spec-querystring-parameters](./arazzo/spec-querystring-parameters.md): a step must use at most one `querystring` parameter and must not mix it with `query` parameters (Arazzo 1.1)
 - [spec-reusableObject-reference-defined](./arazzo/spec-reusableObject-reference-defined.md): the `reference` of a reusable object must link to a parameter, a success action, or a failure action defined in `components`
 - [spec-sourceDescriptions-defined](./arazzo/spec-sourceDescriptions-defined.md): a `$sourceDescriptions.<name>` reference must use the `name` of a source description defined in `sourceDescriptions`, and the `operationPath` and the `channelPath` of a step must reference a source description
+- [spec-step-correlationId-receive](./arazzo/spec-step-correlationId-receive.md): a step with a `correlationId` must have `action: receive` (Arazzo 1.1)
 - [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md): each value in the `dependsOn` list of a step must reference a defined step (Arazzo 1.1)
 - [spec-step-mutually-exclusive-fields](./arazzo/spec-step-mutually-exclusive-fields.md): a step must use only one of its mutually exclusive operation fields
 - [spec-step-operationId-resolved](./arazzo/spec-step-operationId-resolved.md): the `operationId` of a step must resolve to an operation in a source description

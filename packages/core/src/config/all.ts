@@ -40,6 +40,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'path-params-defined': 'error',
     'path-segment-plural': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
@@ -106,6 +107,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'path-params-defined': 'error',
     'path-segment-plural': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
@@ -175,6 +177,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'operation-tag-defined': 'error',
     'operation-singular-tag': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
@@ -244,6 +247,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'operation-tag-defined': 'error',
     'operation-singular-tag': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
@@ -353,6 +357,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'no-criteria-xpath': 'off',
     'no-duplicated-enum-values': 'error',
     'no-enum-type-mismatch': 'error',
+    'no-message-expression-without-asyncapi': 'error',
     'no-mixed-number-range-constraints': 'error',
     'no-required-schema-properties-undefined': 'error',
     'no-schema-type-mismatch': 'error',
@@ -375,6 +380,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'spec-reusableObject-reference-defined': 'error',
     'spec-sourceDescriptions-defined': 'error',
     'spec-querystring-parameters': 'error',
+    'spec-step-correlationId-receive': 'error',
     'spec-step-dependsOn-defined': 'error',
     'spec-step-mutually-exclusive-fields': 'error',
     'spec-step-operationId-resolved': 'error',

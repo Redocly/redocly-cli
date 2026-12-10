@@ -5553,9 +5553,17 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "categories": "rootRedoclyConfigSchema.aiAssistant.categories",
+      "defaultLayout": {
+        "enum": [
+          "floating",
+          "docked",
+        ],
+        "type": "string",
+      },
       "hide": {
         "type": "boolean",
       },
+      "layoutSwitcher": "rootRedoclyConfigSchema.aiAssistant.layoutSwitcher",
       "prompt": {
         "type": "string",
         "uiHint": "textarea",
@@ -5598,6 +5606,19 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "required": [
       "name",
     ],
+  },
+  "rootRedoclyConfigSchema.aiAssistant.layoutSwitcher": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
+      },
+    },
+    "required": undefined,
   },
   "rootRedoclyConfigSchema.aiAssistant.trigger": {
     "additionalProperties": undefined,
@@ -9322,9 +9343,17 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "categories": "rootRedoclyConfigSchema.env_additionalProperties.aiAssistant.categories",
+      "defaultLayout": {
+        "enum": [
+          "floating",
+          "docked",
+        ],
+        "type": "string",
+      },
       "hide": {
         "type": "boolean",
       },
+      "layoutSwitcher": "rootRedoclyConfigSchema.env_additionalProperties.aiAssistant.layoutSwitcher",
       "prompt": {
         "type": "string",
         "uiHint": "textarea",
@@ -9367,6 +9396,19 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "required": [
       "name",
     ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.aiAssistant.layoutSwitcher": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
+      },
+    },
+    "required": undefined,
   },
   "rootRedoclyConfigSchema.env_additionalProperties.aiAssistant.trigger": {
     "additionalProperties": undefined,
@@ -16303,9 +16345,17 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "categories": "rootRedoclyConfigSchema.env_additionalProperties.theme.aiAssistant.categories",
+      "defaultLayout": {
+        "enum": [
+          "floating",
+          "docked",
+        ],
+        "type": "string",
+      },
       "hide": {
         "type": "boolean",
       },
+      "layoutSwitcher": "rootRedoclyConfigSchema.env_additionalProperties.theme.aiAssistant.layoutSwitcher",
       "prompt": {
         "type": "string",
         "uiHint": "textarea",
@@ -16348,6 +16398,19 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "required": [
       "name",
     ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.aiAssistant.layoutSwitcher": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
+      },
+    },
+    "required": undefined,
   },
   "rootRedoclyConfigSchema.env_additionalProperties.theme.aiAssistant.trigger": {
     "additionalProperties": undefined,
@@ -21927,6 +21990,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "external": {
         "type": "boolean",
       },
+      "icon": [Function],
       "label": {
         "type": "string",
       },
@@ -21943,6 +22007,22 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
     },
     "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.userMenu.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "type": "string",
+        "uriReference": "srcSet",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
   },
   "rootRedoclyConfigSchema.env_additionalProperties.theme.versionPicker": {
     "additionalProperties": undefined,
@@ -21996,6 +22076,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "external": {
         "type": "boolean",
       },
+      "icon": [Function],
       "label": {
         "type": "string",
       },
@@ -22012,6 +22093,22 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
     },
     "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.userMenu.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "type": "string",
+        "uriReference": "srcSet",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
   },
   "rootRedoclyConfigSchema.env_additionalProperties.versionPicker": {
     "additionalProperties": undefined,
@@ -25457,6 +25554,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "external": {
         "type": "boolean",
       },
+      "icon": [Function],
       "label": {
         "type": "string",
       },
@@ -25473,6 +25571,22 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
     },
     "required": undefined,
+  },
+  "rootRedoclyConfigSchema.userMenu.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "type": "string",
+        "uriReference": "srcSet",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
   },
   "rootRedoclyConfigSchema.versionPicker": {
     "additionalProperties": undefined,
