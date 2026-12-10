@@ -7,6 +7,38 @@ toc:
 
 <!-- do-not-remove -->
 
+## 2.90.0 (2026-12-10)
+
+### Minor Changes
+
+- Added the `spec-step-correlationId-receive` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step that has a `correlationId` without `action: receive`.
+- Added the `ignoreCase` and `ignoreSeparators` options to the `component-name-unique` rule.
+  **Warning:** By default, the rule reports names that differ only in the `-`, `_`, and `.` characters, such as `menu-item` and `menu_item`, so descriptions that passed before may fail. To compare the names exactly, set `ignoreSeparators` to `[]`.
+- Added the `no-message-expression-without-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a `$message` runtime expression in a step that calls an OpenAPI operation or a workflow.
+  Only a step that calls an AsyncAPI operation receives a message.
+  The `recommended` ruleset reports it as an error.
+- Added the `request-contains-parameter` rule, which requires OpenAPI operations to define the specified parameters.
+- Changed the `zod` generator of the `generate-client` command to generate zod 4 schemas only.
+
+  **Note:** Update zod to version 4.6.6 or later.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report a `$self` field of an Arazzo 1.1 description that contained a fragment identifier.
+- Fixed an issue where the `spec-sourceDescriptions-defined` rule did not report an `operationPath` or a `channelPath` of an Arazzo step that didn't reference a source description.
+  For example, `channelPath: orderReady`.
+- Fixed an issue where the experimental `score` command scored an API description with a `$ref` that didn't resolve, leaving out the target of that `$ref`.
+  The command now fails with an error that names each such `$ref`.
+- Fixed an issue where the `recheck` command did not lint a `description` next to a `$ref`.
+- Fixed an issue where the `component-name-unique` rule reported schemas as not unique when a `$ref` in the root document pointed to them, such as schemas under `$defs` and `definitions`.
+- Fixed an issue where the experimental `score` command ignored the keys next to a `$ref` in OpenAPI 3.0 descriptions.
+- Fixed an issue where the `struct` rule did not report a `$self` field of an OpenAPI 3.2 description that contained a fragment identifier.
+- Updated @redocly/client-generator to v0.12.0.
+- Updated @redocly/openapi-core to v2.90.0.
+- Updated @redocly/platform-integration to v2.90.0.
+
 ## 2.89.0 (2026-12-09)
 
 ### Minor Changes
