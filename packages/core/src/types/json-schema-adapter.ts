@@ -28,8 +28,6 @@ function getAjv(): Ajv2020 {
       discriminator: true,
       strictTypes: false,
       verbose: true,
-      // This instance has no formats, and it prints a warning for each `format` that it does not know.
-      validateFormats: false,
     });
   }
   return ajv;

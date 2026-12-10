@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import type { MarkdocSchema, MarkdocUserConfig } from '../parser/markdoc/schema.js';
 import type { BaseRule, NormalizedRule, RuleSeverity, ValidationError } from '../types/index.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
-import { validate, validateAssertions, validateRuleOverride } from './validate.js';
+import { validate, validateRuleOverride } from './validate.js';
 
 type RecheckRulesInput = Record<string, RuleSeverity | Partial<BaseRule>>;
 
@@ -93,14 +93,6 @@ function applyDescriptionOverrides(
         errors.push({ message: error.message, path: `${path}${fieldPath}` });
       }
       continue;
-    }
-    if (value.assertions !== undefined) {
-      const assertionErrors: ValidationError[] = [];
-      validateAssertions(value.assertions, path, assertionErrors);
-      if (assertionErrors.length > 0) {
-        errors.push(...assertionErrors);
-        continue;
-      }
     }
     byName.set(name, { ...rule, ...(value as Partial<NormalizedRule>) });
   }

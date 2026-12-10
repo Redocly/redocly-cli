@@ -1,4 +1,6 @@
 
+unknown format "uri" ignored in schema at path "#/properties/link"
+unknown format "uri" ignored in schema at path "#/properties/link"
 The recheck configuration is not valid:
   recheck.rules.recheck/line-length.assertions.line-length.lineLength: Option "lineLength" for assertion "line-length" must be a number
   recheck.rules.recheck/link-fragments.assertions.link-fragments.ignoredTargets: Option "ignoredTargets" for assertion "link-fragments" must be an array of non-empty strings

@@ -87,11 +87,7 @@ export function validateRuleOverride(override: Record<string, unknown>): Validat
  * Validates the `assertions` of a rule: each id is a registered assertion, and its options
  * match what that assertion accepts. `name` is the config path of the rule.
  */
-export function validateAssertions(
-  assertions: unknown,
-  name: string,
-  errors: ValidationError[]
-): void {
+function validateAssertions(assertions: unknown, name: string, errors: ValidationError[]): void {
   if (!isPlainObject(assertions)) {
     errors.push({
       message: 'Assertions must be an object',
