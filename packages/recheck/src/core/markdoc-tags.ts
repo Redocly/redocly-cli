@@ -27,12 +27,18 @@ export interface MarkdocTagSpan {
 }
 
 /**
- * The source span of every Markdoc tag in `content`, split by line. Empty when Markdoc parsing is
- * off. Uses `filterByTypes` to skip tokens that repeat the position of their `htmlFlow` parent.
+ * The source span of every Markdoc tag in `content`, split by line. Call it only when Markdoc
+ * parsing is on. Uses `filterByTypes` to skip tokens that repeat the position of their `htmlFlow`
+ * parent.
  */
 export function markdocTagSpans(tree: TokenTree, content: string): MarkdocTagSpan[] {
   const tags = filterByTypes(tree, ['markdocTag']);
-  if (tags.length === 0) return [];
+  // The autolink of a bare URL takes the `{%` of a tag that follows the URL with no space, so
+  // that tag has no `markdocTag` token.
+  const autolinks = filterByTypes(tree, ['literalAutolink']).filter((autolink) =>
+    autolink.text.includes('{%')
+  );
+  if (tags.length === 0 && autolinks.length === 0) return [];
   const sourceLines = content.split(newLineRe);
   const spans: MarkdocTagSpan[] = [];
   for (const tag of tags) {
@@ -48,6 +54,20 @@ export function markdocTagSpans(tree: TokenTree, content: string): MarkdocTagSpa
         text: sourceLine.slice(startColumn - 1, endColumn - 1),
       });
     }
+  }
+  for (const autolink of autolinks) {
+    const sourceLine = sourceLines[autolink.startLine - 1] ?? '';
+    const startColumn = autolink.startColumn + autolink.text.indexOf('{%');
+    // The span ends at the first `%}` on the line, as an inline tag does. Without a `%}`, protect
+    // the rest of the line: the tag can close on a later line.
+    const closeIndex = sourceLine.indexOf('%}', startColumn + 1);
+    const endColumn = closeIndex === -1 ? sourceLine.length + 1 : closeIndex + 3;
+    spans.push({
+      line: autolink.startLine,
+      startColumn,
+      endColumn,
+      text: sourceLine.slice(startColumn - 1, endColumn - 1),
+    });
   }
   return spans;
 }

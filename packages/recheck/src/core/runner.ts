@@ -192,7 +192,9 @@ export async function runRules(
     const directives = parseDirectives(tree, path, knownRuleNames);
     problems.push(...directives.warnings);
     if (directives.fileDisabled) continue;
-    if (options.fix) tagSpansByFile.set(path, markdocTagSpans(tree, content));
+    if (options.fix && options.markdoc === true) {
+      tagSpansByFile.set(path, markdocTagSpans(tree, content));
+    }
     const allSegments = hasScopeRules ? extractScopes(tree, content) : [];
     // Split with newLineRe, not '\n', so CRLF files have no '\r' left on the lines.
     const fileLines = content.split(newLineRe);

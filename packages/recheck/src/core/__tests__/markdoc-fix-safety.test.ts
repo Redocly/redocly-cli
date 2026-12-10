@@ -81,6 +81,30 @@ describe('--fix never rewrites a markdoc tag', () => {
     });
   }
 
+  // The autolink of the URL takes the `{%`, so the parser gives this tag no token.
+  it('keeps a tag that directly follows a bare URL', async () => {
+    const bareUrls = {
+      name: 'probe/bare-urls',
+      severity: 'error',
+      assertions: { 'no-bare-urls': {} },
+    } as unknown as NormalizedRule;
+    const md = 'Open https://a.example/users/{% $id %} now.\n';
+
+    const { fixed, skippedFixes } = await runFix(md, bareUrls);
+    expect(fixed).toBe(md);
+    expect(skippedFixes).toHaveLength(1);
+
+    const flagOff = await runFix(md, bareUrls, false);
+    expect(flagOff.fixed).toBe('Open <https://a.example/users/{%> $id %} now.\n');
+  });
+
+  it('keeps the attributes of a tag that directly follows a bare URL', async () => {
+    const md = 'See https://a.example/{% partial file="colour.md" /%} for the colour.\n';
+
+    const { fixed } = await runFix(md, swap('paragraph'));
+    expect(fixed).toBe('See https://a.example/{% partial file="colour.md" /%} for the color.\n');
+  });
+
   it('restores a tag sitting between two words a title-case fix rewrites', async () => {
     const { fixed } = await runFix(
       '# the {% partial file="x" /%} guide\n',
