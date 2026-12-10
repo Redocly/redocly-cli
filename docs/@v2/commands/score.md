@@ -37,7 +37,7 @@ The following raw metrics are collected per operation and aggregated across the 
 The schema, example, and dependency metrics read request bodies and success responses.
 Error responses count only toward structured error coverage.
 An `example` or `examples` on a schema property also counts as an example for its request or response.
-In OpenAPI 3.1 and 3.2, a `description` next to a parameter `$ref` counts for that parameter.
+A `description` next to a parameter `$ref` counts for that parameter.
 A `description`, constraint, `example`, `examples`, or `readOnly` next to a schema property `$ref` also counts for that property.
 
 ### Subscores
