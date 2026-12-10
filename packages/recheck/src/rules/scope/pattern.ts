@@ -1,8 +1,14 @@
 import { overlapsAnyRange } from '../../core/inline-code.js';
 import { newLineRe, offsetToLineColumn } from '../../core/line-endings.js';
-import type { Problem, NormalizedRule, PatternAssertion } from '../../types/index.js';
+import type {
+  Problem,
+  NormalizedRule,
+  PatternAssertion,
+  ValidationError,
+} from '../../types/index.js';
+import { checkRegex } from '../option-checks.js';
 import { formatTemplate } from '../token/messages.js';
-import type { ScopeRule, ScopeRuleContext } from '../types.js';
+import type { OptionSchema, ScopeRule, ScopeRuleContext, ValidateOptions } from '../types.js';
 import { nonProseRanges } from '../utils.js';
 
 // On the first line, `segment.content` can start mid-line (a heading excludes
@@ -64,4 +70,45 @@ const execute = async (
   return problems;
 };
 
-export const pattern: ScopeRule = { id: 'pattern', fixable: false, execute };
+const optionSchemas: Record<string, OptionSchema> = {
+  // No value matches this schema, so each use of the removed option gets the message.
+  negate: {
+    not: {},
+    errorMessage:
+      'Pattern option "negate" was removed — it never worked ' +
+      '(it never reported anything); remove it from the config',
+  },
+  tokens: {
+    type: 'array',
+    minItems: 1,
+    items: { type: 'string' },
+    errorMessage: 'Pattern requires "tokens" to be a non-empty array of strings',
+  },
+  ignoreCase: { type: 'boolean', errorMessage: 'Pattern option "ignoreCase" must be a boolean' },
+  nonword: { type: 'boolean', errorMessage: 'Pattern option "nonword" must be a boolean' },
+  includeCode: {
+    type: 'boolean',
+    errorMessage: 'Pattern option "includeCode" must be a boolean',
+  },
+};
+
+const validateOptions: ValidateOptions = (options, path) => {
+  const errors: ValidationError[] = [];
+  if (!Array.isArray(options.tokens)) return errors;
+  for (const token of options.tokens) {
+    if (typeof token !== 'string') continue;
+    for (const error of checkRegex(token, 'Pattern token', `${path}.tokens`)) {
+      errors.push(error);
+    }
+  }
+  return errors;
+};
+
+export const pattern: ScopeRule = {
+  id: 'pattern',
+  fixable: false,
+  requiredOptions: ['tokens'],
+  optionSchemas,
+  validateOptions,
+  execute,
+};

@@ -1,9 +1,16 @@
 import { applyMatchCase } from '../../core/case-preserve.js';
 import { overlapsAnyRange } from '../../core/inline-code.js';
 import { newLineRe, offsetToLineColumn } from '../../core/line-endings.js';
-import type { NormalizedRule, Problem, Fix, ConsistencyAssertion } from '../../types/index.js';
+import type {
+  NormalizedRule,
+  Problem,
+  Fix,
+  ConsistencyAssertion,
+  ValidationError,
+} from '../../types/index.js';
+import { isPlainObject } from '../../utils/is-plain-object.js';
 import { formatTemplate } from '../token/messages.js';
-import type { ScopeRule, ScopeRuleContext } from '../types.js';
+import type { OptionSchema, ScopeRule, ScopeRuleContext, ValidateOptions } from '../types.js';
 import { nonProseRanges } from '../utils.js';
 
 // One occurrence of the losing variant, with the winner it should become.
@@ -149,4 +156,57 @@ const fix = async (rule: NormalizedRule, file: string, ctx: ScopeRuleContext): P
     }));
 };
 
-export const consistency: ScopeRule = { id: 'consistency', fixable: true, execute, fix };
+const optionSchemas: Record<string, OptionSchema> = {
+  either: {
+    type: 'object',
+    errorMessage:
+      'Consistency requires "either" to be an object mapping one variant to another (e.g. behavior: behaviour)',
+  },
+  ignoreCase: {
+    type: 'boolean',
+    errorMessage: 'Consistency option "ignoreCase" must be a boolean',
+  },
+  includeCode: {
+    type: 'boolean',
+    errorMessage: 'Consistency option "includeCode" must be a boolean',
+  },
+};
+
+// Checks the pairs of `either`. Each message names the pair, which a schema message cannot do.
+const validateOptions: ValidateOptions = (options, path) => {
+  const errors: ValidationError[] = [];
+  if (!isPlainObject(options.either)) return errors;
+
+  const entries = Object.entries(options.either);
+  if (entries.length === 0) {
+    errors.push({
+      message: 'Consistency "either" must declare at least one variant pair',
+      path: `${path}.either`,
+    });
+  }
+  for (const [variant, alternative] of entries) {
+    if (variant.length === 0) {
+      errors.push({
+        message: 'Consistency "either" entry keys must be non-empty strings',
+        path: `${path}.either`,
+      });
+    }
+    if (typeof alternative !== 'string' || alternative.length === 0) {
+      errors.push({
+        message: `Consistency "either" entry "${variant}" must map to a non-empty string variant`,
+        path: `${path}.either.${variant}`,
+      });
+    }
+  }
+  return errors;
+};
+
+export const consistency: ScopeRule = {
+  id: 'consistency',
+  fixable: true,
+  requiredOptions: ['either'],
+  optionSchemas,
+  validateOptions,
+  execute,
+  fix,
+};

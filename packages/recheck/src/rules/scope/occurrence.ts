@@ -1,7 +1,8 @@
 import { newLineRe } from '../../core/line-endings.js';
 import type { Problem, NormalizedRule, OccurrenceAssertion } from '../../types/index.js';
+import { checkMinNotAboveMax, checkMinOrMaxIsSet, checkRegex } from '../option-checks.js';
 import { formatTemplate } from '../token/messages.js';
-import type { ScopeRule, ScopeRuleContext } from '../types.js';
+import type { OptionSchema, ScopeRule, ScopeRuleContext, ValidateOptions } from '../types.js';
 
 // Counts regex matches in each segment (not per line, unlike `pattern`) and
 // flags the segment when the count is outside `[min, max]`. It has no autofix.
@@ -51,4 +52,39 @@ const execute = async (
   return problems;
 };
 
-export const occurrence: ScopeRule = { id: 'occurrence', fixable: false, execute };
+const optionSchemas: Record<string, OptionSchema> = {
+  min: { type: 'number', errorMessage: 'Occurrence option "min" must be a number' },
+  max: { type: 'number', errorMessage: 'Occurrence option "max" must be a number' },
+  // An empty pattern would match everywhere.
+  pattern: {
+    type: 'string',
+    minLength: 1,
+    errorMessage: 'Occurrence requires a non-empty string "pattern"',
+  },
+  ignoreCase: {
+    type: 'boolean',
+    errorMessage: 'Occurrence option "ignoreCase" must be a boolean',
+  },
+};
+
+const validateOptions: ValidateOptions = (options, path) => {
+  const errors = [
+    ...checkMinOrMaxIsSet('occurrence', options, path),
+    ...checkMinNotAboveMax('occurrence', options, path),
+  ];
+  if (typeof options.pattern === 'string') {
+    for (const error of checkRegex(options.pattern, 'Occurrence "pattern"', `${path}.pattern`)) {
+      errors.push(error);
+    }
+  }
+  return errors;
+};
+
+export const occurrence: ScopeRule = {
+  id: 'occurrence',
+  fixable: false,
+  requiredOptions: ['pattern'],
+  optionSchemas,
+  validateOptions,
+  execute,
+};

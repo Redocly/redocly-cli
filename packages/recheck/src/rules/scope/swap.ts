@@ -1,8 +1,16 @@
 import { applyMatchCase } from '../../core/case-preserve.js';
 import { overlapsAnyRange } from '../../core/inline-code.js';
 import { offsetToLineColumn } from '../../core/line-endings.js';
-import type { NormalizedRule, Problem, Fix, SwapAssertion } from '../../types/index.js';
-import type { ScopeRule, ScopeRuleContext } from '../types.js';
+import type {
+  NormalizedRule,
+  Problem,
+  Fix,
+  SwapAssertion,
+  ValidationError,
+} from '../../types/index.js';
+import { isPlainObject } from '../../utils/is-plain-object.js';
+import { checkRegex } from '../option-checks.js';
+import type { OptionSchema, ScopeRule, ScopeRuleContext, ValidateOptions } from '../types.js';
 import { nonProseRanges } from '../utils.js';
 
 interface SwapMatch {
@@ -137,4 +145,68 @@ const fix = async (rule: NormalizedRule, file: string, ctx: ScopeRuleContext): P
   return fixes;
 };
 
-export const swap: ScopeRule = { id: 'swap', fixable: true, execute, fix };
+const optionSchemas: Record<string, OptionSchema> = {
+  ignoreCase: { type: 'boolean', errorMessage: 'Swap option "ignoreCase" must be a boolean' },
+  wordBoundary: {
+    type: 'boolean',
+    errorMessage: 'Swap option "wordBoundary" must be a boolean',
+  },
+  keysAreRegex: {
+    type: 'boolean',
+    errorMessage: 'Swap option "keysAreRegex" must be a boolean',
+  },
+  includeCode: { type: 'boolean', errorMessage: 'Swap option "includeCode" must be a boolean' },
+  pairs: {
+    type: 'object',
+    minProperties: 1,
+    errorMessage: 'Swap option "pairs" must be a non-empty object mapping find -> replace strings',
+  },
+};
+
+// Checks the entries of `pairs`. A replacement may be empty, which deletes the match.
+const validateOptions: ValidateOptions = (options, path) => {
+  const errors: ValidationError[] = [];
+  // A missing `pairs` has a message of its own, so `pairs` is not in `requiredOptions`.
+  if (options.pairs === undefined) {
+    errors.push({
+      message: 'Swap requires a "pairs" object mapping find -> replace strings',
+      path: `${path}.pairs`,
+    });
+  }
+  if (!isPlainObject(options.pairs)) return errors;
+
+  for (const [key, value] of Object.entries(options.pairs)) {
+    const entryPath = `${path}.pairs.${key}`;
+    if (key.length === 0) {
+      errors.push({
+        message: 'Swap "pairs" entry keys must be non-empty strings',
+        path: entryPath,
+      });
+    }
+    if (typeof value !== 'string') {
+      errors.push({
+        message: `Swap "pairs" entry "${key}" must map to a string replacement`,
+        path: entryPath,
+      });
+    }
+    if (options.keysAreRegex === true) {
+      for (const error of checkRegex(key, 'Swap "pairs" key', entryPath)) {
+        errors.push(error);
+      }
+    }
+  }
+  return errors;
+};
+
+export const swap: ScopeRule = {
+  id: 'swap',
+  fixable: true,
+  optionSchemas,
+  // A find and replace entry at the top level would be ignored, so the error says where it goes.
+  unknownOptionHint:
+    ' -- swap does not accept find -> replace entries at the top level; ' +
+    'move find -> replace entries under "pairs:"',
+  validateOptions,
+  execute,
+  fix,
+};

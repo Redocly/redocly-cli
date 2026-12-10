@@ -324,6 +324,7 @@ describe('repetition assertion', () => {
       ['an empty-string pattern, which would match everywhere', { pattern: '' }, 'pattern'],
       ['a non-boolean ignoreCase', { ignoreCase: 'yes' }, 'ignoreCase'],
       ['a non-boolean includeCode', { includeCode: 'yes' }, 'includeCode'],
+      ['a pattern that is not a regex', { pattern: '(a' }, 'not a valid regular expression'],
     ])('rejects %s', async (_label, options, mention) => {
       await expectInvalidOptions('repetition', options, mention);
     });

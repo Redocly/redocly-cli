@@ -137,6 +137,18 @@ export const frontMatter: TokenRule = {
     message: 'Front matter: %s',
     schemas: [],
   },
+  optionSchemas: {
+    // `files` holds glob patterns, and picomatch throws on an empty glob pattern.
+    schemas: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { files: { type: 'array', items: { type: 'string', minLength: 1 } } },
+      },
+      errorMessage:
+        'Option "schemas" for assertion "front-matter" must be an array of mappings, and "files" of a mapping must be an array of non-empty strings',
+    },
+  },
   check(ctx) {
     const schemas = (ctx.config.schemas ?? []) as SchemaMapping[];
     if (!Array.isArray(schemas) || schemas.length === 0) return;

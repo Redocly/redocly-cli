@@ -62,7 +62,7 @@ export interface ConsistencyAssertion {
 
 // If `first` matches in the scoped segments, `second` must match somewhere in the whole file
 // (including code blocks). Otherwise each `first` match is reported. Both are raw regexes;
-// an invalid regex reports nothing.
+// config validation rejects an invalid regex.
 export interface ConditionalAssertion {
   first: string;
   second: string;
@@ -106,7 +106,7 @@ export interface SpellingAssertion {
   dictionary?: string;
   /** Extra known-good words, matched case-insensitively. */
   vocab?: string[];
-  /** Regex patterns; a token matching any of them is never flagged. Invalid patterns are ignored. */
+  /** Regex patterns; a token matching any of them is never flagged. */
   ignore?: string[];
   /**
    * Default `true`: also accept the built-in list of technical proper nouns. Multi-word entries
@@ -127,8 +127,8 @@ export interface LengthAssertion {
 
 /**
  * Options for the markdownlint-parity token rules. Each rule declares its own options and
- * defaults on `TokenRule.defaults`, so this only allows any key. Options are checked in each
- * rule's own `check()`.
+ * defaults on `TokenRule.defaults`, so this only allows any key. Config validation checks the
+ * type of each option against the default of the rule or its `optionSchemas`.
  */
 export interface TokenRuleOptions {
   [option: string]: unknown;

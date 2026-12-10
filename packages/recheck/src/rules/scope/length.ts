@@ -3,8 +3,9 @@ import { tokenizeWords } from '../../metrics/statistics.js';
 import { splitSentences } from '../../scopes/sentences.js';
 import type { ScopedSegment } from '../../scopes/types.js';
 import type { Problem, NormalizedRule, LengthAssertion } from '../../types/index.js';
+import { checkCountBounds, checkMinNotAboveMax, checkMinOrMaxIsSet } from '../option-checks.js';
 import { formatTemplate } from '../token/messages.js';
-import type { ScopeRule, ScopeRuleContext } from '../types.js';
+import type { OptionSchema, ScopeRule, ScopeRuleContext, ValidateOptions } from '../types.js';
 
 const FALLBACK_MAX = 'Segment is %s %s; at most %s allowed';
 const FALLBACK_MIN = 'Segment is %s %s; at least %s required';
@@ -66,4 +67,30 @@ const execute = async (
   return problems;
 };
 
-export const length: ScopeRule = { id: 'length', fixable: false, execute };
+const LENGTH_UNITS = ['characters', 'words', 'sentences'];
+
+const optionSchemas: Record<string, OptionSchema> = {
+  unit: {
+    enum: LENGTH_UNITS,
+    errorMessage: `Length requires "unit" to be one of ${LENGTH_UNITS.join(', ')}`,
+  },
+  min: { type: 'number', errorMessage: 'Length option "min" must be a number' },
+  max: { type: 'number', errorMessage: 'Length option "max" must be a number' },
+};
+
+const validateOptions: ValidateOptions = (options, path) => {
+  return [
+    ...checkMinOrMaxIsSet('length', options, path),
+    ...checkMinNotAboveMax('length', options, path),
+    ...checkCountBounds('length', options, path),
+  ];
+};
+
+export const length: ScopeRule = {
+  id: 'length',
+  fixable: false,
+  requiredOptions: ['unit'],
+  optionSchemas,
+  validateOptions,
+  execute,
+};

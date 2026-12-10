@@ -163,6 +163,21 @@ describe('validate — all/raw as compound selector terms', () => {
 
 // The JSON schema accepts any value for an assertion, so `validate` has to
 // reject non-object values such as `occurrence: "oops"` itself.
+describe('validate — assertion ids', () => {
+  // The scope rules are in a plain object, which has inherited members such as `toString`.
+  it('rejects an id that is not a registered assertion', async () => {
+    const result = await validate({
+      'recheck/unknown': { severity: 'error', message: 'Unknown', assertions: { toString: {} } },
+    });
+    expect(result.errors).toEqual([
+      {
+        message: 'Unknown assertion type "toString"',
+        path: 'recheck/unknown.assertions.toString',
+      },
+    ]);
+  });
+});
+
 describe('validate — non-object assertion options are a uniform error', () => {
   function ruleWith(assertions: Record<string, unknown>) {
     return {
@@ -384,6 +399,64 @@ describe('validate — unknown options on token rules', () => {
     });
     expect(result.errors.filter((e) => e.path?.includes('list-length'))).toEqual([]);
     expect(result.isValid).toBe(true);
+  });
+
+  // The type of an option is the type of its default value, or the rule's schema for the option.
+  it.each<[string, string, Record<string, unknown>, string]>([
+    ['a boolean', 'line-length', { strict: 'yes' }, 'must be a boolean'],
+    ['a string', 'heading-style', { style: 5 }, 'must be a string'],
+    ['an array', 'proper-names', { names: 'JavaScript' }, 'must be an array'],
+    ['a number without a default', 'line-length', { headingLineLength: 'x' }, 'must be a number'],
+    [
+      'a number or an array of numbers',
+      'blanks-around-headings',
+      { linesAbove: ['x'] },
+      'must be a number or an array of numbers',
+    ],
+    [
+      'a string or a map of strings',
+      'link-fragments',
+      { rootDir: { docs: 5 } },
+      'must be a string or an object',
+    ],
+    [
+      'a regex for the front matter title',
+      'single-h1',
+      { frontMatterTitle: '(title' },
+      'is not a valid regular expression',
+    ],
+    [
+      'a regex for the ignored fragments',
+      'link-fragments',
+      { ignoredPattern: '(' },
+      'is not a valid regular expression',
+    ],
+  ])('rejects an option that is not %s', async (_label, assertionId, options, mention) => {
+    const result = await validate({
+      'recheck/typed': {
+        severity: 'error',
+        message: 'Typed option',
+        assertions: { [assertionId]: options },
+      },
+    });
+    expect(result.isValid).toBe(false);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0].message).toContain(mention);
+  });
+
+  it('accepts each type of an option with two types, and an option without a value', async () => {
+    const result = await validate({
+      'recheck/typed': {
+        severity: 'error',
+        message: 'Typed option',
+        assertions: {
+          'blanks-around-headings': { linesAbove: [1, 2], linesBelow: 1 },
+          'link-fragments': { rootDir: { docs: 'docs' } },
+          'single-h1': { frontMatterTitle: null },
+        },
+      },
+    });
+    expect(result.errors).toEqual([]);
   });
 });
 

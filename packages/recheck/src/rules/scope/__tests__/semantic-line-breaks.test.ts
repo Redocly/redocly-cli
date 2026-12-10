@@ -4,7 +4,7 @@ import { applyFixesToContent } from '../../../core/auto-fix.js';
 import { runRules } from '../../../core/runner.js';
 import type { NormalizedRule } from '../../../types/index.js';
 import { semanticLineBreaks } from '../semantic-line-breaks.js';
-import { buildWholeFileContext } from './helpers.js';
+import { buildWholeFileContext, expectInvalidOptions, expectValidOptions } from './helpers.js';
 
 const id = 'semantic-line-breaks';
 
@@ -250,6 +250,28 @@ describe('semantic-line-breaks assertion', () => {
       const relint = await runRules([{ path: 't.md', content: expected }], [rule], { fix: true });
       expect(relint.problems).toEqual([]);
       expect(relint.fixedFiles.size).toBe(0);
+    });
+  });
+
+  describe('validation', () => {
+    it('accepts every option', async () => {
+      await expectValidOptions('semantic-line-breaks', {
+        mode: 'phrase',
+        maxPhrase: 60,
+        ignoreCodeBlocks: true,
+        ignoreTables: true,
+      });
+    });
+
+    it.each<[string, unknown, string]>([
+      ['a missing mode', {}, 'mode'],
+      ['an unknown mode', { mode: 'paragraph' }, 'mode'],
+      ['a non-number maxPhrase', { mode: 'phrase', maxPhrase: 'long' }, 'maxPhrase'],
+      ['a non-boolean ignoreTables', { mode: 'sentence', ignoreTables: 'yes' }, 'ignoreTables'],
+      ['an unknown option', { mode: 'sentence', unknownOption: true }, 'unknownOption'],
+      ['options that are not an object', 'sentence', 'must be an object'],
+    ])('rejects %s', async (_label, options, mention) => {
+      await expectInvalidOptions('semantic-line-breaks', options, mention);
     });
   });
 });

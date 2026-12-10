@@ -8,6 +8,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { filterByTypes, parseMarkdown } from '../../parser/index.js';
 import type { Token, TokenTree } from '../../parser/types.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
+import { checkRegex } from '../option-checks.js';
 import type { TokenRule } from '../types.js';
 import { getGlobMatcher } from '../utils.js';
 import {
@@ -468,6 +469,25 @@ export const linkFragments: TokenRule = {
     crossFile: false,
     rootDir: '',
     ignoredTargets: [],
+  },
+  optionSchemas: {
+    // One root, or a map from a source folder to its root.
+    rootDir: {
+      anyOf: [{ type: 'string' }, { type: 'object', additionalProperties: { type: 'string' } }],
+      errorMessage:
+        'Option "rootDir" for assertion "link-fragments" must be a string or an object that maps a folder to its root',
+    },
+    // picomatch throws on an empty glob pattern.
+    ignoredTargets: {
+      type: 'array',
+      items: { type: 'string', minLength: 1 },
+      errorMessage:
+        'Option "ignoredTargets" for assertion "link-fragments" must be an array of non-empty strings',
+    },
+  },
+  validateOptions(options, path) {
+    if (typeof options.ignoredPattern !== 'string') return [];
+    return checkRegex(options.ignoredPattern, 'Option "ignoredPattern"', `${path}.ignoredPattern`);
   },
   check(ctx) {
     checkLinkFragments(ctx);

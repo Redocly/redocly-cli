@@ -338,6 +338,28 @@ describe('resolveRecheckConfig', () => {
     ]);
   });
 
+  it('rejects an invalid assertion option in an apiDescriptions rule-object override', async () => {
+    const result = await resolveRecheckConfig({
+      block: {
+        ...(await presetBlock(['recheck/markdown'])),
+        apiDescriptions: {
+          rules: {
+            'recheck/line-length': { assertions: { 'line-length': { lineLength: 'wide' } } },
+          },
+        },
+      },
+      configDir: process.cwd(),
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.errors).toEqual([
+      {
+        message: 'Option "lineLength" for assertion "line-length" must be a number',
+        path: 'recheck.apiDescriptions.rules.recheck/line-length.assertions.line-length.lineLength',
+      },
+    ]);
+  });
+
   it('rejects a non-object apiDescriptions block', async () => {
     const result = await resolveRecheckConfig({
       block: { ...(await presetBlock(['recheck/markdown'])), apiDescriptions: 'off' },

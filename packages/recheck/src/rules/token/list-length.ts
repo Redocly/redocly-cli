@@ -1,4 +1,5 @@
 import type { Token } from '../../parser/types.js';
+import { checkCountBounds, checkMinNotAboveMax } from '../option-checks.js';
 import type { TokenRule } from '../types.js';
 import { filterByPredicate } from './helpers.js';
 
@@ -17,6 +18,16 @@ export const listLength: TokenRule = {
     min: 2,
     // Declared as `undefined` so it is an accepted option. No value means no upper bound.
     max: undefined,
+  },
+  optionSchemas: {
+    min: { type: 'number', errorMessage: 'List-length option "min" must be a number' },
+    max: { type: 'number', errorMessage: 'List-length option "max" must be a number' },
+  },
+  validateOptions(options, path) {
+    return [
+      ...checkMinNotAboveMax('list-length', options, path),
+      ...checkCountBounds('list-length', options, path),
+    ];
   },
   check(ctx) {
     const min = Number(ctx.config.min ?? 2);

@@ -8,7 +8,7 @@ import type {
   SemanticLineBreaksAssertion,
 } from '../../types/index.js';
 import { addRangeToSet } from '../token/helpers.js';
-import type { ScopeRule, ScopeRuleContext } from '../types.js';
+import type { OptionSchema, ScopeRule, ScopeRuleContext } from '../types.js';
 
 // One CommonMark list marker plus the space after it. The space keeps `*text*`,
 // `-3 degrees` and `1.5 million` from matching. Lettered markers (`a.`) are not
@@ -211,9 +211,32 @@ const fix = async (rule: NormalizedRule, file: string, ctx: ScopeRuleContext): P
   return fixes;
 };
 
+const MODES = ['sentence', 'phrase'];
+
+const optionSchemas: Record<string, OptionSchema> = {
+  mode: {
+    enum: MODES,
+    errorMessage: `Semantic-line-breaks requires "mode" to be one of ${MODES.join(', ')}`,
+  },
+  maxPhrase: {
+    type: 'number',
+    errorMessage: 'Semantic-line-breaks option "maxPhrase" must be a number',
+  },
+  ignoreCodeBlocks: {
+    type: 'boolean',
+    errorMessage: 'Semantic-line-breaks option "ignoreCodeBlocks" must be a boolean',
+  },
+  ignoreTables: {
+    type: 'boolean',
+    errorMessage: 'Semantic-line-breaks option "ignoreTables" must be a boolean',
+  },
+};
+
 export const semanticLineBreaks: ScopeRule = {
   id: 'semantic-line-breaks',
   fixable: true,
+  requiredOptions: ['mode'],
+  optionSchemas,
   execute,
   fix,
 };

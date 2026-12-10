@@ -151,8 +151,8 @@ The four Markdoc rules are documented with the [`recheck/markdoc` preset](./pres
 ## Options
 
 Options go under the assertion with the rule's name.
+An unknown option, a value of the wrong type, or a pattern that is not a valid regex is a configuration error.
 A rule not listed here has no options.
-An option name a rule does not recognize is ignored without a warning.
 
 ### `blanks-around-fences`
 
@@ -162,11 +162,11 @@ An option name a rule does not recognize is ignored without a warning.
 
 ### `blanks-around-headings`
 
-| Option               | Type    | Default | Description                                              |
-| -------------------- | ------- | ------- | -------------------------------------------------------- |
-| `linesAbove`         | number  | `1`     | Blank lines required above a heading.                    |
-| `linesBelow`         | number  | `1`     | Blank lines required below a heading.                    |
-| `includeFrontMatter` | boolean | `false` | Require a blank line between front matter and a heading. |
+| Option               | Type               | Default | Description                                                                        |
+| -------------------- | ------------------ | ------- | ---------------------------------------------------------------------------------- |
+| `linesAbove`         | number or [number] | `1`     | Blank lines required above a heading. An array gives one number per heading level. |
+| `linesBelow`         | number or [number] | `1`     | Blank lines required below a heading. An array gives one number per heading level. |
+| `includeFrontMatter` | boolean            | `false` | Require a blank line between front matter and a heading.                           |
 
 ### `code-block-style`, `code-fence-style`, `emphasis-style`, `heading-style`, `hr-style`, `strong-style`, `table-pipe-style`, `ul-style`
 
