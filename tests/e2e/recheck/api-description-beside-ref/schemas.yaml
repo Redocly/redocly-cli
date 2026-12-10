@@ -1,9 +1,0 @@
-Order:
-  type: object
-  properties:
-    status:
-      $ref: '#/OrderStatus'
-      description: The status of this order, in a schema property description next to a reference that is too long.
-OrderStatus:
-  type: string
-  description: The status of an order.
