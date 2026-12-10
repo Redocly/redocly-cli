@@ -49,11 +49,8 @@ const operations = [
   { name: 'Check Config', file: 'benchmark_check-config.json' },
 ];
 
-if (fs.existsSync('benchmark_recheck-docs.json')) {
-  operations.push(
-    { name: 'Recheck Docs', file: 'benchmark_recheck-docs.json' },
-    { name: 'Recheck APIs', file: 'benchmark_recheck-apis.json' }
-  );
+if (fs.existsSync('benchmark_recheck.json')) {
+  operations.push({ name: 'Recheck', file: 'benchmark_recheck.json' });
 }
 
 const columns = operations.map(({ name, file }) => {
