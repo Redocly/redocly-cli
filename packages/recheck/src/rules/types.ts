@@ -36,6 +36,8 @@ export interface TokenRuleContext {
   lines: string[];
   /** Path of the file under check, for rules that resolve relative link targets. */
   filePath: string;
+  /** The folder that link targets must stay inside, also after symlinks are followed. */
+  root: string;
   config: Record<string, unknown>;
   onError(info: TokenRuleOnErrorInfo): void;
   /**
