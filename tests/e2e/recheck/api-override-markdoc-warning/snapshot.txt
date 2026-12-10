@@ -1,0 +1,15 @@
+
+🎉 No issues found!
+
+recheck: recheck/markdoc-syntax, recheck/markdoc-pairing, recheck/markdoc-unknown-tag, recheck/markdoc-attributes need Markdoc parsing, but "markdoc" parsing is off, so they can never fire; set "markdoc: true" (or an object form) to enable them.
+🏃 Running recheck on: 1 description(s) in 1 API description(s)
+
+🔧 Running 4 rule(s)...
+   Found 0 markdown file(s)
+
+   Annotations prepared: 0
+
+✅ No errors found!
+   Completed in <test>ms
+
+Exit code: 0

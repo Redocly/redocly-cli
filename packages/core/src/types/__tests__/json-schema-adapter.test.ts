@@ -1,3 +1,4 @@
+import type { ResolveTypeFn } from '../index.js';
 import { getNodeTypesFromJSONSchema } from '../json-schema-adapter.js';
 
 describe('getNodeTypesFromJSONSchema', () => {
@@ -28,5 +29,30 @@ describe('getNodeTypesFromJSONSchema', () => {
       oldLogin: { replacement: undefined },
     });
     expect(ctx['root.newOption'].deprecatedProperties).toBeUndefined();
+  });
+
+  it('resolves a value that matches no oneOf branch to the branch of its type', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        markdoc: {
+          oneOf: [
+            { type: 'boolean' },
+            {
+              type: 'object',
+              properties: { schema: { type: 'string', enum: ['framework'] } },
+              required: ['schema'],
+              additionalProperties: false,
+            },
+          ],
+        },
+      },
+    } as const;
+
+    const { ctx } = getNodeTypesFromJSONSchema('root', schema);
+    const resolveMarkdocType = ctx.root.properties.markdoc as ResolveTypeFn;
+
+    expect(resolveMarkdocType({ schema: 'bogus' }, 'markdoc')).toBe('root.markdoc_1');
+    expect(resolveMarkdocType('bogus', 'markdoc')).toEqual({ type: 'boolean' });
   });
 });

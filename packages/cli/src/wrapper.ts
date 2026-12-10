@@ -12,6 +12,7 @@ import {
   type Plugin,
   type SpecVersion,
   AbortFlowError,
+  ConfigValidationError,
   HandledError,
 } from '@redocly/openapi-core';
 import type { Arguments } from 'yargs';
@@ -132,7 +133,10 @@ export function commandWrapper<T extends CommandArgv>(
       }
       code = 0;
     } catch (err) {
-      if (err instanceof AbortFlowError) {
+      if (err instanceof ConfigValidationError) {
+        // The command handler found the configuration error and printed it.
+        code = 2;
+      } else if (err instanceof AbortFlowError) {
         // do nothing
       } else if (err instanceof HandledError) {
         logger.error(err.message + '\n\n');

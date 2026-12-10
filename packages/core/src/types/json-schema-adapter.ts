@@ -3,6 +3,7 @@
 import { Ajv2020 } from '@redocly/ajv/dist/2020.js';
 import type { JSONSchema } from 'json-schema-to-ts';
 
+import { matchesJsonSchemaType } from '../rules/utils.js';
 import type { Oas3Schema } from '../typings/openapi.js';
 import { isNotEmptyObject } from '../utils/is-not-empty-object.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
@@ -28,6 +29,8 @@ function getAjv(): Ajv2020 {
       discriminator: true,
       strictTypes: false,
       verbose: true,
+      // The node types do not check `format`, so the choice of a oneOf branch ignores it too.
+      validateFormats: false,
     });
   }
   return ajv;
@@ -43,6 +46,16 @@ function findOneOf(
 
   return (value: unknown) => {
     let index = schemaOneOf.findIndex((option) => getAjv().validate(option, value));
+    if (index === -1) {
+      // No branch accepts the value. The branch of the same type lets the report name the
+      // wrong part of the value.
+      index = schemaOneOf.findIndex(
+        (option) =>
+          typeof option !== 'boolean' &&
+          typeof option.type === 'string' &&
+          matchesJsonSchemaType(value, option.type, false)
+      );
+    }
     if (index === -1) {
       index = 0;
     }

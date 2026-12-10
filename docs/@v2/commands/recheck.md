@@ -72,10 +72,11 @@ Every option can also be set with an environment variable prefixed `REDOCLY_CLI_
 
 The report goes to standard output, and progress messages go to standard error, so a `json` or `sarif` report can be piped to a file or another tool.
 
-| Exit code | Meaning                                                                         |
-| --------- | ------------------------------------------------------------------------------- |
-| 0         | No errors. Warnings and info findings may be present.                           |
-| 1         | At least one error, a configuration error, a missing baseline, or a failed run. |
+| Exit code | Meaning                                                  |
+| --------- | -------------------------------------------------------- |
+| 0         | No errors. Warnings and info findings may be present.    |
+| 1         | At least one error, a missing baseline, or a failed run. |
+| 2         | A configuration error.                                   |
 
 Only findings with severity `error` fail the run.
 See [severity levels](../recheck/index.md#severity-levels).

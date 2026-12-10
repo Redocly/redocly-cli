@@ -1,0 +1,10 @@
+recheck:
+  rules:
+    local/first-heading:
+      severity: error
+      assertions:
+        first-line-heading: {}
+    local/one-title:
+      severity: error
+      assertions:
+        single-title: {}

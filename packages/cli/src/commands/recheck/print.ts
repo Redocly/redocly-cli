@@ -23,15 +23,24 @@ export interface LintPresentation {
   summaryPath?: string;
 }
 
-function runTargets(roots: string[], apiDescriptionCount: number): string[] {
-  return [
-    ...roots,
-    ...(apiDescriptionCount > 0 ? [`${apiDescriptionCount} API description(s)`] : []),
-  ];
+/** The `description` fields that a run lints, and the API descriptions that hold them. */
+export interface DescriptionCounts {
+  descriptionFieldCount: number;
+  apiDescriptionCount: number;
 }
 
-export function printLintStart(roots: string[], apiDescriptionCount: number): void {
-  const targets = runTargets(roots, apiDescriptionCount);
+function runTargets(roots: string[], counts: DescriptionCounts): string[] {
+  const targets = [...roots];
+  if (counts.descriptionFieldCount > 0) {
+    targets.push(
+      `${counts.descriptionFieldCount} description(s) in ${counts.apiDescriptionCount} API description(s)`
+    );
+  }
+  return targets;
+}
+
+export function printLintStart(roots: string[], counts: DescriptionCounts): void {
+  const targets = runTargets(roots, counts);
   logger.info(
     `${cyan(`🏃 Running recheck on: ${targets.length > 0 ? targets.join(', ') : 'nothing to check'}`)}\n`
   );
@@ -41,8 +50,8 @@ export function printReadabilityStart(roots: string[]): void {
   logger.info(`${cyan(`📖 Measuring readability of: ${roots.join(', ')}`)}\n`);
 }
 
-export function printBaselineStart(roots: string[], apiDescriptionCount: number): void {
-  const targets = runTargets(roots, apiDescriptionCount);
+export function printBaselineStart(roots: string[], counts: DescriptionCounts): void {
+  const targets = runTargets(roots, counts);
   logger.info(`${cyan(`📋 Building recheck baseline from: ${targets.join(', ')}`)}\n`);
 }
 

@@ -25,6 +25,23 @@ const EMBEDDED_UNSUPPORTED_RULES = new Set([
   'link-fragments',
 ]);
 
+// A config can name a token rule by an alias, so the check uses the name of the resolved rule.
+function isSupportedInEmbedded(rule: NormalizedRule): boolean {
+  for (const assertionId of Object.keys(rule.assertions)) {
+    let resolved;
+    try {
+      resolved = resolveAssertion(assertionId);
+    } catch {
+      // The rule loop reports an unknown assertion.
+      continue;
+    }
+    if (resolved.kind === 'token' && EMBEDDED_UNSUPPORTED_RULES.has(resolved.rule.name)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export interface RunnerOptions {
   fix?: boolean;
   /**
@@ -113,6 +130,14 @@ function createFindingDeduper(): (problem: Problem) => boolean {
   };
 }
 
+// Adds the items one by one: a spread of a very long array into `push` exceeds the call stack.
+function appendAll<Item>(target: Item[], items: Item[]): void {
+  for (const item of items) target.push(item);
+}
+
+/** The rule name of a finding that reports a failure of recheck itself. */
+export const INTERNAL_ERROR_RULE = 'recheck/internal-error';
+
 function internalError(file: string, ruleName: string, error: unknown): Problem {
   const message = error instanceof Error ? error.message : String(error);
   return {
@@ -121,8 +146,8 @@ function internalError(file: string, ruleName: string, error: unknown): Problem 
     column: 1,
     text: '',
     match: '',
-    ruleName: 'recheck/internal-error',
-    severity: 'warn',
+    ruleName: INTERNAL_ERROR_RULE,
+    severity: 'error',
     message: `Rule ${ruleName} failed: ${message}`,
   };
 }
@@ -133,9 +158,7 @@ export async function runRules(
   options: RunnerOptions = {}
 ): Promise<RunResult> {
   if (options.embedded === true) {
-    rules = rules.filter(
-      (rule) => !Object.keys(rule.assertions).some((id) => EMBEDDED_UNSUPPORTED_RULES.has(id))
-    );
+    rules = rules.filter(isSupportedInEmbedded);
   }
   const problems: Problem[] = [];
   const fixesByFile = new Map<string, Fix[]>();
@@ -190,7 +213,7 @@ export async function runRules(
     });
     // Unknown rule names are reported even if the whole file is disabled.
     const directives = parseDirectives(tree, path, knownRuleNames);
-    problems.push(...directives.warnings);
+    appendAll(problems, directives.warnings);
     if (directives.fileDisabled) continue;
     if (options.fix) tagSpansByFile.set(path, markdocTagSpans(tree, content));
     const allSegments = hasScopeRules ? extractScopes(tree, content) : [];
@@ -241,8 +264,9 @@ export async function runRules(
           const canFix = Boolean(scopeRule.fixable && scopeRule.fix && rule.fix !== false);
           try {
             const ruleProblems = await scopeRule.execute(rule, path, ctx);
-            problems.push(
-              ...ruleProblems
+            appendAll(
+              problems,
+              ruleProblems
                 .filter((problem) => problemAllowed(problem.line))
                 .filter(isFirstOccurrence)
                 .map((problem) => ({ ...problem, fixable: canFix && (problem.fixable ?? true) }))
@@ -250,7 +274,10 @@ export async function runRules(
             if (options.fix && scopeRule.fixable && scopeRule.fix && rule.fix !== false) {
               const ruleFixes = await scopeRule.fix(rule, path, ctx);
               const fileFixes = fixesByFile.get(path) ?? [];
-              fileFixes.push(...ruleFixes.filter((fix) => problemAllowed(fix.lineNumber)));
+              appendAll(
+                fileFixes,
+                ruleFixes.filter((fix) => problemAllowed(fix.lineNumber))
+              );
               fixesByFile.set(path, fileFixes);
             }
           } catch (error) {
@@ -293,10 +320,16 @@ export async function runRules(
         };
         try {
           tokenRule.check(tokenCtx);
-          problems.push(...tokenProblems.filter((problem) => problemAllowed(problem.line)));
+          appendAll(
+            problems,
+            tokenProblems.filter((problem) => problemAllowed(problem.line))
+          );
           if (tokenFixes.length > 0) {
             const fileFixes = fixesByFile.get(path) ?? [];
-            fileFixes.push(...tokenFixes.filter((fix) => problemAllowed(fix.lineNumber)));
+            appendAll(
+              fileFixes,
+              tokenFixes.filter((fix) => problemAllowed(fix.lineNumber))
+            );
             fixesByFile.set(path, fileFixes);
           }
         } catch (error) {
@@ -326,12 +359,12 @@ export async function runRules(
           tagSpansByFile.get(path) ?? [],
           original.content
         );
-        skippedFixes.push(...guarded.dropped);
+        appendAll(skippedFixes, guarded.dropped);
         const { content, applied, skipped } = applyFixesToContent(original.content, guarded.fixes);
         // Only report the file as fixed if an edit was applied.
         if (applied.length > 0) fixedFiles.set(path, content);
-        fixes.push(...applied);
-        skippedFixes.push(...skipped);
+        appendAll(fixes, applied);
+        appendAll(skippedFixes, skipped);
       }
     }
   }
@@ -380,7 +413,7 @@ export async function runRulesUntilStable(
     for (const [path, content] of nextPass.fixedFiles) {
       fixedFiles.set(path, content);
     }
-    allFixes.push(...nextPass.fixes);
+    appendAll(allFixes, nextPass.fixes);
     currentFiles = currentFiles.map((file) => ({
       ...file,
       content: nextPass.fixedFiles.get(file.path) ?? file.content,
