@@ -8,10 +8,13 @@ import { bold, gray, isColorSupported, red } from 'colorette';
 import * as path from 'node:path';
 
 import { renderCoverageOverview } from '../../utils/render-coverage-overview.js';
-import { stripAnsiCodes } from '../../utils/strip-ansi-codes.js';
 
-// the texts in the `Not covered` column are not wrapped to less than this width
-const MIN_NOT_COVERED_WIDTH = 24;
+// the width of the operations table when the output is not a terminal
+const DEFAULT_TABLE_WIDTH = 120;
+// the operation column and the `Not covered` column are not narrowed below this width
+const MIN_COLUMN_WIDTH = 24;
+// a `Not covered` list names this many items, and gives the number of the others
+const MAX_LISTED_NAMES = 10;
 
 export function displayCoverageTable(
   filesResult: RunFileResult[],
@@ -67,12 +70,12 @@ export function displayCoverageTable(
 
 /**
  * The coverage of every operation in numbers, and what a called operation still misses, topic by topic.
- * In a terminal, the texts of the last column continue on the next line where they do not fit the width.
+ * The table fits the width: a long path or list continues on the next line.
  */
 export function formatOperationsCoverage(
   label: string,
   { operations, totals }: SourceDescriptionCoverage,
-  maxWidth?: number
+  maxWidth = DEFAULT_TABLE_WIDTH
 ): string {
   const methodWidth = Math.max(...operations.map(({ method }) => method.length));
   const rows = operations.map(({ method, path: operationPath, covered, missing, ...operation }) => {
@@ -81,11 +84,12 @@ export function formatOperationsCoverage(
       const missingCount = missing.filter((item) => item.kind === kind).length + notListed;
       return formatCount({ covered: coveredCount, total: coveredCount + missingCount });
     };
-
     const isCalled = covered.some((item) => item.kind === 'operation');
 
     return {
       name: `${method.padEnd(methodWidth)} ${operationPath}`,
+      // a path continues under the path, not under the method
+      nameIndent: ' '.repeat(methodWidth + 1),
       counts: [
         countOf('parameter'),
         countOf('response'),
@@ -96,52 +100,66 @@ export function formatOperationsCoverage(
       isCalled,
     };
   });
-  rows.push({
+  const headerRow = {
+    name: `Operations of ${label}`,
+    nameIndent: '  ',
+    counts: ['Parameters', 'Response codes', 'Schema properties'],
+    notCovered: ['Not covered'],
+    isCalled: true,
+  };
+  const totalsRow = {
     name: 'All operations',
+    nameIndent: '  ',
     counts: [totals.parameters, totals.responses, totals.properties].map(formatCount),
     notCovered: [`${totals.operations.covered} of ${totals.operations.total} operations called`],
     isCalled: true,
-  });
+  };
+  const allRows = [headerRow, ...rows, totalsRow];
 
-  const headers = [`Operations of ${label}`, 'Parameters', 'Response codes', 'Schema properties'];
-  const nameWidth = Math.max(headers[0].length, ...rows.map(({ name }) => name.length));
   const countWidths = [0, 1, 2].map((countIndex) =>
-    Math.max(headers[countIndex + 1].length, ...rows.map(({ counts }) => counts[countIndex].length))
+    Math.max(...allRows.map(({ counts }) => counts[countIndex].length))
   );
-  const formatLine = (name: string, counts: string[], notCovered = '') =>
-    [
-      name.padEnd(nameWidth),
-      ...counts.map((count, countIndex) => count.padStart(countWidths[countIndex])),
-      notCovered,
-    ]
-      .join('  ')
-      .trimEnd();
-  // the columns before `Not covered`, each followed by two spaces
-  const notCoveredStart = countWidths.reduce((sum, width) => sum + width + 2, nameWidth + 2);
-  const notCoveredWidth = (maxWidth ?? Infinity) - notCoveredStart;
-
-  const lines = rows.flatMap(({ name, counts, notCovered, isCalled }) => {
-    const texts = (
-      notCoveredWidth >= MIN_NOT_COVERED_WIDTH
-        ? notCovered.flatMap((text) => wrapWords(text, notCoveredWidth))
-        : notCovered
-    ).map((text) => (isCalled ? text : red(text)));
-    return [
-      formatLine(name, counts, texts[0]),
-      ...texts.slice(1).map((text) => `${' '.repeat(notCoveredStart)}${text}`),
-    ];
-  });
-  const header = formatLine(headers[0], headers.slice(1), 'Not covered');
-  const rule = gray(
-    '-'.repeat(
-      Math.min(
-        maxWidth ?? Infinity,
-        Math.max(...[header, ...lines].map((line) => stripAnsiCodes(line).length))
-      )
-    )
+  // the count columns, with two spaces before each of them and two after the last one
+  const countsWidth = countWidths.reduce((sum, width) => sum + width + 2, 2);
+  // the operation column takes up to half of the width that the counts leave
+  const nameWidth = Math.min(
+    Math.max(...allRows.map(({ name }) => name.length)),
+    Math.max(MIN_COLUMN_WIDTH, Math.floor((maxWidth - countsWidth) / 2))
   );
+  const notCoveredWidth = Math.max(MIN_COLUMN_WIDTH, maxWidth - nameWidth - countsWidth);
 
-  return `${[bold(header), rule, ...lines.slice(0, -1), rule, lines[lines.length - 1]].join('\n')}\n`;
+  const [headerLines, ...bodyLines] = allRows.map(
+    ({ name, nameIndent, counts, notCovered, isCalled }) => {
+      const nameLines = wrapText(name, nameWidth, nameIndent);
+      const notCoveredLines = notCovered.flatMap((line) => wrapText(line, notCoveredWidth, '  '));
+      const lineCount = Math.max(nameLines.length, notCoveredLines.length);
+
+      return Array.from({ length: lineCount }, (_, lineIndex) => {
+        const columns = [
+          (nameLines[lineIndex] ?? '').padEnd(nameWidth),
+          ...counts.map((count, countIndex) =>
+            (lineIndex === 0 ? count : '').padStart(countWidths[countIndex])
+          ),
+        ].join('  ');
+        const notCoveredText = notCoveredLines[lineIndex] ?? '';
+        return {
+          length: `${columns}  ${notCoveredText}`.trimEnd().length,
+          text: `${columns}  ${isCalled ? notCoveredText : red(notCoveredText)}`.trimEnd(),
+        };
+      });
+    }
+  );
+  const lines = [headerLines, ...bodyLines].flat();
+  const rule = gray('-'.repeat(Math.max(...lines.map(({ length }) => length))));
+  const textsOf = (rowLines: { text: string }[]) => rowLines.map(({ text }) => text);
+
+  return `${[
+    ...textsOf(headerLines).map((line) => bold(line)),
+    rule,
+    ...textsOf(bodyLines.slice(0, -1).flat()),
+    rule,
+    ...textsOf(bodyLines[bodyLines.length - 1]),
+  ].join('\n')}\n`;
 }
 
 function formatCount({ covered, total }: CoverageCount): string {
@@ -172,21 +190,29 @@ function formatNotCoveredTopics(missing: CoverageItem[]): string[] {
     }
   }
 
-  return Array.from(topics, ([topic, names]) => `${topic}: ${names.join(', ')}`);
+  return Array.from(topics, ([topic, names]) => {
+    const listed = names.slice(0, MAX_LISTED_NAMES).join(', ');
+    const notListed = names.length - MAX_LISTED_NAMES;
+    return `${topic}: ${listed}${notListed > 0 ? `, and ${notListed} more` : ''}`;
+  });
 }
 
-// Breaks a line between words where it does not fit the width; the lines after the first start with two spaces.
-function wrapWords(line: string, width: number): string[] {
+// Breaks a text into lines that fit the width: before a space where it can, or else inside a path or a name.
+// The lines after the first start with the indent.
+function wrapText(text: string, width: number, indent: string): string[] {
   const lines: string[] = [];
-  let current = '';
-  for (const word of line.split(' ')) {
-    if (current && current.length + 1 + word.length > width) {
-      lines.push(current);
-      current = `  ${word}`;
-    } else {
-      current = current ? `${current} ${word}` : word;
-    }
+  let rest = text;
+  while (rest.length > width) {
+    // a break inside the indent would not shorten the rest
+    const breakIndex =
+      [[' '], ['/', '.'], ['-', '_', '[']]
+        .map((separators) =>
+          Math.max(...separators.map((separator) => rest.lastIndexOf(separator, width)))
+        )
+        .find((separatorIndex) => separatorIndex > indent.length) ?? width;
+    lines.push(rest.slice(0, breakIndex));
+    rest = `${indent}${rest.slice(breakIndex).trimStart()}`;
   }
 
-  return [...lines, current];
+  return [...lines, rest];
 }

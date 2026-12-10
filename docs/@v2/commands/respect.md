@@ -505,7 +505,11 @@ An operation that no step called has `not called` in the column.
 In a property, `[]` stands for the items of a list.
 For example, `items[].id` is the `id` of every item of `items`.
 A property that starts with `[]`, such as `[].id`, belongs to the items of a body that is a list.
-In a terminal, a list that does not fit the width continues on the next line.
+
+A list names at most ten items and then gives the number of the others, for example `and 12 more`.
+The JSON logs have all of them.
+The table is as wide as the terminal, or 120 characters when the output is not a terminal.
+A path or a list that does not fit its column continues on the next line.
 
 The following table is the verbose output for `menu-api`:
 
