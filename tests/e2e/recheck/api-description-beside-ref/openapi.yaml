@@ -16,7 +16,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./schemas.yaml#/MenuItemList
+                $ref: '#/components/schemas/MenuItemList'
         '400':
           $ref: '#/components/responses/BadRequest'
           description: Bad request - the filter or the sort value for the menu items has invalid input parameters.
@@ -32,3 +32,16 @@ components:
   responses:
     BadRequest:
       description: Bad request - invalid input parameters.
+  schemas:
+    MenuItemList:
+      type: object
+      properties:
+        page:
+          $ref: '#/components/schemas/Page'
+          description: The page of the menu item collection, with the flag that tells if the cafe menu has more items.
+    Page:
+      type: object
+      properties:
+        hasNextPage:
+          type: boolean
+          description: Indicates if there is a next page with items.
