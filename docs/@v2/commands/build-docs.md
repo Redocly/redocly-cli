@@ -76,21 +76,21 @@ Even if a configuration file exists, the command does not check for APIs listed 
 #### Pass an API alias
 
 Instead of a full path, you can use an API name from the `apis` object of your Redocly configuration file.
-For example, with a `redocly.yaml` configuration file containing the following entry for `games@v1`:
+For example, with a `redocly.yaml` configuration file containing the following entry for `cafe`:
 
 ```yaml Configuration file
 apis:
-  games@v1:
-    root: ./openapi/api-description.json
+  cafe:
+    root: ./openapi/cafe.yaml
 ```
 
 You can generate a build by including the API name with the command, as shown in the following example:
 
 ```bash Command
-redocly build-docs games@v1
+redocly build-docs cafe
 ```
 
-In this case, after resolving the path behind the `games@v1` name, `build-docs` generates a build of the `api-description.json` file.
+In this case, after resolving the path behind the `cafe` name, `build-docs` generates a build of the `cafe.yaml` file.
 For this approach, the Redocly configuration file is mandatory.
 Any additional configurations provided in the file are also used by the command.
 
@@ -100,7 +100,7 @@ By default, the CLI tool looks for the [Redocly configuration file](../configura
 Use the optional `--config` argument to provide an alternative path to a configuration file.
 
 ```bash
-redocly build-docs --config=./another/directory/config.yaml
+redocly build-docs cafe --config=./another/directory/config.yaml
 ```
 
 ### Configure Redoc
