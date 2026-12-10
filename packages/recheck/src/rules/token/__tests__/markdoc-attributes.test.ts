@@ -103,13 +103,19 @@ describe('markdoc-attributes', () => {
     });
 
     it('fires even when the required attribute is ALSO dynamic', async () => {
-      // `diagram` makes all its attributes dynamic, but `required` only checks that the
+      // `dynamic` turns off the value checks, but `required` only checks that the
       // attribute is present.
-      const problems = await framework.lint('{% diagram /%}\n');
-      expect(problems).toHaveLength(2);
-      expect(problems.map((p) => p.message)).toEqual([
-        '"diagram" is missing its required "file" attribute',
-        '"diagram" is missing its required "type" attribute',
+      const req: MarkdocSchema = {
+        tags: { rt: { attributes: { file: { type: 'string', required: true, dynamic: true } } } },
+      };
+      const reqH = tokenRuleHarness(
+        'markdoc-attributes',
+        {},
+        { markdoc: true, markdocSchema: req }
+      );
+      const problems = await reqH.lint('{% rt /%}\n');
+      expect(problems.map((problem) => problem.message)).toEqual([
+        '"rt" is missing its required "file" attribute',
       ]);
     });
   });
@@ -252,8 +258,7 @@ describe('markdoc-attributes', () => {
   });
 
   describe('a tag declaring its OWN class/id is value-checked, not short-circuited as global (I1)', () => {
-    // A tag's own `id`/`class` overrides the global one and is value-checked. Four Framework
-    // tags declare `id`: `input`, `step`, `tabs`, `toggle`.
+    // A tag's own `id`/`class` overrides the global one and is value-checked.
     it('step declares its own required string "id" -- a numeric id is type-checked, not ignored as global', async () => {
       const problems = await framework.lint('{% step id=123 heading="h" %}\nbody\n{% /step %}\n');
       expect(problems).toHaveLength(1);

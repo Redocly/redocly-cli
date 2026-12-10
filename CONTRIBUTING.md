@@ -155,9 +155,6 @@ node packages/recheck/scripts/generate-examples.mjs
 The generator reads the built `lib/`, so compile first.
 If you skip this step, `examples-drift.test.ts` fails.
 
-`packages/recheck/src/data/markdoc-realm-schema.ts` is generated from the Realm theme source in the Redocly monorepo.
-Regenerate it there with `scripts/generate-markdoc-schema.mjs` pointed at this checkout, and copy the result over.
-
 ### Update Redoc
 
 The `build-docs` command loads Redoc from the Redocly CDN at the exact `redoc` version in [`packages/cli/package.json`](./packages/cli/package.json).

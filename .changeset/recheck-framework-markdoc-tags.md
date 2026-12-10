@@ -3,4 +3,4 @@
 '@redocly/cli': patch
 ---
 
-Fixed an issue where `recheck` reported tags that Redocly Framework accepts, such as `prompt`, as unknown Markdoc tags.
+Fixed an issue where `recheck` reported Markdoc tags that Redocly Framework accepts as unknown tags.

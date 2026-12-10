@@ -1,6 +1,5 @@
 // Turns a real Markdoc tag map into recheck's `MarkdocSchema`, keeping only what can
-// be checked statically. Used by the generator for the built-in `framework` schema (in the
-// Redocly monorepo) and by `src/actions/markdoc-schema.ts`.
+// be checked statically. Used by `src/actions/markdoc-schema.ts`.
 //
 // The raw types below are loose on purpose, so this file does not import
 // `@markdoc/markdoc`, which is only a dev dependency.
@@ -73,21 +72,13 @@ export function extractAttribute(
   return out;
 }
 
-/**
- * Merges three raw tag maps and converts them to a `MarkdocSchema`. Theme tags win
- * over portal tags, which win over Markdoc's built-in tags.
- */
-export function extractStatics(
-  themeTagMap: RawMarkdocTagMap,
-  markdocBuiltinTags: RawMarkdocTagMap,
-  portalBuiltInTagMap: RawMarkdocTagMap
-): MarkdocSchema {
-  const composed = { ...markdocBuiltinTags, ...portalBuiltInTagMap, ...themeTagMap };
-  const tagNames = Object.keys(composed).sort();
+/** Converts a raw tag map to a `MarkdocSchema`. */
+export function extractStatics(rawTagMap: RawMarkdocTagMap): MarkdocSchema {
+  const tagNames = Object.keys(rawTagMap).sort();
   const tags: Record<string, MarkdocTagSchema> = {};
 
   for (const tagName of tagNames) {
-    const rawSchema = composed[tagName];
+    const rawSchema = rawTagMap[tagName];
     const tagHasValidate = typeof rawSchema.validate === 'function';
     const tagOut: MarkdocTagSchema = {};
 

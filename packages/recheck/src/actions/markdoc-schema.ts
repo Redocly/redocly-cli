@@ -114,7 +114,7 @@ export async function generateMarkdocSchema(
   for (const fromArg of options.from) {
     try {
       const rawTags = await loadModuleTags(fromArg, cwd);
-      const { tags } = extractStatics(rawTags, {}, {});
+      const { tags } = extractStatics(rawTags);
       modules.push({ source: fromArg, tags });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
