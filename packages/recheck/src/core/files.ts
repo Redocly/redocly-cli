@@ -128,7 +128,7 @@ function extractImageReferences(content: string): string[] {
 export const MAX_IMAGE_REFS_PER_FILE = 1000;
 
 /** Whether `resolved` (an absolute path) is `root` itself or inside it. */
-export function isInsideRoot(root: string, resolved: string): boolean {
+function isInsideRoot(root: string, resolved: string): boolean {
   const relative = path.relative(root, resolved);
   return (
     relative === '' ||

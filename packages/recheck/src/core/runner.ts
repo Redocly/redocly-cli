@@ -45,8 +45,6 @@ export interface RunnerOptions {
    * names in `rules`.
    */
   knownRuleNames?: Set<string>;
-  /** The folder that link targets must stay inside. Defaults to `process.cwd()`. */
-  root?: string;
   /** Parse Markdoc tags. Off by default. */
   markdoc?: boolean;
   /**
@@ -173,7 +171,6 @@ export async function runRules(
   );
 
   // The same for every file, so work it out once.
-  const root = options.root ?? process.cwd();
   const markdocSchema = options.markdocSchema ?? null;
   const markdocSelfClosingTags = markdocSchema
     ? selfClosingTagNames(markdocSchema)
@@ -269,7 +266,6 @@ export async function runRules(
           tree,
           lines: commentClearedLines,
           filePath: path,
-          root,
           markdoc: markdocCtx,
           config: {
             ...tokenRule.defaults,

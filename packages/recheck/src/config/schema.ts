@@ -24,8 +24,9 @@ export const MARKDOC_TAG_SCHEMA = {
   },
 };
 
-// picomatch throws on an empty glob pattern, and the `@redocly/config` rule schema accepts one.
-const GLOB_LIST_SCHEMA = { type: 'array', items: { type: 'string', minLength: 1 } };
+// picomatch throws on an empty glob pattern, and an empty `exceptions.lines` text is in
+// each line, so it turns the rule off. The `@redocly/config` rule schema accepts both.
+const NON_EMPTY_STRING_LIST_SCHEMA = { type: 'array', items: { type: 'string', minLength: 1 } };
 
 // The engine checks each rule after core merges the presets into it, so a rule must be
 // complete here. `@redocly/config` checks the block as the user writes it, where a rule
@@ -36,13 +37,14 @@ const RULE_SCHEMA = {
     ...recheckRuleObjectSchema.properties,
     severity: { ...recheckRuleObjectSchema.properties.severity, default: 'error' },
     scope: { ...recheckRuleObjectSchema.properties.scope, default: 'all' },
-    appliesTo: GLOB_LIST_SCHEMA,
-    excludes: GLOB_LIST_SCHEMA,
+    appliesTo: NON_EMPTY_STRING_LIST_SCHEMA,
+    excludes: NON_EMPTY_STRING_LIST_SCHEMA,
     exceptions: {
       ...recheckRuleObjectSchema.properties.exceptions,
       properties: {
         ...recheckRuleObjectSchema.properties.exceptions.properties,
-        files: GLOB_LIST_SCHEMA,
+        files: NON_EMPTY_STRING_LIST_SCHEMA,
+        lines: NON_EMPTY_STRING_LIST_SCHEMA,
       },
     },
     assertions: { ...recheckRuleObjectSchema.properties.assertions, minProperties: 1 },
@@ -90,5 +92,12 @@ export const RECHECK_CONFIG_SCHEMA = {
     // combined without key clashes.
     '^[a-z][a-z0-9-]*/[a-z0-9-_]+$': RULE_SCHEMA,
   },
+  additionalProperties: false,
+};
+
+// A rule override in `apiDescriptions.rules` has the fields of a rule, and none is required.
+export const RULE_OVERRIDE_SCHEMA = {
+  type: 'object',
+  properties: RULE_SCHEMA.properties,
   additionalProperties: false,
 };
