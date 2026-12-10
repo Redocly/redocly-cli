@@ -1,19 +1,19 @@
 ---
 seo:
   title: build-docs command in Redocly CLI v2
-  description: Build standalone Redoc 3 HTML documentation from OpenAPI, AsyncAPI, or GraphQL descriptions with the Redocly CLI v2 build-docs command and custom templates.
+  description: Build standalone Redoc CE 3 HTML documentation from OpenAPI, AsyncAPI, or GraphQL descriptions with the Redocly CLI v2 build-docs command and custom templates.
 ---
 
 # `build-docs`
 
 ## Introduction
 
-The `build-docs` command builds Redoc into an HTML file that contains your API documentation.
+The `build-docs` command builds [Redoc CE](https://redocly.com/docs/redoc/) into an HTML file that contains your API documentation.
 The standalone HTML file can be easily shared or hosted on a platform of your choice.
 
 The command supports Swagger 2.0, OpenAPI 3.0/3.1/3.2, AsyncAPI 2.x/3.x, and GraphQL schemas (`.graphql` or `.gql` files).
 
-The page is rendered with Redoc 3 and loads the Redoc scripts from the Redocly CDN.
+The page uses Redoc CE 3 and loads the Redoc scripts from the Redocly CDN.
 Pass `--inlineBundle` to embed them, so the page works without loading the Redoc scripts from the CDN.
 Only the Redocly logo in the sidebar loads from the CDN.
 

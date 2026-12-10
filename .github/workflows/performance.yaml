@@ -64,7 +64,7 @@ jobs:
       - name: Check for recheck changes
         id: recheck-changes
         run: |
-          if git diff --quiet HEAD^1 HEAD -- packages/recheck; then
+          if git diff --quiet HEAD^1 HEAD -- packages/recheck packages/cli/src/commands/recheck; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"

@@ -40,6 +40,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'path-params-defined': 'error',
     'path-segment-plural': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
@@ -106,6 +107,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'path-params-defined': 'error',
     'path-segment-plural': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
@@ -175,6 +177,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'operation-tag-defined': 'error',
     'operation-singular-tag': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
@@ -244,6 +247,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'operation-tag-defined': 'error',
     'operation-singular-tag': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
