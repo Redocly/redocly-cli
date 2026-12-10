@@ -13,6 +13,7 @@ import {
   YamlParseError,
   type BaseResolver,
   type Config,
+  type Location,
   type Oas3Visitor,
   type Source,
 } from '@redocly/openapi-core';
@@ -83,23 +84,28 @@ async function walkApi(
   // The same $ref can occur at many places, so each message is kept once.
   const unresolvedPointers = new Set<string>();
   const brokenRefs = new Set<string>();
+  const collectDescription = (node: unknown, nodeLocation: Location) => {
+    if (!isPlainObject(node) || typeof node.description !== 'string') return;
+    const location = nodeLocation.child('description');
+    if (seen.has(location.absolutePointer)) return;
+    seen.add(location.absolutePointer);
+    descriptions.push({
+      source: location.source,
+      pointer: location.pointer,
+      text: node.description,
+    });
+  };
   const visitor: Oas3Visitor = {
     any: {
       enter(node, ctx) {
-        if (!isPlainObject(node) || typeof node.description !== 'string') return;
-        const location = ctx.location.child('description');
-        if (seen.has(location.absolutePointer)) return;
-        seen.add(location.absolutePointer);
-        descriptions.push({
-          source: location.source,
-          pointer: location.pointer,
-          text: node.description,
-        });
+        collectDescription(node, ctx.location);
       },
     },
     // The walk skips a $ref that does not resolve, so this hook records it.
     ref: {
       enter(node, ctx, resolved) {
+        // The `any` hook gets the $ref target, so it does not see a description next to the $ref.
+        collectDescription(node, ctx.location);
         const ref = node.$ref;
         const sourceFile = ctx.location.source.absoluteRef;
         if (isAbsoluteUrl(sourceFile) || isAbsoluteUrl(ref)) return;

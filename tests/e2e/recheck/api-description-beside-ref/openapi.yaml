@@ -1,0 +1,32 @@
+openapi: 3.1.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      summary: List orders
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+          description: The number of orders per page, in a parameter description next to a reference that is too long.
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas.yaml#/Order
+        '400':
+          $ref: '#/components/responses/BadRequest'
+          description: The filter of the orders is not valid, in a response description next to a reference that is too long.
+components:
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: Specify the number of results per page.
+      schema:
+        type: integer
+  responses:
+    BadRequest:
+      description: Bad request - invalid input parameters.
