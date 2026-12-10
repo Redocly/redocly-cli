@@ -6,6 +6,13 @@ sourceDescriptions:
   - name: cafe-api
     type: openapi
     url: https://cafe.redocly.com/_bundle/openapi/cafe.yaml
+components:
+  parameters:
+    menuItemId:
+      in: path
+      name: menuItemId
+      value: seasonal/iced tea
+      x-allowReserved: true
 workflows:
   - workflowId: path-parameter-encoding
     steps:
@@ -24,5 +31,11 @@ workflows:
             name: menuItemId
             value: seasonal/iced tea
             x-allowReserved: true
+        successCriteria:
+          - condition: $statusCode == 404
+      - stepId: keep-reserved-characters-of-a-reusable-parameter
+        operationId: cafe-api.getMenuItemPhoto
+        parameters:
+          - reference: $components.parameters.menuItemId
         successCriteria:
           - condition: $statusCode == 404

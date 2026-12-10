@@ -1,4 +1,9 @@
-import { encodeURIValue, buildQueryString, encodeQuerystring } from '../url-encoding.js';
+import {
+  encodeURIValue,
+  buildQueryString,
+  encodePathValue,
+  encodeQuerystring,
+} from '../url-encoding.js';
 
 describe('encodeURIValue', () => {
   it('should encode reserved chars when x-allowReserved is false (default)', () => {
@@ -17,6 +22,16 @@ describe('encodeURIValue', () => {
 
   it('should encode non-reserved chars even when x-allowReserved is true', () => {
     expect(encodeURIValue('a b', true)).toBe('a%20b');
+  });
+});
+
+describe('encodePathValue', () => {
+  it('should join the items of an array with a comma', () => {
+    expect(encodePathValue(['iced tea', 2])).toBe('iced%20tea,2');
+  });
+
+  it('should encode ? and # when x-allowReserved is true, so they do not end the path', () => {
+    expect(encodePathValue('docs/a?b#c', true)).toBe('docs/a%3Fb%23c');
   });
 });
 

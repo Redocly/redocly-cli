@@ -24,7 +24,7 @@ import { isBinaryContentType } from './binary-content-type-checker.js';
 import { generateDigestAuthHeader } from './digest-auth/generate-digest-auth-header.js';
 import { parseWwwAuthenticateHeader } from './digest-auth/parse-www-authenticate-header.js';
 import { isEmpty } from './is-empty.js';
-import { buildQueryString, encodeQuerystring, encodeURIValue } from './url-encoding.js';
+import { buildQueryString, encodePathValue, encodeQuerystring } from './url-encoding.js';
 
 interface IFetcher {
   verboseLogs?: VerboseLog;
@@ -173,7 +173,7 @@ export class ApiFetcher implements IFetcher {
           break;
         case 'path':
           pathParams[param.name] = String(param.value);
-          encodedPathParams[param.name] = encodeURIValue(String(param.value), param.allowReserved);
+          encodedPathParams[param.name] = encodePathValue(param.value, param.allowReserved);
           break;
         case 'cookie':
           cookies[param.name] = String(param.value);

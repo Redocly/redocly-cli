@@ -110,8 +110,8 @@ describe('maskSecrets', () => {
 
   it('should mask a secret as a parameter value encodes it', () => {
     const result = maskSecrets(
-      '/hooks/p%20ss%2Aw%2Fd and /hooks/p%20ss*w/d',
-      new Set(['p ss*w/d'])
+      '/hooks/p%20ss%2Aw%2Fd%3F and /hooks/p%20ss*w/d%3F',
+      new Set(['p ss*w/d?'])
     );
     expect(result).toEqual('/hooks/******** and /hooks/********');
   });
