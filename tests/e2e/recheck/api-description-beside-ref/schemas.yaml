@@ -1,0 +1,16 @@
+MenuItemList:
+  type: object
+  properties:
+    object:
+      type: string
+      const: list
+      description: Entity name.
+    page:
+      $ref: '#/Page'
+      description: The page of the menu item collection, with the flag that tells if the cafe menu has more items.
+Page:
+  type: object
+  properties:
+    hasNextPage:
+      type: boolean
+      description: Indicates if there is a next page with items.

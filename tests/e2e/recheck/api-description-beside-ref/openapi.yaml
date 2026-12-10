@@ -3,34 +3,32 @@ info:
   title: Redocly Cafe
   version: 1.0.0
 paths:
-  /orders:
+  /menu:
     get:
-      summary: List all orders
-      operationId: listOrders
+      summary: List all menu items
+      operationId: listMenuItems
       parameters:
-        - $ref: '#/components/parameters/Sort'
-          description: >-
-            Sorts the collection by a single field. Prefix with `-` for
-            descending order
-
-            (for example, `-createdAt`); omit the prefix for ascending order
-            (`createdAt`).
-
-
-            **Sortable fields:** `customerName`, `status`, `totalPrice`,
-            `createdAt`, `updatedAt`, `id`
-          example: '-createdAt'
+        - $ref: '#/components/parameters/Limit'
+          description: Specify the number of menu items per page, for a menu that has more beverages and desserts than one page shows.
       responses:
         '200':
           description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas.yaml#/MenuItemList
+        '400':
+          $ref: '#/components/responses/BadRequest'
+          description: Bad request - the filter or the sort value for the menu items has invalid input parameters.
 components:
   parameters:
-    Sort:
-      name: sort
-      description: |-
-        To sort by id in descending order use `-id`.
-        To sort by id in ascending order use `id`.
+    Limit:
+      name: limit
+      description: Specify the number of results per page.
       in: query
       required: false
       schema:
-        type: string
+        type: integer
+  responses:
+    BadRequest:
+      description: Bad request - invalid input parameters.
