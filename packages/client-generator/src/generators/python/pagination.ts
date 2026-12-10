@@ -5,6 +5,7 @@ import { type DateType, jsonSuccessSchema, type OperationModel } from '@redocly/
 import type { PythonPrinter } from '@redocly/client-generator/printers/python';
 
 import { methodArguments, naming } from './naming.ts';
+import { queryValue } from './operations.ts';
 import { pythonType } from './types.ts';
 
 /** `<ident>_pages` / `<ident>_items` iterator methods for a paginated operation. */
@@ -43,7 +44,7 @@ export function writePaginationWrappers(
     printer.line('_base: Dict[str, Any] = {}');
     for (const { param, python } of queryArgs) {
       printer.block(`if ${python} is not None:`, () => {
-        printer.line(`_base[${naming.string(param.name)}] = encode(${python})`);
+        printer.line(`_base[${naming.string(param.name)}] = ${queryValue(param, python)}`);
       });
     }
     const prefix = isAsync ? 'async def' : 'def';
