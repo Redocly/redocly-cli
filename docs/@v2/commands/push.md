@@ -42,6 +42,9 @@ steps:
 
 If you set `REDOCLY_AUTHORIZATION`, the command uses it instead of the OIDC token.
 
+The credential lasts 60 minutes.
+With `--wait-for-deployment`, the wait gets a new credential, so a wait that runs longer than 60 minutes fails.
+
 ## Command usage
 
 ```bash

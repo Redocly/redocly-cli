@@ -1,8 +1,6 @@
 import { DEFAULT_FETCH_TIMEOUT } from '../utils/constants.js';
 import { OidcCredentialsApi, PlatformApiClient, PlatformApiError } from './api-client.js';
 
-const EXPIRY_MARGIN_MS = 60_000;
-
 export type ApiKeyTarget = {
   domain: string;
   organization: string;
@@ -11,12 +9,8 @@ export type ApiKeyTarget = {
   version?: string;
 };
 
-type OidcCredential = { apiKey: string; expiresAt: Date };
-
-const credentials = new Map<string, OidcCredential>();
-
 /**
- * @deprecated Use `getApiKey`, which also gets a key in a GitHub Actions workflow without one.
+ * @deprecated Use `getProjectApiKey`, which also gets a key in a GitHub Actions workflow without one.
  */
 export function getApiKeys() {
   if (process.env.REDOCLY_AUTHORIZATION) {
@@ -28,10 +22,10 @@ export function getApiKeys() {
 
 /**
  * Returns the API key for the project: `REDOCLY_AUTHORIZATION` when it is set, otherwise a
- * short-lived key that the GitHub Actions OIDC token is exchanged for. An exchanged key is reused
- * until 60 seconds before it expires. Throws when neither source is available.
+ * short-lived key that the GitHub Actions OIDC token is exchanged for. Throws when neither source
+ * is available.
  */
-export async function getApiKey(target: ApiKeyTarget): Promise<string> {
+export async function getProjectApiKey(target: ApiKeyTarget): Promise<string> {
   if (process.env.REDOCLY_AUTHORIZATION) {
     return process.env.REDOCLY_AUTHORIZATION;
   }
@@ -45,23 +39,14 @@ export async function getApiKey(target: ApiKeyTarget): Promise<string> {
     );
   }
 
-  const cacheKey = JSON.stringify([target.domain, target.organization, target.project]);
-  const cached = credentials.get(cacheKey);
-
-  if (cached && cached.expiresAt.getTime() - EXPIRY_MARGIN_MS > Date.now()) {
-    return cached.apiKey;
-  }
-
   const client = new PlatformApiClient(target.command, target.version);
   const audience = new URL(target.domain).origin;
   const idToken = await requestGitHubIdToken(client, requestUrl, requestToken, audience);
-  const { apiKey, expiresAt } = await new OidcCredentialsApi(client, target.domain, {}).exchange(
+  const { apiKey } = await new OidcCredentialsApi(client, target.domain, {}).exchange(
     target.organization,
     target.project,
     idToken
   );
-
-  credentials.set(cacheKey, { apiKey, expiresAt: new Date(expiresAt) });
 
   return apiKey;
 }

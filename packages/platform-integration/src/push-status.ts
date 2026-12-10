@@ -1,4 +1,4 @@
-import { getMostUrgentSunsetWarning, PlatformApi, type SunsetWarning } from './api/index.js';
+import { PlatformApi, type SunsetWarning } from './api/index.js';
 import type { PushResponse } from './api/types.js';
 import { resolveProjectRef, type ProjectRefResolution } from './resolve-project-ref.js';
 import { retryUntilConditionMet } from './utils/retry-until-condition-met.js';
@@ -11,13 +11,12 @@ export type BuildType = 'preview' | 'production';
 
 export type PushStatusOptions = {
   domain: string;
-  // A function is called before each request, so that a short-lived key is renewed during a wait.
-  apiKey: string | (() => Promise<string>);
+  apiKey: string;
   organization: string;
   project: string;
   pushId: string;
   version?: string;
-  // Called once with the most urgent sunset warning the Redocly platform API sent, if any.
+  // Called after the request with the most urgent sunset warning the Redocly platform API sent, if any.
   onSunsetWarning?: (warning: SunsetWarning) => void;
   // Called when the organization or the project was given as a slug.
   onSlugDeprecated?: (resolution: ProjectRefResolution) => void;
@@ -33,14 +32,14 @@ export type WaitForDeploymentOptions = PushStatusOptions & {
 };
 
 export async function getPushStatus(options: PushStatusOptions): Promise<PushResponse> {
-  const sunsetWarnings: SunsetWarning[] = [];
+  const client = createClient(options);
 
   try {
-    return await withClient(options, sunsetWarnings, async (client) =>
-      getPush(client, await resolveProjectRef(client, options), options.pushId)
-    );
+    const ref = await resolveProjectRef(client, options);
+
+    return await getPush(client, ref, options.pushId);
   } finally {
-    reportSunsetWarning(sunsetWarnings, options);
+    reportSunsetWarning(client, options);
   }
 }
 
@@ -52,16 +51,13 @@ export async function waitForDeployment({
   onRetry,
   ...options
 }: WaitForDeploymentOptions): Promise<PushResponse> {
-  const sunsetWarnings: SunsetWarning[] = [];
+  const client = createClient(options);
 
   try {
-    const ref = await withClient(options, sunsetWarnings, (client) =>
-      resolveProjectRef(client, options)
-    );
+    const ref = await resolveProjectRef(client, options);
 
     return await retryUntilConditionMet({
-      operation: () =>
-        withClient(options, sunsetWarnings, (client) => getPush(client, ref, options.pushId)),
+      operation: () => getPush(client, ref, options.pushId),
       condition: (result) =>
         !PENDING_DEPLOYMENT_STATUSES.includes(result.status[buildType].deploy.status),
       onConditionNotMet: onRetry,
@@ -70,39 +66,17 @@ export async function waitForDeployment({
       retryIntervalMs,
     });
   } finally {
-    reportSunsetWarning(sunsetWarnings, options);
+    reportSunsetWarning(client, options);
   }
 }
 
-// Collects the sunset warning of the client whether the request succeeded or not.
-async function withClient<T>(
-  { domain, apiKey, version }: PushStatusOptions,
-  sunsetWarnings: SunsetWarning[],
-  run: (client: PlatformApi) => Promise<T>
-): Promise<T> {
-  const client = new PlatformApi({
-    domain,
-    apiKey: typeof apiKey === 'string' ? apiKey : await apiKey(),
-    command: 'push-status',
-    version,
-  });
-
-  try {
-    return await run(client);
-  } finally {
-    const sunsetWarning = client.getSunsetWarning();
-
-    if (sunsetWarning) {
-      sunsetWarnings.push(sunsetWarning);
-    }
-  }
+function createClient({ domain, apiKey, version }: PushStatusOptions) {
+  return new PlatformApi({ domain, apiKey, command: 'push-status', version });
 }
 
-function reportSunsetWarning(
-  sunsetWarnings: SunsetWarning[],
-  { onSunsetWarning }: Pick<PushStatusOptions, 'onSunsetWarning'>
-) {
-  const sunsetWarning = getMostUrgentSunsetWarning(sunsetWarnings);
+// Runs whether the request succeeded or not: the client keeps the headers of every response it got.
+function reportSunsetWarning(client: PlatformApi, { onSunsetWarning }: PushStatusOptions) {
+  const sunsetWarning = client.getSunsetWarning();
 
   if (sunsetWarning) {
     onSunsetWarning?.(sunsetWarning);

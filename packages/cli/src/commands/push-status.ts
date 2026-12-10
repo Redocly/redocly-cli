@@ -1,8 +1,8 @@
 import { capitalize, HandledError, logger, type OutputFormat } from '@redocly/openapi-core';
 import {
-  getApiKey,
   getDomain,
   getMostUrgentSunsetWarning,
+  getProjectApiKey,
   getPushStatus,
   PlatformApiError,
   waitForDeployment,
@@ -30,8 +30,6 @@ export type PushStatusArgv = {
   'max-execution-time'?: number; // in seconds
   'retry-interval'?: number; // in seconds
   'start-time'?: number; // in milliseconds
-  // The organization and the project as `push` named them, so that the wait reuses its API key.
-  'api-key-project'?: { organization: string; project: string };
   'continue-on-deploy-failures'?: boolean;
 };
 
@@ -61,10 +59,16 @@ export async function handlePushStatus({
   let projectRef = { organization, project };
 
   try {
-    const keyProject = argv['api-key-project'] ?? { organization, project };
+    const apiKey = await getProjectApiKey({
+      domain,
+      organization,
+      project,
+      command: 'push-status',
+      version,
+    });
     const statusOptions = {
       domain,
-      apiKey: () => getApiKey({ domain, ...keyProject, command: 'push-status', version }),
+      apiKey,
       ...projectRef,
       pushId,
       version,

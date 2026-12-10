@@ -6,7 +6,7 @@ export {
   type PushPayload,
   type SunsetWarning,
 } from './api/api-client.js';
-export { getApiKey, getApiKeys, type ApiKeyTarget } from './api/api-keys.js';
+export { getApiKeys, getProjectApiKey, type ApiKeyTarget } from './api/api-keys.js';
 export {
   getDomain,
   getPlatformUrl,

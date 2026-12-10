@@ -1,6 +1,6 @@
 import {
   collectFilesToPush,
-  getApiKey,
+  getProjectApiKey,
   pushFiles,
   PlatformApiError,
   waitForDeployment,
@@ -16,7 +16,7 @@ vi.mock('@redocly/platform-integration', async () => {
   return {
     ...actual,
     collectFilesToPush: vi.fn(),
-    getApiKey: vi.fn(actual.getApiKey),
+    getProjectApiKey: vi.fn(actual.getProjectApiKey),
     pushFiles: vi.fn(),
     waitForDeployment: vi.fn(),
   };
@@ -93,33 +93,7 @@ describe('handlePush()', () => {
     await handlePush({ argv: { ...argv, files: [] }, config, version });
 
     expect(pushFiles).not.toHaveBeenCalled();
-    expect(getApiKey).not.toHaveBeenCalled();
-  });
-
-  it('waits with the API key of the push when the push resolved slugs to ids', async () => {
-    vi.mocked(pushFiles).mockResolvedValue({
-      pushId: 'test-id',
-      organizationId: 'org_1',
-      projectId: 'prj_1',
-    });
-    vi.mocked(waitForDeployment).mockResolvedValue({
-      isMainBranch: false,
-      isOutdated: false,
-      hasChanges: true,
-      status: { preview: { deploy: { status: 'success', url: null }, scorecard: [] } },
-    } as unknown as PushResponse);
-
-    await handlePush({ argv: { ...argv, 'wait-for-deployment': true }, config, version });
-    const [[{ apiKey, organization, project }]] = vi.mocked(waitForDeployment).mock.calls;
-    if (typeof apiKey === 'function') {
-      await apiKey();
-    }
-
-    expect({ organization, project }).toEqual({ organization: 'org_1', project: 'prj_1' });
-    expect(vi.mocked(getApiKey).mock.calls.map(([target]) => target.project)).toEqual([
-      'test-project',
-      'test-project',
-    ]);
+    expect(getProjectApiKey).not.toHaveBeenCalled();
   });
 
   it('waits for the preview deployment when asked to', async () => {

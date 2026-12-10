@@ -1,8 +1,8 @@
 import { logger, pluralize, type OutputFormat } from '@redocly/openapi-core';
 import {
   collectFilesToPush,
-  getApiKey,
   getDomain,
+  getProjectApiKey,
   pushFiles,
   type FileToUpload,
   type SunsetWarning,
@@ -69,7 +69,7 @@ export async function handlePush({
 
     const push = await pushFiles({
       domain,
-      apiKey: await getApiKey({ domain, organization, project, command: 'push', version }),
+      apiKey: await getProjectApiKey({ domain, organization, project, command: 'push', version }),
       organization,
       project,
       mountPath,
@@ -123,7 +123,6 @@ export async function handlePush({
         domain,
         'max-execution-time': argv['max-execution-time'],
         'start-time': startTime,
-        'api-key-project': { organization, project },
         'continue-on-deploy-failures': argv['continue-on-deploy-failures'],
       },
       config,
