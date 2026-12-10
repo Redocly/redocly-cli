@@ -25,7 +25,7 @@ See the [Manage API keys](https://redocly.com/docs/platform/organization/api-key
 A GitHub Actions workflow can run the `push-status` command without a stored API key.
 The command exchanges the GitHub OIDC token of the workflow for a short-lived credential that works for one project.
 
-1. In the project, trust the GitHub repository on the **CI/CD access** tab of **Remote content**.
+1. In the project, navigate to **Remote content** > **CI/CD access** tab and trust the GitHub repository.
    This feature is available on the Enterprise plan and in the Scale plan add-on.
 2. Grant the job the `id-token: write` permission.
 3. Run the command without setting `REDOCLY_AUTHORIZATION`.
