@@ -1,3 +1,8 @@
+---
+seo:
+  description: Validate Arazzo runtime expression syntax in outputs, contexts, reusable object references, and step paths with spec-no-invalid-runtime-expressions.
+---
+
 # spec-no-invalid-runtime-expressions
 
 Requires the fields that the Arazzo specification defines as a runtime expression to follow the runtime expression syntax.

@@ -1,6 +1,7 @@
 ---
 seo:
-  title: Rules
+  title: Rules for API standards in Redocly CLI v2
+  description: Configure Redocly CLI v2 rulesets, built-in rules, configurable rules, custom code plugins, and severity settings to describe API standards.
 ---
 
 # Rules to describe API standards
