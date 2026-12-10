@@ -45,6 +45,7 @@ All the rules are of severity `error`:
 - [spec-querystring-parameters (Arazzo)](./arazzo/spec-querystring-parameters.md)
 - [spec-reusableObject-reference-defined](./arazzo/spec-reusableObject-reference-defined.md)
 - [spec-sourceDescriptions-defined](./arazzo/spec-sourceDescriptions-defined.md)
+- [spec-step-correlationId-receive](./arazzo/spec-step-correlationId-receive.md)
 - [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md)
 - [spec-step-mutually-exclusive-fields](./arazzo/spec-step-mutually-exclusive-fields.md)
 - [spec-step-operationId-resolved](./arazzo/spec-step-operationId-resolved.md)
