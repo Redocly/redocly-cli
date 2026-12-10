@@ -180,6 +180,7 @@
             - page: rules/oas/path-segment-plural.md
             - page: rules/oas/paths-kebab-case.md
             - page: rules/oas/required-string-property-missing-min-length.md
+            - page: rules/oas/request-contains-parameter.md
             - page: rules/oas/response-contains-header.md
             - page: rules/oas/response-contains-property.md
             - page: rules/oas/response-mime-type.md

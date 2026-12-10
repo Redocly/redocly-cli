@@ -35,6 +35,7 @@ import { PathNotIncludeQuery } from '../common/path-not-include-query.js';
 import { PathParamsDefined } from '../common/path-params-defined.js';
 import { PathSegmentPlural } from '../common/path-segment-plural.js';
 import { PathsKebabCase } from '../common/paths-kebab-case.js';
+import { RequestContainsParameter } from '../common/request-contains-parameter.js';
 import { RequiredStringPropertyMissingMinLength } from '../common/required-string-property-missing-min-length.js';
 import { ResponseContainsHeader } from '../common/response-contains-header.js';
 import { ScalarPropertyMissingExample } from '../common/scalar-property-missing-example.js';
@@ -122,6 +123,7 @@ export const rules: Oas3RuleSet<'built-in'> = {
   'path-segment-plural': PathSegmentPlural as Oas3Rule,
   'no-invalid-schema-examples': NoInvalidSchemaExamples as Oas3Rule,
   'no-invalid-parameter-examples': NoInvalidParameterExamples as Oas3Rule,
+  'request-contains-parameter': RequestContainsParameter as Oas3Rule,
   'response-contains-header': ResponseContainsHeader as Oas3Rule,
   'response-contains-property': ResponseContainsProperty,
   'scalar-property-missing-example': ScalarPropertyMissingExample as Oas3Rule,
