@@ -26,6 +26,11 @@ export const MARKDOC_TAG_SCHEMA = {
   additionalProperties: false,
 };
 
+// Rule keys are `<namespace>/<name>`, for example `recheck/x` or
+// `google/no-latinisms`. Presets use their own namespace so they can be
+// combined without key clashes.
+const RULE_KEY_PATTERN = '^[a-z][a-z0-9-]*/[a-z0-9-_]+$';
+
 export const RECHECK_CONFIG_SCHEMA = {
   $schema: 'http://json-schema.org/draft-07/schema#',
   type: 'object',
@@ -65,10 +70,7 @@ export const RECHECK_CONFIG_SCHEMA = {
     },
   },
   patternProperties: {
-    // Rule keys are `<namespace>/<name>`, for example `recheck/x` or
-    // `google/no-latinisms`. Presets use their own namespace so they can be
-    // combined without key clashes.
-    '^[a-z][a-z0-9-]*/[a-z0-9-_]+$': {
+    [RULE_KEY_PATTERN]: {
       type: 'object',
       properties: {
         severity: {
@@ -134,10 +136,12 @@ export const RECHECK_CONFIG_SCHEMA = {
                 minLength: 1,
               },
             },
+            // An empty text is in each line, so it turns the rule off.
             lines: {
               type: 'array',
               items: {
                 type: 'string',
+                minLength: 1,
               },
             },
           },
@@ -153,5 +157,12 @@ export const RECHECK_CONFIG_SCHEMA = {
       additionalProperties: false,
     },
   },
+  additionalProperties: false,
+};
+
+// A rule override in `apiDescriptions.rules` has the fields of a rule, and none is required.
+export const RULE_OVERRIDE_SCHEMA = {
+  type: 'object',
+  properties: RECHECK_CONFIG_SCHEMA.patternProperties[RULE_KEY_PATTERN].properties,
   additionalProperties: false,
 };
