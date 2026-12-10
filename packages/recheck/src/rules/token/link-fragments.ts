@@ -486,7 +486,6 @@ export const linkFragments: TokenRule = {
     },
   },
   validateOptions(options, path) {
-    if (typeof options.ignoredPattern !== 'string') return [];
     return checkRegex(options.ignoredPattern, 'Option "ignoredPattern"', `${path}.ignoredPattern`);
   },
   check(ctx) {

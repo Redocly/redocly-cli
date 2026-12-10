@@ -97,30 +97,33 @@ function validateAssertions(assertions: unknown, name: string, errors: Validatio
   }
 
   for (const [assertionId, options] of Object.entries(assertions)) {
-    const path = `${name}.assertions.${assertionId}`;
+    const optionsPath = `${name}.assertions.${assertionId}`;
 
     let resolved;
     try {
       // Same lookup the runner uses, so every registered rule is known here.
       resolved = resolveAssertion(assertionId);
     } catch {
-      errors.push({ message: `Unknown assertion type "${assertionId}"`, path });
+      errors.push({ message: `Unknown assertion type "${assertionId}"`, path: optionsPath });
       continue;
     }
 
     if (!isPlainObject(options)) {
-      errors.push({ message: `The ${assertionId} assertion options must be an object`, path });
+      errors.push({
+        message: `The ${assertionId} assertion options must be an object`,
+        path: optionsPath,
+      });
       continue;
     }
 
     if (resolved.kind === 'token') {
-      validateTokenRuleOptions(options, path, assertionId, resolved.rule, errors);
+      validateTokenRuleOptions(options, optionsPath, assertionId, resolved.rule, errors);
     } else {
-      validateScopeRuleOptions(options, path, resolved.rule, errors);
+      validateScopeRuleOptions(options, optionsPath, resolved.rule, errors);
     }
 
     if (resolved.rule.validateOptions) {
-      for (const error of resolved.rule.validateOptions(options, path)) {
+      for (const error of resolved.rule.validateOptions(options, optionsPath)) {
         errors.push(error);
       }
     }
@@ -130,7 +133,7 @@ function validateAssertions(assertions: unknown, name: string, errors: Validatio
 /** Checks the options of a scope rule against its option schemas. */
 function validateScopeRuleOptions(
   options: Record<string, unknown>,
-  path: string,
+  optionsPath: string,
   scopeRule: ScopeRule,
   errors: ValidationError[]
 ): void {
@@ -140,7 +143,7 @@ function validateScopeRuleOptions(
     if (!Object.hasOwn(optionSchemas, key)) {
       errors.push({
         message: `Unknown ${scopeRule.id} option "${key}"${scopeRule.unknownOptionHint ?? ''}`,
-        path: `${path}.${key}`,
+        path: `${optionsPath}.${key}`,
       });
     }
   }
@@ -155,7 +158,7 @@ function validateScopeRuleOptions(
       isValid = optionAjv.validate(optionSchema, value);
     }
     if (!isValid) {
-      errors.push({ message: optionSchema.errorMessage, path: `${path}.${key}` });
+      errors.push({ message: optionSchema.errorMessage, path: `${optionsPath}.${key}` });
     }
   }
 }
@@ -165,7 +168,7 @@ function validateScopeRuleOptions(
 // the type of the option, unless the rule has a schema for the option.
 function validateTokenRuleOptions(
   options: Record<string, unknown>,
-  path: string,
+  optionsPath: string,
   id: string,
   tokenRule: TokenRule,
   errors: ValidationError[]
@@ -175,7 +178,7 @@ function validateTokenRuleOptions(
     if (!allowed.has(key)) {
       errors.push({
         message: `Unknown option "${key}" for assertion "${id}" (accepted: ${[...allowed].sort().join(', ')})`,
-        path: `${path}.${key}`,
+        path: `${optionsPath}.${key}`,
       });
       continue;
     }
@@ -185,34 +188,27 @@ function validateTokenRuleOptions(
     const optionSchema = tokenRule.optionSchemas?.[key];
     if (optionSchema) {
       if (!optionAjv.validate(optionSchema, value)) {
-        errors.push({ message: optionSchema.errorMessage, path: `${path}.${key}` });
+        errors.push({ message: optionSchema.errorMessage, path: `${optionsPath}.${key}` });
       }
       continue;
     }
 
-    const expectedType = getJsonType(tokenRule.defaults[key]);
-    if (expectedType !== undefined && getJsonType(value) !== expectedType) {
+    const expectedType = describeType(tokenRule.defaults[key]);
+    if (expectedType !== undefined && describeType(value) !== expectedType) {
       errors.push({
-        message: `Option "${key}" for assertion "${id}" must be ${TYPE_DESCRIPTIONS[expectedType]}`,
-        path: `${path}.${key}`,
+        message: `Option "${key}" for assertion "${id}" must be ${expectedType}`,
+        path: `${optionsPath}.${key}`,
       });
     }
   }
 }
 
-const TYPE_DESCRIPTIONS = {
-  array: 'an array',
-  boolean: 'a boolean',
-  number: 'a number',
-  string: 'a string',
-};
-
-/** Returns the JSON type of an option value, or `undefined` for a type that has no check. */
-function getJsonType(value: unknown): keyof typeof TYPE_DESCRIPTIONS | undefined {
-  if (Array.isArray(value)) return 'array';
-  if (typeof value === 'boolean') return 'boolean';
-  if (typeof value === 'number') return 'number';
-  if (typeof value === 'string') return 'string';
+/** Names the JSON type of an option value for a config error, or gives `undefined` for a type that has no check. */
+function describeType(value: unknown): string | undefined {
+  if (Array.isArray(value)) return 'an array';
+  if (typeof value === 'boolean') return 'a boolean';
+  if (typeof value === 'number') return 'a number';
+  if (typeof value === 'string') return 'a string';
   return undefined;
 }
 

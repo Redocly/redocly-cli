@@ -191,11 +191,11 @@ The accepted names match markdownlint's options for the rule with the same id.
 
 ### `first-line-h1`, `single-h1`, `heading-increment`
 
-| Option             | Type    | Default                | Description                                                                                             |
-| ------------------ | ------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `frontMatterTitle` | string  | `^\s*"?title"?\s*[:=]` | A regex. Front matter that matches it counts as the top-level heading. Set `''` to ignore front matter. |
-| `level`            | number  | `1`                    | `first-line-h1` and `single-h1` only: the heading level that counts as the title.                       |
-| `allowPreamble`    | boolean | `false`                | `first-line-h1` only: allow content before the first heading.                                           |
+| Option             | Type    | Default             | Description                                                                                             |
+| ------------------ | ------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `frontMatterTitle` | string  | `^"?title"?\s*[:=]` | A regex. Front matter that matches it counts as the top-level heading. Set `''` to ignore front matter. |
+| `level`            | number  | `1`                 | `first-line-h1` and `single-h1` only: the heading level that counts as the title.                       |
+| `allowPreamble`    | boolean | `false`             | `first-line-h1` only: allow content before the first heading.                                           |
 
 ### `line-length`
 

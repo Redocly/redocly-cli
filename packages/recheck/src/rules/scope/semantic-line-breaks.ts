@@ -211,7 +211,7 @@ const fix = async (rule: NormalizedRule, file: string, ctx: ScopeRuleContext): P
   return fixes;
 };
 
-const MODES = ['sentence', 'phrase'];
+const MODES: SemanticLineBreaksAssertion['mode'][] = ['sentence', 'phrase'];
 
 const optionSchemas: Record<string, OptionSchema> = {
   mode: {

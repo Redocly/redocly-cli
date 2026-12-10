@@ -1,10 +1,5 @@
 import { newLineRe, offsetToLineColumn } from '../../core/line-endings.js';
-import type {
-  NormalizedRule,
-  Problem,
-  ConditionalAssertion,
-  ValidationError,
-} from '../../types/index.js';
+import type { NormalizedRule, Problem, ConditionalAssertion } from '../../types/index.js';
 import { checkRegex } from '../option-checks.js';
 import { formatTemplate } from '../token/messages.js';
 import type { OptionSchema, ScopeRule, ScopeRuleContext, ValidateOptions } from '../types.js';
@@ -133,17 +128,10 @@ const optionSchemas: Record<string, OptionSchema> = {
   },
 };
 
-const validateOptions: ValidateOptions = (options, path) => {
-  const errors: ValidationError[] = [];
-  for (const key of ['first', 'second']) {
-    const value = options[key];
-    if (typeof value !== 'string') continue;
-    for (const error of checkRegex(value, `Conditional "${key}"`, `${path}.${key}`)) {
-      errors.push(error);
-    }
-  }
-  return errors;
-};
+const validateOptions: ValidateOptions = (options, path) => [
+  ...checkRegex(options.first, 'Conditional "first"', `${path}.first`),
+  ...checkRegex(options.second, 'Conditional "second"', `${path}.second`),
+];
 
 export const conditional: ScopeRule = {
   id: 'conditional',

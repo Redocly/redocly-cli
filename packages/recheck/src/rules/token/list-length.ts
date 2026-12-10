@@ -31,7 +31,9 @@ export const listLength: TokenRule = {
   },
   check(ctx) {
     const min = Number(ctx.config.min ?? 2);
-    const max = ctx.config.max === undefined ? undefined : Number(ctx.config.max);
+    // Config validation accepts an option without a value, so an empty `max:` is no bound too.
+    const maxOption = ctx.config.max;
+    const max = maxOption === undefined || maxOption === null ? undefined : Number(maxOption);
 
     for (const list of filterByPredicate(ctx.tree, isList, (token) => token.children)) {
       const count = list.children.filter((token) => token.type === 'listItemPrefix').length;

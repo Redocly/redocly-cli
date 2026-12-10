@@ -67,7 +67,7 @@ const execute = async (
   return problems;
 };
 
-const LENGTH_UNITS = ['characters', 'words', 'sentences'];
+const LENGTH_UNITS: LengthAssertion['unit'][] = ['characters', 'words', 'sentences'];
 
 const optionSchemas: Record<string, OptionSchema> = {
   unit: {

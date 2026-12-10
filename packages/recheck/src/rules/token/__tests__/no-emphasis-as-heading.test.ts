@@ -34,6 +34,13 @@ describe('no-emphasis-as-heading (MD036)', () => {
     expect(problems).toHaveLength(1);
   });
 
+  it('reads a backslash in the punctuation option as a character', async () => {
+    const custom = tokenRuleHarness('no-emphasis-as-heading', { punctuation: '\\' });
+    const problems = await custom.lint('**Bold sentence.**\n');
+    expect(problems).toHaveLength(1);
+    expect(problems[0].ruleName).toBe('recheck/no-emphasis-as-heading');
+  });
+
   it('flags emphasis-only paragraph marked inHtmlFlow when on the same line (regression: includeHtmlFlow)', async () => {
     // The htmlText tags are ignored, so only the strong child is left and the paragraph
     // counts as emphasis-only.

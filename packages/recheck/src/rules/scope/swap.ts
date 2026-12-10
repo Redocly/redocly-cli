@@ -190,9 +190,7 @@ const validateOptions: ValidateOptions = (options, path) => {
       });
     }
     if (options.keysAreRegex === true) {
-      for (const error of checkRegex(key, 'Swap "pairs" key', entryPath)) {
-        errors.push(error);
-      }
+      errors.push(...checkRegex(key, 'Swap "pairs" key', entryPath));
     }
   }
   return errors;

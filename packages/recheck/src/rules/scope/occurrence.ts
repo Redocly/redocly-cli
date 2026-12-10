@@ -67,18 +67,11 @@ const optionSchemas: Record<string, OptionSchema> = {
   },
 };
 
-const validateOptions: ValidateOptions = (options, path) => {
-  const errors = [
-    ...checkMinOrMaxIsSet('occurrence', options, path),
-    ...checkMinNotAboveMax('occurrence', options, path),
-  ];
-  if (typeof options.pattern === 'string') {
-    for (const error of checkRegex(options.pattern, 'Occurrence "pattern"', `${path}.pattern`)) {
-      errors.push(error);
-    }
-  }
-  return errors;
-};
+const validateOptions: ValidateOptions = (options, path) => [
+  ...checkMinOrMaxIsSet('occurrence', options, path),
+  ...checkMinNotAboveMax('occurrence', options, path),
+  ...checkRegex(options.pattern, 'Occurrence "pattern"', `${path}.pattern`),
+];
 
 export const occurrence: ScopeRule = {
   id: 'occurrence',

@@ -214,10 +214,7 @@ const validateOptions: ValidateOptions = (options, path) => {
   const errors: ValidationError[] = [];
   if (!Array.isArray(options.ignore)) return errors;
   for (const ignorePattern of options.ignore) {
-    if (typeof ignorePattern !== 'string') continue;
-    for (const error of checkRegex(ignorePattern, 'Spelling "ignore" entry', `${path}.ignore`)) {
-      errors.push(error);
-    }
+    errors.push(...checkRegex(ignorePattern, 'Spelling "ignore" entry', `${path}.ignore`));
   }
   return errors;
 };

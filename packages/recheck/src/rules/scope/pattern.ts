@@ -96,10 +96,7 @@ const validateOptions: ValidateOptions = (options, path) => {
   const errors: ValidationError[] = [];
   if (!Array.isArray(options.tokens)) return errors;
   for (const token of options.tokens) {
-    if (typeof token !== 'string') continue;
-    for (const error of checkRegex(token, 'Pattern token', `${path}.tokens`)) {
-      errors.push(error);
-    }
+    errors.push(...checkRegex(token, 'Pattern token', `${path}.tokens`));
   }
   return errors;
 };

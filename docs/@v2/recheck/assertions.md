@@ -140,12 +140,12 @@ assertions:
       - '\breally\b'
 ```
 
-| Option        | Type     | Required | Description                                                    |
-| ------------- | -------- | -------- | -------------------------------------------------------------- |
-| `tokens`      | [string] | Yes      | Regex patterns.                                                |
-| `ignoreCase`  | boolean  | No       | Match without regard to case. Default `false`.                 |
-| `nonword`     | boolean  | No       | Do not add word boundaries around each token. Default `false`. |
-| `includeCode` | boolean  | No       | Also match inside inline code spans. Default `false`.          |
+| Option        | Type     | Required | Description                                                                                 |
+| ------------- | -------- | -------- | ------------------------------------------------------------------------------------------- |
+| `tokens`      | [string] | Yes      | Regex patterns.                                                                             |
+| `ignoreCase`  | boolean  | No       | Match without regard to case. Default `false`.                                              |
+| `nonword`     | boolean  | No       | Has no effect. The rule adds no word boundaries: use `\b` in a token to match a whole word. |
+| `includeCode` | boolean  | No       | Also match inside inline code spans. Default `false`.                                       |
 
 Message placeholders: the matched text.
 

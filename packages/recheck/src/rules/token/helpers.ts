@@ -225,11 +225,8 @@ export function frontMatterHasTitle(tree: TokenTree, pattern: unknown): boolean 
 }
 
 /** Reports a `frontMatterTitle` option that is not a valid regular expression. */
-export const validateFrontMatterTitle: ValidateOptions = (options, path) => {
-  const { frontMatterTitle } = options;
-  if (typeof frontMatterTitle !== 'string') return [];
-  return checkRegex(frontMatterTitle, 'Option "frontMatterTitle"', `${path}.frontMatterTitle`);
-};
+export const validateFrontMatterTitle: ValidateOptions = (options, path) =>
+  checkRegex(options.frontMatterTitle, 'Option "frontMatterTitle"', `${path}.frontMatterTitle`);
 
 /** True for a valid CommonMark HTML comment token (`<!-- ... -->`). */
 export function isHtmlFlowComment(token: Token): boolean {

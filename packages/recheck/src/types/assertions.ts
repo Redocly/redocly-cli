@@ -13,6 +13,7 @@ export interface SwapAssertion {
 export interface PatternAssertion {
   tokens: string[];
   ignoreCase?: boolean;
+  /** Has no effect. The rule adds no word boundaries: a token needs `\b` to match a whole word. */
   nonword?: boolean;
   /** Whether inline code spans (`` `like this` ``) are scanned for matches. Default `false`. */
   includeCode?: boolean;

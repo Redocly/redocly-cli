@@ -269,7 +269,6 @@ describe('semantic-line-breaks assertion', () => {
       ['a non-number maxPhrase', { mode: 'phrase', maxPhrase: 'long' }, 'maxPhrase'],
       ['a non-boolean ignoreTables', { mode: 'sentence', ignoreTables: 'yes' }, 'ignoreTables'],
       ['an unknown option', { mode: 'sentence', unknownOption: true }, 'unknownOption'],
-      ['options that are not an object', 'sentence', 'must be an object'],
     ])('rejects %s', async (_label, options, mention) => {
       await expectInvalidOptions('semantic-line-breaks', options, mention);
     });

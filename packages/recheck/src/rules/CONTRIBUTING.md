@@ -31,6 +31,7 @@ That's the only registration step needed. Assertion-id validation (`src/config/v
   - `fixable` — declare fixability here, not in config; set it to `true` only when the rule implements `fix()`.
   - `optionSchemas` (optional) — a JSON schema for each option, with the config error for a wrong value in `errorMessage`. An option without a schema is an unknown option.
   - `requiredOptions` (optional) — the options that the config must set.
+  - `unknownOptionHint` (optional) — text to add to the config error for an unknown option.
   - `validateOptions(options, path)` (optional) — the checks that the schemas do not make, such as `min` above `max`.
   - `execute(rule, file, ctx): Promise<Problem[]>`
   - `fix(rule, file, ctx): Promise<Fix[]>` (optional)
@@ -259,6 +260,7 @@ Token rules are markdownlint-style structural rules (headings, lists, links, tab
 - [ ] Problems and fixes are reported in source coordinates (`segment.startLine`/`startColumn` mapping).
 - [ ] Registered in `src/rules/registry.ts` (scope rules: added to the `scopeRules` map; token rules: added to the `allTokenRules` barrel in `src/rules/token/index.ts`, which `registry.ts` registers automatically).
 - [ ] Token rules only: added to `MARKDOWN_PRESET_RULES` in `src/config/presets/markdown.ts` so `extends: [recheck/markdown]` picks it up.
+- [ ] Scope rules only: each option has a schema in `optionSchemas`, because an option without one is a config error for the user.
 - [ ] Scope rules only: options interface added to `src/types/assertions.ts` (if the assertion has options). Token rules don't need one — their options are typed by the permissive `TokenRuleOptions` escape hatch already in `AssertionConfig`, and their real shape lives in the rule's own `defaults` object.
 - [ ] Tests added and passing.
 - [ ] If fixable: `fixable: true` is set, `execute` and `fix` agree, and fixing converges (re-running on fixed content finds nothing).

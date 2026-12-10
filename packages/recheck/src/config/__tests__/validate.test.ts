@@ -161,11 +161,8 @@ describe('validate — all/raw as compound selector terms', () => {
   });
 });
 
-// The JSON schema accepts any value for an assertion, so `validate` has to
-// reject non-object values such as `occurrence: "oops"` itself.
 describe('validate — assertion ids', () => {
-  // The scope rules are in a plain object, which has inherited members such as `toString`.
-  it('rejects an id that is not a registered assertion', async () => {
+  it('rejects an id that every object inherits, such as toString', async () => {
     const result = await validate({
       'recheck/unknown': { severity: 'error', message: 'Unknown', assertions: { toString: {} } },
     });
@@ -178,6 +175,8 @@ describe('validate — assertion ids', () => {
   });
 });
 
+// The JSON schema accepts any value for an assertion, so `validate` has to
+// reject non-object values such as `occurrence: "oops"` itself.
 describe('validate — non-object assertion options are a uniform error', () => {
   function ruleWith(assertions: Record<string, unknown>) {
     return {
@@ -442,6 +441,18 @@ describe('validate — unknown options on token rules', () => {
     expect(result.isValid).toBe(false);
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0].message).toContain(mention);
+  });
+
+  // YAML has `.inf` for a number without a limit.
+  it('accepts an infinite number', async () => {
+    const result = await validate({
+      'recheck/score': {
+        severity: 'error',
+        message: 'Score',
+        assertions: { metric: { formula: 'flesch-reading-ease', max: Infinity } },
+      },
+    });
+    expect(result.errors).toEqual([]);
   });
 
   it('accepts each type of an option with two types, and an option without a value', async () => {

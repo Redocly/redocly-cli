@@ -176,10 +176,8 @@ const optionSchemas: Record<string, OptionSchema> = {
   },
 };
 
-const validateOptions: ValidateOptions = (options, path) => {
-  if (typeof options.pattern !== 'string') return [];
-  return checkRegex(options.pattern, 'Repetition "pattern"', `${path}.pattern`);
-};
+const validateOptions: ValidateOptions = (options, path) =>
+  checkRegex(options.pattern, 'Repetition "pattern"', `${path}.pattern`);
 
 export const repetition: ScopeRule = {
   id: 'repetition',
