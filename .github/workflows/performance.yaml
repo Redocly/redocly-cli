@@ -75,7 +75,7 @@ jobs:
         run: |
           cd tests/performance/
           npm run test:recheck
-          cat benchmark_recheck.md
+          cat benchmark_recheck-docs.md benchmark_recheck-apis.md
 
       - name: Create Chart
         run: |

@@ -17,13 +17,14 @@ The [performance workflow](../../.github/workflows/performance.yaml) promotes `_
 
 ## Recheck benchmark
 
-The recheck benchmark runs `recheck` on the repository `docs/` folder and on the Rebilly API description, with `docs/redocly.yaml`, for the same versions as the other benchmarks.
-It runs recheck 12 times for each version (2 warm-up runs and 10 measured runs), so it runs only on the release PR and on a PR that changes `packages/recheck` or `packages/cli/src/commands/recheck`.
-The Rebilly description has findings, so the benchmark ignores exit code 1.
+The recheck benchmark has two runs, for the same versions as the other benchmarks: `recheck` on the repository `docs/` folder, and `recheck` on the Rebilly API description.
+Both runs use `docs/redocly.yaml`.
+Each run starts recheck 12 times for each version (2 warm-up runs and 10 measured runs), so the benchmark runs only on the release PR and on a PR that changes `packages/recheck` or `packages/cli/src/commands/recheck`.
+The Rebilly description has findings, so the API run ignores exit code 1.
 
 ## Scripts
 
-- `npm run make-test` — reads the `dependencies` keys and generates the `test:bundle` / `test:lint` / `test:check-config` / `test:recheck` hyperfine commands into `package.json` (overwriting the committed placeholders by design).
+- `npm run make-test` — reads the `dependencies` keys and generates the `test:bundle` / `test:lint` / `test:check-config` / `test:recheck-docs` / `test:recheck-apis` hyperfine commands into `package.json` (overwriting the committed placeholders by design).
 - `npm test` — runs the bundle, lint, and check-config benchmarks, exporting `benchmark_<op>.md` / `.json`.
-- `npm run test:recheck` — runs the recheck benchmark, exporting `benchmark_recheck.md` / `.json`.
-- `npm run chart` — renders the combined comparison chart (`benchmark_chart.md`) from the JSON exports. It adds the recheck column only when `benchmark_recheck.json` exists.
+- `npm run test:recheck` — runs the two recheck benchmarks, exporting `benchmark_recheck-docs.md` / `.json` and `benchmark_recheck-apis.md` / `.json`.
+- `npm run chart` — renders the combined comparison chart (`benchmark_chart.md`) from the JSON exports. It adds the two recheck columns only when `benchmark_recheck-docs.json` exists.
