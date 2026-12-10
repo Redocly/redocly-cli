@@ -24,6 +24,9 @@ export const MARKDOC_TAG_SCHEMA = {
   },
 };
 
+// picomatch throws on an empty glob pattern, and the `@redocly/config` rule schema accepts one.
+const GLOB_LIST_SCHEMA = { type: 'array', items: { type: 'string', minLength: 1 } };
+
 // The engine checks each rule after core merges the presets into it, so a rule must be
 // complete here. `@redocly/config` checks the block as the user writes it, where a rule
 // can change only some keys of a preset rule. AJV fills in the defaults.
@@ -33,6 +36,15 @@ const RULE_SCHEMA = {
     ...recheckRuleObjectSchema.properties,
     severity: { ...recheckRuleObjectSchema.properties.severity, default: 'error' },
     scope: { ...recheckRuleObjectSchema.properties.scope, default: 'all' },
+    appliesTo: GLOB_LIST_SCHEMA,
+    excludes: GLOB_LIST_SCHEMA,
+    exceptions: {
+      ...recheckRuleObjectSchema.properties.exceptions,
+      properties: {
+        ...recheckRuleObjectSchema.properties.exceptions.properties,
+        files: GLOB_LIST_SCHEMA,
+      },
+    },
     assertions: { ...recheckRuleObjectSchema.properties.assertions, minProperties: 1 },
   },
   required: ['severity', 'message', 'assertions'],

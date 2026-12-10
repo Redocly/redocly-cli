@@ -228,6 +228,7 @@ With `crossFile: true`, the rule replaces an external link checker for links ins
 - A `file.md#anchor` fragment must exist in the target file's headings and anchors.
 - Extensionless links resolve the way the Redocly router does: `./page` tries `page.md`, and a folder link reads its `index.md`.
 - Site-root links such as `/x/y` resolve against `rootDir`, and are skipped without it.
+- A target outside the current directory is skipped, also when a symlink leads to it.
 - Links to `<details>` sections resolve, with the id derived from the `<summary>` text when none is set.
 - Markdoc tags in a heading do not change its anchor.
 - External URLs and `mailto:` links are skipped.

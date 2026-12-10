@@ -20,13 +20,19 @@ export function nonProseRanges(segment: ScopedSegment, includeCode?: boolean): T
 
 const matcherByPattern = new Map<string, (input: string) => boolean>();
 
-/** Checks if a file matches a pattern, trying the basename, the relative path and path suffixes. */
-function matchesFilePattern(pattern: string, basename: string, normalizedPath: string): boolean {
+/** Returns the matcher of a glob pattern. Each pattern compiles one time per process. */
+export function getGlobMatcher(pattern: string): (input: string) => boolean {
   let isMatch = matcherByPattern.get(pattern);
   if (isMatch === undefined) {
     isMatch = picomatch(pattern);
     matcherByPattern.set(pattern, isMatch);
   }
+  return isMatch;
+}
+
+/** Checks if a file matches a pattern, trying the basename, the relative path and path suffixes. */
+function matchesFilePattern(pattern: string, basename: string, normalizedPath: string): boolean {
+  const isMatch = getGlobMatcher(pattern);
 
   // Try basename match first (for simple patterns like "*.md")
   if (isMatch(basename)) return true;
