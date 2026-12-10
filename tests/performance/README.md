@@ -17,8 +17,9 @@ The [performance workflow](../../.github/workflows/performance.yaml) promotes `_
 
 ## Recheck benchmark
 
-The recheck benchmark runs `recheck` on the repository `docs/` folder with `docs/redocly.yaml`, for the same versions as the other benchmarks.
-It runs recheck 12 times for each version (2 warm-up runs and 10 measured runs), so it runs only on the release PR and on a PR that changes `packages/recheck`.
+The recheck benchmark runs `recheck` on the repository `docs/` folder and on the Rebilly API description, with `docs/redocly.yaml`, for the same versions as the other benchmarks.
+It runs recheck 12 times for each version (2 warm-up runs and 10 measured runs), so it runs only on the release PR and on a PR that changes `packages/recheck` or `packages/cli/src/commands/recheck`.
+The Rebilly description has findings, so the benchmark ignores exit code 1.
 
 ## Scripts
 

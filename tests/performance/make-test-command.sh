@@ -5,11 +5,16 @@ set -eo pipefail # Fail on script errors
 make_hyperfine_command() {
   local cli_command="$1"
   local filename="$2"
+  local extra_options="$3"
   local commands=""
   for dep in $deps; do
     commands+="'node node_modules/$dep/bin/cli.js $cli_command' "
   done
-  echo "REDOCLY_SUPPRESS_NOTIFICATIONS=true REDOCLY_SUPPRESS_UPDATE_NOTICE=true hyperfine --warmup 2 ${commands% } --export-markdown $filename.md --export-json $filename.json"
+  local hyperfine_command="hyperfine --warmup 2 ${commands% } --export-markdown $filename.md --export-json $filename.json"
+  if [ -n "$extra_options" ]; then
+    hyperfine_command+=" $extra_options"
+  fi
+  echo "REDOCLY_SUPPRESS_NOTIFICATIONS=true REDOCLY_SUPPRESS_UPDATE_NOTICE=true $hyperfine_command"
 }
 
 # Clone the repo with test openapi files:
@@ -23,7 +28,8 @@ deps=$(jq -r '.dependencies | keys[]' package.json)
 bundle_command=$(make_hyperfine_command "bundle all@latest --config=api-definitions/redocly.yaml" benchmark_bundle)
 lint_command=$(make_hyperfine_command "lint all@latest --config=api-definitions/redocly.yaml --generate-ignore-file" benchmark_lint)
 check_config_command=$(make_hyperfine_command "check-config --config=api-definitions/redocly.yaml --lint-config=warn" benchmark_check-config)
-recheck_command=$(make_hyperfine_command "recheck ../../docs --config=../../docs/redocly.yaml" benchmark_recheck)
+# The Rebilly descriptions have findings, so recheck exits with code 1.
+recheck_command=$(make_hyperfine_command "recheck ../../docs api-definitions/openapi/openapi.yaml --config=../../docs/redocly.yaml" benchmark_recheck "--ignore-failure=1")
 
 # Put the commands into the corresponding script entries of package.json:
 updated_package_json=$(
