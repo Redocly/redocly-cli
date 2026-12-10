@@ -28,11 +28,12 @@ deps=$(jq -r '.dependencies | keys[]' package.json)
 bundle_command=$(make_hyperfine_command "bundle all@latest --config=api-definitions/redocly.yaml" benchmark_bundle)
 lint_command=$(make_hyperfine_command "lint all@latest --config=api-definitions/redocly.yaml --generate-ignore-file" benchmark_lint)
 check_config_command=$(make_hyperfine_command "check-config --config=api-definitions/redocly.yaml --lint-config=warn" benchmark_check-config)
+recheck_docs_command=$(make_hyperfine_command "recheck ../../docs --config=../../docs/redocly.yaml" benchmark_recheck-docs)
 # The Rebilly descriptions have findings, so recheck exits with code 1.
-recheck_command=$(make_hyperfine_command "recheck ../../docs api-definitions/openapi/openapi.yaml --config=../../docs/redocly.yaml" benchmark_recheck "--ignore-failure=1")
+recheck_apis_command=$(make_hyperfine_command "recheck api-definitions/openapi/openapi.yaml --config=../../docs/redocly.yaml" benchmark_recheck-apis "--ignore-failure=1")
 
 # Put the commands into the corresponding script entries of package.json:
 updated_package_json=$(
-  jq ".scripts.\"test:bundle\" = \"$bundle_command\" | .scripts.\"test:lint\" = \"$lint_command\" | .scripts.\"test:check-config\" = \"$check_config_command\" | .scripts.\"test:recheck\" = \"$recheck_command\"" package.json
+  jq ".scripts.\"test:bundle\" = \"$bundle_command\" | .scripts.\"test:lint\" = \"$lint_command\" | .scripts.\"test:check-config\" = \"$check_config_command\" | .scripts.\"test:recheck-docs\" = \"$recheck_docs_command\" | .scripts.\"test:recheck-apis\" = \"$recheck_apis_command\"" package.json
 )
 printf '%s\n' "$updated_package_json" > package.json
