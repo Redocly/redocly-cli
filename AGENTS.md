@@ -90,6 +90,8 @@ Every traversal of an API description in this repository — linting, bundling, 
 Every rule, decorator, and preprocessor is a visitor.
 Write new ones as visitors: a visitor already hands you the typed node, so reach for it before a regular expression or manual drilling into the document object.
 A regex belongs only where a visitor cannot get you the value, such as the text inside one string.
+Redocly CLI resolves every `$ref` and applies the keys next to it over the target, in every specification version.
+Do not add an OpenAPI version check for these keys.
 What each `enter` / `leave` / `skip` hook receives and when it runs, the fields of the `ctx` object, and a worked rule are in [`.claude/rules/walker-visitors-nodes.md`](./.claude/rules/walker-visitors-nodes.md).
 
 ## Add or change a built-in rule

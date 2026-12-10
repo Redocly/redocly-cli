@@ -50,6 +50,16 @@ Every hook receives a `UserContext` (`packages/core/src/walk.ts`):
 | `specVersion`      | Spec version of the document, for example `'OAS3_1'` |
 | `getVisitorData()` | Data store shared across one rule invocation         |
 
+## Keys next to a `$ref`
+
+Redocly CLI resolves every `$ref` and applies the keys next to it over the target, in every specification version.
+The bundler does it in `replaceRef` (`packages/core/src/ref-utils.ts`), and the walker walks these keys.
+OpenAPI 3.0 tells tools to ignore them, and the `spec-ref-siblings` rule reports that.
+Code that reads a description applies the keys too: do not add a check of the specification version.
+
+A typed hook receives the `$ref` target without these keys.
+The `ref` hook receives the raw node with them, and the target as its third argument.
+
 ## Rules, decorators, and preprocessors
 
 Each is a factory: it receives its options and returns a visitor.
