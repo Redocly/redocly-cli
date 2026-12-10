@@ -116,6 +116,8 @@ graphql:
   showBuiltInScalars: true
 ```
 
+See [Configure Redoc CE](https://redocly.com/docs/redoc/config) for the options that Redoc CE supports.
+
 The matching command-line argument replaces the options from the configuration file:
 
 ```bash
