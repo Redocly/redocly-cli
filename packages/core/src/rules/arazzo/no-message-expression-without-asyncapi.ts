@@ -1,8 +1,8 @@
-import type { Step } from '../../typings/arazzo.js';
+import type { SourceDescription } from '../../typings/arazzo.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
-import { SOURCE_DESCRIPTION_REFERENCE } from '../utils.js';
+import { getArazzoStepSourceType } from '../utils.js';
 
 // A value is an expression when it starts with `$`, and it embeds an expression inside `{}`.
 // Other text that mentions `$message.` is sent as it is.
@@ -12,34 +12,8 @@ const MESSAGE_EXPRESSION = /^\$message\.|\{\s*\$message\./;
 const MESSAGE_EXPRESSION_IN_CONDITION = /\$message\./;
 
 export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
-  // an `arazzo` source description defines workflows, not operations, so it is in neither collection
-  const operationSourceTypes = new Set<string | undefined>();
-  const operationSourceTypesByName = new Map<string, string | undefined>();
+  let sourceDescriptions: SourceDescription[] = [];
   let isStepWithoutMessage = false;
-
-  // `undefined` when the source description of the step is not known or has no `type`
-  function getStepSourceType(step: Step) {
-    if (step.workflowId !== undefined) return 'arazzo';
-    // the Respect `x-operation` extension sends an HTTP request, as a call to an OpenAPI operation does
-    if (step['x-operation'] !== undefined) return 'openapi';
-
-    // a step with `channelPath` calls an AsyncAPI channel, so it is never reported
-    const reference = step.operationId ?? step.operationPath;
-    if (typeof reference !== 'string') return undefined;
-
-    const sourceName = reference.match(SOURCE_DESCRIPTION_REFERENCE)?.[1];
-    if (sourceName) return operationSourceTypesByName.get(sourceName);
-
-    // Respect also accepts the short form <sourceDescriptionName>.<operationId>
-    const [shortFormName, ...operationIdParts] = reference.split('.');
-    if (operationIdParts.length > 0 && operationSourceTypesByName.has(shortFormName)) {
-      return operationSourceTypesByName.get(shortFormName);
-    }
-
-    // An `operationId` without a source name belongs to one of the source descriptions that
-    // define operations, so the kind of the step is known when they all have the same type.
-    return operationSourceTypes.size === 1 ? [...operationSourceTypes][0] : undefined;
-  }
 
   // A request body payload and a parameter value can nest expressions at any depth.
   function checkMessageExpressions(
@@ -68,27 +42,16 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
   }
 
   return {
-    SourceDescriptions(sourceDescriptions) {
+    SourceDescriptions(definedSourceDescriptions) {
       // The value can have a wrong type: this rule also runs on a description that `struct` rejects.
-      if (!Array.isArray(sourceDescriptions)) return;
-
-      for (const sourceDescription of sourceDescriptions) {
-        if (sourceDescription?.type === 'arazzo') continue;
-
-        // every other source description counts: one without a `name` still defines operations,
-        // and the `type` of one behind a `$ref` is not known here
-        operationSourceTypes.add(sourceDescription?.type);
-        if (typeof sourceDescription?.name === 'string') {
-          operationSourceTypesByName.set(sourceDescription.name, sourceDescription.type);
-        }
-      }
+      if (Array.isArray(definedSourceDescriptions)) sourceDescriptions = definedSourceDescriptions;
     },
     Step: {
       enter(step, { specVersion }: UserContext) {
         // `$message` was added in Arazzo 1.1: in 1.0 it is not a runtime expression at all
         if (specVersion === 'arazzo1') return;
 
-        const sourceType = getStepSourceType(step);
+        const sourceType = getArazzoStepSourceType(step, sourceDescriptions);
         isStepWithoutMessage = sourceType === 'openapi' || sourceType === 'arazzo';
       },
       leave() {

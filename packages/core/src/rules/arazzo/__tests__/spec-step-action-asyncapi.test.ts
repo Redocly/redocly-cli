@@ -6,7 +6,7 @@ import { lintDocument } from '../../../lint.js';
 import { BaseResolver } from '../../../resolve.js';
 
 describe('Arazzo spec-step-action-asyncapi', () => {
-  it('reports the action of a step that uses workflowId', async () => {
+  it('reports the action of a step that calls an OpenAPI operation or runs a workflow', async () => {
     const document = parseYamlToDocument(
       outdent`
         arazzo: 1.1.0
@@ -17,11 +17,15 @@ describe('Arazzo spec-step-action-asyncapi', () => {
           - name: cafe-api
             type: openapi
             url: openapi.yaml
+          - name: cafe-events
+            type: asyncapi
+            url: asyncapi.yaml
         workflows:
           - workflowId: create-order
             steps:
               - stepId: create-order
-                operationId: cafe-api.createOrder
+                operationId: $sourceDescriptions.cafe-api.createOrder
+                action: send
           - workflowId: order-for-ada
             steps:
               - stepId: create-order
@@ -44,12 +48,26 @@ describe('Arazzo spec-step-action-asyncapi', () => {
         {
           "location": [
             {
+              "pointer": "#/workflows/0/steps/0/action",
+              "reportOnKey": true,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The \`action\` field applies only to AsyncAPI steps. Remove it from a step that runs a workflow or calls an OpenAPI operation.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-action-asyncapi",
+          "ruleId": "spec-step-action-asyncapi",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
               "pointer": "#/workflows/1/steps/0/action",
               "reportOnKey": true,
               "source": "arazzo.yaml",
             },
           ],
-          "message": "The \`action\` field applies only to AsyncAPI steps. Remove it from the step that uses \`workflowId\`.",
+          "message": "The \`action\` field applies only to AsyncAPI steps. Remove it from a step that runs a workflow or calls an OpenAPI operation.",
           "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-action-asyncapi",
           "ruleId": "spec-step-action-asyncapi",
           "severity": "error",
@@ -59,7 +77,7 @@ describe('Arazzo spec-step-action-asyncapi', () => {
     `);
   });
 
-  it('does not report the action of a step that uses operationId or channelPath', async () => {
+  it('does not report the action of a step that can call an AsyncAPI operation', async () => {
     const document = parseYamlToDocument(
       outdent`
         arazzo: 1.1.0
@@ -67,6 +85,9 @@ describe('Arazzo spec-step-action-asyncapi', () => {
           title: Cool API
           version: 1.0.0
         sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: openapi.yaml
           - name: cafe-events
             type: asyncapi
             url: asyncapi.yaml
@@ -74,10 +95,13 @@ describe('Arazzo spec-step-action-asyncapi', () => {
           - workflowId: create-order
             steps:
               - stepId: send-order
-                operationId: cafe-events.sendOrder
+                operationId: $sourceDescriptions.cafe-events.sendOrder
                 action: send
               - stepId: receive-order-status
                 channelPath: '{$sourceDescriptions.cafe-events.url}#/channels/orderStatus'
+                action: receive
+              - stepId: receive-order-update
+                operationId: receiveOrderUpdate
                 action: receive
           - workflowId: order-for-ada
             steps:
