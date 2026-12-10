@@ -88,11 +88,10 @@ export const pythonGenerator: Generator = ({
   );
   printer.blank();
 
-  // Models (with the shared imports header).
-  printer.line(renderPythonModels(model, dateType, models).trimEnd());
+  // `from __future__` may appear only at the top of a file, so it is lifted out of the
+  // runtime and the models below.
+  printer.line('from __future__ import annotations');
   printer.blank();
-  printer.blank();
-  writePythonServers(printer, model);
 
   if (emit.runtime === 'module') {
     // The runtime lives in real sibling modules; star imports rebind the same
@@ -119,6 +118,17 @@ export const pythonGenerator: Generator = ({
     }
     printer.blank();
   }
+  // Models come after the runtime: an `UNSET` field default is evaluated when the class is
+  // defined.
+  printer.line(
+    renderPythonModels(model, dateType, models)
+      .replace('from __future__ import annotations\n', '')
+      .trim()
+  );
+  printer.blank();
+  printer.blank();
+  writePythonServers(printer, model);
+
   const registrations = discriminatorRegistrations(model, new Set(pydantic?.unions.keys()));
   if (registrations.length > 0) {
     printer.line('# Discriminated unions dispatch by their property inside decode().');

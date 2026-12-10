@@ -331,6 +331,20 @@ This mode needs `pydantic` next to `httpx`.
 For discriminated unions, every member schema must declare the discriminator property.
 If a member does not declare it, pydantic can select the wrong member.
 
+#### Send `null` from Python
+
+An optional field that the description marks as nullable defaults to `UNSET`, and the request leaves it out.
+Set the field to `None` to send `null`:
+
+```python
+# Sends {"note": "window seat", "delivery": null}
+client.update_order("ord_1", OrderUpdate(note="window seat", delivery=None))
+```
+
+Every other optional field defaults to `None`, and the request leaves it out.
+The request sends a required nullable field set to `None` as `null`.
+A nullable field that a response does not return is `UNSET`, which is falsy.
+
 #### Auth, middleware, and reserved names by language
 
 Every language gives credentials to a client instance, and the constructor is that one way.
