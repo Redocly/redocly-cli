@@ -1,5 +1,24 @@
 # @redocly/platform-integration
 
+## 2.90.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.86.0.
+- Updated @redocly/openapi-core to v2.90.0.
+
+## 2.89.0
+
+### Minor Changes
+
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+
+### Patch Changes
+
+- Updated @redocly/config to v0.84.0.
+- Updated @redocly/openapi-core to v2.89.0.
+
 ## 2.88.0
 
 ### Patch Changes

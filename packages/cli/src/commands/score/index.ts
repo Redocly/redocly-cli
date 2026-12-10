@@ -8,15 +8,16 @@ import {
   bundle,
   logger,
   HandledError,
+  type BundleResult,
   type CollectSpecData,
   type Config,
-  type Document,
 } from '@redocly/openapi-core';
 import * as colors from 'colorette';
 import { performance } from 'perf_hooks';
 
 import type { Entrypoint } from '../../types.js';
 import {
+  formatPath,
   getFallbackApisOrExit,
   handleError,
   printExecutionTime,
@@ -124,13 +125,24 @@ async function scoreApi(
 ) {
   const aliasConfig = config.forAlias(alias);
   const externalRefResolver = new BaseResolver(aliasConfig.resolve);
-  let document: Document;
+  let bundleResult: BundleResult;
   try {
-    const bundleResult = await bundle({ config: aliasConfig, ref: path });
-    document = bundleResult.bundle;
+    bundleResult = await bundle({ config: aliasConfig, ref: path });
   } catch (error) {
     handleError(error, path);
   }
+  // The score would leave out the target of a $ref that doesn't resolve.
+  const bundleErrors = bundleResult.problems.filter(
+    ({ severity, ignored }) => severity === 'error' && !ignored
+  );
+  if (bundleErrors.length > 0) {
+    const causes = bundleErrors.map(
+      ({ message, location: [{ source, pointer }] }) =>
+        `  - ${message} at ${formatPath(source.absoluteRef)}${pointer ?? ''}`
+    );
+    throw new HandledError(`Failed to resolve API description at ${path}:\n\n${causes.join('\n')}`);
+  }
+  const document = bundleResult.bundle;
   collectSpecData?.(document);
 
   const specVersion = detectSpec(document.parsed);

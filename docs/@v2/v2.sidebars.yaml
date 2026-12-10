@@ -14,6 +14,8 @@
           page: commands/bundle.md
         - label: check-config
           page: commands/check-config.md
+        - label: completion
+          page: commands/completion.md
         - label: diff
           page: commands/diff.md
         - label: drift
@@ -178,6 +180,7 @@
             - page: rules/oas/path-segment-plural.md
             - page: rules/oas/paths-kebab-case.md
             - page: rules/oas/required-string-property-missing-min-length.md
+            - page: rules/oas/request-contains-parameter.md
             - page: rules/oas/response-contains-header.md
             - page: rules/oas/response-contains-property.md
             - page: rules/oas/response-mime-type.md
@@ -202,6 +205,7 @@
             - page: rules/respect/x-security-scheme-name-reference.md
             - page: rules/respect/x-security-scheme-required-values.md
             - page: rules/arazzo/criteria-unique.md
+            - page: rules/arazzo/no-message-expression-without-asyncapi.md
             - page: rules/arazzo/no-step-requestBody-with-workflowId.md
             - page: rules/arazzo/parameters-unique.md
             - page: rules/arazzo/requestBody-replacements-unique.md
@@ -216,12 +220,14 @@
             - page: rules/arazzo/spec-querystring-parameters.md
             - page: rules/arazzo/spec-reusableObject-reference-defined.md
             - page: rules/arazzo/spec-sourceDescriptions-defined.md
+            - page: rules/arazzo/spec-step-correlationId-receive.md
             - page: rules/arazzo/spec-step-dependsOn-defined.md
             - page: rules/arazzo/spec-step-mutually-exclusive-fields.md
             - page: rules/arazzo/spec-step-operationId-resolved.md
             - page: rules/arazzo/spec-step-parameters-in-required.md
             - page: rules/arazzo/spec-step-workflowId-defined.md
             - page: rules/arazzo/stepId-unique.md
+            - page: rules/arazzo/step-dependsOn-unique.md
             - page: rules/arazzo/step-onFailure-unique.md
             - page: rules/arazzo/step-onSuccess-unique.md
             - page: rules/arazzo/workflow-dependsOn.md
