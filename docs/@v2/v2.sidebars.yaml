@@ -14,6 +14,8 @@
           page: commands/bundle.md
         - label: check-config
           page: commands/check-config.md
+        - label: completion
+          page: commands/completion.md
         - label: diff
           page: commands/diff.md
         - label: drift
@@ -146,7 +148,10 @@
             - page: rules/oas/spec-no-invalid-tag-parents.md
             - page: rules/oas/spec-example-values.md
             - page: rules/oas/spec-discriminator-defaultMapping.md
+            - page: rules/oas/spec-no-invalid-additionalOperations.md
             - page: rules/oas/spec-no-invalid-encoding-combinations.md
+            - page: rules/oas/spec-no-invalid-parameter-combinations.md
+            - page: rules/oas/spec-no-invalid-xml-combinations.md
             - page: rules/oas/spec-querystring-parameters.md
             - page: rules/oas/spec-ref-siblings.md
             - page: rules/oas/no-path-trailing-slash.md
@@ -175,6 +180,7 @@
             - page: rules/oas/path-segment-plural.md
             - page: rules/oas/paths-kebab-case.md
             - page: rules/oas/required-string-property-missing-min-length.md
+            - page: rules/oas/request-contains-parameter.md
             - page: rules/oas/response-contains-header.md
             - page: rules/oas/response-contains-property.md
             - page: rules/oas/response-mime-type.md
@@ -199,6 +205,8 @@
             - page: rules/respect/x-security-scheme-name-reference.md
             - page: rules/respect/x-security-scheme-required-values.md
             - page: rules/arazzo/criteria-unique.md
+            - page: rules/arazzo/no-message-expression-without-asyncapi.md
+            - page: rules/arazzo/no-step-requestBody-with-workflowId.md
             - page: rules/arazzo/parameters-unique.md
             - page: rules/arazzo/requestBody-replacements-unique.md
             - page: rules/arazzo/sourceDescription-name-unique.md
@@ -206,9 +214,13 @@
             - page: rules/arazzo/spec-action-mutually-exclusive-fields.md
             - page: rules/arazzo/spec-action-stepId-defined.md
             - page: rules/arazzo/spec-action-workflowId-defined.md
+            - page: rules/arazzo/spec-no-invalid-jsonpath-expressions.md
+            - page: rules/arazzo/spec-no-invalid-runtime-expressions.md
             - page: rules/arazzo/spec-outputs-invalid-map-name.md
             - page: rules/arazzo/spec-querystring-parameters.md
+            - page: rules/arazzo/spec-reusableObject-reference-defined.md
             - page: rules/arazzo/spec-sourceDescriptions-defined.md
+            - page: rules/arazzo/spec-step-dependsOn-defined.md
             - page: rules/arazzo/spec-step-mutually-exclusive-fields.md
             - page: rules/arazzo/spec-step-operationId-resolved.md
             - page: rules/arazzo/spec-step-parameters-in-required.md

@@ -64,6 +64,20 @@ describe('spec ruleset', () => {
           "suggest": [],
         },
         {
+          "location": [
+            {
+              "pointer": "#/paths/~1pets?id/get/parameters/1/required",
+              "reportOnKey": false,
+              "source": "../../../../../resources/petstore-with-errors.yaml",
+            },
+          ],
+          "message": "A path parameter must have \`required: true\`.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-invalid-parameter-combinations",
+          "ruleId": "spec-no-invalid-parameter-combinations",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
           "from": undefined,
           "location": [
             {

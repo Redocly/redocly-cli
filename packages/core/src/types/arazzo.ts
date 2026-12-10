@@ -5,6 +5,7 @@ const Root: NodeType = {
   properties: {
     arazzo: {
       type: 'string',
+      pattern: /^1\.0\.\d+(-.+)?$/,
       description:
         'REQUIRED. This string MUST be the version number of the Arazzo Specification that the Arazzo Description uses. The arazzo field MUST be used by tooling to interpret the Arazzo Description.',
     },
@@ -262,7 +263,6 @@ const RequestBody: NodeType = {
       description: 'A list of locations and values to set within a payload.',
     }),
   },
-  required: ['payload'],
   extensionsPrefix: 'x-',
   description:
     'A single request body describing the Content-Type and request body content to be passed by a step to an operation.',
@@ -361,7 +361,9 @@ const CriterionObject: NodeType = {
       }
     },
   },
-  required: ['condition'],
+  required(value) {
+    return value?.type === undefined ? ['condition'] : ['condition', 'context'];
+  },
   description:
     'An object used to specify the context, conditions, and condition types that can be used to prove or satisfy assertions specified in Step Object successCriteria, Success Action Object criteria, and Failure Action Object criteria.',
 };

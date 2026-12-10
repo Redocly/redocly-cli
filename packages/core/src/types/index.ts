@@ -3,6 +3,8 @@ export type ScalarSchema = {
   type?: 'string' | 'boolean' | 'number' | 'integer' | 'object' | 'array';
   items?: ScalarSchema;
   enum?: string[];
+  pattern?: RegExp;
+  patternMessage?: string;
   isExample?: boolean;
   resolvable?: boolean;
   directResolveAs?: string;
@@ -16,6 +18,8 @@ export type NormalizedScalarSchema = {
   type?: 'string' | 'boolean' | 'number' | 'integer' | 'object' | 'array';
   items?: NormalizedScalarSchema;
   enum?: string[];
+  pattern?: RegExp;
+  patternMessage?: string;
   directResolveAs?: NormalizedNodeType;
   resolvable: boolean;
   minimum?: number;

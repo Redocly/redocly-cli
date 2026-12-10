@@ -56,7 +56,7 @@ describe('generate-client stream bodies, PHP', () => {
   it('hands an untyped body to the runtime helpers, which also encode an array', () => {
     // The smoke sends only streams and strings, so the helper calls are checked in the source.
     const source = readFileSync(join(workDir, 'client/client.php'), 'utf-8');
-    expect(source).toContain('[$contentType, $encoded] = multipartBody($body);');
+    expect(source).toContain('[$_contentType, $_encoded] = multipartBody($body);');
     expect(source).toContain("'body' => binaryBody($body)");
   });
 });

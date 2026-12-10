@@ -3,6 +3,7 @@
 Use the push command with the Redocly platform.
 
 This command is used to push files from another location to a Redocly platform project.
+The `push` command uses the [remote content](https://redocly.com/docs/platform/project/remote-content/remote-content) feature, which is available on the Scale and Enterprise [plans](https://redocly.com/pricing/).
 
 {% admonition type="warning" name="The content is overwritten" %}
 The content of the destination folder (in other words the `--mount-path`) is overwritten every time changes are detected in comparison to the current content.

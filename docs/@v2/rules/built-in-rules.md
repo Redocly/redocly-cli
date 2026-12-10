@@ -4,7 +4,8 @@ slug: /docs/cli/rules/built-in-rules
 
 # Built-in rules
 
-The built-in rules are the ones we use ourselves and think apply to the majority of APIs. Some have some additional [configuration](./configure-rules.md), but otherwise all you need to do is decide whether each rule should `error`, `warn` or be `off`.
+The built-in rules are the ones we use ourselves and think apply to the majority of APIs.
+Some have some additional [configuration](./configure-rules.md), but otherwise all you need to do is decide whether each rule should `error`, `warn` or be `off`.
 
 All the built-in rules are listed here, roughly grouped by the OpenAPI object they apply to.
 The _Special rules_ group contains rules that may apply to multiple objects or to the entire OpenAPI document.
@@ -39,7 +40,7 @@ The rules list is split into sections.
 - [security-scopes-defined](./common/security-scopes-defined.md): Scopes used in security requirements must be defined in the corresponding OAuth2 security scheme
 - [struct](./common/struct.md): Conform to the declared OpenAPI specification version
 - [spec-components-invalid-map-name](./oas/spec-components-invalid-map-name.md): Use only alphanumeric and basic punctuation as key names in the components section
-- [spec-querystring-parameters](./oas/spec-querystring-parameters.md): Enforce valid use of `in: querystring` (OpenAPI 3.2): at most one per path/operation, and not mixed with `in: query`
+- [spec-querystring-parameters](./oas/spec-querystring-parameters.md): Enforce valid use of `in: querystring` (OpenAPI 3.2): at most one per path/operation, not mixed with `in: query`, and described with `content`
 - [spec-ref-siblings](./oas/spec-ref-siblings.md): Allows only specification-permitted properties next to a `$ref`
 - [spec-strict-refs](./oas/spec-strict-refs.md): Restricts the usage of the `$ref` keyword
 
@@ -70,6 +71,7 @@ The rules list is split into sections.
 - [path-declaration-must-exist](./oas/path-declaration-must-exist.md): Paths must define template variables where placeholders are needed
 - [path-not-include-query](./oas/path-not-include-query.md): No query parameters in path declarations (declare them as parameters with `in: query`)
 - [path-parameters-defined](./oas/path-parameters-defined.md): Path template variables must be defined as parameters
+- [spec-no-invalid-parameter-combinations](./oas/spec-no-invalid-parameter-combinations.md): Ensures that Parameter and Header objects have valid combinations of fields
 
 ### Paths
 
@@ -80,6 +82,7 @@ The rules list is split into sections.
 - [no-path-trailing-slash](./oas/no-path-trailing-slash.md): No trailing slashes on paths
 - [path-segment-plural](./oas/path-segment-plural.md): All URL segments in a path must be plural (exceptions can be configured)
 - [paths-kebab-case](./oas/paths-kebab-case.md): Paths must be in `kebab-case` format
+- [spec-no-invalid-additionalOperations](./oas/spec-no-invalid-additionalOperations.md): The `additionalOperations` map of a path item must not hold a method that has its own field, such as `GET`
 
 ### Requests, Responses, and Schemas
 
@@ -93,6 +96,7 @@ The rules list is split into sections.
 - [no-invalid-schema-examples](./oas/no-invalid-schema-examples.md): Schema examples must match declared types
 - [no-required-schema-properties-undefined](./common/no-required-schema-properties-undefined.md): All properties marked as required must be defined
 - [no-schema-type-mismatch](./common/no-schema-type-mismatch.md): Detects schemas with type mismatches between object and items fields, and array and properties fields.
+- [request-contains-parameter](./oas/request-contains-parameter.md): List parameters that operations must define
 - [request-mime-type](./oas/request-mime-type.md): Configure allowed mime types for requests
 - [response-mime-type](./oas/response-mime-type.md): Configure allowed mime types for responses
 - [response-contains-header](./oas/response-contains-header.md): List headers that must be included with specific response types
@@ -101,6 +105,7 @@ The rules list is split into sections.
 - [spec-discriminator-defaultMapping](./oas/spec-discriminator-defaultMapping.md): Ensures that discriminator objects with optional `propertyName` include a `defaultMapping` field
 - [spec-example-values](./oas/spec-example-values.md): Ensures that example objects have valid field combinations
 - [spec-no-invalid-encoding-combinations](./oas/spec-no-invalid-encoding-combinations.md): Ensures that MediaType objects have valid combinations of encoding fields
+- [spec-no-invalid-xml-combinations](./oas/spec-no-invalid-xml-combinations.md): Ensures that XML objects do not use `nodeType` together with the deprecated `attribute` or `wrapped` field
 - [required-string-property-missing-min-length](./oas/required-string-property-missing-min-length.md): All required properties of type string must have a `minLength` configured
 
 ### Servers
@@ -137,6 +142,8 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 ### Arazzo
 
 - [criteria-unique](./arazzo/criteria-unique.md): the criteria list must not contain duplicated assertions
+- [no-message-expression-without-asyncapi](./arazzo/no-message-expression-without-asyncapi.md): the `$message` runtime expression must not be used in a step that calls an OpenAPI operation or a workflow (Arazzo 1.1)
+- [no-step-requestBody-with-workflowId](./arazzo/no-step-requestBody-with-workflowId.md): a step that uses `workflowId` should not define `requestBody`
 - [outputs-defined](./arazzo/outputs-defined.md): the output value should be defined before usage
 - [parameters-unique](./arazzo/parameters-unique.md): the `parameters` list must not include duplicate parameters
 - [requestBody-replacements-unique](./arazzo/requestBody-replacements-unique.md): the `replacements` of the `requestBody` object must be unique
@@ -145,9 +152,13 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 - [spec-action-mutually-exclusive-fields](./arazzo/spec-action-mutually-exclusive-fields.md): a success or failure action must use only one of `stepId` and `workflowId`
 - [spec-action-stepId-defined](./arazzo/spec-action-stepId-defined.md): the `stepId` of a success or failure action must reference a step defined in the current workflow
 - [spec-action-workflowId-defined](./arazzo/spec-action-workflowId-defined.md): the `workflowId` of a success or failure action must reference an existing workflow
+- [spec-no-invalid-jsonpath-expressions](./arazzo/spec-no-invalid-jsonpath-expressions.md): the JSONPath expressions of a criterion, a selector object, and a payload replacement must follow the RFC 9535 syntax
+- [spec-no-invalid-runtime-expressions](./arazzo/spec-no-invalid-runtime-expressions.md): the runtime expressions in the `outputs`, the `context` of a criterion or a selector, the `reference` of a reusable object, and the `operationPath` or the `channelPath` of a step must be valid
 - [spec-outputs-invalid-map-name](./arazzo/spec-outputs-invalid-map-name.md): the names in the `outputs` of a workflow or a step must match the regular expression `^[a-zA-Z0-9\.\-_]+$`
 - [spec-querystring-parameters](./arazzo/spec-querystring-parameters.md): a step must use at most one `querystring` parameter and must not mix it with `query` parameters (Arazzo 1.1)
-- [spec-sourceDescriptions-defined](./arazzo/spec-sourceDescriptions-defined.md): a `$sourceDescriptions.<name>` reference must use the `name` of a source description defined in `sourceDescriptions`
+- [spec-reusableObject-reference-defined](./arazzo/spec-reusableObject-reference-defined.md): the `reference` of a reusable object must link to a parameter, a success action, or a failure action defined in `components`
+- [spec-sourceDescriptions-defined](./arazzo/spec-sourceDescriptions-defined.md): a `$sourceDescriptions.<name>` reference must use the `name` of a source description defined in `sourceDescriptions`, and the `operationPath` and the `channelPath` of a step must reference a source description
+- [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md): each value in the `dependsOn` list of a step must reference a defined step (Arazzo 1.1)
 - [spec-step-mutually-exclusive-fields](./arazzo/spec-step-mutually-exclusive-fields.md): a step must use only one of its mutually exclusive operation fields
 - [spec-step-operationId-resolved](./arazzo/spec-step-operationId-resolved.md): the `operationId` of a step must resolve to an operation in a source description
 - [spec-step-parameters-in-required](./arazzo/spec-step-parameters-in-required.md): a parameter must define the `in` field, unless it only reaches steps that use `workflowId`

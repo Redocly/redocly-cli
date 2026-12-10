@@ -47,6 +47,15 @@ describe('split', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('invalid YAML', async () => {
+    const testPath = join(__dirname, `invalid-yaml`);
+
+    const args = getParams(indexEntryPoint, ['split', 'openapi.yaml', '--outDir=output']);
+
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   test('swagger', async () => {
     const testPath = join(__dirname, `oas2`);
 

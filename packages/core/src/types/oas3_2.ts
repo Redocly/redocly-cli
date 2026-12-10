@@ -7,8 +7,13 @@ const Root: NodeType = {
   ...Oas3_1Types.Root,
   properties: {
     ...Oas3_1Types.Root.properties,
+    openapi: { type: 'string', pattern: /^3\.2\.\d+(-.+)?$/ },
     $self: {
       type: 'string',
+      // The official OpenAPI 3.2 JSON Schema does not allow a fragment in this field.
+      pattern: /^[^#]*$/,
+      patternMessage:
+        'The `$self` field must not contain a fragment identifier (the part that starts with `#`).',
       description:
         'This string MUST be in the form of a URI reference as defined by [RFC3986] Section 4.1. The $self field provides the self-assigned URI of this document, which also serves as its base URI in accordance with [RFC3986] Section 5.1.1. Implementations MUST support identifying the targets of API description URIs using the URI defined by this field when it is present. See Establishing the Base URI for the base URI behavior when $self is absent or relative, and see Appendix F for examples of using $self to resolve references.',
     },
@@ -212,6 +217,25 @@ const Parameter: NodeType = {
       description:
         'REQUIRED. The location of the parameter. Possible values are "query", "querystring", "header", "path" or "cookie".',
       enum: ['query', 'header', 'path', 'cookie', 'querystring'],
+    },
+    style: {
+      enum: [
+        'form',
+        'simple',
+        'label',
+        'matrix',
+        'spaceDelimited',
+        'pipeDelimited',
+        'deepObject',
+        'cookie',
+      ],
+      description:
+        'Describes how the parameter value will be serialized depending on the type of the parameter value. The default depends on the value of in: "form" for "query" and "cookie", and "simple" for "path" and "header". "cookie" parameters SHOULD use the "cookie" style; the "form" default is kept for compatibility.',
+    },
+    explode: {
+      type: 'boolean',
+      description:
+        'When this is true, parameter values of type array or object generate separate parameters for each value of the array or key-value pair of the map. For other types of parameters, or when style is "deepObject", this field has no effect. When style is "form" or "cookie", the default value is true. For all other styles, the default value is false.',
     },
   },
 };

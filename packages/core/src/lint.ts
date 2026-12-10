@@ -15,6 +15,8 @@ import { NoUnresolvedRefs } from './rules/common/no-unresolved-refs.js';
 import { Struct } from './rules/common/struct.js';
 import { normalizeTypes, type NodeType } from './types/index.js';
 import { createConfigTypes } from './types/redocly-yaml.js';
+import type { Async2Operation } from './typings/asyncapi2.js';
+import type { Async3Definition } from './typings/asyncapi3.js';
 import { isPlainObject } from './utils/is-plain-object.js';
 import type { CollectSpecData } from './utils/types.js';
 import {
@@ -29,7 +31,7 @@ import {
   type OpenRpc1Visitor,
   type RuleInstanceConfig,
 } from './visitors.js';
-import { walkDocument, type ProblemSeverity, type WalkContext } from './walk.js';
+import { walkDocument, type ProblemSeverity, type UserContext, type WalkContext } from './walk.js';
 
 // FIXME: remove this once we remove `theme` from the schema
 const { theme: _, ...propertiesWithoutTheme } = rootRedoclyConfigSchema.properties;
@@ -147,7 +149,7 @@ export async function lintDocument(opts: {
   return ctx.problems.map((problem) => config.addProblemToIgnore(problem));
 }
 
-// Loads the OpenAPI source descriptions of an Arazzo description and collects the operation ids under their `paths`.
+// Loads the OpenAPI and AsyncAPI source descriptions of an Arazzo description and collects their operation ids.
 async function collectSourceDescriptionOperationIds(opts: {
   document: Document;
   config: Config;
@@ -162,9 +164,9 @@ async function collectSourceDescriptionOperationIds(opts: {
 
   await Promise.all(
     sourceDescriptions.map(async (sourceDescription: unknown) => {
-      if (!isPlainObject(sourceDescription) || sourceDescription.type !== 'openapi') return;
-      const { url } = sourceDescription;
-      if (typeof url !== 'string') return;
+      if (!isPlainObject(sourceDescription)) return;
+      const { type, url } = sourceDescription;
+      if ((type !== 'openapi' && type !== 'asyncapi') || typeof url !== 'string') return;
 
       try {
         const sourceDocument = (await externalRefResolver.resolveDocument(
@@ -183,13 +185,30 @@ async function collectSourceDescriptionOperationIds(opts: {
           externalRefResolver,
         });
         const operationIds = new Set<string>();
-        const visitor: Oas3Visitor | Oas2Visitor = {
+        const visitor: Oas3Visitor | Oas2Visitor | Async2Visitor | Async3Visitor = {
           Paths: {
             Operation(operation: { operationId?: unknown }) {
               if (typeof operation.operationId === 'string') {
                 operationIds.add(operation.operationId);
               }
             },
+          },
+          // AsyncAPI 2: the operations of the root `channels`, not of the reusable channels in `components`
+          ChannelMap: {
+            skip: (_channels, _key, { location }) => location.pointer !== '#/channels',
+            Operation(operation: Async2Operation, { resolve }: UserContext) {
+              let operationId = operation.operationId;
+              // the traits are merged into the operation in order, so the `operationId` of the last one wins
+              for (const trait of operation.traits ?? []) {
+                operationId = resolve(trait).node?.operationId ?? operationId;
+              }
+              if (typeof operationId === 'string') operationIds.add(operationId);
+            },
+          },
+          // AsyncAPI 3: the keys of the root `operations` map, not of the reusable operations in `components`
+          Root(root: Async3Definition, { resolve }: UserContext) {
+            const operations = root.operations && resolve(root.operations).node;
+            for (const operationId of Object.keys(operations ?? {})) operationIds.add(operationId);
           },
         };
 

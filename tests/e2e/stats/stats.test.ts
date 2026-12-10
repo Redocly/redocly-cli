@@ -91,4 +91,11 @@ describe('stats', () => {
       join(testPath, 'snapshot-markdown.txt')
     );
   });
+
+  test('stats should report invalid YAML without a stack trace', async () => {
+    const testPath = join(folderPath, 'stats-invalid-yaml');
+    const args = getParams(indexEntryPoint, ['stats', 'openapi.yaml']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
 });

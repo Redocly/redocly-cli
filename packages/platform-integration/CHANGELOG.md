@@ -1,5 +1,55 @@
 # @redocly/platform-integration
 
+## 2.89.0
+
+### Minor Changes
+
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+
+### Patch Changes
+
+- Updated @redocly/config to v0.84.0.
+- Updated @redocly/openapi-core to v2.89.0.
+
+## 2.88.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.88.0.
+
+## 2.87.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.81.0.
+- Updated @redocly/openapi-core to v2.87.0.
+
+## 2.86.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.79.2.
+- Updated @redocly/openapi-core to v2.86.0.
+
+## 2.85.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.79.1.
+- Updated @redocly/openapi-core to v2.85.0.
+
+## 2.84.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.79.0.
+- Updated the `project clone` command to address the project by its organization and project IDs in the Git remote URL, also when the project is given by slugs.
+
+  Updated the `project pr create` and `project pr status` commands to call the Redocly platform API by IDs, and to show the Git command that switches a clone made with slugs to IDs.
+
+- Updated @redocly/openapi-core to v2.84.0.
+
 ## 2.83.0
 
 ### Patch Changes

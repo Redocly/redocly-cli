@@ -9,7 +9,7 @@ export { isTruthy } from './utils/is-truthy.js';
 export { keysOf } from './utils/keys-of.js';
 export { pause } from './utils/pause.js';
 export { pluralize } from './utils/pluralize.js';
-export { toAjvSchema } from './utils/to-ajv-schema.js';
+export { isPropertyExcludedFromTarget, toAjvSchema } from './utils/to-ajv-schema.js';
 export { capitalize } from './utils/capitalize.js';
 export { readFileFromUrl } from './utils/read-file-from-url.js';
 export { slash } from './utils/slash.js';
@@ -21,7 +21,7 @@ export { Oas3_2Types } from './types/oas3_2.js';
 export { AsyncApi2Types } from './types/asyncapi2.js';
 export { AsyncApi3Types } from './types/asyncapi3.js';
 export { Arazzo1Types } from './types/arazzo.js';
-export { Arazzo1_1Types } from './types/arazzo1_1.js';
+export { Arazzo1_1Types, isSelectorObject } from './types/arazzo1_1.js';
 export { Overlay1Types } from './types/overlay.js';
 export { OpenRpcTypes } from './types/openrpc.js';
 export { ConfigTypes, createConfigTypes } from './types/redocly-yaml.js';
@@ -64,6 +64,7 @@ export {
   unescapePointerFragment,
   parsePointer,
   isRef,
+  isRefWithSiblings,
   isMappingRef,
   isAbsoluteUrl,
   getDir,
@@ -74,6 +75,7 @@ export {
 export { detectSpec, getMajorSpecVersion } from './detect-spec.js';
 export { getTypes, type SpecVersion, type SpecMajorVersion } from './oas-types.js';
 export { isGraphqlRef } from './graphql/detect-graphql.js';
+export { parseRuntimeExpression } from './runtime-expressions/index.js';
 export {
   normalizeVisitors,
   type Oas3Visitor,

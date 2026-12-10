@@ -847,6 +847,13 @@ components:
         - preparing
         - completed
         - canceled
+    OrderPriority:
+      type: integer
+      description: Order priority, from 1 (low) to 3 (high).
+      enum:
+        - 1
+        - 2
+        - 3
     Order:
       type: object
       title: Order
@@ -880,6 +887,17 @@ components:
           type: integer
           minimum: 0
           readOnly: true
+        priority:
+          $ref: '#/components/schemas/OrderPriority'
+        rating:
+          description: Customer rating of the order.
+          type: integer
+          enum:
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
         createdAt:
           description: Created date.
           type: string

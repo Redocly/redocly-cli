@@ -20,7 +20,7 @@ If the selected generators are not compatible, the command stops and tells you w
 | Generator        | Emits                                                                                                                                                                                                                                                     | App peer dependency                                      |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | `typescript`     | The typed client (default).                                                                                                                                                                                                                               | none                                                     |
-| `zod`            | `<output>.zod.ts`: [Zod](https://zod.dev) schemas and [validation middleware](#runtime-validation).                                                                                                                                                       | `zod` `^3.23 \|\| ^4`                                    |
+| `zod`            | `<output>.zod.ts`: [Zod](https://zod.dev) schemas and [validation middleware](#runtime-validation).                                                                                                                                                       | `zod` `^4.6.6`                                           |
 | `tanstack-query` | `<output>.tanstack.ts`: [TanStack Query](https://tanstack.com/query) v5 [factories](#tanstack-query-factories), with `<op>InfiniteOptions` for paginated operations. React by default; `tanstack-query-vue`/`-svelte`/`-solid` change the adapter import. | `@tanstack/<framework>-query` `^5`                       |
 | `swr`            | `<output>.swr.ts`: [SWR](https://swr.vercel.app) hooks.                                                                                                                                                                                                   | `swr` `^2`                                               |
 | `mock`           | `<output>.mocks.ts`: [MSW](https://mswjs.io) v2 handlers and `create<Schema>` factories.                                                                                                                                                                  | `msw` `^2` (+ `@faker-js/faker` for `--mock-data faker`) |
@@ -426,7 +426,11 @@ The same applies to method arguments: `list_tags(type_=...)`, `ListTagsParams{Ty
 OpenAPI lets one operation use the same parameter name in two locations, such as `id` in the path and `id` in the query.
 The SDKs whose methods take one argument per parameter cannot declare that name twice, so the later parameter gets a suffix: `id_2` in Python, `$id2` in PHP, `id2` in Go and Java.
 A parameter named after an argument the method declares itself, such as `body` or `headers`, moves aside the same way.
-The wire names never change, so both values reach the API as written, and the generator reports each rename.
+So does a parameter named after a function or a type that the generated methods use.
+For example, `send` or `str` becomes `send_2` or `str_2` in Python, and a path parameter `url` becomes `url2` in Go.
+
+The wire names never change, so both values reach the API as written.
+The generator reports a name that one operation uses in two locations, and the other renames show in the method signature.
 To choose the names yourself, rename the parameter in the description.
 The TypeScript client needs no rename, because each layer of its input is a separate object.
 

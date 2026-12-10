@@ -6,6 +6,8 @@ The `score` command analyzes an OpenAPI description and produces a composite **A
 
 In addition to the top-level score, the command reports normalized subscores, raw metrics for every operation, and a list of **hotspot operations** — the endpoints most likely to cause integration friction — along with human-readable explanations.
 
+Before scoring, the command applies the decorators from the [configuration file](../configuration/index.md): those set at the top level and those set for the API in `apis`.
+
 {% admonition type="warning" name="Important" %}
 The `score` command is considered an experimental feature. This means it's still a work in progress and may go through major changes.
 
@@ -16,25 +18,27 @@ The `score` command supports OpenAPI 3.x descriptions only.
 
 The following raw metrics are collected per operation and aggregated across the document:
 
-| Metric                             | Description                                                                                                                                                                                                         |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Parameter count                    | Total parameters (path, query, header, cookie) per operation.                                                                                                                                                       |
-| Required parameter count           | How many of those parameters are required.                                                                                                                                                                          |
-| Request body presence              | Whether the operation defines a request body.                                                                                                                                                                       |
-| Top-level writable field count     | Number of non-`readOnly` top-level properties in request schemas.                                                                                                                                                   |
-| Max request/response schema depth  | Deepest nesting level in request and response schemas.                                                                                                                                                              |
-| Polymorphism count                 | Number of `oneOf`, `anyOf`, and `allOf` usages. `anyOf` is penalized more heavily because it allows ambiguous combinations of schemas, making it harder for consumers and AI agents to determine the correct shape. |
-| Property count                     | Total schema properties across request and response.                                                                                                                                                                |
-| Description coverage               | Fraction of operations, parameters, and schema properties that have descriptions.                                                                                                                                   |
-| Ambiguous identifier count         | Parameters with generic names (e.g. `id`, `name`, `type`) and no description.                                                                                                                                       |
-| Constraint coverage                | Count of constraining keywords (`enum`, `format`, `pattern`, `minimum`, `maximum`, `minLength`, `maxLength`, `discriminator`, etc.).                                                                                |
-| Request/response example coverage  | Whether request and response media types include `example` or `examples`. An operation without a request or response body needs no example for it.                                                                  |
-| Structured error response coverage | How many 4xx/5xx responses include a content schema or meaningful description.                                                                                                                                      |
-| Security scheme coverage           | Whether operations reference documented security schemes with descriptions.                                                                                                                                         |
-| Cross-operation dependency depth   | Inferred from shared `$ref` usage across operations. Operations that share many schemas form a dependency graph; deeper graphs indicate tightly coupled multi-step interactions.                                    |
+| Metric                             | Description                                                                                                                                                                                                                                                      |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parameter count                    | Total parameters (path, query, header, cookie) per operation.                                                                                                                                                                                                    |
+| Required parameter count           | How many of those parameters are required.                                                                                                                                                                                                                       |
+| Request body presence              | Whether the operation defines a request body.                                                                                                                                                                                                                    |
+| Top-level writable field count     | Number of non-`readOnly` top-level properties in request schemas.                                                                                                                                                                                                |
+| Max request/response schema depth  | Deepest nesting level in request and response schemas.                                                                                                                                                                                                           |
+| Polymorphism count                 | Number of `oneOf`, `anyOf`, and `allOf` usages. `anyOf` is penalized more heavily because it allows ambiguous combinations of schemas, making it harder for consumers and AI agents to determine the correct shape.                                              |
+| Property count                     | Total schema properties across request and response.                                                                                                                                                                                                             |
+| Description coverage               | Fraction of operations, parameters, and schema properties that have descriptions.                                                                                                                                                                                |
+| Ambiguous identifier count         | Parameters with generic names (e.g. `id`, `name`, `type`) and no description.                                                                                                                                                                                    |
+| Constraint coverage                | Fraction of schema properties that have at least one constraining keyword (`enum`, `const`, `format`, `pattern`, `minimum`, `maximum`, `minLength`, `maxLength`, etc.), also in their array items or in a schema they compose with `allOf`, `oneOf`, or `anyOf`. |
+| Request/response example coverage  | Whether request and response media types include `example` or `examples`. An operation without a request or response body needs no example for it.                                                                                                               |
+| Structured error response coverage | How many 4xx/5xx responses include a content schema or meaningful description.                                                                                                                                                                                   |
+| Cross-operation dependency depth   | Inferred from shared `$ref` usage across operations. Operations that share many schemas form a dependency graph; deeper graphs indicate tightly coupled multi-step interactions.                                                                                 |
 
 The schema, example, and dependency metrics read request bodies and success responses.
 Error responses count only toward structured error coverage.
+An `example` or `examples` on a schema property also counts as an example for its request or response.
+In OpenAPI 3.1 and 3.2, a `description` next to a parameter `$ref` counts for that parameter.
+A `description`, constraint, `example`, `examples`, or `readOnly` next to a schema property `$ref` also counts for that property.
 
 ### Subscores
 
@@ -59,6 +63,7 @@ The command identifies the operations with the lowest scores and provides reason
 
 The command also ranks the edits that raise the score by their simulated impact.
 Each recommendation names one kind of edit, the subscore it moves, the number of places it fixes, and the operations it touches.
+A place that several operations share, such as a property of a schema in `components`, counts once.
 Edits that don't change the score are left out.
 
 | Kind                    | Edit                                                                                        | Subscore               |
@@ -90,21 +95,22 @@ Each finding names the operations it affects.
 ## Usage
 
 ```bash
-redocly score <api>
-redocly score <api> [--format=<option>]
+redocly score <api>...
+redocly score <api> --format=json
+redocly score <api>... --format=ndjson
 ```
 
 ## Options
 
-| Option               | Type    | Description                                                                                                                                    |
-| -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| api                  | string  | **REQUIRED.** Path to the API description filename or alias that you want to score. Refer to [the API section](#specify-api) for more details. |
-| --config             | string  | Specify path to the [configuration file](../configuration/index.md).                                                                           |
-| --format             | string  | Format for the output.<br />**Possible values:** `stylish`, `json`. Default value is `stylish`.                                                |
-| --operation-details  | boolean | Print a per-operation metrics table sorted by property count.                                                                                  |
-| --debug-operation-id | string  | Print a detailed schema breakdown for a specific operation (by `operationId` or `METHOD /path`).                                               |
-| --help               | boolean | Show help.                                                                                                                                     |
-| --lint-config        | string  | Specify the severity level for the configuration file. <br/> **Possible values:** `warn`, `error`, `off`. Default value is `warn`.             |
+| Option               | Type     | Description                                                                                                                                                                                                                        |
+| -------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| apis                 | [string] | **REQUIRED.** Paths to the API description filenames or aliases that you want to score. A glob scores every file it matches. An API that fails doesn't stop the others. Refer to [the API section](#specify-api) for more details. |
+| --config             | string   | Specify path to the [configuration file](../configuration/index.md).                                                                                                                                                               |
+| --format             | string   | Format for the output. `json` takes one API.<br />**Possible values:** `stylish`, `json`, `ndjson`. Default value is `stylish`.                                                                                                    |
+| --operation-details  | boolean  | Print a per-operation metrics table sorted by property count. Only the `stylish` format prints it.                                                                                                                                 |
+| --debug-operation-id | string   | Print a detailed schema breakdown for a specific operation (by `operationId` or `METHOD /path`). Not available with `ndjson`.                                                                                                      |
+| --help               | boolean  | Show help.                                                                                                                                                                                                                         |
+| --lint-config        | string   | Specify the severity level for the configuration file. <br/> **Possible values:** `warn`, `error`, `off`. Default value is `warn`.                                                                                                 |
 
 ## Examples
 
@@ -141,7 +147,7 @@ The default output format shows a human-readable summary in your terminal.
   Polymorphism Clarity     [████████████████████] 100%
   Discoverability          [████████████████████] 100%
 
-  Top 3 Hotspot Operations
+  Top 2 Hotspot Operations
 
   POST /orders (createOrder)
     Agent Readiness: 38.7
@@ -166,6 +172,28 @@ redocly score openapi.yaml --format=json
 The JSON output includes the full data: top-level scores, subscores, per-operation raw metrics, per-operation scores, dependency depths, hotspot details with reasoning, the reachable score, the recommendations sorted by impact, and the design findings.
 
 The JSON format is suitable for CI pipelines, quality gates, or feeding results into dashboards.
+
+#### NDJSON output
+
+Use `--format=ndjson` to score several API descriptions in one run:
+
+```bash
+redocly score users.yaml orders.yaml --format=ndjson
+```
+
+The command prints one JSON line for each API, in the order of the arguments, as soon as it finishes that API.
+A glob gives a line for each file it matches, sorted by path.
+Each line has the fields of the JSON output, plus `api` and `totalTimeMs`.
+`api` is the argument as you passed it, or the matched path for a glob.
+`totalTimeMs` is the time to score that API in milliseconds.
+
+When the command can't score an API, the line has `error` instead of the scores, and the command goes on with the next API.
+The command exits with code `1` when any API fails.
+
+```json
+{"api":"users.yaml","totalTimeMs":412,"agentReadiness":81.9,"reachableScore":86.8,...}
+{"api":"orders.yaml","totalTimeMs":35,"error":"Failed to parse API description at orders.yaml: ..."}
+```
 
 ### Rank the edits that raise the score
 
