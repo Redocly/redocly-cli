@@ -101,12 +101,12 @@ async function walkApi(
         collectDescription(node, ctx.location);
       },
     },
-    // The walk skips a $ref that does not resolve, so this hook records it.
     ref: {
       enter(node, ctx, resolved) {
         // The `any` hook gets the $ref target, so it does not see a description next to the $ref.
         // A $ref in a scalar value, such as an `example`, is data, so its keys stay out.
         if (ctx.type.name !== 'scalar') collectDescription(node, ctx.location);
+        // The walk skips a $ref that does not resolve, so this hook records it.
         const ref = node.$ref;
         const sourceFile = ctx.location.source.absoluteRef;
         if (isAbsoluteUrl(sourceFile) || isAbsoluteUrl(ref)) return;
