@@ -915,7 +915,7 @@ describe('Oas3.2 struct', () => {
               "source": "foobar.yaml",
             },
           ],
-          "message": "The "$self" field must match the pattern "^[^#]*$".",
+          "message": "The \`$self\` field must not contain a fragment identifier (the part that starts with \`#\`).",
           "ruleId": "struct",
           "severity": "error",
           "suggest": [],

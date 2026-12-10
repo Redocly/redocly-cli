@@ -330,7 +330,7 @@ describe('Arazzo 1.1 lint', () => {
               "source": "arazzo.yaml",
             },
           ],
-          "message": "The "$self" field must match the pattern "^[^#]*$".",
+          "message": "The \`$self\` field must not contain a fragment identifier (the part that starts with \`#\`).",
           "ruleId": "struct",
           "severity": "error",
           "suggest": [],

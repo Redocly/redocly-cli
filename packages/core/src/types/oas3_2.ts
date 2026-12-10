@@ -12,6 +12,8 @@ const Root: NodeType = {
       type: 'string',
       // The official OpenAPI 3.2 JSON Schema does not allow a fragment in this field.
       pattern: /^[^#]*$/,
+      patternMessage:
+        'The `$self` field must not contain a fragment identifier (the part that starts with `#`).',
       description:
         'This string MUST be in the form of a URI reference as defined by [RFC3986] Section 4.1. The $self field provides the self-assigned URI of this document, which also serves as its base URI in accordance with [RFC3986] Section 5.1.1. Implementations MUST support identifying the targets of API description URIs using the URI defined by this field when it is present. See Establishing the Base URI for the base URI behavior when $self is absent or relative, and see Appendix F for examples of using $self to resolve references.',
     },
