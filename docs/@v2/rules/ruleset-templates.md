@@ -434,6 +434,7 @@ rules:
   spec-step-operationId-resolved: error
   spec-step-parameters-in-required: error
   spec-step-workflowId-defined: error
+  step-dependsOn-unique: error
   step-onFailure-unique: warn
   step-onSuccess-unique: warn
   stepId-unique: error
