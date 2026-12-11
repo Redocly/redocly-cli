@@ -200,6 +200,12 @@ describe('inline schema composition across generators (issue #3513)', () => {
     expect(pyPydantic).toContain('class OrderTotal(BaseModel):');
     expect(pyPydantic).toContain('class CreateOrderRequest(BaseModel):');
     expect(pyPydantic).toContain('total: OrderTotal');
+    expect(pyPydantic.indexOf('class OrderTotal(BaseModel):')).toBeLessThan(
+      pyPydantic.indexOf('class Order(BaseModel):')
+    );
+    expect(pyPydantic.indexOf('class OrderLinesItem(BaseModel):')).toBeLessThan(
+      pyPydantic.indexOf('class Order(BaseModel):')
+    );
   });
 
   it('does not collide lifted model names with SDK runtime types like ApiError', async () => {

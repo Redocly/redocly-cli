@@ -343,12 +343,20 @@ export function liftInlineAllOf(model: ApiModel): ApiModel {
   };
 
   let schemasChanged = false;
-  const nextSchemas = model.schemas.map((named) => {
+  const nextSchemas: NamedSchemaModel[] = [];
+  for (const named of model.schemas) {
+    const start = added.length;
     const walked = walkSchema(named.schema, named.name, false);
-    if (walked === named.schema) return named;
-    schemasChanged = true;
-    return { ...named, schema: walked };
-  });
+    if (walked === named.schema) {
+      nextSchemas.push(named);
+    } else {
+      schemasChanged = true;
+      // Emit models lifted from `named` before `named` itself so declaration-order
+      // targets (e.g. Python/Pydantic) never hit forward-reference errors.
+      nextSchemas.push(...added.slice(start), { ...named, schema: walked });
+    }
+  }
+  const serviceAddedStart = added.length;
 
   const walkParams = <T extends { readonly name: string; readonly schema: SchemaModel }>(
     params: readonly T[],
@@ -424,7 +432,7 @@ export function liftInlineAllOf(model: ApiModel): ApiModel {
 
   return {
     ...model,
-    schemas: [...nextSchemas, ...added],
+    schemas: [...nextSchemas, ...added.slice(serviceAddedStart)],
     services: nextServices,
   };
 }

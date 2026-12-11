@@ -301,8 +301,14 @@ describe('liftInlineAllOf', () => {
     expect(names).toContain('CreateOrderRequest');
     expect(names).toContain('CreateOrderResponse');
 
-    const liftedOrder = lifted.schemas[1].schema;
+    const liftedOrder = lifted.schemas.find((s) => s.name === 'Order')!.schema;
     expect(liftedOrder.kind).toBe('object');
+    // Models lifted from `Order` must precede `Order` so declaration-order emitters avoid forward references.
+    const orderIdx = names.indexOf('Order');
+    expect(names.indexOf('OrderTotal2')).toBeLessThan(orderIdx);
+    expect(names.indexOf('OrderDiscount')).toBeLessThan(orderIdx);
+    expect(names.indexOf('OrderLinesItem')).toBeLessThan(orderIdx);
+    expect(names.indexOf('OrderAdjustmentsValue')).toBeLessThan(orderIdx);
     if (liftedOrder.kind === 'object') {
       expect(liftedOrder.properties.find((p) => p.name === 'total')?.schema).toEqual({
         kind: 'ref',
