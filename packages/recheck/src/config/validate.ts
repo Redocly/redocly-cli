@@ -1277,7 +1277,11 @@ export async function validate(
     | undefined;
   let { enabled: markdocEnabled, schema: markdocSchema } = resolveMarkdocConfig(rawMarkdoc);
   // Runs before the early return below, so the warning is not skipped.
-  warnMarkdocRulesWithoutParsing(resolvedConfig, markdocEnabled, warn);
+  // An invalid `markdoc` value reads as off, and its error is reported, so it gets no warning.
+  const isMarkdocInvalid = structureErrors.some(
+    (error) => error.path === '/markdoc' || error.path?.startsWith('/markdoc/')
+  );
+  if (!isMarkdocInvalid) warnMarkdocRulesWithoutParsing(resolvedConfig, markdocEnabled, warn);
   if (structureErrors.length > 0) {
     return {
       isValid: false,

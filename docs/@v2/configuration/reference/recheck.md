@@ -237,7 +237,7 @@ Use a rule object to change a preset rule's options or to add a rule.
 - [Rules object](#rules-object)
 - Overrides for rules that are in effect.
   A severity string changes the severity.
-  A rule object changes the fields it lists.
+  A rule object changes the fields it lists, and its `assertions` merge by assertion id.
   A name that is not in effect is a configuration error.
 
 {% /table %}

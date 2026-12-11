@@ -1,0 +1,20 @@
+
+📋 Found 1 issue(s):
+
+line-length               ./tests/e2e/recheck/api-override-excludes/openapi.yaml:5:96 Line length (Expected: 80; Actual: 147)
+
+   1 error(s)
+
+unknown format "uri" ignored in schema at path "#/properties/link"
+unknown format "uri" ignored in schema at path "#/properties/link"
+🏃 Running recheck on: 2 description(s) in 2 API description(s)
+
+🔧 Running 53 rule(s)...
+   Found 0 markdown file(s)
+
+   Annotations prepared: 1
+
+❌ Found 1 error(s). Exiting with code 1.
+   Completed in <test>ms
+
+Exit code: 1

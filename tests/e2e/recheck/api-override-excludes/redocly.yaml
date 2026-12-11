@@ -1,0 +1,10 @@
+extends:
+  - recheck/markdown
+recheck:
+  excludes:
+    - '**/internal.yaml'
+  apiDescriptions:
+    rules:
+      recheck/line-length:
+        excludes:
+          - '**/draft.yaml'

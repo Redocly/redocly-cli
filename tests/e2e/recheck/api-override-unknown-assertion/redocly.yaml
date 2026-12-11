@@ -1,0 +1,8 @@
+extends:
+  - recheck/markdown
+recheck:
+  apiDescriptions:
+    rules:
+      recheck/line-length:
+        assertions:
+          nonexistent: {}
