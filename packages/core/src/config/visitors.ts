@@ -19,27 +19,18 @@ import type { Plugin } from './types.js';
 export type PluginsCollectorVisitorData = {
   plugins: (PluginResolveInfo | Plugin)[];
   rootConfigDir: string;
-  skipPluginEval?: boolean;
 };
 
 function collectorHandleNode(node: unknown, ctx: UserContext) {
   if (isPlainObject(node) && Array.isArray(node.plugins)) {
-    const { plugins, rootConfigDir, skipPluginEval } =
-      ctx.getVisitorData() as PluginsCollectorVisitorData;
+    const { plugins, rootConfigDir } = ctx.getVisitorData() as PluginsCollectorVisitorData;
     plugins.push(
       ...node.plugins.map((p: string | Plugin) => {
-        try {
-          return preResolvePluginPath(
-            p,
-            ctx.location.source.absoluteRef.replace(/^file:\/\//, ''), // remove file URL prefix for OpenAPI language server
-            rootConfigDir
-          );
-        } catch (error) {
-          if (!skipPluginEval || !isString(p)) {
-            throw error;
-          }
-          return { rawPath: p, isModule: false };
-        }
+        return preResolvePluginPath(
+          p,
+          ctx.location.source.absoluteRef.replace(/^file:\/\//, ''), // remove file URL prefix for OpenAPI language server
+          rootConfigDir
+        );
       })
     );
   }

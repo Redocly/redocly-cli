@@ -1,3 +1,0 @@
-plugins:
-  - '@redocly/portal-plugin-async-api'
-  - ./plugins/missing.js

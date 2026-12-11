@@ -46,8 +46,7 @@ import {
 } from './utils.js';
 
 export type PluginResolveInfo = {
-  // absent for a plugin that was not found while plugin code is not evaluated
-  absolutePath?: string;
+  absolutePath: string;
   rawPath: string;
   isModule: boolean;
 };
@@ -110,14 +109,9 @@ export async function resolveConfig({
     resolvedPlugins = [...instantiatedPlugins, defaultPlugin, ...extraPlugins];
   } else {
     rootConfigDir = path.dirname(configPath ?? '');
-    pluginsOrPaths = collectConfigPlugins(
-      rootDocument,
-      resolvedRefMap,
-      rootConfigDir,
-      skipPluginEval
-    );
+    pluginsOrPaths = collectConfigPlugins(rootDocument, resolvedRefMap, rootConfigDir);
     const plugins = await resolvePlugins(
-      pluginsOrPaths.map((p) => (isPluginResolveInfo(p) ? p.absolutePath : p)).filter(isDefined),
+      pluginsOrPaths.map((p) => (isPluginResolveInfo(p) ? p.absolutePath : p)),
       rootConfigDir,
       skipPluginEval
     );
@@ -144,7 +138,7 @@ export async function resolveConfig({
   const pluginPaths = pluginsOrPaths.length
     ? pluginsOrPaths
         .map((p) =>
-          isPluginResolveInfo(p) && (p.isModule || !p.absolutePath)
+          isPluginResolveInfo(p) && p.isModule
             ? p.rawPath
             : p.absolutePath && path.relative(rootConfigDir, p.absolutePath)
         )
@@ -179,7 +173,7 @@ export const preResolvePluginPath = (
   plugin: string | Plugin,
   base: string,
   rootConfigDir: string
-): Plugin | Required<PluginResolveInfo> => {
+): Plugin | PluginResolveInfo => {
   if (!isString(plugin)) {
     return plugin;
   }
@@ -229,7 +223,7 @@ export async function resolvePlugins(
               plugin,
               path.join(configDir, CONFIG_FILE_NAME),
               configDir
-            ) as Required<PluginResolveInfo>
+            ) as PluginResolveInfo
           ).absolutePath;
 
       if (!hasCachedPlugin(absolutePluginPath)) {
@@ -299,7 +293,7 @@ export async function resolvePlugins(
               plugin,
               path.join(configDir, CONFIG_FILE_NAME),
               configDir
-            ) as Required<PluginResolveInfo>
+            ) as PluginResolveInfo
           ).absolutePath;
       if (!resolvedPlugins.has(absolutePath)) {
         resolvedPlugins.add(absolutePath);

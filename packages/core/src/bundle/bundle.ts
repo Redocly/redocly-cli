@@ -23,10 +23,9 @@ import { bundleDocument, type CoreBundleOptions } from './bundle-document.js';
 export function collectConfigPlugins(
   document: Document,
   resolvedRefMap: ResolvedRefMap,
-  rootConfigDir: string,
-  skipPluginEval = false
+  rootConfigDir: string
 ) {
-  const visitorsData: PluginsCollectorVisitorData = { plugins: [], rootConfigDir, skipPluginEval };
+  const visitorsData: PluginsCollectorVisitorData = { plugins: [], rootConfigDir };
   const ctx: BundleContext = {
     problems: [],
     specVersion: 'config',
