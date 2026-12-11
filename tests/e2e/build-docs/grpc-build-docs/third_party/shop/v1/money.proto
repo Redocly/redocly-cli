@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package shop.v1;
+
+// An amount of money in a currency.
+message Money {
+  string currency_code = 1;
+  int64 units = 2;
+}

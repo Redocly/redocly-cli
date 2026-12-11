@@ -1,4 +1,4 @@
-export type SpecType = 'openapi' | 'asyncapi' | 'graphql';
+export type SpecType = 'openapi' | 'asyncapi' | 'graphql' | 'grpc';
 
 export type BuildDocsOptions = {
   output: string;
@@ -20,5 +20,6 @@ export type BuildDocsArgv = {
   openapi?: string | Record<string, unknown>;
   asyncapi?: string | Record<string, unknown>;
   graphql?: string | Record<string, unknown>;
+  grpc?: string | Record<string, unknown>;
   inlineBundle: boolean;
 };

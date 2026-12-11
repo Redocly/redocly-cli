@@ -132,6 +132,67 @@ describe('build-docs', () => {
     });
   });
 
+  test('build docs for a gRPC description using the grpc config options', async () => {
+    const testPath = join(folderPath, 'grpc-build-docs');
+    const args = getParams(indexEntryPoint, ['build-docs', 'protos/cafe/v1/cafe.proto']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+
+    const output = readFileSync(join(testPath, 'redoc-static.html'), 'utf8');
+    expect(output).toContain('<title>Cafe API</title>');
+    expect(output).toContain('"entry":"protos/cafe/v1/cafe.proto"');
+    expect(output).toContain('"path":"third_party/shop/v1/money.proto"');
+    expect(output).toContain(
+      'const __redoc_options = {"info":{"title":"Cafe API","version":"v1"},"servers":[{"url":"grpcs://grpc.cafe.example.com:443","description":"Production"}],"skipBundle":true,"disableTelemetry":true};'
+    );
+  });
+
+  test('rejects a gRPC description with an import that is not found', async () => {
+    const testPath = join(folderPath, 'grpc-build-docs');
+    const args = getParams(indexEntryPoint, ['build-docs', 'missing-import.proto']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(
+      join(testPath, 'missing-import-snapshot.txt')
+    );
+  });
+
+  describe('build docs for a remote gRPC description', () => {
+    const testPath = join(folderPath, 'remote-grpc-build-docs');
+    let server: Server;
+    let entryUrl: string;
+
+    beforeAll(async () => {
+      server = createServer((request, response) => {
+        const file = join(folderPath, 'grpc-build-docs', request.url ?? '');
+        if (existsSync(file)) {
+          response.end(readFileSync(file));
+        } else {
+          response.writeHead(404).end();
+        }
+      });
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
+      entryUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/protos/cafe/v1/cafe.proto`;
+    });
+
+    afterAll(() => {
+      server.close();
+    });
+
+    test('loads the imports over HTTP from the import paths', async () => {
+      const args = getParams(indexEntryPoint, [
+        'build-docs',
+        entryUrl,
+        '--grpc.importPaths=../../../third_party',
+      ]);
+      const result = await runCommandAsync('node', args, { testPath });
+      await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+
+      const output = readFileSync(join(testPath, 'redoc-static.html'), 'utf8');
+      expect(output).toContain('"path":"third_party/shop/v1/money.proto"');
+    });
+  });
+
   test('build docs for a Swagger 2.0 description', async () => {
     const testPath = join(folderPath, 'swagger-build-docs');
     const args = getParams(indexEntryPoint, ['build-docs', 'swagger.yaml']);

@@ -13,9 +13,9 @@ import {
 } from '@redocly/openapi-core';
 import { cyan } from 'colorette';
 import { writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import * as path from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { convertSwagger2OpenAPI } from 'redoc';
+import { convertSwagger2OpenAPI, parseProto } from 'redoc';
 
 import { renderBanner } from '../../utils/banner.js';
 import {
@@ -49,19 +49,25 @@ export const handlerBuildCommand = async ({
 
   const [{ path: pathToApi, alias }] = await getFallbackApisOrExit([argv.api], config);
 
-  const apiRef = isAbsoluteUrl(pathToApi) ? pathToApi : resolve(pathToApi);
+  const apiRef = isAbsoluteUrl(pathToApi) ? pathToApi : path.resolve(pathToApi);
   const aliasConfig = config.forAlias(alias);
-  const { definition, specType } = await loadDefinition(apiRef, aliasConfig, collectSpecData).catch(
-    (error) => handleError(error, apiRef)
-  );
-  for (const optionsKey of ['openapi', 'asyncapi', 'graphql'] as const) {
+  const grpcOptions = isProtoRef(apiRef)
+    ? getRedocOptions(argv.grpc, aliasConfig, 'grpc')
+    : undefined;
+  const { definition, specType } = await (
+    grpcOptions
+      ? loadProtoDefinition(apiRef, grpcOptions.importPaths, aliasConfig)
+      : loadDefinition(apiRef, aliasConfig, collectSpecData)
+  ).catch((error) => handleError(error, apiRef));
+  for (const optionsKey of ['openapi', 'asyncapi', 'graphql', 'grpc'] as const) {
     if (optionsKey !== specType && argv[optionsKey] !== undefined) {
       logger.warn(
         `Ignoring --${optionsKey} because this API description uses --${specType} options.\n`
       );
     }
   }
-  const redocOptions = getRedocOptions(argv[specType], aliasConfig, specType);
+  const { importPaths: _importPaths, ...redocOptions } =
+    grpcOptions ?? getRedocOptions(argv[specType], aliasConfig, specType);
 
   const options = {
     output: argv.o,
@@ -119,7 +125,83 @@ async function loadDefinition(
       return { definition: parsed, specType: 'asyncapi' };
     default:
       throw new HandledError(
-        `build-docs renders OpenAPI, AsyncAPI, and GraphQL. This file is ${unsupportedSpecNames[specVersion] ?? specVersion}.`
+        `build-docs renders OpenAPI, AsyncAPI, GraphQL, and gRPC. This file is ${unsupportedSpecNames[specVersion] ?? specVersion}.`
       );
   }
+}
+
+function isProtoRef(ref: string): boolean {
+  return /\.proto$/i.test(isAbsoluteUrl(ref) ? new URL(ref).pathname : ref);
+}
+
+async function loadProtoDefinition(
+  apiRef: string,
+  importPaths: unknown,
+  config: Config
+): Promise<{ definition: Record<string, unknown>; specType: SpecType }> {
+  const layout = protoLayout(apiRef, [importPaths ?? []].flat().map(String), config.configPath);
+  const resolver = new BaseResolver(config.resolve);
+  const missing: string[] = [];
+  const definition = await parseProto({
+    entry: layout.entry,
+    importPaths: [...layout.importPaths, ''],
+    read: (file) =>
+      resolver
+        .loadExternalRef(
+          isAbsoluteUrl(layout.root)
+            ? new URL(file, layout.root).href
+            : path.join(layout.root, file)
+        )
+        .then(
+          (source) => source.body,
+          () => undefined
+        ),
+    onMissingImport: ({ message }) => missing.push(message),
+    onAmbiguousImport: ({ message }) => logger.warn(`${message}\n`),
+  }).catch((error: Error) => {
+    throw new HandledError(`Failed to parse API description at ${apiRef}:\n\n  - ${error.message}`);
+  });
+  if (missing.length > 0) {
+    throw new HandledError(
+      `Failed to resolve the imports of ${apiRef}:\n\n  - ${missing.join('\n  - ')}\n\n` +
+        `Add the folder that contains each import to grpc.importPaths in redocly.yaml.`
+    );
+  }
+  return { definition, specType: 'grpc' };
+}
+
+function protoLayout(
+  apiRef: string,
+  importPaths: string[],
+  configPath?: string
+): { root: string; entry: string; importPaths: string[] } {
+  const url = isAbsoluteUrl(apiRef) ? new URL(apiRef) : undefined;
+  const paths = url ? path.posix : path;
+  const entry = url ? url.pathname : apiRef;
+  const base = url
+    ? path.posix.dirname(url.pathname)
+    : configPath
+      ? path.dirname(path.resolve(configPath))
+      : process.cwd();
+  const folders = [
+    paths.dirname(entry),
+    ...importPaths.map((folder) => paths.resolve(base, folder)),
+  ];
+  let root = base;
+  while (folders.some((folder) => isOutside(paths, root, folder)) && paths.dirname(root) !== root) {
+    root = paths.dirname(root);
+  }
+  const fromRoot = (target: string) => paths.relative(root, target).split(paths.sep).join('/');
+  return {
+    root: url ? new URL(path.posix.join(root, '/'), url).href : root,
+    entry: fromRoot(entry),
+    importPaths: folders.slice(1).map(fromRoot),
+  };
+}
+
+function isOutside(paths: typeof path, folder: string, target: string): boolean {
+  const fromFolder = paths.relative(folder, target);
+  return (
+    fromFolder === '..' || fromFolder.startsWith(`..${paths.sep}`) || paths.isAbsolute(fromFolder)
+  );
 }

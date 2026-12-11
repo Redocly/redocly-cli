@@ -121,10 +121,9 @@ export async function getPageHTML(
     : `<link rel="modulepreload" href="${redocBundleUrl}" integrity="${getRedocStandaloneSri()}" crossorigin="anonymous" />` +
       css;
 
-  const definitionTitle =
-    typeof definition === 'string'
-      ? undefined
-      : (definition.info as { title?: string } | undefined)?.title;
+  const definitionInfo = typeof definition === 'string' ? undefined : definition.info;
+  const definitionTitle = ((definitionInfo ?? redocOptions.info) as { title?: string } | undefined)
+    ?.title;
 
   const templateData = {
     redocHTML: `

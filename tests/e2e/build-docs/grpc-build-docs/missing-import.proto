@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package cafe.v1;
+
+import "shop/v1/tax.proto";
+
+service PaymentService {
+  rpc Pay(PayRequest) returns (PayRequest);
+}
+
+message PayRequest {
+  string order_id = 1;
+}
