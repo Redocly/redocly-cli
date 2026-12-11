@@ -3,8 +3,9 @@ import { newLineRe } from '../../core/line-endings.js';
 import { TECHNICAL_PROPER_NOUNS } from '../../data/proper-nouns.js';
 import type { ScopedSegment } from '../../scopes/types.js';
 import type { NormalizedRule, Problem, Fix, CapitalizationAssertion } from '../../types/index.js';
+import { checkRegex } from '../option-checks.js';
 import { formatTemplate } from '../token/messages.js';
-import type { ScopeRule, ScopeRuleContext } from '../types.js';
+import type { OptionSchema, ScopeRule, ScopeRuleContext, ValidateOptions } from '../types.js';
 import {
   apTitleCase,
   chicagoTitleCase,
@@ -169,4 +170,41 @@ const fix = async (rule: NormalizedRule, file: string, ctx: ScopeRuleContext): P
   return fixes;
 };
 
-export const capitalization: ScopeRule = { id: 'capitalization', fixable: true, execute, fix };
+const optionSchemas: Record<string, OptionSchema> = {
+  builtinVocabulary: {
+    type: 'boolean',
+    errorMessage: 'Capitalization option "builtinVocabulary" must be a boolean',
+  },
+  match: {
+    type: 'string',
+    minLength: 1,
+    errorMessage:
+      'Capitalization requires a non-empty string "match" ' +
+      '($title, $sentence, $lower, $upper, or a regex pattern)',
+  },
+  style: {
+    enum: ['ap', 'chicago'],
+    errorMessage: 'Capitalization option "style" must be "ap" or "chicago"',
+  },
+  exceptions: {
+    type: 'array',
+    items: { type: 'string', minLength: 1 },
+    errorMessage: 'Capitalization option "exceptions" must be an array of non-empty strings',
+  },
+};
+
+const validateOptions: ValidateOptions = (options, path) => {
+  const { match } = options;
+  if (typeof match !== 'string' || DOLLAR_STYLES.has(match)) return [];
+  return checkRegex(match, 'Capitalization "match"', `${path}.match`);
+};
+
+export const capitalization: ScopeRule = {
+  id: 'capitalization',
+  fixable: true,
+  requiredOptions: ['match'],
+  optionSchemas,
+  validateOptions,
+  execute,
+  fix,
+};

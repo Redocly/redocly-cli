@@ -1,4 +1,5 @@
 import type { Token } from '../../parser/types.js';
+import { checkCountBounds, checkMinNotAboveMax } from '../option-checks.js';
 import type { TokenRule } from '../types.js';
 import { filterByPredicate } from './helpers.js';
 
@@ -18,9 +19,21 @@ export const listLength: TokenRule = {
     // Declared as `undefined` so it is an accepted option. No value means no upper bound.
     max: undefined,
   },
+  optionSchemas: {
+    min: { type: 'number', errorMessage: 'List-length option "min" must be a number' },
+    max: { type: 'number', errorMessage: 'List-length option "max" must be a number' },
+  },
+  validateOptions(options, path) {
+    return [
+      ...checkMinNotAboveMax('list-length', options, path),
+      ...checkCountBounds('list-length', options, path),
+    ];
+  },
   check(ctx) {
     const min = Number(ctx.config.min ?? 2);
-    const max = ctx.config.max === undefined ? undefined : Number(ctx.config.max);
+    // Config validation accepts an option without a value, so an empty `max:` is no bound too.
+    const maxOption = ctx.config.max;
+    const max = maxOption === undefined || maxOption === null ? undefined : Number(maxOption);
 
     for (const list of filterByPredicate(ctx.tree, isList, (token) => token.children)) {
       const count = list.children.filter((token) => token.type === 'listItemPrefix').length;

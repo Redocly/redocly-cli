@@ -2,8 +2,9 @@ import { overlapsAnyRange } from '../../core/inline-code.js';
 import { newLineRe, offsetToLineColumn } from '../../core/line-endings.js';
 import type { ScopedSegment } from '../../scopes/types.js';
 import type { NormalizedRule, Problem, Fix, RepetitionAssertion } from '../../types/index.js';
+import { checkRegex } from '../option-checks.js';
 import { formatTemplate } from '../token/messages.js';
-import type { ScopeRule, ScopeRuleContext } from '../types.js';
+import type { OptionSchema, ScopeRule, ScopeRuleContext, ValidateOptions } from '../types.js';
 import { nonProseRanges } from '../utils.js';
 
 interface Token {
@@ -159,4 +160,30 @@ const fix = async (rule: NormalizedRule, file: string, ctx: ScopeRuleContext): P
   return fixes;
 };
 
-export const repetition: ScopeRule = { id: 'repetition', fixable: true, execute, fix };
+const optionSchemas: Record<string, OptionSchema> = {
+  pattern: {
+    type: 'string',
+    minLength: 1,
+    errorMessage: 'Repetition option "pattern" must be a non-empty string',
+  },
+  ignoreCase: {
+    type: 'boolean',
+    errorMessage: 'Repetition option "ignoreCase" must be a boolean',
+  },
+  includeCode: {
+    type: 'boolean',
+    errorMessage: 'Repetition option "includeCode" must be a boolean',
+  },
+};
+
+const validateOptions: ValidateOptions = (options, path) =>
+  checkRegex(options.pattern, 'Repetition "pattern"', `${path}.pattern`);
+
+export const repetition: ScopeRule = {
+  id: 'repetition',
+  fixable: true,
+  optionSchemas,
+  validateOptions,
+  execute,
+  fix,
+};

@@ -3,7 +3,7 @@ import type { ScopedSegment } from '../../scopes/types.js';
 import type { MaxImageSizeAssertion } from '../../types/assertions.js';
 import type { Problem, NormalizedRule } from '../../types/index.js';
 import { getImageDestinations, hasOverlap } from '../token/helpers.js';
-import type { ScopeRule, ScopeRuleContext } from '../types.js';
+import type { OptionSchema, ScopeRule, ScopeRuleContext } from '../types.js';
 
 function getFileExtension(filePath: string): string {
   const lastDot = filePath.lastIndexOf('.');
@@ -80,4 +80,21 @@ const execute = async (
   return problems;
 };
 
-export const maxImageSize: ScopeRule = { id: 'max-image-size', fixable: false, execute };
+const optionSchemas: Record<string, OptionSchema> = {
+  maxSizeKB: {
+    type: 'number',
+    errorMessage: 'Max-image-size option "maxSizeKB" must be a number',
+  },
+  extensions: {
+    type: 'array',
+    items: { type: 'string' },
+    errorMessage: 'Max-image-size option "extensions" must be an array of strings',
+  },
+};
+
+export const maxImageSize: ScopeRule = {
+  id: 'max-image-size',
+  fixable: false,
+  optionSchemas,
+  execute,
+};

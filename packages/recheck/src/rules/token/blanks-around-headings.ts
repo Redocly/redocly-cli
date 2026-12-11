@@ -55,6 +55,19 @@ export const blanksAroundHeadings: TokenRule = {
     linesAbove: 1,
     linesBelow: 1,
   },
+  // One number for all headings, or one number for each heading level.
+  optionSchemas: {
+    linesAbove: {
+      anyOf: [{ type: 'number' }, { type: 'array', items: { type: 'number' } }],
+      errorMessage:
+        'Option "linesAbove" for assertion "blanks-around-headings" must be a number or an array of numbers',
+    },
+    linesBelow: {
+      anyOf: [{ type: 'number' }, { type: 'array', items: { type: 'number' } }],
+      errorMessage:
+        'Option "linesBelow" for assertion "blanks-around-headings" must be a number or an array of numbers',
+    },
+  },
   check(ctx) {
     const getLinesAbove = getLinesFunction(ctx.config.linesAbove);
     const getLinesBelow = getLinesFunction(ctx.config.linesBelow);

@@ -83,6 +83,7 @@ Set `includeCode: true` on `swap`, `pattern`, `repetition`, or `consistency` to 
 
 Each rule has one or more assertions under `assertions`, keyed by assertion id.
 The [Markdown rules](./rules.md) are also assertions, keyed by rule name, and a rule can combine both kinds.
+An unknown option, a value of the wrong type, or a pattern that is not a valid regex is a configuration error.
 
 | Assertion              | Checks                                                    | Fixable |
 | ---------------------- | --------------------------------------------------------- | ------- |
@@ -115,13 +116,13 @@ assertions:
       in order to: to
 ```
 
-| Option         | Type    | Required | Description                                                                                             |
-| -------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------- |
-| `pairs`        | object  | Yes      | Text to find mapped to its replacement.                                                                 |
-| `ignoreCase`   | boolean | No       | Match without regard to case. Default `false`.                                                          |
-| `wordBoundary` | boolean | No       | Match whole words only. Default `false`.                                                                |
-| `keysAreRegex` | boolean | No       | Treat each key as a regex, for example `favou?rite`. An invalid regex matches nothing. Default `false`. |
-| `includeCode`  | boolean | No       | Also match inside inline code spans. Default `false`.                                                   |
+| Option         | Type    | Required | Description                                                           |
+| -------------- | ------- | -------- | --------------------------------------------------------------------- |
+| `pairs`        | object  | Yes      | Text to find mapped to its replacement.                               |
+| `ignoreCase`   | boolean | No       | Match without regard to case. Default `false`.                        |
+| `wordBoundary` | boolean | No       | Match whole words only. Default `false`.                              |
+| `keysAreRegex` | boolean | No       | Treat each key as a regex, for example `favou?rite`. Default `false`. |
+| `includeCode`  | boolean | No       | Also match inside inline code spans. Default `false`.                 |
 
 Message placeholders: the replacement, then the matched text.
 With the pair `utilize: use`, the message `'Use "%s" instead of "%s".'` prints `Use "use" instead of "utilize".`
@@ -139,12 +140,12 @@ assertions:
       - '\breally\b'
 ```
 
-| Option        | Type     | Required | Description                                                    |
-| ------------- | -------- | -------- | -------------------------------------------------------------- |
-| `tokens`      | [string] | Yes      | Regex patterns. An invalid pattern matches nothing.            |
-| `ignoreCase`  | boolean  | No       | Match without regard to case. Default `false`.                 |
-| `nonword`     | boolean  | No       | Do not add word boundaries around each token. Default `false`. |
-| `includeCode` | boolean  | No       | Also match inside inline code spans. Default `false`.          |
+| Option        | Type     | Required | Description                                                                                 |
+| ------------- | -------- | -------- | ------------------------------------------------------------------------------------------- |
+| `tokens`      | [string] | Yes      | Regex patterns.                                                                             |
+| `ignoreCase`  | boolean  | No       | Match without regard to case. Default `false`.                                              |
+| `nonword`     | boolean  | No       | Has no effect. The rule adds no word boundaries: use `\b` in a token to match a whole word. |
+| `includeCode` | boolean  | No       | Also match inside inline code spans. Default `false`.                                       |
 
 Message placeholders: the matched text.
 

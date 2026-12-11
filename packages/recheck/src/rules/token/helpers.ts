@@ -3,6 +3,8 @@
 import { newLineRe } from '../../core/line-endings.js';
 import { filterByTypes } from '../../parser/index.js';
 import type { Token, TokenTree } from '../../parser/types.js';
+import { checkRegex } from '../option-checks.js';
+import type { ValidateOptions } from '../types.js';
 
 /** Adds the numbers from `start` to `end` (both included) to a set. */
 export function addRangeToSet(set: Set<number>, start: number, end: number): void {
@@ -221,6 +223,10 @@ export function frontMatterHasTitle(tree: TokenTree, pattern: unknown): boolean 
   const frontMatterTitleRe = new RegExp(frontMatterTitle, 'i');
   return frontmatter.text.split(newLineRe).some((line) => frontMatterTitleRe.test(line));
 }
+
+/** Reports a `frontMatterTitle` option that is not a valid regular expression. */
+export const validateFrontMatterTitle: ValidateOptions = (options, path) =>
+  checkRegex(options.frontMatterTitle, 'Option "frontMatterTitle"', `${path}.frontMatterTitle`);
 
 /** True for a valid CommonMark HTML comment token (`<!-- ... -->`). */
 export function isHtmlFlowComment(token: Token): boolean {
