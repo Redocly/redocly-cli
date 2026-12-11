@@ -24,6 +24,23 @@ describe('resolveInputValuesToSchema', () => {
     );
   });
 
+  it('should validate mapped input formats without enabling format comparison keywords', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        startDate: { type: 'string', format: 'date', formatMinimum: '2026-01-01' },
+        limit: { type: 'integer', format: 'int32' },
+      },
+    };
+    const onInvalid = vi.fn();
+    const inputs = { startDate: '2025-12-31', limit: '3000000000' };
+
+    const mappedInputs = resolveInputValuesToSchema(inputs, schema, onInvalid);
+
+    expect(mappedInputs).toEqual({ startDate: '2025-12-31', limit: 3000000000 });
+    expect(onInvalid).toHaveBeenCalledWith('inputs/limit must match format "int32"');
+  });
+
   it('should accept a decimal input that is a multiple of a decimal multipleOf', () => {
     const schema = {
       type: 'object',

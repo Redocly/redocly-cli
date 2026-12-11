@@ -1180,6 +1180,12 @@ cli
             type: 'boolean',
             default: false,
           },
+          coverage: {
+            describe:
+              'Show how much of the OpenAPI source descriptions the executed steps covered. With --verbose, show the coverage of every operation and what is not covered in it [experimental].',
+            type: 'boolean',
+            default: false,
+          },
         });
     },
     async (argv) => {
