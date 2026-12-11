@@ -1,0 +1,20 @@
+
+
+    ╔════════════════════════════════════════════════════════════════════════════╗
+    ║                                                                            ║
+    ║  build-docs renders docs with Redoc 3.                                     ║
+    ║  Theme options and custom templates may need updates.                      ║
+    ║  To keep the Redoc 2 output: npx @redocly/cli@v1-archive build-docs <api>  ║
+    ║  Learn more: https://redocly.com/redoc-ce                                  ║
+    ║                                                                            ║
+    ╚════════════════════════════════════════════════════════════════════════════╝
+
+Found redocly.yaml and using 'grpc' options
+Failed to resolve the imports of ./tests/e2e/build-docs/grpc-build-docs/missing-import.proto:
+
+  - Import "shop/v1/tax.proto" in "missing-import.proto" was not found (looked for third_party/shop/v1/tax.proto, shop/v1/tax.proto).
+
+Add the folder that contains each import to grpc.importPaths in redocly.yaml.
+
+
+Exit code: 1

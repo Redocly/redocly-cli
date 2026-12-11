@@ -1,0 +1,9 @@
+grpc:
+  info:
+    title: Cafe API
+    version: v1
+  importPaths:
+    - third_party
+  servers:
+    - url: grpcs://grpc.cafe.example.com:443
+      description: Production

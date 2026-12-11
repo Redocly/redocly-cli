@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package cafe.v1;
+
+import "cafe/v1/menu.proto";
+import "shop/v1/money.proto";
+
+// Takes orders at the counter.
+service OrderService {
+  // Places an order and returns it.
+  rpc PlaceOrder(PlaceOrderRequest) returns (Order);
+}
+
+message PlaceOrderRequest {
+  repeated string menu_item_ids = 1;
+}
+
+message Order {
+  string id = 1;
+  repeated MenuItem items = 2;
+  shop.v1.Money total = 3;
+}
