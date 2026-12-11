@@ -420,6 +420,9 @@ export function getTagName(tag: Oas2Tag | Oas3Tag | Oas3_2Tag, ignoreCase: boole
   return ignoreCase ? tag.name.toLowerCase() : tag.name;
 }
 
+// The name in `$sourceDescriptions.<name>.<reference>` and in `{$sourceDescriptions.<name>.url}#/paths/...`
+export const SOURCE_DESCRIPTION_REFERENCE = /\$sourceDescriptions\.([^.}#]+)/;
+
 // The `workflowId` of an Arazzo step or action references a workflow of the document,
 // or a workflow of another Arazzo document: $sourceDescriptions.<name>.<workflowId>
 export function validateWorkflowIdDefined({

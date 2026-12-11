@@ -2,9 +2,7 @@ import type { Step } from '../../typings/arazzo.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
-
-// The name in `$sourceDescriptions.<name>.<reference>` and in `{$sourceDescriptions.<name>.url}#/paths/...`
-const SOURCE_DESCRIPTION_REFERENCE = /\$sourceDescriptions\.([^.}#]+)/;
+import { SOURCE_DESCRIPTION_REFERENCE } from '../utils.js';
 
 // A value is an expression when it starts with `$`, and it embeds an expression inside `{}`.
 // Other text that mentions `$message.` is sent as it is.
