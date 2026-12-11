@@ -246,6 +246,13 @@ components:
 The change applies to every component type and changes the `$ref` paths in the bundled output.
 To control the names, see [Configure the component names strategy](../commands/bundle.md#configure-the-component-names-strategy) and [Configure component renaming conflicts](../commands/bundle.md#configure-component-renaming-conflicts).
 
+### Case-sensitive file paths
+
+On macOS and Windows, Redocly CLI v1 opened a file even when its path had another letter case, for example `Openapi.yaml` for `openapi.yaml`.
+Redocly CLI v2 treats file paths as [case-sensitive on every operating system](../commands/index.md#case-sensitive-file-paths).
+Such a path fails, and the error message displays the name to use.
+Write each path, including the `$ref` paths in your API descriptions, in the letter case of the name on disk.
+
 ### Platform changes
 
 - **Legacy Registry**: Support for the legacy Redocly API Registry has been removed in favor of [Redocly Platform](https://app.cloud.redocly.com/).
@@ -304,6 +311,7 @@ paths:
 1. **Replace `undefined` assertions** with `defined: true`.
 1. **Revise `join` command usage** if your workflow relies on root-level `servers` in joined output.
 1. **Revise your YAML files** to comply with the latest YAML specification (v1.2).
+1. **Check the letter case of file paths**, including `$ref` paths, against the names on disk.
 1. **Revise `build-docs` usage**: replace `--theme.openapi` with `--openapi`, remove `--disableGoogleFont`, review your Redoc options and custom templates for Redoc 3, or pin the CLI version to keep the Redoc 2 output.
 1. **Update configuration structure**:
    - Replace `apiDefinitions` with `apis`

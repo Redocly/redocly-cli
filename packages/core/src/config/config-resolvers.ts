@@ -19,6 +19,7 @@ import { isDefined } from '../utils/is-defined.js';
 import { isNotString } from '../utils/is-not-string.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
 import { isString } from '../utils/is-string.js';
+import { checkPathCasing } from '../utils/path-casing.js';
 import { defaultPlugin } from './builtIn.js';
 import { CONFIG_FILE_NAME, DEFAULT_CONFIG, DEFAULT_PROJECT_PLUGIN_PATHS } from './constants.js';
 import { getResolveConfig } from './get-resolve-config.js';
@@ -178,10 +179,18 @@ export const preResolvePluginPath = (
     return plugin;
   }
 
-  const maybeAbsolutePluginPath = path.resolve(path.dirname(base), plugin);
+  const configDir = path.dirname(base);
+  const maybeAbsolutePluginPath = path.resolve(configDir, plugin);
+  // A module name can match a file or folder in another letter case, so the module is tried before this is reported.
+  const casingError = checkPathCasing(maybeAbsolutePluginPath, configDir);
 
-  if (fs.existsSync(maybeAbsolutePluginPath)) {
+  if (casingError === undefined && fs.existsSync(maybeAbsolutePluginPath)) {
     return { absolutePath: maybeAbsolutePluginPath, rawPath: plugin, isModule: false };
+  }
+
+  const isModuleName = !plugin.startsWith('.') && !path.isAbsolute(plugin);
+  if (casingError !== undefined && !isModuleName) {
+    throw new Error(casingError);
   }
 
   try {
@@ -198,7 +207,7 @@ export const preResolvePluginPath = (
       rawPath: plugin,
     };
   } catch {
-    throw new Error(`Plugin "${plugin}" not found.`);
+    throw new Error(casingError ?? `Plugin "${plugin}" not found.`);
   }
 };
 
