@@ -9,7 +9,7 @@ function toPercentEncoded(char: string): string {
 }
 
 /**
- * Encodes value for query string.
+ * Encodes a query or path parameter value for the URL.
  * @param allowReserved – when true, reserved chars (:/?#[]@!$&'()*+,;=) stay unencoded (RFC 3986).
  */
 export function encodeURIValue(value: string, allowReserved = false): string {
@@ -28,6 +28,16 @@ export function encodeURIValue(value: string, allowReserved = false): string {
     encodedValue = encodedValue.split(encoded).join(char);
   }
   return encodedValue;
+}
+
+/**
+ * Prepares the value of a path parameter for the URL.
+ * The items of an array are joined with a comma, as `style: simple` does.
+ */
+export function encodePathValue(value: unknown): string {
+  return (Array.isArray(value) ? value : [value])
+    .map((item) => encodeURIValue(String(item)))
+    .join(',');
 }
 
 export function buildQueryString(
