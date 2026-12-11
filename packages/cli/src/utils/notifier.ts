@@ -14,18 +14,11 @@ import { isStandaloneBinary } from './platform.js';
 
 // Each user sees an announcement once, until its text changes.
 const ANNOUNCEMENT = [
-  `${cyan('Redocly CLI')} installs the Redocly skills for AI coding agents:`,
-  '',
-  `  ${cyan('redocly-cli')}         lint, bundle, build docs, test, and more`,
-  `  ${cyan('redocly-lint-rules')}  write lint rules and plugins`,
-  `  ${cyan('recheck-lint')}        lint the Markdown that the agent changed`,
-  `  ${cyan('recheck-config')}      set up recheck in redocly.yaml`,
-  `  ${cyan('redocly')}             set up, write, and publish docs`,
-  `  ${cyan('redocly-api-docs')}    add and change API reference docs`,
-  `  ${cyan('redocly-authoring')}   write pages, navigation, and Markdoc tags`,
-  '',
-  `Install them in your project: \`${cyan('redocly skills')}\`.`,
-  'Docs: https://redocly.com/docs/cli/commands/skills',
+  'Paths in config files included with $ref are now resolved differently.',
+  'A relative path is resolved relative to the file it is written in,',
+  'not to the root config file.',
+  'If such a file is in another folder, update its paths.',
+  'Learn more: https://redocly.com/docs/cli/configuration#split-up-the-configuration-file',
 ];
 // Without colors, because a run without color support would record different text.
 const ANNOUNCEMENT_TEXT = cleanColors(ANNOUNCEMENT.join('\n'));

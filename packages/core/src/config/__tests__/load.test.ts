@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { replaceSourceWithRef } from '../../../__tests__/utils.js';
 import { lintConfig } from '../../lint.js';
 import { BaseResolver } from '../../resolve.js';
+import { slash } from '../../utils/slash.js';
 import { type Config } from '../config.js';
 import { loadConfig, findConfig, createConfig } from '../load.js';
 import { type RuleConfig, type RawUniversalConfig } from './../types.js';
@@ -2924,6 +2925,214 @@ describe('loadConfig', () => {
         'info-license': 'error',
         'non-existing-rule': 'warn',
       },
+    });
+  });
+
+  describe('file paths in referenced config files', () => {
+    const fixtureDir = path.join(__dirname, './fixtures/resolve-refs-in-config/file-paths');
+    const loadFilePathsConfig = async () => {
+      const { resolvedConfig } = await loadConfig({
+        configPath: path.join(fixtureDir, 'redocly.yaml'),
+      });
+      return resolvedConfig;
+    };
+
+    it('should keep the paths written in the root config', async () => {
+      const { apis } = await loadFilePathsConfig();
+
+      expect(apis?.inline).toMatchObject({ root: './openapi.yaml', output: './dist/inline.yaml' });
+    });
+
+    it('should resolve the paths of a referenced object from the folder of its file', async () => {
+      const { apis } = await loadFilePathsConfig();
+
+      expect(apis?.['one-level']).toMatchObject({
+        root: 'nested/openapi.yaml',
+        output: 'nested/dist/openapi.yaml',
+        overlays: ['nested/overlays/add-servers.yaml'],
+        clientOutput: 'nested/client.ts',
+      });
+    });
+
+    it('should resolve a path that leaves the folder of the referenced file', async () => {
+      const { apis } = await loadFilePathsConfig();
+
+      expect(apis?.['parent-dir']).toMatchObject({
+        root: 'specs/openapi.yaml',
+        output: 'nested/dist/out.yaml',
+      });
+    });
+
+    it('should resolve the paths at the end of a $ref chain from the last file', async () => {
+      const { apis } = await loadFilePathsConfig();
+
+      expect(apis?.chained).toMatchObject({ root: 'nested/deep/openapi.yaml' });
+    });
+
+    it('should resolve an object that several $refs point to', async () => {
+      const { apis, openapi } = await loadFilePathsConfig();
+
+      expect(apis?.reused).toMatchObject({
+        root: 'nested/openapi.yaml',
+        output: 'nested/dist/openapi.yaml',
+      });
+      expect(apis?.['shared-openapi'].openapi).toEqual({
+        htmlTemplate: 'nested/template.html',
+      });
+      expect(openapi).toEqual({ htmlTemplate: 'nested/template.html' });
+    });
+
+    it('should resolve an object that two options share once', async () => {
+      const { recheck, env } = await loadFilePathsConfig();
+
+      expect(recheck).toMatchObject({ markdoc: { extend: { tagsFile: 'nested/tags.js' } } });
+      expect(env?.production.recheck).toMatchObject({
+        markdoc: { extend: { tagsFile: 'nested/tags.js' } },
+      });
+    });
+
+    it('should resolve an object that is first reached as an option without paths', async () => {
+      const { apis } = await loadFilePathsConfig();
+
+      expect(apis?.['shared-with-mock-server']).toMatchObject({ root: 'nested/openapi.yaml' });
+    });
+
+    it('should keep a field next to a $ref in the root config as written', async () => {
+      const { apis } = await loadFilePathsConfig();
+
+      expect(apis?.sibling).toMatchObject({
+        root: 'nested/openapi.yaml',
+        output: './dist/sibling.yaml',
+      });
+    });
+
+    it('should resolve a field next to a $ref in a referenced file from that file', async () => {
+      const { apis } = await loadFilePathsConfig();
+
+      expect(apis?.['one-level'].client).toEqual({
+        setup: 'nested/setup.mjs',
+        cliOutput: 'nested/deep/cli/index.ts',
+      });
+    });
+
+    it('should resolve the fields next to every $ref that points to one object', async () => {
+      const { apis } = await loadFilePathsConfig();
+
+      expect(apis?.['second-sibling'].client).toEqual({
+        setup: 'nested/second-setup.mjs',
+        cliOutput: 'nested/deep/cli/index.ts',
+      });
+    });
+
+    it('should resolve a $ref on the path option itself from the referenced file', async () => {
+      const { apis } = await loadFilePathsConfig();
+
+      expect(apis?.['direct-ref']).toMatchObject({ root: 'nested/openapi.yaml' });
+      expect(apis?.['list-ref']).toMatchObject({
+        root: './openapi.yaml',
+        overlays: ['nested/overlays/add-servers.yaml'],
+      });
+    });
+
+    it('should keep URLs, absolute paths and empty values', async () => {
+      const { apis } = await loadFilePathsConfig();
+
+      expect(apis?.untouched).toMatchObject({
+        root: 'https://example.com/openapi.yaml',
+        output: '/absolute/dist/openapi.yaml',
+        clientOutput: '',
+      });
+    });
+
+    it('should resolve only the options that are file paths', async () => {
+      const { client } = await loadFilePathsConfig();
+
+      expect(client).toEqual({
+        setup: 'nested/setup.mjs',
+        cliOutput: 'nested/cli/index.ts',
+        goPackage: './not-a-path',
+      });
+    });
+
+    it('should resolve the pages, the linked sidebars and the icon files of a referenced navbar from the folder of its file', async () => {
+      const { navbar } = await loadFilePathsConfig();
+
+      expect(navbar?.items).toEqual([
+        { page: 'organization/security.md' },
+        { page: 'nested/guides/index.md#roles' },
+        { page: '/apis/' },
+        { href: 'https://example.com', icon: 'nested/icons/external.svg' },
+        { href: 'https://example.com/named', icon: 'book' },
+        {
+          href: 'https://example.com/set',
+          icon: { srcSet: 'nested/icons/light.svg light, /icons/dark.svg dark' },
+        },
+        { page: 'nested/products/index.md', linkedSidebars: ['products/sidebars.yaml'] },
+        {
+          group: 'Guides',
+          items: [
+            {
+              group: 'Start',
+              items: [
+                { page: 'nested/guides/start.md' },
+                {
+                  group: 'Advanced',
+                  items: [{ page: 'nested/guides/advanced.md', icon: 'nested/icons/advanced.png' }],
+                },
+              ],
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('should resolve the pages of a referenced classic catalog from the folder of its file', async () => {
+      const { catalogClassic } = await loadFilePathsConfig();
+
+      expect(catalogClassic?.main.items).toEqual([{ page: 'nested/catalog/index.md' }]);
+    });
+
+    it('should resolve the pages of a referenced user menu from the folder of its file', async () => {
+      const { userMenu } = await loadFilePathsConfig();
+
+      expect(userMenu?.items).toEqual([{ page: 'nested/account/profile.md' }]);
+    });
+
+    it('should resolve a navbar that two options share once', async () => {
+      const { footer } = await loadFilePathsConfig();
+
+      expect(footer?.items?.[0]).toEqual({ page: 'organization/security.md' });
+    });
+
+    it('should resolve each path of a srcSet from the folder of the referenced file', async () => {
+      const { logo } = await loadFilePathsConfig();
+
+      expect(logo).toEqual({
+        image: 'nested/images/logo.svg',
+        srcSet: 'nested/images/logo-dark.svg dark, nested/images/logo.svg light',
+        favicon: 'nested/images/favicon.ico',
+      });
+    });
+
+    it('should keep a protocol-relative URL and a value that starts with an environment variable', async () => {
+      const { links } = await loadFilePathsConfig();
+
+      expect(links).toEqual([
+        { href: 'nested/styles/print.css' },
+        { href: '//cdn.example.com/x.css' },
+        { href: '{{ process.env.CDN_URL }}/print.css' },
+      ]);
+    });
+
+    it('should resolve a path of a referenced file to an absolute path when the config has no file', async () => {
+      const { resolvedConfig } = await createConfig(
+        `recheck:\n  $ref: ${path.join(fixtureDir, 'nested/config.yaml')}#/recheck`,
+        { externalRefResolver: new BaseResolver() }
+      );
+
+      expect(resolvedConfig.recheck).toMatchObject({
+        markdoc: { extend: { tagsFile: slash(path.join(fixtureDir, 'nested/tags.js')) } },
+      });
     });
   });
 });

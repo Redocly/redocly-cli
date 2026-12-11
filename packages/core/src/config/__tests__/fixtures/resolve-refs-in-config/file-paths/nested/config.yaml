@@ -1,0 +1,76 @@
+api:
+  root: ./openapi.yaml
+  output: dist/openapi.yaml
+  overlays:
+    - ./overlays/add-servers.yaml
+  clientOutput: ./client.ts
+  client:
+    $ref: ./deep/config.yaml#/client
+    setup: ./setup.mjs
+second-sibling:
+  client:
+    $ref: ./deep/config.yaml#/client
+    setup: ./second-setup.mjs
+chain:
+  $ref: ./deep/config.yaml#/api
+paths:
+  root: ./openapi.yaml
+  overlays:
+    - ./overlays/add-servers.yaml
+untouched:
+  root: https://example.com/openapi.yaml
+  output: /absolute/dist/openapi.yaml
+  clientOutput: ''
+shared:
+  root: ./openapi.yaml
+client:
+  setup: ./setup.mjs
+  cliOutput: ./cli/index.ts
+  goPackage: ./not-a-path
+openapi:
+  htmlTemplate: ./template.html
+recheck:
+  markdoc:
+    schema: realm
+    extend:
+      tagsFile: ./tags.js
+navbar:
+  items:
+    - page: ../organization/security.md
+    - page: ./guides/index.md#roles
+    - page: /apis/
+    - href: https://example.com
+      icon: ./icons/external.svg
+    - href: https://example.com/named
+      icon: book
+    - href: https://example.com/set
+      icon:
+        srcSet: ./icons/light.svg light, /icons/dark.svg dark
+    - page: ./products/index.md
+      linkedSidebars:
+        - ../products/sidebars.yaml
+    - group: Guides
+      items:
+        - group: Start
+          items:
+            - page: ./guides/start.md
+            - group: Advanced
+              items:
+                - page: ./guides/advanced.md
+                  icon: ./icons/advanced.png
+logo:
+  image: ./images/logo.svg
+  srcSet: ./images/logo-dark.svg dark, ./images/logo.svg light
+  favicon: images/favicon.ico
+links:
+  - href: ./styles/print.css
+  - href: //cdn.example.com/x.css
+  - href: '{{ process.env.CDN_URL }}/print.css'
+userMenu:
+  items:
+    - page: ./account/profile.md
+catalogClassic:
+  main:
+    slug: /catalog/
+    items:
+      - page: ./catalog/index.md
