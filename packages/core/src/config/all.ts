@@ -40,6 +40,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'path-params-defined': 'error',
     'path-segment-plural': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
@@ -106,6 +107,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'path-params-defined': 'error',
     'path-segment-plural': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
@@ -175,6 +177,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'operation-tag-defined': 'error',
     'operation-singular-tag': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
@@ -244,6 +247,7 @@ const all: RawGovernanceConfig<'built-in'> = {
     'operation-tag-defined': 'error',
     'operation-singular-tag': 'error',
     'required-string-property-missing-min-length': 'error',
+    'request-contains-parameter': 'error',
     'response-contains-header': 'error',
     'request-mime-type': {
       severity: 'error',
@@ -376,11 +380,14 @@ const all: RawGovernanceConfig<'built-in'> = {
     'spec-reusableObject-reference-defined': 'error',
     'spec-sourceDescriptions-defined': 'error',
     'spec-querystring-parameters': 'error',
+    'spec-step-channelPath-asyncapi': 'error',
+    'spec-step-correlationId-receive': 'error',
     'spec-step-dependsOn-defined': 'error',
     'spec-step-mutually-exclusive-fields': 'error',
     'spec-step-operationId-resolved': 'error',
     'spec-step-parameters-in-required': 'error',
     'spec-step-workflowId-defined': 'error',
+    'step-dependsOn-unique': 'error',
     'step-onFailure-unique': 'error',
     'step-onSuccess-unique': 'error',
     'stepId-unique': 'error',

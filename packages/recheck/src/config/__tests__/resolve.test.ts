@@ -314,8 +314,26 @@ describe('resolveRecheckConfig', () => {
     if (result.success) return;
     expect(result.errors).toEqual([
       {
-        message: '"recheck/line-length" has an unknown severity "loud"',
-        path: 'recheck.apiDescriptions.rules.recheck/line-length',
+        message: 'must be equal to one of the allowed values',
+        path: 'recheck.apiDescriptions.rules.recheck/line-length.severity',
+      },
+    ]);
+  });
+
+  it('rejects an empty pattern in an apiDescriptions rule-object override', async () => {
+    const result = await resolveRecheckConfig({
+      block: {
+        ...(await presetBlock(['recheck/markdown'])),
+        apiDescriptions: { rules: { 'recheck/line-length': { excludes: [''] } } },
+      },
+      configDir: process.cwd(),
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.errors).toEqual([
+      {
+        message: 'must NOT have fewer than 1 characters',
+        path: 'recheck.apiDescriptions.rules.recheck/line-length.excludes.0',
       },
     ]);
   });

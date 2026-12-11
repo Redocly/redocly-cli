@@ -454,9 +454,10 @@ function extractCookieParametersFromHeaderParameters(
       const cookieParameters = String(parameter.value)
         .split(';')
         .map((cookie) => {
-          const [key, value] = cookie.split('=');
-          return { name: key, value, in: 'cookie' as const };
-        });
+          const [key, ...valueParts] = cookie.split('=');
+          return { name: key.trim(), value: valueParts.join('=').trim(), in: 'cookie' as const };
+        })
+        .filter(({ name }) => name);
       result.push(...cookieParameters);
     } else {
       result.push(parameter);

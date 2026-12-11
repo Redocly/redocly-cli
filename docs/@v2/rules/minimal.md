@@ -53,6 +53,8 @@ Warnings:
 - [spec-no-invalid-xml-combinations](./oas/spec-no-invalid-xml-combinations.md)
 - [spec-outputs-invalid-map-name](./arazzo/spec-outputs-invalid-map-name.md)
 - [spec-reusableObject-reference-defined](./arazzo/spec-reusableObject-reference-defined.md)
+- [spec-step-channelPath-asyncapi](./arazzo/spec-step-channelPath-asyncapi.md)
+- [spec-step-correlationId-receive](./arazzo/spec-step-correlationId-receive.md)
 - [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md)
 - [spec-step-parameters-in-required](./arazzo/spec-step-parameters-in-required.md)
 - [spec-step-workflowId-defined](./arazzo/spec-step-workflowId-defined.md)

@@ -93,7 +93,7 @@ describe('collectDocumentMetrics', () => {
     expect(op.ambiguousIdentifierCount).toBe(1);
   });
 
-  it('uses a description next to a parameter $ref from OpenAPI 3.1', async () => {
+  it('uses a description next to a parameter $ref in every OpenAPI version', async () => {
     const document = (openapi: string) =>
       yaml(outdent`
         openapi: ${openapi}
@@ -122,7 +122,7 @@ describe('collectDocumentMetrics', () => {
     const oas3_0 = await collectDocumentMetrics(document('3.0.0'));
 
     expect(oas3_1.metrics.operations.get('getMenuItem')!.paramsWithDescription).toBe(1);
-    expect(oas3_0.metrics.operations.get('getMenuItem')!.paramsWithDescription).toBe(0);
+    expect(oas3_0.metrics.operations.get('getMenuItem')!.paramsWithDescription).toBe(1);
   });
 
   it('detects request body with $ref schema, examples, constraints, and property descriptions', async () => {
@@ -270,7 +270,7 @@ describe('collectDocumentMetrics', () => {
     expect(op.constraintCount).toBe(3);
   });
 
-  it('uses the keywords next to a schema property $ref from OpenAPI 3.1', async () => {
+  it('uses the keywords next to a schema property $ref in every OpenAPI version', async () => {
     const document = (openapi: string) =>
       yaml(outdent`
         openapi: ${openapi}
@@ -305,7 +305,7 @@ describe('collectDocumentMetrics', () => {
     const op3_1 = oas3_1.metrics.operations.get('getOrder')!;
     const op3_0 = oas3_0.metrics.operations.get('getOrder')!;
     expect([op3_1.schemaPropertiesWithDescription, op3_1.constraintCount]).toEqual([1, 1]);
-    expect([op3_0.schemaPropertiesWithDescription, op3_0.constraintCount]).toEqual([0, 0]);
+    expect([op3_0.schemaPropertiesWithDescription, op3_0.constraintCount]).toEqual([1, 1]);
   });
 
   it('resolves response $refs, counts structured errors, and computes schema depth', async () => {

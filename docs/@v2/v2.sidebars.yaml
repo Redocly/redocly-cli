@@ -14,6 +14,8 @@
           page: commands/bundle.md
         - label: check-config
           page: commands/check-config.md
+        - label: completion
+          page: commands/completion.md
         - label: diff
           page: commands/diff.md
         - label: drift
@@ -91,6 +93,8 @@
         - page: guides/lint-asyncapi.md
         - page: guides/lint-arazzo.md
         - page: guides/lint-graphql.md
+        - label: Measure API coverage with Respect
+          page: guides/respect-api-coverage.md
         - label: Change the OAuth2 token URL
           page: guides/change-token-url.md
         - label: Hide OpenAPI specification extensions
@@ -178,6 +182,7 @@
             - page: rules/oas/path-segment-plural.md
             - page: rules/oas/paths-kebab-case.md
             - page: rules/oas/required-string-property-missing-min-length.md
+            - page: rules/oas/request-contains-parameter.md
             - page: rules/oas/response-contains-header.md
             - page: rules/oas/response-contains-property.md
             - page: rules/oas/response-mime-type.md
@@ -217,12 +222,15 @@
             - page: rules/arazzo/spec-querystring-parameters.md
             - page: rules/arazzo/spec-reusableObject-reference-defined.md
             - page: rules/arazzo/spec-sourceDescriptions-defined.md
+            - page: rules/arazzo/spec-step-channelPath-asyncapi.md
+            - page: rules/arazzo/spec-step-correlationId-receive.md
             - page: rules/arazzo/spec-step-dependsOn-defined.md
             - page: rules/arazzo/spec-step-mutually-exclusive-fields.md
             - page: rules/arazzo/spec-step-operationId-resolved.md
             - page: rules/arazzo/spec-step-parameters-in-required.md
             - page: rules/arazzo/spec-step-workflowId-defined.md
             - page: rules/arazzo/stepId-unique.md
+            - page: rules/arazzo/step-dependsOn-unique.md
             - page: rules/arazzo/step-onFailure-unique.md
             - page: rules/arazzo/step-onSuccess-unique.md
             - page: rules/arazzo/workflow-dependsOn.md
