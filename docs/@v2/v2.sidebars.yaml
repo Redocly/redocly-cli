@@ -93,6 +93,8 @@
         - page: guides/lint-asyncapi.md
         - page: guides/lint-arazzo.md
         - page: guides/lint-graphql.md
+        - label: Measure API coverage with Respect
+          page: guides/respect-api-coverage.md
         - label: Change the OAuth2 token URL
           page: guides/change-token-url.md
         - label: Hide OpenAPI specification extensions
