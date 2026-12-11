@@ -1,6 +1,6 @@
 import { OidcCredentialsApi, PlatformApiClient, PlatformApiError } from '../api/api-client.js';
 import { DEFAULT_FETCH_TIMEOUT } from '../utils/constants.js';
-import type { CredentialProject } from './platform-credentials.js';
+import type { PlatformCredentialsOptions } from './types.js';
 
 // A short-lived API key for the project, which the OIDC token of the GitHub Actions job is
 // exchanged for; undefined outside a job that can request the token (`id-token: write`).
@@ -10,7 +10,9 @@ export async function exchangeGitHubActionsToken({
   organization,
   project,
   command,
-}: CredentialProject & { platformUrl: string; version: string }): Promise<string | undefined> {
+}: PlatformCredentialsOptions & { platformUrl: string; version: string }): Promise<
+  string | undefined
+> {
   const requestUrl = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
   const requestToken = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
 

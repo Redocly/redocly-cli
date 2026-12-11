@@ -21,7 +21,7 @@ type Request = {
 let server: Server;
 let port: number;
 let home: string;
-let redirectExchange = false;
+let exchangeResponse: 'ok' | 'forbidden' | 'redirect' = 'forbidden';
 const requests: Request[] = [];
 
 async function readBody(request: IncomingMessage) {
@@ -54,10 +54,20 @@ beforeAll(async () => {
     }
 
     if (request.url?.endsWith('/oidc-credentials')) {
-      if (redirectExchange) {
+      if (exchangeResponse === 'redirect') {
         response.statusCode = 307;
         response.setHeader('location', `http://127.0.0.1:${port}/elsewhere`);
         response.end();
+        return;
+      }
+
+      if (exchangeResponse === 'ok') {
+        sendJson(response, 201, {
+          object: 'oidcCredential',
+          apiKey: 'sk_oidc.a.b',
+          expiresAt: '2026-01-01T01:00:00.000Z',
+          oidcTrustId: 'oidct_1',
+        });
         return;
       }
 
@@ -113,7 +123,7 @@ afterAll(() => {
 
 beforeEach(() => {
   requests.length = 0;
-  redirectExchange = false;
+  exchangeResponse = 'forbidden';
   home = mkdtempSync(join(tmpdir(), 'redocly-push-authentication-'));
 });
 
@@ -169,11 +179,12 @@ function withoutPort(output: string) {
 }
 
 describe('push', () => {
-  test('exchanges the GitHub Actions OIDC token and shows why the platform refused it', async () => {
-    const output = await runPush({ inGitHubActions: true });
+  test('authenticates with the API key exchanged for a GitHub Actions OIDC token', async () => {
+    exchangeResponse = 'ok';
 
-    expect(withoutPort(output)).toMatchSnapshot();
-    expect(requests).toEqual([
+    await runPush({ inGitHubActions: true });
+
+    expect(requests.slice(0, 2)).toEqual([
       {
         method: 'GET',
         url: `/token?api-version=2&audience=${encodeURIComponent(`http://127.0.0.1:${port}`)}`,
@@ -189,10 +200,25 @@ describe('push', () => {
         body: JSON.stringify({ idToken: 'github-jwt' }),
       },
     ]);
+    expect(
+      requests.find(
+        ({ url }) => url?.startsWith('/api/orgs/') && !url.endsWith('/oidc-credentials')
+      )
+    ).toMatchObject({
+      authorization: 'Bearer sk_oidc.a.b',
+      cookie: undefined,
+    });
+  }, 30_000);
+
+  test('exchanges the GitHub Actions OIDC token and shows why the platform refused it', async () => {
+    const output = await runPush({ inGitHubActions: true });
+
+    expect(withoutPort(output)).toMatchSnapshot();
+    expect(requests).toHaveLength(2);
   }, 30_000);
 
   test('does not follow a redirect of the exchange with the GitHub Actions OIDC token', async () => {
-    redirectExchange = true;
+    exchangeResponse = 'redirect';
 
     const output = await runPush({ inGitHubActions: true });
 
@@ -200,7 +226,7 @@ describe('push', () => {
     expect(requests.map(({ url }) => url)).not.toContain('/elsewhere');
   }, 30_000);
 
-  test('pushes with the session of the login command', async () => {
+  test('authenticates with the session of the login command', async () => {
     const login = await runCli(['login', '--residency', `http://127.0.0.1:${port}`]);
     expect(login).toContain('Logged in');
     requests.length = 0;

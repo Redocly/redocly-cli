@@ -16,25 +16,6 @@ const target = {
   command: 'push' as const,
 };
 
-function jsonResponse(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status });
-}
-
-function mockGitHubAndExchange(apiKey: string) {
-  vi.mocked(fetch).mockImplementation(async (input) => {
-    if (new URL(String(input)).host === 'token.actions.test') {
-      return jsonResponse(200, { value: 'github-jwt' }) as never;
-    }
-
-    return jsonResponse(201, {
-      object: 'oidcCredential',
-      apiKey,
-      expiresAt: '2026-01-01T01:00:00.000Z',
-      oidcTrustId: 'oidct_1',
-    }) as never;
-  });
-}
-
 describe('exchangeGitHubActionsToken()', () => {
   beforeEach(() => {
     vi.stubEnv('ACTIONS_ID_TOKEN_REQUEST_URL', 'https://token.actions.test/token?api-version=2');
@@ -44,32 +25,6 @@ describe('exchangeGitHubActionsToken()', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.mocked(fetch).mockReset();
-  });
-
-  it('exchanges the GitHub token for an API key of the project', async () => {
-    mockGitHubAndExchange('sk_oidc.a.b');
-
-    await expect(exchangeGitHubActionsToken(target)).resolves.toBe('sk_oidc.a.b');
-
-    const [, [exchangeUrl, exchangeInit]] = vi.mocked(fetch).mock.calls;
-    expect(String(exchangeUrl)).toBe(
-      'https://app.cloud.redocly.com/api/orgs/org_01h1s5z6vf2mm1mz3hevnn9va7/projects/prj_01hh1t9sa6gwfv5naz04gr7ehm/oidc-credentials'
-    );
-    expect(exchangeInit?.body).toBe(JSON.stringify({ idToken: 'github-jwt' }));
-  });
-
-  it('requests the GitHub token for the origin of the platform URL', async () => {
-    mockGitHubAndExchange('sk_oidc.a.b');
-
-    await exchangeGitHubActionsToken({
-      ...target,
-      platformUrl: 'https://app.cloud.eu.redocly.com/',
-    });
-
-    const [[tokenUrl]] = vi.mocked(fetch).mock.calls;
-    expect(new URL(String(tokenUrl)).searchParams.get('audience')).toBe(
-      'https://app.cloud.eu.redocly.com'
-    );
   });
 
   it('fails when the GitHub token request is refused', async () => {
