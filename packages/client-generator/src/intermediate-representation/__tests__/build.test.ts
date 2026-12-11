@@ -1876,6 +1876,113 @@ describe('buildProperties', () => {
 });
 
 describe('resolveRef (via $ref edge cases)', () => {
+  it('inlines a $ref that points below a component schema', () => {
+    const model = buildApiModel(
+      doc({
+        components: {
+          schemas: {
+            Order: {
+              type: 'object',
+              properties: {
+                customer: { type: 'object', properties: { name: { type: 'string' } } },
+              },
+            },
+            Receipt: {
+              type: 'object',
+              properties: {
+                customer: { $ref: '#/components/schemas/Order/properties/customer' },
+              },
+            },
+          },
+        },
+      } as Partial<Oas3Definition>)
+    );
+    const receipt = model.schemas.find((s) => s.name === 'Receipt')?.schema;
+    expect(receipt).toMatchObject({
+      kind: 'object',
+      properties: [
+        {
+          name: 'customer',
+          schema: { kind: 'object', properties: [{ name: 'name', schema: { kind: 'scalar' } }] },
+        },
+      ],
+    });
+  });
+
+  it('inlines a schema $ref that points outside components.schemas', () => {
+    const model = buildApiModel(
+      doc({
+        paths: {
+          '/orders': {
+            get: {
+              operationId: 'listOrders',
+              responses: {
+                '200': {
+                  description: 'ok',
+                  content: {
+                    'application/json': {
+                      schema: { type: 'object', properties: { total: { type: 'integer' } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        components: {
+          schemas: {
+            Report: {
+              type: 'object',
+              properties: {
+                summary: {
+                  $ref: '#/paths/~1orders/get/responses/200/content/application~1json/schema',
+                },
+              },
+            },
+          },
+        },
+      } as Partial<Oas3Definition>)
+    );
+    expect(model.schemas.find((s) => s.name === 'Report')?.schema).toMatchObject({
+      kind: 'object',
+      properties: [
+        {
+          name: 'summary',
+          schema: { kind: 'object', properties: [{ name: 'total', schema: { kind: 'scalar' } }] },
+        },
+      ],
+    });
+  });
+
+  it('does not loop on an inlined $ref that points back to itself, and says so', () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    try {
+      const model = buildApiModel(
+        doc({
+          components: {
+            schemas: {
+              Node: {
+                type: 'object',
+                properties: {
+                  next: { $ref: '#/components/schemas/Node/properties/next' },
+                },
+              },
+            },
+          },
+        } as Partial<Oas3Definition>)
+      );
+      expect(model.schemas[0].schema).toMatchObject({
+        kind: 'object',
+        properties: [{ name: 'next', schema: { kind: 'unknown' } }],
+      });
+      const messages = warn.mock.calls.map(([message]) => message).join('');
+      expect(messages).toContain('#/components/schemas/Node/properties/next');
+      expect(messages).toContain('components.schemas');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('rejects external $refs', () => {
     expect(() =>
       buildApiModel(
