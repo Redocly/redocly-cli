@@ -4,12 +4,12 @@
 // and a `file.md#anchor` fragment must exist in the target file.
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
-import picomatch from 'picomatch';
 
 import { filterByTypes, parseMarkdown } from '../../parser/index.js';
 import type { Token, TokenTree } from '../../parser/types.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { TokenRule } from '../types.js';
+import { getGlobMatcher } from '../utils.js';
 import {
   clearHtmlCommentText,
   filterByPredicate,
@@ -212,13 +212,18 @@ function collectFragments(tree: TokenTree, content: string): Map<string, number>
 
 const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 
-type TargetEntry = { mtimeMs: number; exists: boolean; fragments: Map<string, number> | null };
+type TargetEntry = {
+  mtimeMs: number;
+  exists: boolean;
+  markdownPath: string | null;
+  fragments?: Map<string, number> | null;
+};
 const targetCache = new Map<string, TargetEntry>();
 
-const MISSING: TargetEntry = { mtimeMs: -1, exists: false, fragments: null };
+const MISSING: TargetEntry = { mtimeMs: -1, exists: false, markdownPath: null, fragments: null };
 
-// Anchors of one on-disk file, cached by path and mtime so each file is read once per run.
-function resolveTargetFile(absolutePath: string, markdoc: boolean): TargetEntry {
+// One on-disk link target, cached by path and mtime.
+function resolveTargetFile(absolutePath: string): TargetEntry {
   let stats;
   try {
     stats = statSync(absolutePath);
@@ -228,46 +233,57 @@ function resolveTargetFile(absolutePath: string, markdoc: boolean): TargetEntry 
   const cached = targetCache.get(absolutePath);
   if (cached && cached.mtimeMs === stats.mtimeMs) return cached;
 
-  let fragments: Map<string, number> | null = null;
-  if (stats.isFile() && ['.md', '.markdown'].includes(extname(absolutePath).toLowerCase())) {
-    try {
-      const targetContent = readFileSync(absolutePath, 'utf8');
-      // A <details> inside an HTML comment never renders, so it gives no anchor.
-      fragments = collectFragments(
-        parseMarkdown(targetContent, { markdoc }),
-        clearHtmlCommentText(targetContent)
-      );
-    } catch {
-      fragments = null;
-    }
-  }
-  const entry: TargetEntry = { mtimeMs: stats.mtimeMs, exists: true, fragments };
+  const isMarkdown =
+    stats.isFile() && ['.md', '.markdown'].includes(extname(absolutePath).toLowerCase());
+  const entry: TargetEntry = {
+    mtimeMs: stats.mtimeMs,
+    exists: true,
+    markdownPath: isMarkdown ? absolutePath : null,
+  };
   targetCache.set(absolutePath, entry);
   return entry;
 }
 
+function targetFragments(entry: TargetEntry, markdoc: boolean): Map<string, number> | null {
+  if (entry.fragments !== undefined) return entry.fragments;
+  entry.fragments = null;
+  if (entry.markdownPath !== null) {
+    try {
+      const targetContent = readFileSync(entry.markdownPath, 'utf8');
+      // A <details> inside an HTML comment never renders, so it gives no anchor.
+      entry.fragments = collectFragments(
+        parseMarkdown(targetContent, { markdoc }),
+        clearHtmlCommentText(targetContent)
+      );
+    } catch {
+      entry.fragments = null;
+    }
+  }
+  return entry.fragments;
+}
+
 // Resolves a link target like the Realm router: an extensionless path also tries `<path>.md`,
 // and a directory uses its `index.md`.
-function resolveTarget(absolutePath: string, markdoc: boolean): TargetEntry {
+function resolveTarget(absolutePath: string): TargetEntry {
   let stats;
   try {
     stats = statSync(absolutePath);
   } catch {
     if (extname(absolutePath) === '') {
-      const asMarkdown = resolveTargetFile(`${absolutePath}.md`, markdoc);
+      const asMarkdown = resolveTargetFile(`${absolutePath}.md`);
       if (asMarkdown.exists) return asMarkdown;
-      return resolveTargetFile(join(absolutePath, 'index.md'), markdoc);
+      return resolveTargetFile(join(absolutePath, 'index.md'));
     }
     return MISSING;
   }
   if (stats.isDirectory()) {
-    const viaIndex = resolveTargetFile(join(absolutePath, 'index.md'), markdoc);
+    const viaIndex = resolveTargetFile(join(absolutePath, 'index.md'));
     if (viaIndex.exists) return viaIndex;
-    const asSibling = resolveTargetFile(`${absolutePath}.md`, markdoc);
+    const asSibling = resolveTargetFile(`${absolutePath}.md`);
     if (asSibling.exists) return asSibling;
-    return { mtimeMs: stats.mtimeMs, exists: true, fragments: null };
+    return { mtimeMs: stats.mtimeMs, exists: true, markdownPath: null, fragments: null };
   }
-  return resolveTargetFile(absolutePath, markdoc);
+  return resolveTargetFile(absolutePath);
 }
 
 // Site root for `/x/y` links: one root, or a map from source-directory prefix to root
@@ -323,14 +339,9 @@ function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
     const destinationPath = rawDestination.split('#')[0].split('?')[0];
     // `**` never matches leading ./ or ../, so also test the destination without them.
     const dotless = destinationPath.replace(/^(\.\.\/|\.\/)+/, '');
-    if (
-      ignoredTargets.length > 0 &&
-      ignoredTargets.some(
-        (pattern) =>
-          picomatch.isMatch(destinationPath, pattern) || picomatch.isMatch(dotless, pattern)
-      )
-    ) {
-      return;
+    for (const pattern of ignoredTargets) {
+      const isIgnored = getGlobMatcher(pattern);
+      if (isIgnored(destinationPath) || isIgnored(dotless)) return;
     }
     const hashIndex = rawDestination.indexOf('#');
     const fragment = hashIndex === -1 ? '' : rawDestination.slice(hashIndex);
@@ -343,10 +354,7 @@ function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
     } catch {
       return;
     }
-    const target = resolveTarget(
-      resolve(isAbsolute ? resolve(rootDir) : baseDir, targetPath),
-      ctx.markdoc !== undefined
-    );
+    const target = resolveTarget(resolve(isAbsolute ? resolve(rootDir) : baseDir, targetPath));
     const hasRange = link.startLine === link.endLine;
     const context = hasRange ? link.text : undefined;
     const column = hasRange ? link.startColumn : undefined;
@@ -359,12 +367,14 @@ function checkLinkFragments(ctx: Parameters<TokenRule['check']>[0]) {
       });
       return;
     }
-    if (!allowFragmentCheck || fragment.length <= 1 || target.fragments === null) return;
+    if (!allowFragmentCheck || fragment.length <= 1) return;
     const encoded = `#${encodeURIComponent(toWellFormedString(fragment.slice(1)))}`;
     if (lineFragmentRe.test(encoded) || ignoredPatternRe.test(fragment.slice(1))) return;
+    const targetAnchors = targetFragments(target, ctx.markdoc !== undefined);
+    if (targetAnchors === null) return;
     const found = ignoreCase
-      ? [...target.fragments.keys()].some((key) => key.toLowerCase() === encoded.toLowerCase())
-      : target.fragments.has(encoded);
+      ? [...targetAnchors.keys()].some((key) => key.toLowerCase() === encoded.toLowerCase())
+      : targetAnchors.has(encoded);
     if (!found) {
       ctx.onError({
         line: link.startLine,
