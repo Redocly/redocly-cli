@@ -1,5 +1,11 @@
 # @redocly/client-generator
 
+## 0.12.2
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.91.1.
+
 ## 0.12.1
 
 ### Patch Changes
