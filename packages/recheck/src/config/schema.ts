@@ -41,8 +41,8 @@ export const RECHECK_CONFIG_SCHEMA = {
       items: { type: 'string', minLength: 1 },
     },
     // Off by default, because Liquid and Jinja use the same {% %} delimiters.
-    // `true` means `{ schema: 'realm' }`. `schema: false` parses Markdoc without
-    // checking tags against a schema.
+    // `true` means `{ schema: 'framework' }`. `realm` is the deprecated name of
+    // `framework`. `schema: false` parses Markdoc without checking tags against a schema.
     //
     // Uses `if`/`then`/`else` instead of `oneOf: [boolean, object]`, because
     // `oneOf` would also report "must be boolean" for an invalid object.
@@ -51,7 +51,7 @@ export const RECHECK_CONFIG_SCHEMA = {
       then: {
         type: 'object',
         properties: {
-          schema: { enum: ['realm', false] },
+          schema: { enum: ['framework', 'realm', false] },
           extend: {
             type: 'object',
             properties: {

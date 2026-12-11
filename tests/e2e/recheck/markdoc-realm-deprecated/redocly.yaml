@@ -1,0 +1,13 @@
+extends:
+  - recheck/markdoc
+recheck:
+  markdoc:
+    schema: realm
+  rules:
+    recheck/front-matter:
+      severity: error
+      assertions:
+        front-matter:
+          schemas:
+            - files: ['**/*.md']
+              schema: realm

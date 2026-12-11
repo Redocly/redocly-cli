@@ -395,7 +395,7 @@ recheck:
                   '^@redocly/': { enum: [major, minor, patch] }
                 additionalProperties: false
             - files: ['docs/**']
-              schema: realm
+              schema: framework
               strict: true
 ```
 
@@ -404,7 +404,7 @@ Each mapping takes these keys:
 | Key          | Type             | Description                                                                                           |
 | ------------ | ---------------- | ----------------------------------------------------------------------------------------------------- |
 | `files`      | [string]         | File globs the mapping applies to.                                                                    |
-| `schema`     | object or string | An inline JSON Schema, or the name of a built-in schema. `realm` is the only built-in schema.         |
+| `schema`     | object or string | An inline JSON Schema, or the name of a built-in schema. `framework` is the only built-in schema.     |
 | `schemaFile` | string           | Path to a YAML or JSON schema file, relative to the working directory. Used when `schema` is not set. |
 | `strict`     | boolean          | Report keys the schema does not define. Default `false`.                                              |
 
@@ -412,6 +412,7 @@ A file with no front matter validates as an empty object, so the schema's `requi
 Each finding points at the line of the offending top-level key.
 Front matter that is not valid YAML is one finding at the start of the block.
 
-The built-in `realm` schema checks the type of every front matter option that a Redocly page accepts, such as `title`, `description`, `slug`, `sidebar`, `excludeFromSearch`, and the options that override `redocly.yaml` on one page.
+The built-in `framework` schema checks the type of every front matter option that a Redocly Framework page accepts.
+For example, it checks `title`, `description`, `slug`, `sidebar`, `excludeFromSearch`, and the options that override `redocly.yaml` on one page.
 It does not check the inner shape of those option objects, because Redocly evolves them independently.
 `strict` is off by default, because pages often carry their own keys that Markdoc templates read back through `$frontmatter`.

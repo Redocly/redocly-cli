@@ -1,16 +1,16 @@
+import { frameworkMarkdocTags } from '@redocly/config';
 import { describe, it, expect } from 'vitest';
 
-import { MARKDOC_REALM_SCHEMA } from '../../../data/markdoc-realm-schema.js';
 import { resolveMarkdocConfig, type MarkdocSchema } from '../../../parser/markdoc/schema.js';
 import { tokenRuleHarness } from './harness.js';
 
 const SCHEMA: MarkdocSchema = { tags: { admonition: {}, img: { selfClosing: true } } };
 
 const h = tokenRuleHarness('markdoc-unknown-tag', {}, { markdoc: true, markdocSchema: SCHEMA });
-const realm = tokenRuleHarness(
+const framework = tokenRuleHarness(
   'markdoc-unknown-tag',
   {},
-  { markdoc: true, markdocSchema: MARKDOC_REALM_SCHEMA }
+  { markdoc: true, markdocSchema: { tags: frameworkMarkdocTags } }
 );
 
 describe('markdoc-unknown-tag', () => {
@@ -80,15 +80,12 @@ describe('markdoc-unknown-tag', () => {
     });
   });
 
-  it('treats "schemaDefinition" as a documented known-unknown, never reported', async () => {
-    // Realm registers "schemaDefinition" outside its schema, so it is allowed by name.
-    expect(MARKDOC_REALM_SCHEMA.tags.schemaDefinition).toBeUndefined();
-    const problems = await realm.lint('{% schemaDefinition schemaRef="#/foo" /%}\n');
-    expect(problems).toEqual([]);
+  it('accepts the API docs tags that Framework accepts on a page', async () => {
+    expect(await framework.lint('{% schemaDefinition schemaRef="#/foo" /%}\n')).toEqual([]);
   });
 
-  it('still reports a genuinely unknown tag under the real realm schema', async () => {
-    const problems = await realm.lint('{% totally-made-up-tag /%}\n');
+  it('still reports a genuinely unknown tag under the real framework schema', async () => {
+    const problems = await framework.lint('{% totally-made-up-tag /%}\n');
     expect(problems).toHaveLength(1);
     expect(problems[0].message).toContain('"totally-made-up-tag" is not a known Markdoc tag');
   });
@@ -96,7 +93,7 @@ describe('markdoc-unknown-tag', () => {
   it('a custom tag declared via extend.tags reaches this rule as KNOWN', async () => {
     // Resolve the `markdoc` config the way production does.
     const { schema } = resolveMarkdocConfig({
-      schema: 'realm',
+      schema: 'framework',
       extend: { tags: { 'my-widget': { attributes: { id: { type: 'string', required: true } } } } },
     });
     const extended = tokenRuleHarness(

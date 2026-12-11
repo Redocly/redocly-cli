@@ -1,9 +1,9 @@
 import Ajv2020, { type ErrorObject, type ValidateFunction } from '@redocly/ajv/dist/2020.js';
+import { frameworkFrontMatterSchema } from '@redocly/config';
 import addFormats from 'ajv-formats';
 import * as yaml from 'js-yaml';
 import { readFileSync } from 'node:fs';
 
-import { REALM_FRONT_MATTER_SCHEMA } from '../../data/realm-front-matter-schema.js';
 import { filterByTypes } from '../../parser/index.js';
 import type { Token } from '../../parser/types.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
@@ -12,7 +12,7 @@ import { fileMatchesAnyPattern } from '../utils.js';
 
 // Built-in schemas that can be selected by name.
 const BUILT_IN_SCHEMAS: Record<string, Record<string, unknown>> = {
-  realm: REALM_FRONT_MATTER_SCHEMA,
+  framework: frameworkFrontMatterSchema,
 };
 
 // CJS/ESM interop: the ajv build exports the constructor as `default`.
@@ -20,7 +20,7 @@ const AjvConstructor = (Ajv2020 as unknown as { default?: typeof Ajv2020 }).defa
 
 type SchemaMapping = {
   files?: string[];
-  // An inline schema object, or the name of a built-in one (`realm`).
+  // An inline schema object, or the name of a built-in one (`framework`).
   schema?: Record<string, unknown> | string;
   schemaFile?: string;
   // Reject keys the schema does not define. Off by default: pages carry
@@ -45,7 +45,8 @@ function validatorFor(mapping: SchemaMapping): ValidatorEntry {
 function buildValidator(mapping: SchemaMapping): ValidatorEntry {
   let schema: Record<string, unknown> | string | undefined = mapping.schema;
   if (typeof schema === 'string') {
-    const builtIn = BUILT_IN_SCHEMAS[schema];
+    // `realm` is the deprecated name of `framework`.
+    const builtIn = BUILT_IN_SCHEMAS[schema === 'realm' ? 'framework' : schema];
     if (!builtIn) {
       return {
         failure: `unknown built-in schema "${schema}" (available: ${Object.keys(BUILT_IN_SCHEMAS).join(', ')})`,

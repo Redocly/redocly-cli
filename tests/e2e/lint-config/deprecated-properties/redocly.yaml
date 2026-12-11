@@ -16,3 +16,6 @@ env:
   $ref: ./env.yaml
 rules:
   no-example-value-and-externalValue: error
+recheck:
+  markdoc:
+    schema: realm

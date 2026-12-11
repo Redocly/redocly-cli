@@ -1,0 +1,19 @@
+
+📋 Found 1 issue(s):
+
+markdoc-unknown-tag       docs/index.md:7:1                        "promt" is not a known Markdoc tag — check for a typo, or declare it via "extend.tags" if intentional
+
+   1 warning(s)
+
+🏃 Running recheck on: docs
+
+🔧 Running 4 rule(s)...
+   Found 1 markdown file(s)
+
+   Annotations prepared: 1
+
+✅ No errors found!
+   Found 1 warning(s) and info message(s).
+   Completed in <test>ms
+
+Exit code: 0

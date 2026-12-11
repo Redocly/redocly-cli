@@ -2,7 +2,8 @@
 // YAML, unlike Markdoc's `Config['tags']`, which can hold classes and functions.
 // This file has the types and the code that turns the `markdoc` config value into
 // `{ enabled, schema }`.
-import { MARKDOC_REALM_SCHEMA } from '../../data/markdoc-realm-schema.js';
+import { frameworkMarkdocTags } from '@redocly/config';
+
 import { isPlainObject } from '../../utils/is-plain-object.js';
 
 /** What recheck can check statically about one attribute. */
@@ -31,10 +32,10 @@ export interface MarkdocSchema {
 
 /**
  * The object form of the `markdoc` config key. `schema` is required; `true` means `{ schema:
- * 'realm' }`.
+ * 'framework' }`. `realm` is the deprecated name of `framework`.
  */
 export interface MarkdocUserConfig {
-  schema: 'realm' | false;
+  schema: 'framework' | 'realm' | false;
   // `tagsFile` is a YAML file of tag schemas. The config loader reads it and passes
   // the result as `resolvedExtend`. At least one of `tags` or `tagsFile` is required.
   extend?: { tags?: Record<string, MarkdocTagSchema>; tagsFile?: string };
@@ -48,6 +49,9 @@ export interface ResolvedExtend {
   fileTags?: Record<string, MarkdocTagSchema>;
   tags?: Record<string, MarkdocTagSchema>;
 }
+
+/** The tags that Redocly Framework accepts on a Markdown page. */
+const FRAMEWORK_SCHEMA: MarkdocSchema = { tags: frameworkMarkdocTags };
 
 /**
  * Adds the user's tags to the base schema. Inline tags win over `tagsFile` tags,
@@ -80,16 +84,16 @@ export function resolveMarkdocConfig(
   schema: MarkdocSchema | null;
 } {
   if (raw === true) {
-    return { enabled: true, schema: MARKDOC_REALM_SCHEMA };
+    return { enabled: true, schema: FRAMEWORK_SCHEMA };
   }
   if (isPlainObject<MarkdocUserConfig>(raw)) {
     if (raw.schema === false) {
       return { enabled: true, schema: null };
     }
-    if (raw.schema === 'realm') {
+    if (raw.schema === 'framework' || raw.schema === 'realm') {
       return {
         enabled: true,
-        schema: mergeExtend(MARKDOC_REALM_SCHEMA, resolvedExtend ?? raw.extend),
+        schema: mergeExtend(FRAMEWORK_SCHEMA, resolvedExtend ?? raw.extend),
       };
     }
     // Invalid object, such as `schema: 'bogus'`. Config validation reports it.

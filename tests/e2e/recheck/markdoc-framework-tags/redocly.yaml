@@ -1,0 +1,5 @@
+extends:
+  - recheck/markdoc
+recheck:
+  markdoc:
+    schema: framework

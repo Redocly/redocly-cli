@@ -1,6 +1,6 @@
+import { frameworkMarkdocTags } from '@redocly/config';
 import { describe, it, expect } from 'vitest';
 
-import { MARKDOC_REALM_SCHEMA } from '../../../data/markdoc-realm-schema.js';
 import { resolveMarkdocConfig, type MarkdocSchema } from '../../../parser/markdoc/schema.js';
 import { tokenRuleHarness } from './harness.js';
 
@@ -36,19 +36,19 @@ const SCHEMA: MarkdocSchema = {
 };
 
 const h = tokenRuleHarness('markdoc-attributes', {}, { markdoc: true, markdocSchema: SCHEMA });
-const realm = tokenRuleHarness(
+const framework = tokenRuleHarness(
   'markdoc-attributes',
   {},
-  { markdoc: true, markdocSchema: MARKDOC_REALM_SCHEMA }
+  { markdoc: true, markdocSchema: { tags: frameworkMarkdocTags } }
 );
 
 describe('markdoc-attributes', () => {
-  it('accepts singleExpanded on accordion-group in the Realm schema', async () => {
+  it('accepts singleExpanded on accordion-group in the framework schema', async () => {
     expect(
-      await realm.lint('{% accordion-group singleExpanded=true %}\n{% /accordion-group %}\n')
+      await framework.lint('{% accordion-group singleExpanded=true %}\n{% /accordion-group %}\n')
     ).toEqual([]);
     expect(
-      await realm.lint('{% accordion-group expanded=true %}\n{% /accordion-group %}\n')
+      await framework.lint('{% accordion-group expanded=true %}\n{% /accordion-group %}\n')
     ).toHaveLength(1);
   });
 
@@ -75,15 +75,15 @@ describe('markdoc-attributes', () => {
   });
 
   describe('missing required', () => {
-    it('reports against the real realm schema (admonition requires type)', async () => {
-      const problems = await realm.lint('{% admonition %}\nBe careful.\n{% /admonition %}\n');
+    it('reports against the real framework schema (admonition requires type)', async () => {
+      const problems = await framework.lint('{% admonition %}\nBe careful.\n{% /admonition %}\n');
       expect(problems).toHaveLength(1);
       expect(problems[0].line).toBe(1);
       expect(problems[0].message).toBe('"admonition" is missing its required "type" attribute');
     });
 
     it('reports nothing once the required attribute is present', async () => {
-      const problems = await realm.lint(
+      const problems = await framework.lint(
         '{% admonition type="info" %}\nBe careful.\n{% /admonition %}\n'
       );
       expect(problems).toEqual([]);
@@ -103,20 +103,26 @@ describe('markdoc-attributes', () => {
     });
 
     it('fires even when the required attribute is ALSO dynamic', async () => {
-      // `diagram` makes all its attributes dynamic, but `required` only checks that the
+      // `dynamic` turns off the value checks, but `required` only checks that the
       // attribute is present.
-      const problems = await realm.lint('{% diagram /%}\n');
-      expect(problems).toHaveLength(2);
-      expect(problems.map((p) => p.message)).toEqual([
-        '"diagram" is missing its required "file" attribute',
-        '"diagram" is missing its required "type" attribute',
+      const req: MarkdocSchema = {
+        tags: { rt: { attributes: { file: { type: 'string', required: true, dynamic: true } } } },
+      };
+      const reqH = tokenRuleHarness(
+        'markdoc-attributes',
+        {},
+        { markdoc: true, markdocSchema: req }
+      );
+      const problems = await reqH.lint('{% rt /%}\n');
+      expect(problems.map((problem) => problem.message)).toEqual([
+        '"rt" is missing its required "file" attribute',
       ]);
     });
   });
 
   describe('the historical enum hole: type="information" on admonition', () => {
-    it('reports the full enum message with every allowed value, against the real realm schema', async () => {
-      const problems = await realm.lint(
+    it('reports the full enum message with every allowed value, against the real framework schema', async () => {
+      const problems = await framework.lint(
         '{% admonition type="information" %}\nBe careful.\n{% /admonition %}\n'
       );
       expect(problems).toHaveLength(1);
@@ -167,12 +173,14 @@ describe('markdoc-attributes', () => {
 
     it('the real img.align (validate()-carrying tag: ALL attributes dynamic) never enum-reports', async () => {
       // `img` makes all its attributes dynamic, so the `align` enum is not checked.
-      expect(await realm.lint('{% img align="not-a-real-value" /%}\n')).toEqual([]);
+      expect(await framework.lint('{% img align="not-a-real-value" /%}\n')).toEqual([]);
     });
 
-    it('partial.file genuinely has no `required` in the composed schema -- not "fixed" here', async () => {
-      expect(await realm.lint('{% partial /%}\n')).toEqual([]);
-      expect(await realm.lint('{% partial file="x.md" /%}\n')).toEqual([]);
+    it('requires partial.file, as Framework does', async () => {
+      const problems = await framework.lint('{% partial /%}\n');
+      expect(problems).toHaveLength(1);
+      expect(problems[0].message).toContain('missing its required "file"');
+      expect(await framework.lint('{% partial file="x.md" /%}\n')).toEqual([]);
     });
   });
 
@@ -222,13 +230,13 @@ describe('markdoc-attributes', () => {
     });
   });
 
-  describe('the `primaryPresent` fold against the real realm schema', () => {
+  describe('the `primaryPresent` fold against the real framework schema', () => {
     it('a literal primary satisfies "slot"\'s required primary -- no false positive', async () => {
-      expect(await realm.lint('{% slot "name" %}\nbody\n{% /slot %}\n')).toEqual([]);
+      expect(await framework.lint('{% slot "name" %}\nbody\n{% /slot %}\n')).toEqual([]);
     });
 
     it('no primary at all still reports missing-required', async () => {
-      const problems = await realm.lint('{% slot %}\nbody\n{% /slot %}\n');
+      const problems = await framework.lint('{% slot %}\nbody\n{% /slot %}\n');
       expect(problems).toHaveLength(1);
       expect(problems[0].message).toBe('"slot" is missing its required "primary" attribute');
     });
@@ -250,16 +258,15 @@ describe('markdoc-attributes', () => {
   });
 
   describe('a tag declaring its OWN class/id is value-checked, not short-circuited as global (I1)', () => {
-    // A tag's own `id`/`class` overrides the global one and is value-checked. Four Realm
-    // tags declare `id`: `input`, `step`, `tabs`, `toggle`.
+    // A tag's own `id`/`class` overrides the global one and is value-checked.
     it('step declares its own required string "id" -- a numeric id is type-checked, not ignored as global', async () => {
-      const problems = await realm.lint('{% step id=123 heading="h" %}\nbody\n{% /step %}\n');
+      const problems = await framework.lint('{% step id=123 heading="h" %}\nbody\n{% /step %}\n');
       expect(problems).toHaveLength(1);
       expect(problems[0].message).toBe('"id" must be a string value — got a number');
     });
 
     it('toggle declares its own required "id" AND "label" -- both wrong types report BOTH', async () => {
-      const problems = await realm.lint('{% toggle id=1 label=2 %}\nbody\n{% /toggle %}\n');
+      const problems = await framework.lint('{% toggle id=1 label=2 %}\nbody\n{% /toggle %}\n');
       expect(problems).toHaveLength(2);
       expect(problems.map((p) => p.message)).toEqual([
         '"id" must be a string value — got a number',
@@ -268,7 +275,7 @@ describe('markdoc-attributes', () => {
     });
 
     it('card does NOT declare its own "id" -- still never "unknown attribute" (true global fold)', async () => {
-      expect(await realm.lint('{% card title="t" id="x" %}\nbody\n{% /card %}\n')).toEqual([]);
+      expect(await framework.lint('{% card title="t" id="x" %}\nbody\n{% /card %}\n')).toEqual([]);
     });
   });
 
@@ -350,7 +357,7 @@ describe('markdoc-attributes', () => {
 
   it('a custom tag declared via extend.tags reaches this rule, and its declared attributes validate', async () => {
     const { schema } = resolveMarkdocConfig({
-      schema: 'realm',
+      schema: 'framework',
       extend: { tags: { 'my-widget': { attributes: { id: { type: 'string', required: true } } } } },
     });
     const extended = tokenRuleHarness(
