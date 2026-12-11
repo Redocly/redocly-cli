@@ -13,7 +13,6 @@ import {
   type SpecVersion,
   AbortFlowError,
   HandledError,
-  ResolveError,
 } from '@redocly/openapi-core';
 import type { Arguments } from 'yargs';
 
@@ -135,7 +134,7 @@ export function commandWrapper<T extends CommandArgv>(
     } catch (err) {
       if (err instanceof AbortFlowError) {
         // do nothing
-      } else if (err instanceof HandledError || err instanceof ResolveError) {
+      } else if (err instanceof HandledError) {
         logger.error(err.message + '\n\n');
       } else {
         printUnexpectedError(err);

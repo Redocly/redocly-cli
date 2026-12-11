@@ -58,8 +58,3 @@ export function findNameInOtherLetterCase(filePath: string): string | undefined 
   if (names.includes(fileName)) return undefined;
   return names.find((name) => name.toLowerCase() === fileName.toLowerCase());
 }
-
-// For a file that is looked up by name: a name on disk in another letter case is not a match.
-export function hasExactCasing(filePath: string, baseFolder: string): boolean {
-  return checkPathCasing(filePath, baseFolder) === undefined;
-}
