@@ -1,3 +1,8 @@
+---
+seo:
+  description: 'Require action: receive on Arazzo 1.1 steps that define correlationId with the spec-step-correlationId-receive rule.'
+---
+
 # spec-step-correlationId-receive
 
 A step with a `correlationId` must have `action: receive`.
