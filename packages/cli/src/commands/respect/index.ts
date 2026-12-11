@@ -1,16 +1,18 @@
 import { BaseResolver, HandledError, logger } from '@redocly/openapi-core';
 import { blue, green } from 'colorette';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, basename } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 import { jsonStringifyWithArrayBuffer } from '../../utils/json-stringify-with-array-buffer.js';
 import { readEnvVariables } from '../../utils/read-env-variables.js';
 import { type CommandArgs } from '../../wrapper.js';
 import { withConnectionClient } from './connection-client.js';
+import { displayCoverageTable } from './display-coverage-table.js';
 import { displayFilesSummaryTable } from './display-files-summary-table.js';
 import { createHarLog } from './har-logs/har-logs.js';
 import { withHar } from './har-logs/index.js';
 import { resolveMtlsCertificates } from './mtls/resolve-mtls-certificates.js';
+import { getFileBody } from './request-file-loader.js';
 
 export type MtlsConfig = {
   [domain: string]: {
@@ -36,6 +38,7 @@ export type RespectArgv = {
   'max-fetch-timeout': number;
   'execution-timeout': number;
   'no-secrets-masking': boolean;
+  coverage?: boolean;
 };
 
 export async function handleRespect({
@@ -83,22 +86,20 @@ export async function handleRespect({
       maxSteps: argv['max-steps'],
       maxFetchTimeout: argv['max-fetch-timeout'],
       executionTimeout: argv['execution-timeout'],
-      requestFileLoader: {
-        getFileBody: async (filePath: string) => {
-          if (!existsSync(filePath)) {
-            throw new Error(`File ${filePath} doesn't exist or isn't readable.`);
-          }
-
-          const buffer = readFileSync(filePath);
-          return new File([buffer], basename(filePath));
-        },
-      },
+      requestFileLoader: { getFileBody },
       envVariables: readEnvVariables(workingDir) || {},
       logger,
       fetch: customFetch as unknown as typeof fetch,
       externalRefResolver,
       noSecretsMasking: argv['no-secrets-masking'],
+      coverage: argv.coverage,
     };
+
+    if (options.files.length === 0) {
+      throw new Error(
+        'No Arazzo files were provided. Specify at least one file as the command argument.'
+      );
+    }
 
     if (options.skip && options.workflow) {
       throw new Error(`Cannot use both --skip and --workflow flags at the same time.`);
@@ -125,6 +126,11 @@ export async function handleRespect({
     logger.printNewLine();
     displayFilesSummaryTable(runAllFilesResult, logger);
     logger.printNewLine();
+
+    if (argv.coverage) {
+      displayCoverageTable(runAllFilesResult, logger, argv.verbose);
+      logger.printNewLine();
+    }
 
     if (argv['json-output']) {
       const jsonOutputData = composeJsonLogs(runAllFilesResult, performance.now() - startedAt);

@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import type { MarkdocSchema, MarkdocUserConfig } from '../parser/markdoc/schema.js';
 import type { BaseRule, NormalizedRule, RuleSeverity, ValidationError } from '../types/index.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
-import { validate } from './validate.js';
+import { validate, validateRuleOverride } from './validate.js';
 
 type RecheckRulesInput = Record<string, RuleSeverity | Partial<BaseRule>>;
 
@@ -56,20 +56,6 @@ function toEngineConfig(block: Record<string, unknown>): Record<string, unknown>
   return engineConfig;
 }
 
-const OVERRIDE_KEYS = new Set([
-  'severity',
-  'message',
-  'tags',
-  'description',
-  'link',
-  'scope',
-  'appliesTo',
-  'excludes',
-  'exceptions',
-  'fix',
-  'assertions',
-]);
-
 // Applies `apiDescriptions.rules` on top of the effective rules. A severity
 // string sets the severity; an object merges its fields. Every key must name
 // a rule that is in effect.
@@ -99,19 +85,13 @@ function applyDescriptionOverrides(
       errors.push({ message: `"${name}" must be a severity string or a rule object`, path });
       continue;
     }
-    const unknown = Object.keys(value).filter((key) => !OVERRIDE_KEYS.has(key));
-    if (unknown.length > 0) {
-      errors.push({ message: `"${name}" has unknown keys: ${unknown.join(', ')}`, path });
-      continue;
-    }
-    if (
-      'severity' in value &&
-      !(typeof value.severity === 'string' && SEVERITIES.has(value.severity))
-    ) {
-      errors.push({
-        message: `"${name}" has an unknown severity "${String(value.severity)}"`,
-        path,
-      });
+    const overrideErrors = validateRuleOverride(value);
+    if (overrideErrors.length > 0) {
+      for (const error of overrideErrors) {
+        // The error path is a JSON pointer inside the override, for example `/excludes/0`.
+        const fieldPath = (error.path ?? '').split('/').join('.');
+        errors.push({ message: error.message, path: `${path}${fieldPath}` });
+      }
       continue;
     }
     byName.set(name, { ...rule, ...(value as Partial<NormalizedRule>) });

@@ -31,27 +31,29 @@ export function writePhpPaginationWrappers(
   const name = ident;
 
   const writeCall = () => {
-    printer.line(`$op = self::OPERATIONS[${phpString(getOperationId(op))}];`);
-    printer.line('$base = [];');
+    const pathDict = args.pathArgs
+      .map(({ wire, value }) => `${phpString(wire)} => ${value}`)
+      .join(', ');
+    // The closure sees only the variables it captures, so the path values go in as one.
+    printer.line(`$_pathParams = [${pathDict}];`);
+    printer.line(`$_op = self::OPERATIONS[${phpString(getOperationId(op))}];`);
+    printer.line('$_base = [];');
     for (const { php, wire, value } of args.queryArgs) {
       printer.block(
         `if (${'$'}${php} !== null) {`,
         () => {
-          printer.line(`$base[${phpString(wire)}] = ${value};`);
+          printer.line(`$_base[${phpString(wire)}] = ${value};`);
         },
         '}'
       );
     }
-    const pathDict = args.pathArgs
-      .map(({ wire, value }) => `${phpString(wire)} => ${value}`)
-      .join(', ');
     printer.block(
-      '$call = function (array $params) use ($op, $headers): array {',
+      '$_call = function (array $params) use ($_op, $_pathParams, $headers): array {',
       () => {
         printer.line(
           `[$authHeaders, $authQuery, $cookies] = resolveAuth(${phpSecurityArg(op, model)}, $this->config->auth);`
         );
-        printer.line(`$url = buildUrl($this->config->serverUrl, $op['path'], [${pathDict}]);`);
+        printer.line("$url = buildUrl($this->config->serverUrl, $_op['path'], $_pathParams);");
         printer.line('$requestHeaders = array_merge($authHeaders, $headers ?? []);');
         printer.block(
           'if ($cookies !== []) {',
@@ -61,7 +63,7 @@ export function writePhpPaginationWrappers(
           '}'
         );
         printer.line(
-          "$response = send($this->config, ['operationId' => $op['id'], 'method' => $op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => array_merge($params, $authQuery)]);"
+          "$response = send($this->config, ['operationId' => $_op['id'], 'method' => $_op['method'], 'url' => $url, 'headers' => $requestHeaders, 'query' => array_merge($params, $authQuery)]);"
         );
         printer.block(
           "if ($response['status'] >= 400) {",
@@ -89,9 +91,9 @@ export function writePhpPaginationWrappers(
     () => {
       writeCall();
       printer.block(
-        "foreach (iterPages($call, $op['pagination'], $base) as $page) {",
+        "foreach (iterPages($_call, $_op['pagination'], $_base) as $_page) {",
         () => {
-          printer.line(`yield ${pageHydration ?? '$page'};`);
+          printer.line(`yield ${pageHydration ?? '$_page'};`);
         },
         '}'
       );
@@ -111,13 +113,13 @@ export function writePhpPaginationWrappers(
     () => {
       writeCall();
       printer.block(
-        "foreach (iterPages($call, $op['pagination'], $base) as $page) {",
+        "foreach (iterPages($_call, $_op['pagination'], $_base) as $_page) {",
         () => {
-          printer.line(`$items = resolvePointer($page, ${phpString(itemsPointer ?? '')});`);
+          printer.line(`$_items = resolvePointer($_page, ${phpString(itemsPointer ?? '')});`);
           printer.block(
-            'foreach (is_array($items) ? $items : [] as $item) {',
+            'foreach (is_array($_items) ? $_items : [] as $_item) {',
             () => {
-              printer.line(`yield ${itemHydration ?? '$item'};`);
+              printer.line(`yield ${itemHydration ?? '$_item'};`);
             },
             '}'
           );

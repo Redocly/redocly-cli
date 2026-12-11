@@ -31,7 +31,7 @@ describe('generate-client zod generator', () => {
     expect(existsSync(zodOut)).toBe(true);
 
     const zodSource = readFileSync(zodOut, 'utf-8');
-    expect(zodSource).toContain('import { z } from "zod"');
+    expect(zodSource).toContain('import { z } from "zod/v4"');
     expect(zodSource).toContain('export const PageSchema = z.object(');
 
     // strict-tsc the emitted zod module against REAL zod, plus the schema ↔ type
@@ -53,6 +53,7 @@ describe('generate-client zod generator', () => {
     expect(run.status, run.stderr).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual([
       'request-rejected:request:calls=0',
+      'union-rejected:card|iban',
       'response-off-passes',
       'response-rejected:response',
       'valid:o2',

@@ -3,7 +3,11 @@ import { logger } from '@redocly/openapi-core';
 import type { ScoreResult } from '../types.js';
 
 export function printScoreJson(result: ScoreResult): void {
-  const output = {
+  logger.output(JSON.stringify(getScoreJson(result), null, 2));
+}
+
+export function getScoreJson(result: ScoreResult) {
+  return {
     agentReadiness: result.agentReadiness,
     reachableScore: result.reachableScore,
     discoverability: Math.round(result.discoverability * 100),
@@ -23,6 +27,4 @@ export function printScoreJson(result: ScoreResult): void {
     recommendations: result.recommendations,
     designFindings: result.designFindings,
   };
-
-  logger.output(JSON.stringify(output, null, 2));
 }

@@ -1,3 +1,5 @@
+import type { CoverageItem, CoverageTotals } from '@redocly/openapi-core';
+
 import type { HeaderIgnoreList } from '../utils/http.js';
 
 export type MatchMode = 'strict-host' | 'basepath';
@@ -199,17 +201,6 @@ export interface RunnerOptions {
   coverage?: boolean;
 }
 
-export type CoverageItem =
-  | { kind: 'operation' }
-  | { kind: 'parameter'; name: string; in: OpenApiParameter['in'] }
-  | { kind: 'response'; status: string }
-  | { kind: 'property'; target: 'request' | 'response'; status?: string; path: string };
-
-export interface CoverageCount {
-  covered: number;
-  total: number;
-}
-
 export interface CoverageOperationReport {
   method: string;
   path: string;
@@ -225,12 +216,7 @@ export interface CoverageSummary {
     /** Matched exchanges that carried a JSON request or response body. */
     withBody: number;
   };
-  totals: {
-    operations: CoverageCount;
-    parameters: CoverageCount;
-    properties: CoverageCount;
-    responses: CoverageCount;
-  };
+  totals: CoverageTotals;
   operations: CoverageOperationReport[];
 }
 

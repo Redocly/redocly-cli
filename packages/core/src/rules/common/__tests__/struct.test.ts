@@ -884,6 +884,45 @@ describe('Oas3.2 struct', () => {
       ]
     `);
   });
+
+  it('should report a $self with a fragment identifier', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        $self: https://cafe.cloud.redocly.com/openapi.yaml#/paths
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths: {}
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/$self",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "The \`$self\` field must not contain a fragment identifier (the part that starts with \`#\`).",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
 });
 
 describe('AsyncAPI bindings struct', () => {
@@ -1306,6 +1345,55 @@ describe('Arazzo struct', () => {
     `);
   });
 
+  it('should report a step with an empty dependsOn list in Arazzo 1.1.0', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.0
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+              - stepId: get-order
+                operationId: cafe-api.getOrderById
+                dependsOn: []
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/1/dependsOn",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The \`dependsOn\` list must have at least one entry.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
   it('should report a criterion that has a type and no context', async () => {
     const document = parseYamlToDocument(
       outdent`
@@ -1516,6 +1604,43 @@ describe('Arazzo struct', () => {
       externalRefResolver: new BaseResolver(),
       document,
       config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should not report a literal payload that has the field names of a selector object in Arazzo 1.1.0', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.0
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                requestBody:
+                  contentType: application/json
+                  payload:
+                    context: kitchen
+                    selector: '#espresso'
+                    type: css
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        rules: { struct: 'error', 'spec-no-invalid-runtime-expressions': 'error' },
+      }),
     });
 
     expect(replaceSourceWithRef(results)).toEqual([]);

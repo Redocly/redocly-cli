@@ -14,15 +14,14 @@ import { isStandaloneBinary } from './platform.js';
 
 // Each user sees an announcement once, until its text changes.
 const ANNOUNCEMENT = [
-  `${cyan('Redocly CLI')} comes with skills for AI coding agents:`,
+  'New: find breaking changes in your API before you release it.',
   '',
-  `  ${cyan('redocly-cli')}         lint, bundle, build docs, test, and more`,
-  `  ${cyan('redocly-lint-rules')}  write lint rules and plugins`,
-  `  ${cyan('recheck-lint')}        lint the Markdown that the agent changed`,
-  `  ${cyan('recheck-config')}      set up recheck in redocly.yaml`,
+  `  ${cyan('redocly diff main:openapi.yaml openapi.yaml')}`,
   '',
-  `Install them in your project: \`${cyan('redocly skills')}\`.`,
-  'Docs: https://redocly.com/docs/cli/commands/skills',
+  'The command compares two API descriptions: files, URLs,',
+  'or Git revisions. It rates each change as major, minor, or patch.',
+  '',
+  'Docs: https://redocly.com/docs/cli/commands/diff',
 ];
 // Without colors, because a run without color support would record different text.
 const ANNOUNCEMENT_TEXT = cleanColors(ANNOUNCEMENT.join('\n'));
