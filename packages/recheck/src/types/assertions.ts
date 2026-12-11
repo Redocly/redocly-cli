@@ -100,8 +100,9 @@ export interface MetricAssertion {
 // Inline code spans are masked out before tokenizing.
 export interface SpellingAssertion {
   /**
-   * Base path (without `.aff` / `.dic`) of a custom Hunspell dictionary, relative to
-   * `process.cwd()` unless absolute. Omit to use the default English dictionary.
+   * Base path (without `.aff` / `.dic`) of a custom Hunspell dictionary, relative to the folder
+   * of the config file unless absolute. The files must be inside the project root. Omit to use
+   * the default English dictionary.
    */
   dictionary?: string;
   /** Extra known-good words, matched case-insensitively. */

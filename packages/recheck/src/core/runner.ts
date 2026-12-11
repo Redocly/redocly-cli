@@ -14,6 +14,7 @@ import { applyFixesToContent } from './auto-fix.js';
 import { parseDirectives } from './directives.js';
 import { newLineRe } from './line-endings.js';
 import { markdocTagSpans, protectMarkdocTags, type MarkdocTagSpan } from './markdoc-tags.js';
+import { projectRootFor } from './project-root.js';
 
 // Assertions that don't work on embedded markdown, because they check the whole document
 // or links to anchors that embedded content doesn't have.
@@ -45,6 +46,16 @@ export interface RunnerOptions {
    * names in `rules`.
    */
   knownRuleNames?: Set<string>;
+  /**
+   * The folder of the config file. Paths and file patterns from the config resolve from it.
+   * Defaults to `process.cwd()`.
+   */
+  configDir?: string;
+  /**
+   * The project root: rules read no file outside it. Defaults to `configDir`, or to the closest
+   * folder that holds `configDir` and every linted file.
+   */
+  root?: string;
   /** Parse Markdoc tags. Off by default. */
   markdoc?: boolean;
   /**
@@ -171,6 +182,13 @@ export async function runRules(
   );
 
   // The same for every file, so work it out once.
+  const configDir = options.configDir ?? process.cwd();
+  const root =
+    options.root ??
+    projectRootFor(
+      configDir,
+      files.map((file) => file.path)
+    );
   const markdocSchema = options.markdocSchema ?? null;
   const markdocSelfClosingTags = markdocSchema
     ? selfClosingTagNames(markdocSchema)
@@ -213,7 +231,7 @@ export async function runRules(
         : undefined;
 
     for (const rule of rules) {
-      if (!shouldProcessFile(path, rule)) continue;
+      if (!shouldProcessFile(path, rule, configDir)) continue;
       const selector = selectors.get(rule.name) ?? null;
       const lineExcepted = (line: number) => shouldSkipLine(fileLines[line - 1] ?? '', rule);
       const problemAllowed = (line: number) =>
@@ -235,7 +253,7 @@ export async function runRules(
             segments = selector ? allSegments.filter(selector) : [wholeFileSegment(content)];
           }
           const scopeRule = resolved.rule;
-          const ctx = { segments, content, tree, fileMetadata: metadata };
+          const ctx = { segments, content, tree, fileMetadata: metadata, configDir, root };
           // Whether `--fix` could fix this rule's findings. A rule can still mark
           // individual problems as not fixable.
           const canFix = Boolean(scopeRule.fixable && scopeRule.fix && rule.fix !== false);
@@ -266,6 +284,8 @@ export async function runRules(
           tree,
           lines: commentClearedLines,
           filePath: path,
+          configDir,
+          root,
           markdoc: markdocCtx,
           config: {
             ...tokenRule.defaults,

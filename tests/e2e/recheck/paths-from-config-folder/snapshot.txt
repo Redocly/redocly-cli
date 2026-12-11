@@ -1,0 +1,22 @@
+
+📋 Found 3 issue(s):
+
+guide-front-matter        ./tests/e2e/recheck/paths-from-config-folder/docs/guides/guide.md:1:1 Front matter: front matter must have required property 'title'
+no-todo-in-guides         ./tests/e2e/recheck/paths-from-config-folder/docs/guides/guide.md:7:1 Remove the TODO note.
+no-broken-links           ./tests/e2e/recheck/paths-from-config-folder/docs/guides/guide.md:9:9 Broken link: [home page](/index.md#no-such-heading) (Fragment #no-such-heading not found in index.md)
+
+   3 error(s)
+
+unknown format "uri" ignored in schema at path "#/properties/link"
+unknown format "uri" ignored in schema at path "#/properties/link"
+🏃 Running recheck on: ./tests/e2e/recheck/paths-from-config-folder/docs
+
+🔧 Running 3 rule(s)...
+   Found 2 markdown file(s)
+
+   Annotations prepared: 3
+
+❌ Found 3 error(s). Exiting with code 1.
+   Completed in <test>ms
+
+Exit code: 1

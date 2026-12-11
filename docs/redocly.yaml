@@ -308,9 +308,6 @@ recheck:
     recheck/page-reading-time:
       severity: warn
       message: 'Page %s is %s minutes; at most 15 expected. Split it, or move reference material to its own page.'
-      appliesTo:
-        - 'docs/**'
-        - 'cookbook/**'
       assertions:
         metric:
           formula: reading-time

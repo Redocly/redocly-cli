@@ -86,7 +86,7 @@ describe('pattern assertion', () => {
 
     const tree = parseMarkdown(content);
     const segments = extractScopes(tree, content).filter((s) => s.scope === 'heading.h2');
-    const context: ScopeRuleContext = { segments, content, tree };
+    const context: ScopeRuleContext = { segments, content, tree, configDir: '.', root: '.' };
 
     const problems = await pattern.execute(rule, 'test.md', context);
 

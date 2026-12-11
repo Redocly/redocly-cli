@@ -315,7 +315,7 @@ describe('capitalization assertion', () => {
     function maskedContext(content: string): ScopeRuleContext {
       const tree = parseMarkdown(content, { markdoc: true });
       const segments = extractScopes(tree, content).filter((s) => s.scope === 'heading.h1');
-      return { segments, content, tree };
+      return { segments, content, tree, configDir: '.', root: '.' };
     }
 
     it('quotes the tag verbatim in match/text/message, never the mask', async () => {

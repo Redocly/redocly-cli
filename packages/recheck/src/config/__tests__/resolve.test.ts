@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -389,5 +389,77 @@ describe('resolveRecheckConfig', () => {
       configDir: process.cwd(),
     });
     expect(result.success).toBe(true);
+  });
+
+  // The e2e fixture `config-paths-outside-root` shows the errors. This test proves that they are
+  // the same with and without the files, so the errors tell nothing about what is outside the root.
+  it('reports config paths outside the project root the same with and without the files', async () => {
+    const marker = 'SECRET_TOKEN_123';
+    const baseDir = mkdtempSync(path.join(tmpdir(), 'recheck-outside-root-'));
+    const projectDir = path.join(baseDir, 'project');
+    const outsideDir = path.join(baseDir, 'outside');
+    mkdirSync(projectDir);
+    mkdirSync(outsideDir);
+    writeFileSync(path.join(outsideDir, 'secret.env'), `API_KEY=${marker}\nMOTD=Note: restart\n`);
+    writeFileSync(path.join(outsideDir, 'schema.yaml'), `type: object\ndescription: ${marker}\n`);
+    writeFileSync(path.join(outsideDir, 'words.aff'), 'SET UTF-8\n');
+    writeFileSync(path.join(outsideDir, 'words.dic'), `1\n${marker}\n`);
+    const block = {
+      markdoc: { schema: 'realm', extend: { tagsFile: '../outside/secret.env' } },
+      rules: {
+        'recheck/front-matter': {
+          severity: 'error',
+          message: 'Front matter: %s',
+          assertions: {
+            'front-matter': {
+              schemas: [{ files: ['**/*.md'], schemaFile: '../outside/schema.yaml' }],
+            },
+          },
+        },
+        'recheck/spelling': {
+          severity: 'error',
+          message: 'Unknown word "%s"%s',
+          assertions: { spelling: { dictionary: '../outside/words' } },
+        },
+      },
+    };
+
+    const withFiles = await resolveRecheckConfig({ block, configDir: projectDir });
+    rmSync(outsideDir, { recursive: true });
+    const withoutFiles = await resolveRecheckConfig({ block, configDir: projectDir });
+    rmSync(baseDir, { recursive: true });
+
+    expect(withFiles.success).toBe(false);
+    expect(withFiles.errors.map((error) => error.path)).toEqual([
+      'recheck.rules.recheck/spelling.assertions.spelling.dictionary',
+      'recheck.rules.recheck/front-matter.assertions.front-matter.schemas.0.schemaFile',
+      'recheck.markdoc.extend.tagsFile',
+    ]);
+    expect(JSON.stringify(withFiles)).not.toContain(marker);
+    expect(withFiles).toEqual(withoutFiles);
+  });
+
+  it('reports a baseline file that is a symbolic link to outside the config folder, the same with and without its target', async () => {
+    const marker = 'SECRET_TOKEN_123';
+    const baseDir = mkdtempSync(path.join(tmpdir(), 'recheck-outside-baseline-'));
+    const projectDir = path.join(baseDir, 'project');
+    mkdirSync(projectDir);
+    writeFileSync(path.join(baseDir, 'secret.env'), `API_KEY=${marker}\n`);
+    symlinkSync(path.join(baseDir, 'secret.env'), path.join(projectDir, DEFAULT_BASELINE_FILE));
+
+    const withTarget = await resolveRecheckConfig({ block: {}, configDir: projectDir });
+    rmSync(path.join(baseDir, 'secret.env'));
+    const withoutTarget = await resolveRecheckConfig({ block: {}, configDir: projectDir });
+    rmSync(baseDir, { recursive: true });
+
+    expect(withTarget).toEqual({
+      success: false,
+      errors: [
+        {
+          message: `"${DEFAULT_BASELINE_FILE}" is outside the folder "${projectDir}". Move the file inside this folder.`,
+        },
+      ],
+    });
+    expect(withTarget).toEqual(withoutTarget);
   });
 });

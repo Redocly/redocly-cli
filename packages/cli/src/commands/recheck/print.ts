@@ -63,11 +63,20 @@ async function printEmptyReport(presentation: LintPresentation): Promise<void> {
   }
 }
 
+function printPathsOutsideRoot(pathsOutsideRoot: string[]): void {
+  for (const outsidePath of pathsOutsideRoot) {
+    logger.info(
+      `${yellow(`   Warning: Skipped ${outsidePath}: it is outside the project root`)}\n`
+    );
+  }
+}
+
 function printPreamble(report: LintRunReport): void {
   if (report.disabledRuleCount > 0) {
     logger.info(`   Disabled ${report.disabledRuleCount} rule(s) (severity: off)\n`);
   }
   logger.info(`${cyan(`\n🔧 Running ${report.ruleCount} rule(s)...`)}\n`);
+  printPathsOutsideRoot(report.pathsOutsideRoot);
   if (report.empty) return;
   printNoPagesFound(report);
   logger.info(`   Found ${report.filesFound} markdown file(s)\n`);
@@ -206,6 +215,7 @@ export function printReadabilityRun(
   presentation: { format: 'table' | 'json' }
 ): number {
   logger.info(`   Scoring ${result.filesFound} markdown file(s)\n`);
+  printPathsOutsideRoot(result.pathsOutsideRoot);
   for (const file of result.unreadableFiles) {
     logger.info(`${yellow(`   Warning: Could not read file ${file}`)}\n`);
   }
@@ -228,6 +238,7 @@ export function printReadabilityRun(
 
 export function printBaselineRun(result: BaselineRunResult): number {
   logger.info(`   Found ${result.filesFound} markdown file(s)\n`);
+  printPathsOutsideRoot(result.pathsOutsideRoot);
   for (const file of result.unreadableFiles) {
     logger.info(`${yellow(`   Warning: Could not read file ${file}`)}\n`);
   }

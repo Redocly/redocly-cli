@@ -51,7 +51,7 @@ recheck:
             colour: color
 ```
 
-A glob matches a file when it matches the file name, the path relative to the working directory, or any trailing part of that path.
+A glob matches a file when it matches the file name, the path relative to `redocly.yaml`, or any trailing part of that path.
 So `style-guide.md` matches that file in any folder, `docs/style-guide.md` matches one path, and `docs/**` matches everything under `docs`.
 
 ## Line exceptions

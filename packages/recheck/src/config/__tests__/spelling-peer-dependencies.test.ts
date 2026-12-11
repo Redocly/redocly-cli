@@ -197,18 +197,21 @@ describe('spelling: MISSING-PEER validation', () => {
     await fs.writeFile(`${base}.dic`, dictionaryEn.dic);
 
     const validate = await freshValidate();
-    const result = await validate({
-      'recheck/spelling-default': {
-        severity: 'error' as const,
-        message: 'Unknown word "%s"%s',
-        assertions: { spelling: {} },
+    const result = await validate(
+      {
+        'recheck/spelling-default': {
+          severity: 'error' as const,
+          message: 'Unknown word "%s"%s',
+          assertions: { spelling: {} },
+        },
+        'recheck/spelling-custom': {
+          severity: 'error' as const,
+          message: 'Unknown word "%s"%s',
+          assertions: { spelling: { dictionary: base } },
+        },
       },
-      'recheck/spelling-custom': {
-        severity: 'error' as const,
-        message: 'Unknown word "%s"%s',
-        assertions: { spelling: { dictionary: base } },
-      },
-    });
+      { configDir: dir }
+    );
 
     expect(result.isValid).toBe(false);
     expect(result.errors).toHaveLength(2);
@@ -229,7 +232,7 @@ describe('spelling: MISSING-PEER validation', () => {
       const base = path.join(dir, 'missing-custom');
 
       const validate = await freshValidate();
-      const result = await validate(spellingConfig({ dictionary: base }));
+      const result = await validate(spellingConfig({ dictionary: base }), { configDir: dir });
 
       expect(result.isValid).toBe(false);
       const messages = result.errors.map((error) => error.message).join('\n');
@@ -247,7 +250,7 @@ describe('spelling: MISSING-PEER validation', () => {
       await fs.writeFile(`${base}.dic`, dictionaryEn.dic);
 
       const validate = await freshValidate();
-      const result = await validate(spellingConfig({ dictionary: base }));
+      const result = await validate(spellingConfig({ dictionary: base }), { configDir: dir });
 
       expect(result.isValid).toBe(true);
       expect(result.errors).toEqual([]);
@@ -280,7 +283,7 @@ describe('spelling: speller cache reuse', () => {
     const buildCtx = (content: string) => {
       const tree = parseMarkdown(content);
       const segments = extractScopes(tree, content).filter((s) => s.scope === 'paragraph');
-      return { segments, content, tree };
+      return { segments, content, tree, configDir: '.', root: '.' };
     };
 
     await spelling.execute(rule, 'a.md', buildCtx('First document prose.\n'));
@@ -317,10 +320,12 @@ describe('spelling: cache eviction on rejected load', () => {
     const { parseMarkdown } = await import('../../parser/index.js');
     const { extractScopes } = await import('../../scopes/extractor.js');
 
+    // A custom dictionary is read only inside the project root.
+    const root = os.tmpdir();
     const buildCtx = (content: string) => {
       const tree = parseMarkdown(content);
       const segments = extractScopes(tree, content).filter((s) => s.scope === 'paragraph');
-      return { segments, content, tree };
+      return { segments, content, tree, configDir: root, root };
     };
 
     const rule = {
@@ -328,7 +333,7 @@ describe('spelling: cache eviction on rejected load', () => {
       shortName: 'spelling-check',
       severity: 'error' as const,
       message: 'Unknown word "%s"%s',
-      assertions: { spelling: { dictionary: '/tmp/does-not-matter/custom' } },
+      assertions: { spelling: { dictionary: path.join(root, 'does-not-matter', 'custom') } },
     };
 
     // First load: the read fails, so `execute()` must throw and not cache an empty result.

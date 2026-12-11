@@ -29,6 +29,7 @@ const EMPTY_REPORT: LintRunReport = {
   disabledRuleCount: 0,
   filesFound: 0,
   unreadableFiles: [],
+  pathsOutsideRoot: [],
   scannedFileCount: 0,
   scannedDescriptionFileCount: 0,
   executedDescriptionRuleCount: 0,
@@ -180,6 +181,16 @@ describe('printLintRun', () => {
     const suppressedAt = printed.indexOf('   1 finding(s) suppressed by the ignore file.\n');
     expect(suppressedAt).toBeGreaterThan(-1);
     expect(suppressedAt).toBeLessThan(printed.indexOf('   Baseline: 0 matched, 0 new, 0 stale'));
+  });
+
+  it('warns about a linted path that is outside the project root', async () => {
+    const { stderr } = captureLogger();
+    await printLintRun(
+      { status: 'completed', ...EMPTY_REPORT, pathsOutsideRoot: ['docs'] },
+      { format: 'table' },
+      performance.now()
+    );
+    expect(stderr.join('')).toContain('Warning: Skipped docs: it is outside the project root');
   });
 
   it('warns about each unreadable file and the count of skipped files', async () => {
@@ -340,6 +351,7 @@ const READABILITY_RESULT: ReadabilityRunResult = {
   roots: ['docs'],
   filesFound: 1,
   unreadableFiles: [],
+  pathsOutsideRoot: [],
   rows: [
     {
       file: 'docs/index.md',
@@ -391,6 +403,7 @@ const BASELINE_RESULT: BaselineRunResult = {
   roots: ['docs', 'guides'],
   filesFound: 2,
   unreadableFiles: [],
+  pathsOutsideRoot: [],
   outPath: '/project/.redocly.recheck-baseline.yaml',
   errorCount: 3,
   baselinedFileCount: 1,

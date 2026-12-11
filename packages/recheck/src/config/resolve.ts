@@ -1,10 +1,10 @@
-import { existsSync } from 'node:fs';
 import * as path from 'node:path';
 
+import { resolvePathInProjectRoot, resolveProjectRoot } from '../core/project-root.js';
 import type { MarkdocSchema, MarkdocUserConfig } from '../parser/markdoc/schema.js';
 import type { BaseRule, NormalizedRule, RuleSeverity, ValidationError } from '../types/index.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
-import { validate, validateRuleOverride } from './validate.js';
+import { outsideFolderMessage, validate, validateRuleOverride } from './validate.js';
 
 type RecheckRulesInput = Record<string, RuleSeverity | Partial<BaseRule>>;
 
@@ -194,6 +194,14 @@ export async function resolveRecheckConfig(input: RecheckBlockInput): Promise<Re
   if (overrides.errors.length > 0) {
     return { success: false, errors: overrides.errors };
   }
+  const baselinePath = path.resolve(input.configDir, DEFAULT_BASELINE_FILE);
+  const baseline = resolvePathInProjectRoot(resolveProjectRoot(input.configDir), baselinePath);
+  if (baseline.status === 'outside-root') {
+    return {
+      success: false,
+      errors: [{ message: outsideFolderMessage(DEFAULT_BASELINE_FILE, input.configDir) }],
+    };
+  }
   return {
     success: true,
     errors: [],
@@ -202,15 +210,9 @@ export async function resolveRecheckConfig(input: RecheckBlockInput): Promise<Re
       configDir: input.configDir,
       markdoc: validation.markdoc.enabled,
       markdocSchema: validation.markdoc.schema,
-      baselinePath: resolveBaselinePath(input.configDir),
+      // A `.redocly.recheck-baseline.yaml` next to redocly.yaml is picked up by presence.
+      baselinePath: baseline.status === 'found' ? baselinePath : undefined,
       descriptionRules: overrides.rules,
     },
   };
-}
-
-// A `.redocly.recheck-baseline.yaml` next to redocly.yaml is picked up by
-// presence.
-function resolveBaselinePath(configDir: string): string | undefined {
-  const defaultPath = path.resolve(configDir, DEFAULT_BASELINE_FILE);
-  return existsSync(defaultPath) ? defaultPath : undefined;
 }

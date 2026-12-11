@@ -1,9 +1,14 @@
-import * as fs from 'fs/promises';
 import * as pathModule from 'path';
 
 import type { ResolvedRecheckConfig } from '../config/resolve.js';
 import { parseBaseline, compareToBaseline, baselineKeyMapper } from '../core/baseline.js';
 import { loadChangedFiles, needsImageMetadata, loadImageMetadata } from '../core/files.js';
+import {
+  projectRootFor,
+  readFileInProjectRoot,
+  resolveProjectRoot,
+  writeFileInProjectRoot,
+} from '../core/project-root.js';
 import {
   applyFilters,
   assertRuleNamesKnown,
@@ -13,7 +18,7 @@ import {
 import { runRules, runRulesUntilStable, type FileInput } from '../core/runner.js';
 import type { Fix, NormalizedRule, Problem } from '../types/index.js';
 import { lintEmbeddedInputs, type EmbeddedInput } from './embedded.js';
-import { discoverFilesForRoots, rootForFile, toRoots } from './roots.js';
+import { discoverFilesForRoots, toRoots } from './roots.js';
 
 export interface LintOptions {
   severity?: 'off' | 'info' | 'warn' | 'warning' | 'error';
@@ -43,6 +48,8 @@ export interface LintRunReport {
   // Only set with `changedOnly`: how many found files are on the changed list.
   changedFilter?: { provided: boolean; matched: number };
   unreadableFiles: string[];
+  // Linted paths that are outside the project root after symbolic links are followed.
+  pathsOutsideRoot: string[];
   scannedFileCount: number;
   // API files the description rules covered: files with embedded inputs and parsed API files.
   scannedDescriptionFileCount: number;
@@ -127,6 +134,7 @@ export async function runLint(
     disabledRuleCount: disabledCount,
     filesFound: 0,
     unreadableFiles: [],
+    pathsOutsideRoot: [],
     scannedFileCount: 0,
     scannedDescriptionFileCount: 0,
     executedDescriptionRuleCount: 0,
@@ -137,7 +145,10 @@ export async function runLint(
   };
 
   try {
-    let files = await discoverFilesForRoots(roots);
+    const projectRoot = resolveProjectRoot(projectRootFor(config.configDir, roots));
+    const discovered = await discoverFilesForRoots(roots, projectRoot);
+    let files = discovered.files;
+    report.pathsOutsideRoot = discovered.pathsOutsideRoot;
     report.filesFound = files.length;
 
     // With a baseline, still compare when no files are found: deleting the last
@@ -192,9 +203,9 @@ export async function runLint(
     const fileInputs: FileInput[] = [];
     for (const filePath of files) {
       try {
-        const content = await fs.readFile(filePath, 'utf8');
+        const content = await readFileInProjectRoot(projectRoot, filePath);
         const metadata = loadImageMeta
-          ? await loadImageMetadata(filePath, content, rootForFile(filePath, roots))
+          ? await loadImageMetadata(filePath, content, projectRoot.path)
           : undefined;
         fileInputs.push({ path: filePath, content, metadata });
       } catch {
@@ -209,6 +220,8 @@ export async function runLint(
       knownRuleNames: new Set(config.rules.map((rule) => rule.name)),
       markdoc: config.markdoc,
       markdocSchema: config.markdocSchema,
+      configDir: config.configDir,
+      root: projectRoot.path,
     };
     const {
       problems: pageProblems,
@@ -221,7 +234,7 @@ export async function runLint(
 
     if (options.fix) {
       for (const [filePath, fixedContent] of fixedFiles) {
-        await fs.writeFile(filePath, fixedContent, 'utf8');
+        await writeFileInProjectRoot(projectRoot, filePath, fixedContent);
       }
       report.fixes = { applied: fixes, skippedCount: skippedFixes.length };
     }
@@ -259,7 +272,7 @@ export async function runLint(
     if (config.baselinePath) {
       let baselineText: string;
       try {
-        baselineText = await fs.readFile(config.baselinePath, 'utf8');
+        baselineText = await readFileInProjectRoot(projectRoot, config.baselinePath);
       } catch {
         return { status: 'baseline-missing', baselinePath: config.baselinePath, report };
       }
