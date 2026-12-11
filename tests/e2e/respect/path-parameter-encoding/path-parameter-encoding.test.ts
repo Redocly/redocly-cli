@@ -5,7 +5,7 @@ import { getCommandOutput, getParams } from '../../helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-test('should percent-encode a path parameter value, and keep reserved chars when x-allowReserved is true', () => {
+test('should percent-encode a path parameter value', () => {
   const indexEntryPoint = join(process.cwd(), 'packages/cli/lib/index.js');
   const fixturesPath = join(__dirname, 'path-parameter-encoding.arazzo.yaml');
   const args = getParams(indexEntryPoint, ['respect', fixturesPath, '--verbose']);

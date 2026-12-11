@@ -173,7 +173,7 @@ export class ApiFetcher implements IFetcher {
           break;
         case 'path':
           pathParams[param.name] = String(param.value);
-          encodedPathParams[param.name] = encodePathValue(param.value, param.allowReserved);
+          encodedPathParams[param.name] = encodePathValue(param.value);
           break;
         case 'cookie':
           cookies[param.name] = String(param.value);

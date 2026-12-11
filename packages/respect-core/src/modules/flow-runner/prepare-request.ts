@@ -432,11 +432,11 @@ function evaluateMultipartPayload(
 function resolveParameters(parameters: Parameter[], ctx: TestContext): ParameterWithIn[] {
   return parameters
     .map((parameter) => {
+      const xAllowReserved = (parameter as Record<string, unknown>)['x-allowReserved'];
       const resolvedParameter = resolveReusableComponentItem(parameter, ctx);
       if (!isParameterWithIn(resolvedParameter)) {
         return undefined;
       }
-      const xAllowReserved = (resolvedParameter as Record<string, unknown>)['x-allowReserved'];
       if (typeof xAllowReserved === 'boolean') {
         return { ...resolvedParameter, allowReserved: xAllowReserved };
       }

@@ -7,17 +7,10 @@ describe('getRequestDataFromOpenApi', () => {
   it('should pass x-allowReserved only on query parameters where it is set', () => {
     const operation = {
       method: 'get',
-      path: '/search/{scope}',
+      path: '/search',
       descriptionName: 'test',
       pathParameters: [],
       parameters: [
-        {
-          name: 'scope',
-          in: 'path',
-          required: true,
-          allowReserved: true,
-          schema: { type: 'string' },
-        },
         {
           name: 'filter',
           in: 'query',
@@ -44,10 +37,6 @@ describe('getRequestDataFromOpenApi', () => {
     const pageParam = result.parameters.find((p) => p.name === 'page');
     expect(pageParam).toBeDefined();
     expect(pageParam?.allowReserved).toBeUndefined();
-
-    const scopeParam = result.parameters.find((p) => p.name === 'scope');
-    expect(scopeParam).toBeDefined();
-    expect(scopeParam?.allowReserved).toBeUndefined();
   });
 
   it('should take the example of a querystring parameter before the example of its media type', () => {

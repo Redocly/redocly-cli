@@ -26,12 +26,8 @@ describe('encodeURIValue', () => {
 });
 
 describe('encodePathValue', () => {
-  it('should join the items of an array with a comma', () => {
-    expect(encodePathValue(['iced tea', 2])).toBe('iced%20tea,2');
-  });
-
-  it('should encode ? and # when x-allowReserved is true, so they do not end the path', () => {
-    expect(encodePathValue('docs/a?b#c', true)).toBe('docs/a%3Fb%23c');
+  it('should encode each item of an array and join the items with a comma', () => {
+    expect(encodePathValue(['iced/tea', 2])).toBe('iced%2Ftea,2');
   });
 });
 
