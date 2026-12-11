@@ -48,6 +48,7 @@ Errors:
 - [spec-querystring-parameters (Arazzo)](./arazzo/spec-querystring-parameters.md)
 - [spec-reusableObject-reference-defined](./arazzo/spec-reusableObject-reference-defined.md)
 - [spec-sourceDescriptions-defined](./arazzo/spec-sourceDescriptions-defined.md)
+- [spec-step-action-asyncapi](./arazzo/spec-step-action-asyncapi.md)
 - [spec-step-channelPath-asyncapi](./arazzo/spec-step-channelPath-asyncapi.md)
 - [spec-step-correlationId-receive](./arazzo/spec-step-correlationId-receive.md)
 - [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md)
