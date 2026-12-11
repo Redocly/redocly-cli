@@ -263,6 +263,8 @@ describe('Oas3.2 security-scopes-defined', () => {
                 - '#/components/securitySchemes/oauth':
                     - orders:read
                     - orders:delete
+                - oauth:
+                    - orders:write
               responses:
                 '200':
                   description: Successful operation.
@@ -296,6 +298,20 @@ describe('Oas3.2 security-scopes-defined', () => {
             },
           ],
           "message": "The "orders:delete" scope is not defined in the "#/components/securitySchemes/oauth" security scheme.",
+          "reference": "https://redocly.com/docs/cli/rules/common/security-scopes-defined",
+          "ruleId": "security-scopes-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/get/security/1/oauth/0",
+              "reportOnKey": false,
+              "source": "openapi.yaml",
+            },
+          ],
+          "message": "The "orders:write" scope is not defined in the "oauth" security scheme.",
           "reference": "https://redocly.com/docs/cli/rules/common/security-scopes-defined",
           "ruleId": "security-scopes-defined",
           "severity": "error",

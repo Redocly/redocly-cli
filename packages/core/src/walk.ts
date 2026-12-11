@@ -261,6 +261,16 @@ export function walkDocument<T extends BaseVisitor>(opts: {
           propType = SpecExtension;
         }
 
+        if (!isNamedType(propType) && propType?.directResolveKeyAs) {
+          walkNode(
+            { $ref: propName },
+            propType.directResolveKeyAs,
+            loc.child([propName]).key(),
+            valueParent,
+            propName
+          );
+        }
+
         if (!isNamedType(propType) && propType?.directResolveAs) {
           propType = propType.directResolveAs;
           value = { $ref: value };

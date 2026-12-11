@@ -132,12 +132,6 @@ export function mapTypeToComponent(typeName: string, version: SpecMajorVersion) 
   }
 }
 
-function containsRefOrCycle(node: unknown, ancestors: unknown[] = []): boolean {
-  if (isRef(node) || ancestors.includes(node)) return true;
-  if (!isPlainObject(node) && !Array.isArray(node)) return false;
-  return Object.values(node).some((child) => containsRefOrCycle(child, [...ancestors, node]));
-}
-
 export function makeBundleVisitor({
   version,
   dereference,
@@ -325,17 +319,10 @@ export function makeBundleVisitor({
       leave(requirement: Oas3SecurityRequirement, ctx: UserContext) {
         if (!isPlainObject(requirement)) return;
 
-        const bundledRequirement: Oas3SecurityRequirement = {};
         for (const [name, scopes] of Object.entries(requirement)) {
-          const bundledName = bundledSecuritySchemeName(name, ctx);
-          const scopesOfSameScheme = bundledRequirement[bundledName];
-          bundledRequirement[bundledName] =
-            Array.isArray(scopesOfSameScheme) && Array.isArray(scopes)
-              ? [...new Set([...scopesOfSameScheme, ...scopes])]
-              : scopes;
           delete requirement[name];
+          requirement[bundledSecuritySchemeName(name, ctx)] = scopes;
         }
-        Object.assign(requirement, bundledRequirement);
       },
     };
   }
@@ -350,16 +337,6 @@ export function makeBundleVisitor({
 
     const rootName = rootSecuritySchemeNames.get(scheme.location.absolutePointer);
     if (rootName !== undefined) return rootName;
-    // the references inside the scheme are relative to its file and are not bundled with it
-    if (containsRefOrCycle(scheme.node)) {
-      ctx.report({
-        message: `The security scheme \`${name}\` is not bundled, because it contains a $ref or a circular reference, so the security requirement keeps the URI. To bundle the security scheme, add it to \`components.securitySchemes\` of the root file.`,
-        location: ctx.location.child([name]).key(),
-        forceSeverity: 'warn',
-      });
-      return name;
-    }
-
     return pointerBaseName(saveComponent('securitySchemes', scheme, ctx));
   }
 
