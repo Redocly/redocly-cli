@@ -1,3 +1,9 @@
+---
+seo:
+  title: recheck command in Redocly CLI v2
+  description: Lint Markdown files and API descriptions for structure and prose problems, apply fixes, and report readability with the Redocly CLI v2 recheck command.
+---
+
 # `recheck`
 
 ## Introduction

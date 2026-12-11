@@ -1,3 +1,8 @@
+---
+seo:
+  description: Validate RFC 9535 JSONPath syntax in Arazzo criteria, selector objects, and payload replacements with the spec-no-invalid-jsonpath-expressions rule.
+---
+
 # spec-no-invalid-jsonpath-expressions
 
 Requires the JSONPath expressions of an Arazzo description to follow the JSONPath syntax defined in RFC 9535.
