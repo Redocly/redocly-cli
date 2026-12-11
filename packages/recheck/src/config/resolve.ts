@@ -1,3 +1,4 @@
+import { recheckSeveritySchema } from '@redocly/config';
 import { existsSync } from 'node:fs';
 import * as path from 'node:path';
 
@@ -39,7 +40,7 @@ export type ResolveResult =
 
 export const DEFAULT_BASELINE_FILE = '.redocly.recheck-baseline.yaml';
 
-const SEVERITIES = new Set(['off', 'info', 'warn', 'error']);
+const SEVERITIES = new Set<string>(recheckSeveritySchema.enum);
 const ENGINE_SETTINGS = new Set(['excludes', 'markdoc']);
 
 // The block nests rules under `rules`; the engine's own config shape keeps

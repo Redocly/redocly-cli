@@ -1,45 +1,63 @@
-// Shape of one Markdoc tag attribute. It matches `MarkdocAttributeSchema` in
-// parser/markdoc/schema.ts. Unknown keys are errors.
+import {
+  recheckConfigSchema,
+  recheckMarkdocAttributeSchema,
+  recheckMarkdocObjectSchema,
+  recheckMarkdocTagSchema,
+  recheckRuleObjectSchema,
+} from '@redocly/config';
+
+// `@redocly/config` also gives the attribute `type` the `type: 'string'` keyword.
+// AJV then reports two errors for a `type` that is not a string.
 const MARKDOC_ATTRIBUTE_SCHEMA = {
-  type: 'object',
+  ...recheckMarkdocAttributeSchema,
   properties: {
-    type: { enum: ['string', 'number', 'boolean'] },
-    required: { type: 'boolean' },
-    // `oneOf` instead of a `type` array, because AJV strict mode warns about the array form.
-    default: { oneOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }] },
-    enum: { type: 'array', items: { type: 'string' }, minItems: 1 },
-    dynamic: { type: 'boolean' },
+    ...recheckMarkdocAttributeSchema.properties,
+    type: { enum: recheckMarkdocAttributeSchema.properties.type.enum },
   },
-  required: ['type'],
-  additionalProperties: false,
 };
 
 export const MARKDOC_TAG_SCHEMA = {
-  type: 'object',
+  ...recheckMarkdocTagSchema,
   properties: {
-    selfClosing: { type: 'boolean' },
-    attributes: {
-      type: 'object',
-      additionalProperties: MARKDOC_ATTRIBUTE_SCHEMA,
-    },
+    ...recheckMarkdocTagSchema.properties,
+    attributes: { type: 'object', additionalProperties: MARKDOC_ATTRIBUTE_SCHEMA },
   },
-  additionalProperties: false,
 };
 
-// Rule keys are `<namespace>/<name>`, for example `recheck/x` or
-// `google/no-latinisms`. Presets use their own namespace so they can be
-// combined without key clashes.
-const RULE_KEY_PATTERN = '^[a-z][a-z0-9-]*/[a-z0-9-_]+$';
+// picomatch throws on an empty glob pattern, and an empty `exceptions.lines` text is in
+// each line, so it turns the rule off. The `@redocly/config` rule schema accepts both.
+const NON_EMPTY_STRING_LIST_SCHEMA = { type: 'array', items: { type: 'string', minLength: 1 } };
+
+// The engine checks each rule after core merges the presets into it, so a rule must be
+// complete here. `@redocly/config` checks the block as the user writes it, where a rule
+// can change only some keys of a preset rule. AJV fills in the defaults.
+const RULE_SCHEMA = {
+  ...recheckRuleObjectSchema,
+  properties: {
+    ...recheckRuleObjectSchema.properties,
+    severity: { ...recheckRuleObjectSchema.properties.severity, default: 'error' },
+    scope: { ...recheckRuleObjectSchema.properties.scope, default: 'all' },
+    appliesTo: NON_EMPTY_STRING_LIST_SCHEMA,
+    excludes: NON_EMPTY_STRING_LIST_SCHEMA,
+    exceptions: {
+      ...recheckRuleObjectSchema.properties.exceptions,
+      properties: {
+        ...recheckRuleObjectSchema.properties.exceptions.properties,
+        files: NON_EMPTY_STRING_LIST_SCHEMA,
+        lines: NON_EMPTY_STRING_LIST_SCHEMA,
+      },
+    },
+    assertions: { ...recheckRuleObjectSchema.properties.assertions, minProperties: 1 },
+  },
+  required: ['severity', 'message', 'assertions'],
+};
 
 export const RECHECK_CONFIG_SCHEMA = {
   $schema: 'http://json-schema.org/draft-07/schema#',
   type: 'object',
   properties: {
     // Applies to every rule, before each rule's own `excludes`. Not a rule.
-    excludes: {
-      type: 'array',
-      items: { type: 'string', minLength: 1 },
-    },
+    excludes: recheckConfigSchema.properties.excludes,
     // Off by default, because Liquid and Jinja use the same {% %} delimiters.
     // `true` means `{ schema: 'framework' }`. `realm` is the deprecated name of
     // `framework`. `schema: false` parses Markdoc without checking tags against a schema.
@@ -49,113 +67,30 @@ export const RECHECK_CONFIG_SCHEMA = {
     markdoc: {
       if: { type: 'object' },
       then: {
-        type: 'object',
+        ...recheckMarkdocObjectSchema,
         properties: {
+          // `@redocly/config` also accepts `schema: true`.
           schema: { enum: ['framework', 'realm', false] },
           extend: {
-            type: 'object',
+            ...recheckMarkdocObjectSchema.properties.extend,
             properties: {
+              ...recheckMarkdocObjectSchema.properties.extend.properties,
               tags: { type: 'object', additionalProperties: MARKDOC_TAG_SCHEMA },
-              // YAML file of tag schemas, relative to the config file. Inline `tags` win over it.
-              tagsFile: { type: 'string', minLength: 1 },
             },
+            // The configuration linter of core does not accept `anyOf` in a
+            // `@redocly/config` schema, so only the engine checks this.
             anyOf: [{ required: ['tags'] }, { required: ['tagsFile'] }],
-            additionalProperties: false,
           },
         },
-        required: ['schema'],
-        additionalProperties: false,
       },
       else: { type: 'boolean' },
     },
   },
   patternProperties: {
-    [RULE_KEY_PATTERN]: {
-      type: 'object',
-      properties: {
-        severity: {
-          type: 'string',
-          enum: ['off', 'info', 'warn', 'error'],
-          default: 'error',
-        },
-        message: {
-          type: 'string',
-          minLength: 1,
-        },
-        fix: {
-          type: 'boolean',
-        },
-        tags: {
-          type: 'array',
-          items: {
-            type: 'string',
-          },
-        },
-        description: {
-          type: 'string',
-        },
-        link: {
-          type: 'string',
-          format: 'uri',
-        },
-        // Only the shape is checked here. validate.ts checks each scope term
-        // afterwards, so it can give a better error message.
-        scope: {
-          oneOf: [
-            { type: 'string', minLength: 1 },
-            {
-              type: 'array',
-              items: { type: 'string', minLength: 1 },
-              minItems: 1,
-            },
-          ],
-          default: 'all',
-        },
-        // picomatch throws on an empty glob pattern.
-        appliesTo: {
-          type: 'array',
-          items: {
-            type: 'string',
-            minLength: 1,
-          },
-        },
-        excludes: {
-          type: 'array',
-          items: {
-            type: 'string',
-            minLength: 1,
-          },
-        },
-        exceptions: {
-          type: 'object',
-          properties: {
-            files: {
-              type: 'array',
-              items: {
-                type: 'string',
-                minLength: 1,
-              },
-            },
-            // An empty text is in each line, so it turns the rule off.
-            lines: {
-              type: 'array',
-              items: {
-                type: 'string',
-                minLength: 1,
-              },
-            },
-          },
-          additionalProperties: false,
-        },
-        assertions: {
-          type: 'object',
-          additionalProperties: true,
-          minProperties: 1,
-        },
-      },
-      required: ['severity', 'message', 'assertions'],
-      additionalProperties: false,
-    },
+    // Rule keys are `<namespace>/<name>`, for example `recheck/x` or
+    // `google/no-latinisms`. Presets use their own namespace so they can be
+    // combined without key clashes.
+    '^[a-z][a-z0-9-]*/[a-z0-9-_]+$': RULE_SCHEMA,
   },
   additionalProperties: false,
 };
@@ -163,6 +98,6 @@ export const RECHECK_CONFIG_SCHEMA = {
 // A rule override in `apiDescriptions.rules` has the fields of a rule, and none is required.
 export const RULE_OVERRIDE_SCHEMA = {
   type: 'object',
-  properties: RECHECK_CONFIG_SCHEMA.patternProperties[RULE_KEY_PATTERN].properties,
+  properties: RULE_SCHEMA.properties,
   additionalProperties: false,
 };
