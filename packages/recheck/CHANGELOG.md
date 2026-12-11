@@ -1,5 +1,14 @@
 # @redocly/recheck
 
+## 2.91.0
+
+### Patch Changes
+
+- Fixed an issue where an empty pattern in a rule's `appliesTo`, `excludes`, or `exceptions` stopped the `recheck` command or turned the rule off instead of giving a configuration error.
+- Fixed an issue where the `recheck` command accepted an invalid value in a rule under `recheck.apiDescriptions.rules` instead of giving a configuration error.
+- Made the `recheck` command faster on projects with many Markdown files.
+- Updated @redocly/openapi-core to v2.91.0.
+
 ## 2.90.0
 
 ### Patch Changes
