@@ -3,7 +3,7 @@ import { distance as levenshtein } from 'fastest-levenshtein';
 
 import { isRef, Location } from '../ref-utils.js';
 import type { ResolvedRefChainHop } from '../resolve.js';
-import type { Parameter, SourceDescription, Workflow } from '../typings/arazzo.js';
+import type { Parameter, SourceDescription, Step, Workflow } from '../typings/arazzo.js';
 import type { Async2Operation, Async2OperationTrait } from '../typings/asyncapi2.js';
 import type { Async3Operation, Async3OperationTrait } from '../typings/asyncapi3.js';
 import type {
@@ -492,6 +492,48 @@ export function resolveArazzoParameters(
       ? reusableParameters[parameter.reference.replace('$components.parameters.', '')]
       : undefined;
   });
+}
+
+// The `type` of the source description that a step calls, and `arazzo` for a step that runs a workflow.
+// `undefined` when the source description of the step is not known or has no `type`.
+export function getArazzoStepSourceType(
+  step: Step,
+  sourceDescriptions: SourceDescription[]
+): string | undefined {
+  if (step.workflowId !== undefined) return 'arazzo';
+  // the Respect `x-operation` extension sends an HTTP request, as a call to an OpenAPI operation does
+  if (step['x-operation'] !== undefined) return 'openapi';
+
+  // the source description of a step with `channelPath` is not looked up
+  const reference = step.operationId ?? step.operationPath;
+  if (typeof reference !== 'string') return undefined;
+
+  // an `arazzo` source description defines workflows, not operations, so it is in neither collection
+  const operationSourceTypes = new Set<string | undefined>();
+  const operationSourceTypesByName = new Map<string, string | undefined>();
+  for (const sourceDescription of sourceDescriptions) {
+    if (sourceDescription?.type === 'arazzo') continue;
+
+    // every other source description counts: one without a `name` still defines operations,
+    // and the `type` of one behind a `$ref` is not known here
+    operationSourceTypes.add(sourceDescription?.type);
+    if (typeof sourceDescription?.name === 'string') {
+      operationSourceTypesByName.set(sourceDescription.name, sourceDescription.type);
+    }
+  }
+
+  const sourceName = reference.match(SOURCE_DESCRIPTION_REFERENCE)?.[1];
+  if (sourceName) return operationSourceTypesByName.get(sourceName);
+
+  // Respect also accepts the short form <sourceDescriptionName>.<operationId>
+  const [shortFormName, ...operationIdParts] = reference.split('.');
+  if (operationIdParts.length > 0 && operationSourceTypesByName.has(shortFormName)) {
+    return operationSourceTypesByName.get(shortFormName);
+  }
+
+  // An `operationId` without a source name belongs to one of the source descriptions that
+  // define operations, so the kind of the step is known when they all have the same type.
+  return operationSourceTypes.size === 1 ? [...operationSourceTypes][0] : undefined;
 }
 
 // An expression embedded in a string, such as `{$sourceDescriptions.<name>.url}` in
