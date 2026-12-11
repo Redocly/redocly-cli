@@ -1,6 +1,8 @@
 
 🎉 No issues found!
 
+unknown format "uri" ignored in schema at path "#/properties/link"
+unknown format "uri" ignored in schema at path "#/properties/link"
 recheck: recheck/markdoc-syntax, recheck/markdoc-pairing, recheck/markdoc-unknown-tag, recheck/markdoc-attributes need Markdoc parsing, but "markdoc" parsing is off, so they can never fire; set "markdoc: true" (or an object form) to enable them.
 🏃 Running recheck on: 1 description(s) in 1 API description(s)
 

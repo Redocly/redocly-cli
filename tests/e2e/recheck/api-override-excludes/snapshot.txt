@@ -5,6 +5,8 @@ line-length               ./tests/e2e/recheck/api-override-excludes/openapi.yaml
 
    1 error(s)
 
+unknown format "uri" ignored in schema at path "#/properties/link"
+unknown format "uri" ignored in schema at path "#/properties/link"
 🏃 Running recheck on: 2 description(s) in 2 API description(s)
 
 🔧 Running 53 rule(s)...

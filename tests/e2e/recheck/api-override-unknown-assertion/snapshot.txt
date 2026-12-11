@@ -1,4 +1,6 @@
 
+unknown format "uri" ignored in schema at path "#/properties/link"
+unknown format "uri" ignored in schema at path "#/properties/link"
 The recheck configuration is not valid:
   recheck.apiDescriptions.rules.recheck/line-length.assertions.nonexistent: Unknown assertion type "nonexistent"
 

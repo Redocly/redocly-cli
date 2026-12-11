@@ -1,6 +1,8 @@
 
 🎉 No issues found!
 
+unknown format "uri" ignored in schema at path "#/properties/link"
+unknown format "uri" ignored in schema at path "#/properties/link"
 🏃 Running recheck on: 2 description(s) in 1 API description(s)
 
 🔧 Running 2 rule(s)...
