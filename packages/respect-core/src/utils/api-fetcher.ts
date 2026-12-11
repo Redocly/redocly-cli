@@ -24,7 +24,7 @@ import { isBinaryContentType } from './binary-content-type-checker.js';
 import { generateDigestAuthHeader } from './digest-auth/generate-digest-auth-header.js';
 import { parseWwwAuthenticateHeader } from './digest-auth/parse-www-authenticate-header.js';
 import { isEmpty } from './is-empty.js';
-import { buildQueryString, encodeQuerystring } from './url-encoding.js';
+import { encodeFormFields, buildQueryString, encodeQuerystring } from './url-encoding.js';
 
 interface IFetcher {
   verboseLogs?: VerboseLog;
@@ -218,7 +218,9 @@ export class ApiFetcher implements IFetcher {
 
     let encodedBody;
     if (contentType === 'application/x-www-form-urlencoded') {
-      encodedBody = new URLSearchParams(requestBody).toString();
+      encodedBody = isPlainObject(requestBody)
+        ? encodeFormFields(requestBody)
+        : new URLSearchParams(requestBody).toString();
     } else if (isJsonContentType(contentType || '')) {
       encodedBody = JSON.stringify(requestBody);
     } else if (isXmlContentType(contentType)) {

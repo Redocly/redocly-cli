@@ -85,6 +85,18 @@ describe('parseRequestBody', () => {
     });
   });
 
+  it('should keep every value of a repeated name in a form-urlencoded string', async () => {
+    const { payload } = await parseRequestBody(
+      {
+        payload: 'tag=a&tag=b&limit=1',
+        contentType: 'application/x-www-form-urlencoded',
+      },
+      ctx
+    );
+
+    expect(payload).toEqual({ tag: ['a', 'b'], limit: '1' });
+  });
+
   it('should return body with string replacement applied', async () => {
     expect(
       await parseRequestBody(
