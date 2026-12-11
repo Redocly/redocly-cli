@@ -137,6 +137,7 @@ export function commandWrapper<T extends CommandArgv>(
       } else if (err instanceof HandledError) {
         logger.error(err.message + '\n\n');
       } else {
+        code = 2;
         printUnexpectedError(err);
       }
     } finally {

@@ -169,6 +169,18 @@ describe('commandWrapper', () => {
     );
   });
 
+  it('should report exit code 2 when the command fails with an unexpected error', async () => {
+    vi.mocked(loadAndCheckConfig).mockImplementation(async () => {
+      return { resolvedConfig: { telemetry: 'on' } } as Config;
+    });
+    vi.mocked(handleLint).mockRejectedValueOnce(new TypeError('Unexpected'));
+    process.env.REDOCLY_TELEMETRY = 'on';
+
+    const wrappedHandler = commandWrapper(handleLint);
+    await wrappedHandler({} as any);
+    expect(sendTelemetry).toHaveBeenCalledWith(expect.objectContaining({ exit_code: 2 }));
+  });
+
   it('should NOT send telemetry if there is "telemetry: off" in the config', async () => {
     vi.mocked(loadAndCheckConfig).mockImplementation(async () => {
       return { resolvedConfig: { telemetry: 'off' } } as Config;
