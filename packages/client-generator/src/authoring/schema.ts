@@ -8,7 +8,26 @@ import type {
   PropertyModel,
   SchemaModel,
 } from '../intermediate-representation/model.js';
+import { reservedModuleNames } from '../reserved-names.js';
 import { casing, uniqueIdentifiers } from './naming.js';
+
+// Runtime and client classes declared by the nominal SDK generators (Python, Go, Java, PHP)
+// outside the TypeScript module-scope reserved set.
+const SDK_RUNTIME_TYPE_NAMES = [
+  'APIError',
+  'ApiTimeoutError',
+  'AsyncClient',
+  'Auth',
+  'BasicAuth',
+  'Client',
+  'Config',
+  'JsonValue',
+  'PaginationSpec',
+  'RetryConfig',
+  'Runtime',
+  'SecuritySpec',
+  'SettledCall',
+];
 
 /** Follow a `ref` chain through the model's named schemas; undefined on a miss or cycle. */
 export function deref(schema: SchemaModel, model: ApiModel): SchemaModel | undefined {
@@ -214,11 +233,14 @@ export function headerCoerceType(
 export function liftInlineAllOf(model: ApiModel): ApiModel {
   const usedNames = new Set<string>();
   const usedPascal = new Set<string>();
-  for (const s of model.schemas) {
-    usedNames.add(s.name);
-    const pascal = casing.pascal(s.name);
+  const reserveName = (name: string) => {
+    usedNames.add(name);
+    const pascal = casing.pascal(name);
     if (pascal) usedPascal.add(pascal);
-  }
+  };
+  for (const name of reservedModuleNames()) reserveName(name);
+  for (const name of SDK_RUNTIME_TYPE_NAMES) reserveName(name);
+  for (const s of model.schemas) reserveName(s.name);
 
   const added: NamedSchemaModel[] = [];
 

@@ -201,4 +201,60 @@ describe('inline schema composition across generators (issue #3513)', () => {
     expect(pyPydantic).toContain('class CreateOrderRequest(BaseModel):');
     expect(pyPydantic).toContain('total: OrderTotal');
   });
+
+  it('does not collide lifted model names with SDK runtime types like ApiError', async () => {
+    const api = join(workDir, 'api-error.yaml');
+    await writeFile(
+      api,
+      outdent`
+        openapi: 3.1.0
+        info:
+          title: Errors API
+          version: 1.0.0
+        paths:
+          /status:
+            get:
+              operationId: getStatus
+              responses:
+                '200':
+                  description: OK
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/Api'
+        components:
+          schemas:
+            BaseError:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+            Api:
+              type: object
+              properties:
+                error:
+                  allOf:
+                    - $ref: '#/components/schemas/BaseError'
+                    - type: object
+                      required: [detail]
+                      properties:
+                        detail:
+                          type: string
+      `
+    );
+
+    const result = await generateClient({
+      api,
+      output: join(workDir, 'err-out', 'client.ts'),
+      generators: ['python', 'go', 'java', 'php'],
+    });
+    const py = await readFile(
+      result.files.find((f) => f.path.endsWith('client.py'))!.path,
+      'utf-8'
+    );
+    expect(py).toContain('class ApiError2:');
+    expect(py).toContain('error: Optional[ApiError2] = None');
+    expect(py).toContain('class ApiError(Exception):');
+  });
 });

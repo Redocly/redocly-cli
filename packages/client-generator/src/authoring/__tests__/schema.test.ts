@@ -348,4 +348,38 @@ describe('liftInlineAllOf', () => {
     });
     expect(liftInlineAllOf(plain)).toBe(plain);
   });
+
+  it('avoids reserved module and SDK runtime names such as ApiError when allocating lifted models', () => {
+    const base: SchemaModel = {
+      kind: 'object',
+      properties: [{ name: 'code', schema: STRING, required: true }],
+    };
+    const inlineAllOf = (propName: string): SchemaModel => ({
+      kind: 'intersection',
+      members: [
+        { kind: 'ref', name: 'Base' },
+        {
+          kind: 'object',
+          properties: [{ name: propName, schema: STRING, required: true }],
+        },
+      ],
+    });
+    const m = model({
+      Base: base,
+      Api: {
+        kind: 'object',
+        properties: [
+          { name: 'error', schema: inlineAllOf('message'), required: false },
+          { name: 'timeoutError', schema: inlineAllOf('timeoutMs'), required: false },
+        ],
+      },
+    });
+
+    const lifted = liftInlineAllOf(m);
+    const names = lifted.schemas.map((s) => s.name);
+    expect(names).not.toContain('ApiError');
+    expect(names).not.toContain('ApiTimeoutError');
+    expect(names).toContain('ApiError2');
+    expect(names).toContain('ApiTimeoutError2');
+  });
 });
