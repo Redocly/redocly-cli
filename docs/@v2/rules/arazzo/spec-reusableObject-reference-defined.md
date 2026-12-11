@@ -1,3 +1,8 @@
+---
+seo:
+  description: Require Arazzo Reusable Object references in parameters, onSuccess, and onFailure to match components with spec-reusableObject-reference-defined.
+---
+
 # spec-reusableObject-reference-defined
 
 The `reference` of a Reusable Object must link to a component of the right kind defined in `components`.

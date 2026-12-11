@@ -359,6 +359,8 @@ const spec: RawGovernanceConfig<'built-in'> = {
     'spec-reusableObject-reference-defined': 'error',
     'spec-sourceDescriptions-defined': 'error',
     'spec-querystring-parameters': 'error',
+    'spec-step-action-asyncapi': 'error',
+    'spec-step-channelPath-asyncapi': 'error',
     'spec-step-correlationId-receive': 'error',
     'spec-step-dependsOn-defined': 'error',
     'spec-step-mutually-exclusive-fields': 'error',

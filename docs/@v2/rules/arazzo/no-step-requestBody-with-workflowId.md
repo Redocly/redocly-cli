@@ -1,3 +1,8 @@
+---
+seo:
+  description: Disallow requestBody in Arazzo steps that use workflowId with the no-step-requestBody-with-workflowId rule.
+---
+
 # no-step-requestBody-with-workflowId
 
 Disallows the `requestBody` field in a step that uses `workflowId`.

@@ -35,6 +35,7 @@ It does not check that the operation or the workflow exists in that source descr
 The `spec-step-operationId-resolved` rule checks the `operationId` of a step.
 The [workflow-dependsOn](./workflow-dependsOn.md) rule checks the references in the `dependsOn` list of a workflow.
 The [spec-step-dependsOn-defined](./spec-step-dependsOn-defined.md) rule checks the steps that the `dependsOn` list of a step references in the same document.
+The [spec-step-channelPath-asyncapi](./spec-step-channelPath-asyncapi.md) rule checks the type of the source description that a `channelPath` references.
 
 ## Configuration
 
@@ -120,6 +121,7 @@ workflows:
 
 - [sourceDescription-name-unique](./sourceDescription-name-unique.md)
 - [sourceDescriptions-not-empty](./sourceDescriptions-not-empty.md)
+- [spec-step-channelPath-asyncapi](./spec-step-channelPath-asyncapi.md)
 - [spec-step-dependsOn-defined](./spec-step-dependsOn-defined.md)
 - [workflow-dependsOn](./workflow-dependsOn.md)
 

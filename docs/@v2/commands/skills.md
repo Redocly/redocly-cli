@@ -1,3 +1,9 @@
+---
+seo:
+  title: skills command in Redocly CLI v2
+  description: Install and update Redocly agent skills for AI coding agents such as Claude Code, Codex, and Cursor using the Redocly CLI v2 skills command.
+---
+
 # `skills`
 
 ## Introduction

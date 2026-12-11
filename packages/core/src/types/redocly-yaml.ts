@@ -197,6 +197,8 @@ const builtInArazzo1Rules = [
   'spec-reusableObject-reference-defined',
   'spec-sourceDescriptions-defined',
   'spec-querystring-parameters',
+  'spec-step-action-asyncapi',
+  'spec-step-channelPath-asyncapi',
   'spec-step-correlationId-receive',
   'spec-step-dependsOn-defined',
   'spec-step-mutually-exclusive-fields',
