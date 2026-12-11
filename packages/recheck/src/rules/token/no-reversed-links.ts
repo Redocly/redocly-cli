@@ -36,6 +36,14 @@ export const noReversedLinks: TokenRule = {
           endColumn: column + length - 1,
         };
         if (ignoreTexts.some((ignoreText) => hasOverlap(ignoreText, range))) continue;
+        const rawLine = ctx.rawLines[lineIndex];
+        const textStart = match.index + preChar.length + '('.length;
+        const rawLinkText = rawLine.slice(textStart, textStart + linkText.length);
+        const destinationStart = textStart + linkText.length + ')['.length;
+        const rawLinkDestination = rawLine.slice(
+          destinationStart,
+          destinationStart + linkDestination.length
+        );
         ctx.onError({
           line: lineNumber,
           column,
@@ -44,7 +52,7 @@ export const noReversedLinks: TokenRule = {
             lineNumber,
             editColumn: column,
             deleteCount: length,
-            insertText: `[${linkText}](${linkDestination})`,
+            insertText: `[${rawLinkText}](${rawLinkDestination})`,
           },
         });
       }

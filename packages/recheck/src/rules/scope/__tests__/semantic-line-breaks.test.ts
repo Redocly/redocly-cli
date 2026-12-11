@@ -43,6 +43,11 @@ describe('semantic-line-breaks assertion', () => {
           'First sentence. Second sentence. Third sentence.',
           'First sentence.\nSecond sentence.\nThird sentence.',
         ],
+        // front matter lines are not checked
+        [
+          '---\ndescription: A. B.\n---\n\nBody first. Body second.\n',
+          '---\ndescription: A. B.\n---\n\nBody first.\nBody second.\n',
+        ],
         // links, code spans and quotes
         ['Check out [this link](http://example.com).', null],
         [

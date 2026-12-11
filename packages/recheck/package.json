@@ -65,7 +65,7 @@
     }
   },
   "devDependencies": {
-    "@markdoc/markdoc": "^0.5.2",
+    "@redocly/markdoc": "^0.7.3",
     "@types/js-yaml": "^4.0.9",
     "@types/picomatch": "^2.3.4",
     "dictionary-en": "^4.0.0",

@@ -103,6 +103,7 @@ The [Markdown rules](./rules.md) are also assertions, keyed by rule name, and a 
 
 Reports a word or phrase and suggests a replacement.
 With `--fix`, each match is replaced, and the match's own casing is applied to the replacement: a capitalized match gets a capitalized replacement, and an all-caps match gets an all-caps replacement.
+A match that continues on the next line is reported, and `--fix` leaves it as it is.
 When two pairs match overlapping text, the longest match wins.
 
 ```yaml
@@ -337,6 +338,7 @@ Message placeholders: the unknown word, then a suggestion suffix in the form `â€
 
 Requires one sentence, or one phrase, per line.
 With `--fix`, long lines are split after each sentence, and list item continuation lines are indented under the item text.
+The assertion skips front matter lines.
 
 ```yaml
 assertions:

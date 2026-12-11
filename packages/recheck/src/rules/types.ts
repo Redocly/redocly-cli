@@ -34,6 +34,11 @@ export interface TokenRuleOnErrorInfo {
 export interface TokenRuleContext {
   tree: TokenTree;
   lines: string[];
+  /**
+   * The lines as written. `lines` has the text of HTML comments replaced with dots, at the
+   * same columns. A rule that copies line text into a fix reads the text from here.
+   */
+  rawLines: string[];
   /** Path of the file under check, for rules that resolve relative link targets. */
   filePath: string;
   config: Record<string, unknown>;

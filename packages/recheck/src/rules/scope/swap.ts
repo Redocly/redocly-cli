@@ -86,6 +86,11 @@ function findMatches(
   });
 }
 
+// A fix edits one line, so a match with text after a line break is reported and gets no fix.
+function continuesAfterLineBreak(match: string): boolean {
+  return /[\r\n]\s*\S/.test(match);
+}
+
 // On the first line, `segment.content` can start mid-line (a heading excludes
 // its '## '), so add `startColumn` to get the real column.
 function toSourceColumn(segment: { startColumn: number }, localLine: number, localColumn: number) {
@@ -111,6 +116,7 @@ const execute = async (
         ruleName: rule.name,
         severity: rule.severity,
         message: (rule.message ?? '').replace('%s', found.replacement).replace('%s', found.match),
+        fixable: !continuesAfterLineBreak(found.match),
       });
     }
   }
@@ -123,6 +129,7 @@ const fix = async (rule: NormalizedRule, file: string, ctx: ScopeRuleContext): P
   for (const segment of ctx.segments) {
     const excluded = nonProseRanges(segment, options.includeCode);
     for (const found of findMatches(segment.content, excluded, options)) {
+      if (continuesAfterLineBreak(found.match)) continue;
       fixes.push({
         file,
         ruleName: rule.name,

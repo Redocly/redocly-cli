@@ -1,3 +1,5 @@
+import Markdoc from '@redocly/markdoc';
+import { htmlTags } from '@redocly/markdoc/html';
 import { describe, it, expect } from 'vitest';
 
 import { parseMarkdown } from '../../index.js';
@@ -167,6 +169,20 @@ describe('computeMarkdocPairing', () => {
     expect(result.pairs).toHaveLength(1);
     expect(result.pairs[0].open.text).toBe('{% 1x %}');
     expect(result.pairs[0].close.text).toBe('{% /1x %}');
+  });
+
+  // Redocly Framework parses a page with `@redocly/markdoc` and its HTML handler. An HTML block
+  // ends at a blank line, so a close tag on the line after `<br/>` is text of the block there too.
+  it('leaves the open tag unclosed when its close tag is text of an HTML block, as @redocly/markdoc does', () => {
+    const source = '{% tab label="A" %}\n<br/>\n{% /tab %}\n';
+
+    const errorIds: string[] = [];
+    for (const node of Markdoc.parse(source, { html: htmlTags() }).walk()) {
+      for (const error of node.errors) errorIds.push(error.id);
+    }
+    expect(errorIds).toEqual(['missing-closing']);
+
+    expect(pairing(source).unclosed.map((tag) => tag.text)).toEqual(['{% tab label="A" %}']);
   });
 
   it('does not assume tree.flat holds markdocTag tokens in document order', () => {

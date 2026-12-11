@@ -7,7 +7,7 @@ import type {
   Fix,
   SemanticLineBreaksAssertion,
 } from '../../types/index.js';
-import { addRangeToSet } from '../token/helpers.js';
+import { addRangeToSet, getFrontmatterEndLine } from '../token/helpers.js';
 import type { ScopeRule, ScopeRuleContext } from '../types.js';
 
 // One CommonMark list marker plus the space after it. The space keeps `*text*`,
@@ -90,11 +90,17 @@ function formatMessage(template: string, ...args: string[]): string {
   return result;
 }
 
-/** Finds the 1-based line numbers inside code blocks and tables, using the whole file's tree. */
-function deriveIgnoredLineNumbers(ctx: ScopeRuleContext): {
+interface IgnoredLines {
   codeBlockLines: Set<number>;
   tableLines: Set<number>;
-} {
+  frontmatterEndLine: number;
+}
+
+/**
+ * Finds the 1-based line numbers inside code blocks and tables, and the end of the
+ * front matter, using the whole file's tree.
+ */
+function deriveIgnoredLineNumbers(ctx: ScopeRuleContext): IgnoredLines {
   const codeBlockLines = new Set<number>();
   for (const codeBlock of filterByTypes(ctx.tree, ['codeFenced', 'codeIndented'])) {
     addRangeToSet(codeBlockLines, codeBlock.startLine, codeBlock.endLine);
@@ -103,7 +109,7 @@ function deriveIgnoredLineNumbers(ctx: ScopeRuleContext): {
   for (const table of filterByTypes(ctx.tree, ['table'])) {
     addRangeToSet(tableLines, table.startLine, table.endLine);
   }
-  return { codeBlockLines, tableLines };
+  return { codeBlockLines, tableLines, frontmatterEndLine: getFrontmatterEndLine(ctx.tree) };
 }
 
 /** Shared by `execute` and `fix` so --fix never changes a line that lint skips. */
@@ -111,8 +117,10 @@ function isIgnoredLine(
   lineText: string,
   lineNumber: number,
   options: SemanticLineBreaksAssertion,
-  ignoredLines: { codeBlockLines: Set<number>; tableLines: Set<number> }
+  ignoredLines: IgnoredLines
 ): boolean {
+  // Front matter is YAML data, not prose. A line break in a value makes the YAML invalid.
+  if (lineNumber <= ignoredLines.frontmatterEndLine) return true;
   if (options.ignoreCodeBlocks && ignoredLines.codeBlockLines.has(lineNumber)) return true;
   if (options.ignoreTables && ignoredLines.tableLines.has(lineNumber)) return true;
   return isSkippableLine(lineText);

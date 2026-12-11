@@ -192,13 +192,15 @@ export async function runRules(
     const directives = parseDirectives(tree, path, knownRuleNames);
     problems.push(...directives.warnings);
     if (directives.fileDisabled) continue;
-    if (options.fix) tagSpansByFile.set(path, markdocTagSpans(tree, content));
+    if (options.fix && options.markdoc === true) {
+      tagSpansByFile.set(path, markdocTagSpans(tree, content));
+    }
     const allSegments = hasScopeRules ? extractScopes(tree, content) : [];
     // Split with newLineRe, not '\n', so CRLF files have no '\r' left on the lines.
     const fileLines = content.split(newLineRe);
     // Token rules read lines with HTML comment text blanked out, so content inside a
     // comment is not checked. Positions are the same as in the raw `fileLines`, which
-    // are used for `Problem.text` and for skipping lines.
+    // are used for `Problem.text`, for skipping lines and for the text of a fix.
     const commentClearedLines = clearHtmlCommentText(content).split(newLineRe);
     // Undefined when Markdoc parsing is off, so a rule can check `if (!ctx.markdoc) return;`.
     const markdocCtx =
@@ -265,6 +267,7 @@ export async function runRules(
         const tokenCtx: TokenRuleContext = {
           tree,
           lines: commentClearedLines,
+          rawLines: fileLines,
           filePath: path,
           markdoc: markdocCtx,
           config: {

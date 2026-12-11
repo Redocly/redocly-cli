@@ -25,4 +25,8 @@ describe('no-missing-space-closed-atx (MD020)', () => {
   it('fixes by inserting spaces around the heading text', async () => {
     expect(await h.fix('#Heading 1#\n')).toBe('# Heading 1 #\n');
   });
+
+  it('keeps the text of an HTML comment in the fixed heading', async () => {
+    expect(await h.fix('#Title <!-- keep me -->#\n')).toBe('# Title <!-- keep me --> #\n');
+  });
 });

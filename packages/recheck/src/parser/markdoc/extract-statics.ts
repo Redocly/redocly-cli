@@ -3,7 +3,7 @@
 // Redocly monorepo) and by `src/actions/markdoc-schema.ts`.
 //
 // The raw types below are loose on purpose, so this file does not import
-// `@markdoc/markdoc`, which is only a dev dependency.
+// `@redocly/markdoc`, which is only a dev dependency.
 
 import type { MarkdocAttributeSchema, MarkdocTagSchema, MarkdocSchema } from './schema.js';
 
