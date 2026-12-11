@@ -11,22 +11,44 @@ import type {
 import { reservedModuleNames } from '../reserved-names.js';
 import { casing, uniqueIdentifiers } from './naming.js';
 
-// Runtime and client classes declared by the nominal SDK generators (Python, Go, Java, PHP)
-// outside the TypeScript module-scope reserved set.
+// Runtime, typing, and client symbols declared by the nominal SDK generators (Python, Go,
+// Java, PHP) outside the TypeScript module-scope reserved set.
 const SDK_RUNTIME_TYPE_NAMES = [
   'APIError',
+  'Annotated',
+  'Any',
   'ApiTimeoutError',
   'AsyncClient',
+  'AsyncIterator',
   'Auth',
+  'Awaitable',
+  'BaseModel',
   'BasicAuth',
+  'Callable',
+  'ClassVar',
   'Client',
   'Config',
+  'ConfigDict',
+  'Dict',
+  'Enum',
+  'Field',
+  'Generic',
+  'Iterator',
   'JsonValue',
+  'List',
+  'Literal',
+  'Optional',
   'PaginationSpec',
   'RetryConfig',
   'Runtime',
   'SecuritySpec',
+  'Servers',
   'SettledCall',
+  'Thread',
+  'Tuple',
+  'TypeVar',
+  'Union',
+  'Void',
 ];
 
 /** Follow a `ref` chain through the model's named schemas; undefined on a miss or cycle. */
@@ -230,34 +252,55 @@ export function headerCoerceType(
  * back to `Any`/`any`/`Object`/`mixed`. Returns `model` unchanged when nothing
  * is lifted, and never mutates the input.
  */
-export function liftInlineAllOf(model: ApiModel): ApiModel {
+export function liftInlineAllOf(
+  model: ApiModel,
+  options?: { readonly reserve?: Iterable<string> },
+): ApiModel {
   const usedNames = new Set<string>();
   const usedPascal = new Set<string>();
+  const usedLower = new Set<string>();
   const reserveName = (name: string) => {
     usedNames.add(name);
+    usedLower.add(name.toLowerCase());
     const pascal = casing.pascal(name);
-    if (pascal) usedPascal.add(pascal);
+    if (pascal) {
+      usedPascal.add(pascal);
+      usedLower.add(pascal.toLowerCase());
+    }
   };
   for (const name of reservedModuleNames()) reserveName(name);
   for (const name of SDK_RUNTIME_TYPE_NAMES) reserveName(name);
-  for (const s of model.schemas) reserveName(s.name);
+  if (options?.reserve) {
+    for (const name of options.reserve) reserveName(name);
+  }
+  const baseReservedLower = new Set(usedLower);
+  for (const s of model.schemas) {
+    const pascal = casing.pascal(s.name);
+    reserveName(s.name);
+    // Java's typeName() appends `Model` when a schema collides with a runtime/JDK type (e.g. `Config` -> `ConfigModel`).
+    if (pascal && baseReservedLower.has(pascal.toLowerCase())) {
+      reserveName(`${pascal}Model`);
+    }
+  }
 
   const added: NamedSchemaModel[] = [];
 
   const allocateName = (baseName: string): string => {
     const base = casing.pascal(baseName) || 'InlineModel';
-    if (!usedNames.has(base) && !usedPascal.has(base)) {
-      usedNames.add(base);
-      usedPascal.add(base);
+    const isFree = (candidate: string) =>
+      !usedNames.has(candidate) &&
+      !usedPascal.has(candidate) &&
+      !usedLower.has(candidate.toLowerCase());
+    if (isFree(base)) {
+      reserveName(base);
       return base;
     }
     let suffix = 2;
-    while (usedNames.has(`${base}${suffix}`) || usedPascal.has(`${base}${suffix}`)) {
+    while (!isFree(`${base}${suffix}`)) {
       suffix++;
     }
     const chosen = `${base}${suffix}`;
-    usedNames.add(chosen);
-    usedPascal.add(chosen);
+    reserveName(chosen);
     return chosen;
   };
 

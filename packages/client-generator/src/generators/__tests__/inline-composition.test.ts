@@ -247,6 +247,44 @@ describe('inline schema composition across generators (issue #3513)', () => {
                       properties:
                         detail:
                           type: string
+            L:
+              type: object
+              properties:
+                ist:
+                  allOf:
+                    - $ref: '#/components/schemas/BaseError'
+                    - type: object
+                      required: [detail]
+                      properties:
+                        detail:
+                          type: string
+            Config:
+              type: object
+              properties:
+                model:
+                  allOf:
+                    - $ref: '#/components/schemas/BaseError'
+                    - type: object
+                      required: [detail]
+                      properties:
+                        detail:
+                          type: string
+            Orderfee:
+              type: object
+              properties:
+                code:
+                  type: string
+            Order:
+              type: object
+              properties:
+                fee:
+                  allOf:
+                    - $ref: '#/components/schemas/BaseError'
+                    - type: object
+                      required: [detail]
+                      properties:
+                        detail:
+                          type: string
       `
     );
 
@@ -262,5 +300,21 @@ describe('inline schema composition across generators (issue #3513)', () => {
     expect(py).toContain('class ApiError2:');
     expect(py).toContain('error: Optional[ApiError2] = None');
     expect(py).toContain('class ApiError(Exception):');
+    expect(py).toContain('class LIst2:');
+    expect(py).toContain('ist: Optional[LIst2] = None');
+
+    const java = await readFile(
+      result.files.find((f) => f.path.endsWith('Client.java'))!.path,
+      'utf-8'
+    );
+    expect(java).toContain('public record ConfigModel(');
+    expect(java).toContain('public record ConfigModel2(');
+
+    const php = await readFile(
+      result.files.find((f) => f.path.endsWith('client.php'))!.path,
+      'utf-8'
+    );
+    expect(php).toContain('class Orderfee');
+    expect(php).toContain('class OrderFee2');
   });
 });

@@ -26,6 +26,7 @@ import {
   JAVA,
   javaClassName,
   javaPackageName,
+  javaReservedModelNames,
   javaString,
   methodIdents,
   plainPackageName,
@@ -64,7 +65,7 @@ export const javaGenerator: Generator = ({
   pagination,
   reportFinding,
 }) => {
-  const model = liftInlineAllOf(rawModel);
+  const model = liftInlineAllOf(rawModel, { reserve: javaReservedModelNames(rawModel) });
   const printer = new JavaPrinter();
   const dateType = emit.dateType ?? 'string';
   const className = javaClassName(output.stem, model);
@@ -182,7 +183,7 @@ export const javaGenerator: Generator = ({
 
 /** One idiomatic Java call per operation — feeds `x-codeSamples` for docs. */
 export function javaSample(op: OperationModel, ctx: SampleContext): CodeSample {
-  const liftedModel = liftInlineAllOf(ctx.model);
+  const liftedModel = liftInlineAllOf(ctx.model, { reserve: javaReservedModelNames(ctx.model) });
   const liftedOp =
     liftedModel === ctx.model
       ? op
@@ -226,7 +227,7 @@ export function javaSample(op: OperationModel, ctx: SampleContext): CodeSample {
  * of the SDK beside it, and ejecting this generator takes the page with it.
  */
 export const javaDocs: Generator = ({ model: rawModel, output, emit, pagination }) => {
-  const model = liftInlineAllOf(rawModel);
+  const model = liftInlineAllOf(rawModel, { reserve: javaReservedModelNames(rawModel) });
   return [
     {
       path: output.path.replace(/\.[^.\\/]+$/, '.java.md'),

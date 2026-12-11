@@ -379,13 +379,32 @@ describe('liftInlineAllOf', () => {
           { name: 'timeoutError', schema: inlineAllOf('timeoutMs'), required: false },
         ],
       },
+      L: {
+        kind: 'object',
+        properties: [{ name: 'ist', schema: inlineAllOf('item'), required: false }],
+      },
+      Config: {
+        kind: 'object',
+        properties: [{ name: 'model', schema: inlineAllOf('variant'), required: false }],
+      },
+      Orderfee: base,
+      Order: {
+        kind: 'object',
+        properties: [{ name: 'fee', schema: inlineAllOf('amount'), required: false }],
+      },
     });
 
     const lifted = liftInlineAllOf(m);
     const names = lifted.schemas.map((s) => s.name);
     expect(names).not.toContain('ApiError');
     expect(names).not.toContain('ApiTimeoutError');
+    expect(names).not.toContain('List');
+    expect(names).not.toContain('ConfigModel');
+    expect(names).not.toContain('OrderFee');
     expect(names).toContain('ApiError2');
     expect(names).toContain('ApiTimeoutError2');
+    expect(names).toContain('LIst2');
+    expect(names).toContain('ConfigModel2');
+    expect(names).toContain('OrderFee2');
   });
 });
