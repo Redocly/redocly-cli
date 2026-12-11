@@ -1,11 +1,11 @@
 ---
 seo:
-  description: 'Require action: receive on Arazzo 1.1 steps that define correlationId with the spec-step-correlationId-receive rule.'
+  description: 'Allow correlationId only in AsyncAPI steps with action: receive in Arazzo 1.1 descriptions with the spec-step-correlationId-receive rule.'
 ---
 
 # spec-step-correlationId-receive
 
-A step with a `correlationId` must have `action: receive`.
+A step with a `correlationId` must be an AsyncAPI step with `action: receive`.
 
 | Arazzo | Compatibility |
 | ------ | ------------- |
@@ -16,15 +16,20 @@ A step with a `correlationId` must have `action: receive`.
 
 Arazzo 1.1.0 adds the `correlationId` field to a step.
 A step that receives a message uses the field to pick the message that belongs to an earlier request.
-The Arazzo specification applies the field only to a step with `action: receive`.
+The Arazzo specification applies the field only to `asyncapi` steps with `action: receive`.
 A step that sends a message does not wait for one, so it has nothing to match.
+A step that calls an OpenAPI operation or runs a workflow does not receive a message at all.
 
-The `spec-step-correlationId-receive` rule reports a `correlationId` in a step that has `action: send` or no `action`.
+The `spec-step-correlationId-receive` rule reports a `correlationId` in:
+
+- a step that has `action: send` or no `action`
+- a step that calls an OpenAPI operation or runs a workflow, also when the step has `action: receive`
 
 To send a correlation identifier with a message, pass it as a parameter of the step.
 
-The rule does not open the source description.
-It does not check that the step calls an AsyncAPI operation, or that the value matches the correlation ID defined there.
+The rule reads the kind of the step from the `type` of the source description that the step names, in the same way as the [spec-step-action-asyncapi](./spec-step-action-asyncapi.md) rule.
+When the source description is not defined or has no `type`, the rule checks only the `action` of the step.
+The rule does not open the source description, so it does not check that the value matches the correlation ID defined there.
 
 ## Configuration
 
@@ -60,6 +65,22 @@ workflows:
         correlationId: $inputs.requestId
 ```
 
+Example of an **incorrect** step that has a `correlationId` and calls an OpenAPI operation:
+
+```yaml Incorrect example
+sourceDescriptions:
+  - name: cafe-api
+    type: openapi
+    url: openapi.yaml
+workflows:
+  - workflowId: create-order
+    steps:
+      - stepId: create-order
+        operationId: $sourceDescriptions.cafe-api.createOrder
+        action: receive
+        correlationId: $inputs.requestId
+```
+
 Example of **correct** steps, where the sending step passes the identifier as a parameter and the receiving step has the `correlationId`:
 
 ```yaml Correct example
@@ -81,6 +102,7 @@ workflows:
 
 ## Related rules
 
+- [spec-step-action-asyncapi](./spec-step-action-asyncapi.md)
 - [spec-step-mutually-exclusive-fields](./spec-step-mutually-exclusive-fields.md)
 - [struct](../common/struct.md)
 
