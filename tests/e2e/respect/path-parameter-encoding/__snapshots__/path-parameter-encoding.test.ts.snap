@@ -7,7 +7,7 @@ exports[`should percent-encode a path parameter value 1`] = `
  
   ✓ GET /menu-item-images/{menuItemId} - step encode-path-value 
 
-    Request URL: https://api.cafe.redocly.com/menu-item-images/seasonal%2Ficed%20tea
+    Request URL: http://127.0.0.1:<port>/menu-item-images/seasonal%2Ficed%20tea
     Request Headers:
       accept: image/png, text/plain, application/problem+json 
  
