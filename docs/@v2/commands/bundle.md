@@ -15,6 +15,10 @@ The `bundle` command takes a root API description file as input and follows the 
 All components are automatically resolved and included without requiring explicit definitions.
 The `join` command can combine multiple OpenAPI files into a single unified API description file.
 
+In an OpenAPI 3.2 description, a security requirement can name a security scheme by its URI: the bundle has the name of the bundled security scheme in its place.
+The URI stays unchanged when the security scheme is not in `components.securitySchemes` of the root file and contains a `$ref`.
+In that case, `bundle` reports a warning.
+
 The `bundle` command first executes preprocessors, then rules, then decorators.
 [Overlays](#apply-overlays) are applied after the API description is bundled and before the decorators.
 

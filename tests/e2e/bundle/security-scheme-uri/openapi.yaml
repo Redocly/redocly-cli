@@ -1,0 +1,40 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders:
+    $ref: paths/orders.yaml
+  /menu:
+    get:
+      operationId: listMenuItems
+      security:
+        - '#/components/securitySchemes/oauth':
+            - menu:read
+        - '#/components/securitySchemes/sessionCookie': []
+        - 'security-schemes.yaml#/partnerOAuth':
+            - menu:read
+        - 'security-schemes.yaml#/auditKey': []
+      responses:
+        '200':
+          description: Successful operation.
+components:
+  securitySchemes:
+    legacyKey:
+      $ref: '#/components/securitySchemes/apiKey'
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    oauth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.cafe.example.com/token
+          scopes:
+            menu:read: Read the menu
+    sessionCookie:
+      $ref: security-schemes.yaml#/cookieAuth
+    basicAuth:
+      type: http
+      scheme: basic

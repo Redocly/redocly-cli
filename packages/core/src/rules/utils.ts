@@ -1,14 +1,16 @@
 import type { Context as AjvContext } from '@redocly/ajv/dist/2020.js';
 import { distance as levenshtein } from 'fastest-levenshtein';
 
-import { isRef, Location } from '../ref-utils.js';
+import { isMappingRef, isRef, Location } from '../ref-utils.js';
 import type { ResolvedRefChainHop } from '../resolve.js';
+import { SECURITY_SCHEME_TYPES } from '../types/oas3_1.js';
 import type { Parameter, SourceDescription, Workflow } from '../typings/arazzo.js';
 import type { Async2Operation, Async2OperationTrait } from '../typings/asyncapi2.js';
 import type { Async3Operation, Async3OperationTrait } from '../typings/asyncapi3.js';
 import type {
   Oas3Example,
   Oas3Schema,
+  Oas3SecurityScheme,
   Oas3Tag,
   Oas3_2Tag,
   Oas3_1Schema,
@@ -147,6 +149,20 @@ export function oasTypeOf(value: unknown) {
 
 type SecuredOperation = Async2Operation | Async3Operation;
 type SecuredTrait = Async2OperationTrait | Async3OperationTrait;
+
+// In OpenAPI 3.2, a Security Requirement Object can name a security scheme by its URI.
+export function resolveSecuritySchemeUri(
+  name: string,
+  { resolve, specVersion }: Pick<UserContext, 'resolve' | 'specVersion'>
+): { node: Oas3SecurityScheme; location: Location } | undefined {
+  if (specVersion !== 'oas3_2' || !isMappingRef(name)) return undefined;
+
+  const { node, location } = resolve<Oas3SecurityScheme>({ $ref: name });
+  if (!location || !isPlainObject(node) || !SECURITY_SCHEME_TYPES.includes(node.type)) {
+    return undefined;
+  }
+  return { node, location };
+}
 
 export function hasSecurityRequirements(node: { security?: unknown } | undefined): boolean {
   const security = node?.security;

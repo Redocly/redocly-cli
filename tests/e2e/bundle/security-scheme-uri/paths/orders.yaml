@@ -1,0 +1,8 @@
+get:
+  operationId: listOrders
+  security:
+    - '../openapi.yaml#/components/securitySchemes/apiKey': []
+    - '../security-schemes.yaml#/internalKey': []
+  responses:
+    '200':
+      description: Successful operation.

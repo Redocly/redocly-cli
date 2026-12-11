@@ -9,6 +9,7 @@ export type ScalarSchema = {
   isExample?: boolean;
   resolvable?: boolean;
   directResolveAs?: string;
+  directResolveKeyAs?: string;
   minimum?: number;
   description?: string;
   documentationLink?: string;
@@ -23,6 +24,7 @@ export type NormalizedScalarSchema = {
   pattern?: RegExp;
   patternMessage?: string;
   directResolveAs?: NormalizedNodeType;
+  directResolveKeyAs?: NormalizedNodeType;
   resolvable: boolean;
   minimum?: number;
   description?: string;
@@ -161,6 +163,12 @@ export function normalizeTypes(
       return {
         ...type,
         directResolveAs: (resolveType(type.directResolveAs) ?? undefined) as NormalizedNodeType,
+      };
+    } else if (type?.directResolveKeyAs !== undefined) {
+      return {
+        ...type,
+        directResolveKeyAs: (resolveType(type.directResolveKeyAs) ??
+          undefined) as NormalizedNodeType,
       };
     } else {
       return type;
