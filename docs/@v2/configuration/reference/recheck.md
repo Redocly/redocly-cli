@@ -187,7 +187,6 @@ Use a rule object to change a preset rule's options or to add a rule.
 - `framework` or `false`
 - **REQUIRED**.
   `framework` validates tags against the tags that Redocly Framework accepts.
-  `realm` is the deprecated name of `framework`.
   `false` parses and pairs Markdoc tags without a schema check.
 
 ---

@@ -458,14 +458,11 @@ describe('validate — markdoc flag', () => {
 });
 
 describe('validate — markdoc object form', () => {
-  it.each(['framework', 'realm'] as const)(
-    'accepts { schema: "%s" } and resolves the built-in schema',
-    async (schema) => {
-      const result = await validate({ markdoc: { schema } });
-      expect(result.isValid).toBe(true);
-      expect(result.markdoc).toEqual({ enabled: true, schema: { tags: frameworkMarkdocTags } });
-    }
-  );
+  it('accepts { schema: "framework" } and resolves the built-in schema', async () => {
+    const result = await validate({ markdoc: { schema: 'framework' } });
+    expect(result.isValid).toBe(true);
+    expect(result.markdoc).toEqual({ enabled: true, schema: { tags: frameworkMarkdocTags } });
+  });
   it('accepts { schema: false }: parsing stays on, schema is null', async () => {
     const result = await validate({ markdoc: { schema: false } });
     expect(result.isValid).toBe(true);

@@ -1,6 +1,5 @@
 import { isRef } from '../../ref-utils.js';
-import { isNamedType, SpecExtension } from '../../types/index.js';
-import { getOwn } from '../../utils/get-own.js';
+import { getPropertyType, isNamedType, SpecExtension } from '../../types/index.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
 import type {
   Oas3Rule,
@@ -122,9 +121,7 @@ export const Struct:
         const propLocation = location.child([propName]);
         let propValue = node[propName];
 
-        let propType = getOwn(type.properties, propName);
-        if (propType === undefined) propType = type.additionalProperties;
-        if (typeof propType === 'function') propType = propType(propValue, propName);
+        const propType = getPropertyType(type, propName, propValue);
 
         if (isNamedType(propType)) {
           continue; // do nothing for named schema, it is executed with the next any call

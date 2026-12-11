@@ -415,5 +415,3 @@ Front matter that is not valid YAML is one finding at the start of the block.
 The built-in `framework` schema checks the type of every front matter option that a Redocly Framework page accepts, such as `title`, `description`, `slug`, `sidebar`, `excludeFromSearch`, and the options that override `redocly.yaml` on one page.
 It does not check the inner shape of those option objects, because Redocly evolves them independently.
 `strict` is off by default, because pages often carry their own keys that Markdoc templates read back through `$frontmatter`.
-`realm` is the deprecated name of `framework`.
-It still works, and the command prints a warning.

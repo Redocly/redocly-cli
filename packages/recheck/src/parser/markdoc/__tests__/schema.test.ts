@@ -20,11 +20,6 @@ describe('resolveMarkdocConfig', () => {
     expect(result.enabled).toBe(true);
     expect(result.schema?.tags).toBe(frameworkMarkdocTags);
   });
-  it('{ schema: "realm" } is the deprecated name of the framework schema', () => {
-    const result = resolveMarkdocConfig({ schema: 'realm' });
-    expect(result.enabled).toBe(true);
-    expect(result.schema?.tags).toBe(frameworkMarkdocTags);
-  });
   it('{ schema: false } stays enabled (parsing/pairing) but has no schema', () => {
     expect(resolveMarkdocConfig({ schema: false })).toEqual({ enabled: true, schema: null });
   });

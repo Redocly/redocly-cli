@@ -1,3 +1,5 @@
+import { getOwn } from '../utils/get-own.js';
+
 export type ScalarSchema = {
   name?: never;
   type?: 'string' | 'boolean' | 'number' | 'integer' | 'object' | 'array';
@@ -174,4 +176,16 @@ export function normalizeTypes(
 
 export function isNamedType(t: NormalizedPropType): t is NormalizedNodeType {
   return typeof t?.name === 'string';
+}
+
+/** Returns the type of a property of a node: the declared type, or the type of the additional properties. */
+export function getPropertyType(
+  type: NormalizedNodeType,
+  propName: string,
+  propValue: unknown
+): NormalizedPropType {
+  let propType = getOwn(type.properties, propName);
+  if (propType === undefined) propType = type.additionalProperties;
+  if (typeof propType === 'function') propType = propType(propValue, propName);
+  return propType;
 }

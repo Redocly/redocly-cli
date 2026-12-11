@@ -136,14 +136,6 @@ describe('front-matter assertion', () => {
       expect(await lint('docs/page.md', md, frameworkRule)).toEqual([]);
     });
 
-    it('accepts the deprecated name realm', async () => {
-      const realmRule = rule({ schemas: [{ files: ['docs/**'], schema: 'realm' }] });
-      const md = "---\nexcludeFromSearch: 'true'\n---\n\nBody.\n";
-      const problems = await lint('docs/page.md', md, realmRule);
-      expect(problems).toHaveLength(1);
-      expect(problems[0].message).toContain('excludeFromSearch');
-    });
-
     it('fails at the rule severity for an unknown built-in name', async () => {
       const bogus = rule({ schemas: [{ files: ['docs/**'], schema: 'frameworkk' }] });
       const problems = await lint('docs/page.md', '---\ntitle: X\n---\n', bogus);
