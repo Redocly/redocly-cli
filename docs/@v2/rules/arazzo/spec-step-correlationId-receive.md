@@ -1,6 +1,6 @@
 ---
 seo:
-  description: 'Require action: receive on Arazzo 1.1 steps that define correlationId with the spec-step-correlationId-receive rule.'
+  description: 'Allow correlationId only in AsyncAPI steps with action: receive in Arazzo 1.1 descriptions with the spec-step-correlationId-receive rule.'
 ---
 
 # spec-step-correlationId-receive
