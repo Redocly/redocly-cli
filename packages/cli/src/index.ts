@@ -57,14 +57,8 @@ const cli = yargs(hideBin(process.argv));
 // eslint-disable-next-line @typescript-eslint/no-unused-expressions
 cli
   .scriptName('redocly')
-  .version(false)
-  .option('version', { type: 'boolean', description: 'Show version number.', global: false })
-  .middleware((argv) => {
-    if (argv.version && argv._.length === 0) {
-      logger.output(`${version}\n`);
-      process.exit(0);
-    }
-  }, true)
+  .version(version)
+  .option('version', { description: 'Show version number.', global: false })
   .help('help', 'Show help.')
   .parserConfiguration({ 'greedy-arrays': false, 'boolean-negation': false })
   .command(
@@ -890,7 +884,7 @@ cli
         async (argv) => {
           const { handleProjectGitCredentials } =
             await import('./commands/project/git-credentials.js');
-          process.stdout.write(
+          logger.output(
             await handleProjectGitCredentials({
               operation: argv.operation,
               input: process.stdin,

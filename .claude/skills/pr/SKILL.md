@@ -92,10 +92,7 @@ It is a file of the change: when the user staged the files, ask them to stage it
   Do not use `git add .`, `git add -A`, or a folder path.
   They also stage untracked drafts, and a draft stays in the public history even after you remove it.
 - Before you commit, compare `git diff --cached --name-only` with the files of the change from step 1.
-- Write one Conventional Commits sentence, such as `feat: add the skills command` or `fix(respect): keep cookies between steps`.
-  The types in use are `feat`, `fix`, `docs`, `chore`, and `test`.
-  The scope is optional.
-- Do not add AI co-author or "Generated with" lines.
+- Write the commit message by the Commits section of [`workflow.md`](../../rules/workflow.md).
 - The pre-commit hook lints and formats the staged files.
   If it fails, fix the cause, then stage the fixed file again when you staged it, and otherwise ask the user to review and stage it.
   Do not use `--no-verify`.

@@ -237,6 +237,7 @@ export async function promptUser(query: string, hideUserInput = false): Promise<
       output = new Writable({
         write: (chunk, encoding, callback) => {
           if (!isOutputMuted) {
+            // oxlint-disable-next-line oxlint-redocly-plugin/no-stdout-stderr-write -- readline needs a stream, and the logger is not one
             process.stdout.write(chunk, encoding);
           }
           callback();
