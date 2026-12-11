@@ -3,4 +3,4 @@
 '@redocly/cli': patch
 ---
 
-Fixed an issue where the built-in front matter schema of `recheck` reported `sidebar: false`.
+Fixed an issue where the `recheck` command reported `sidebar: false` in front matter as invalid.

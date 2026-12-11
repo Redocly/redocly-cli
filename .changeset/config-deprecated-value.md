@@ -3,4 +3,4 @@
 '@redocly/cli': minor
 ---
 
-Added a warning to the configuration linter for a deprecated value.
+Added a warning for deprecated values in `redocly.yaml`, for example `schema: realm`, which `schema: framework` replaces.

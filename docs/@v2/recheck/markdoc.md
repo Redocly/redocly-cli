@@ -23,7 +23,7 @@ recheck:
   markdoc: true
 ```
 
-`markdoc: true` is the short form of `markdoc: { schema: framework }`, which validates tags against the tags that Redocly Framework accepts on a page.
+`markdoc: true` is the short form of `markdoc: { schema: framework }`, which validates tags against the Markdoc tags of Redocly Framework.
 
 The preset's four rules only report when parsing is on.
 With the preset but without `markdoc`, the command prints a warning that the rules can never report.
