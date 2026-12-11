@@ -113,6 +113,13 @@ describe('miscellaneous', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('bundle should fail for an overlay path whose letter case differs from the file name', async () => {
+    const testPath = join(folderPath, 'case-sensitive-paths');
+    const args = getParams(indexEntryPoint, ['bundle', 'openapi.yaml', '--overlay=Overlay.yaml']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot_4.txt'));
+  });
+
   test('lint should not match a glob whose letter case differs from the file name', async () => {
     const testPath = join(folderPath, 'case-sensitive-paths');
     const args = getParams(indexEntryPoint, ['lint', 'Open*.yaml']);
