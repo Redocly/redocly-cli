@@ -10,6 +10,7 @@ import {
   type Generator,
   identifierFor,
   jsonSuccessSchema,
+  liftInlineAllOf,
   type NeutralPaginationRule,
   type OperationModel,
   renderReferencePage,
@@ -56,13 +57,14 @@ function runtimeBody(): string[] {
 
 /** The whole generated file: package, imports, and the class nesting models, runtime, and methods. */
 export const javaGenerator: Generator = ({
-  model,
+  model: rawModel,
   output,
   banner,
   emit,
   pagination,
   reportFinding,
 }) => {
+  const model = liftInlineAllOf(rawModel);
   const printer = new JavaPrinter();
   const dateType = emit.dateType ?? 'string';
   const className = javaClassName(output.stem, model);
@@ -180,33 +182,41 @@ export const javaGenerator: Generator = ({
 
 /** One idiomatic Java call per operation — feeds `x-codeSamples` for docs. */
 export function javaSample(op: OperationModel, ctx: SampleContext): CodeSample {
+  const liftedModel = liftInlineAllOf(ctx.model);
+  const liftedOp =
+    liftedModel === ctx.model
+      ? op
+      : (liftedModel.services
+          .flatMap((s) => s.operations)
+          .find((candidate) => candidate.name === op.name) ?? op);
   const dateType = ctx.emit.dateType ?? 'string';
   const stem = ctx.outputPath.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
-  const className = javaClassName(stem, ctx.model);
-  const ident = methodIdents(ctx.model).get(op.name) ?? identifierFor(op.name, { reserved: JAVA });
+  const className = javaClassName(stem, liftedModel);
+  const ident =
+    methodIdents(liftedModel).get(liftedOp.name) ?? identifierFor(liftedOp.name, { reserved: JAVA });
   const args = [
-    ...op.pathParams.map((param) =>
+    ...liftedOp.pathParams.map((param) =>
       javaString(`<${identifierFor(param.name, { reserved: JAVA })}>`)
     ),
-    ...(op.requestBody ? ['body'] : []),
-    ...(paramsClassName(op, ident, ctx.model) === undefined
+    ...(liftedOp.requestBody ? ['body'] : []),
+    ...(paramsClassName(liftedOp, ident, liftedModel) === undefined
       ? []
-      : [`new ${className}.${paramsClassName(op, ident, ctx.model)}()`]),
+      : [`new ${className}.${paramsClassName(liftedOp, ident, liftedModel)}()`]),
   ];
   const call = `client.${ident}(${args.join(', ')})`;
   // The statement matches the return shape: a void method has no result, an SSE method is
   // iterated, and a typed method binds its result.
   const statement =
-    sseResponse(op) !== undefined
+    sseResponse(liftedOp) !== undefined
       ? `for (var event : ${call}) {\n    System.out.println(event.data());\n}`
-      : jsonSuccessSchema(op) === undefined
+      : jsonSuccessSchema(liftedOp) === undefined
         ? `${call};`
-        : `${javaType(jsonSuccessSchema(op)!, ctx.model, dateType)} result = ${call};`;
+        : `${javaType(jsonSuccessSchema(liftedOp)!, liftedModel, dateType)} result = ${call};`;
   // The import names the package this run writes, so the snippet compiles as shown.
   return {
     lang: 'java',
     label: 'Java SDK',
-    source: `import ${javaPackageName(ctx.model.title)}.${className};\n\n${className} client = new ${className}(new ${className}.Config());\n${statement}\n`,
+    source: `import ${javaPackageName(liftedModel.title)}.${className};\n\n${className} client = new ${className}(new ${className}.Config());\n${statement}\n`,
   };
 }
 
@@ -215,20 +225,23 @@ export function javaSample(op: OperationModel, ctx: SampleContext): CodeSample {
  * from `javaSample` — this generator's own hook — so the page can only ever show the syntax
  * of the SDK beside it, and ejecting this generator takes the page with it.
  */
-export const javaDocs: Generator = ({ model, output, emit, pagination }) => [
-  {
-    path: output.path.replace(/\.[^.\\/]+$/, '.java.md'),
-    content: renderReferencePage(model, {
-      title: `${model.title} Java SDK reference`,
-      frontmatter: emit.docsFrontmatter === true,
-      language: {
-        name: 'java',
-        label: 'Java',
-        fence: 'java',
-        requires: 'The SDK needs Java 17 or newer and the standard library only.',
-      },
-      sample: (op) => javaSample(op, { model, emit, outputPath: output.path }),
-      paginated: new Set(pagination?.keys() ?? []),
-    }),
-  },
-];
+export const javaDocs: Generator = ({ model: rawModel, output, emit, pagination }) => {
+  const model = liftInlineAllOf(rawModel);
+  return [
+    {
+      path: output.path.replace(/\.[^.\\/]+$/, '.java.md'),
+      content: renderReferencePage(model, {
+        title: `${model.title} Java SDK reference`,
+        frontmatter: emit.docsFrontmatter === true,
+        language: {
+          name: 'java',
+          label: 'Java',
+          fence: 'java',
+          requires: 'The SDK needs Java 17 or newer and the standard library only.',
+        },
+        sample: (op) => javaSample(op, { model, emit, outputPath: output.path }),
+        paginated: new Set(pagination?.keys() ?? []),
+      }),
+    },
+  ];
+};

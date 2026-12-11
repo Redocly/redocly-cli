@@ -11,6 +11,7 @@ import {
   type Generator,
   type GeneratorOptionsSchema,
   identifierFor,
+  liftInlineAllOf,
   type OperationModel,
   renderReferencePage,
   type SampleContext,
@@ -65,13 +66,14 @@ function pythonModulePath(outputPath: string): string {
 
 /** The whole generated file: header, models, embedded runtime, descriptors, clients. */
 export const pythonGenerator: Generator = ({
-  model,
+  model: rawModel,
   output,
   banner,
   emit,
   options,
   pagination,
 }) => {
+  const model = liftInlineAllOf(rawModel);
   const errorMode = emit.errorMode ?? 'throw';
   const dateType = emit.dateType ?? 'string';
   const models = (options?.models as PythonModels | undefined) ?? 'dataclass';
@@ -229,20 +231,23 @@ export function pythonSample(op: OperationModel, ctx: SampleContext): CodeSample
  * from `pythonSample` — this generator's own hook — so the page can only ever show the syntax
  * of the SDK beside it, and ejecting this generator takes the page with it.
  */
-export const pythonDocs: Generator = ({ model, output, emit, pagination }) => [
-  {
-    path: output.path.replace(/\.[^.\\/]+$/, '.python.md'),
-    content: renderReferencePage(model, {
-      title: `${model.title} Python SDK reference`,
-      frontmatter: emit.docsFrontmatter === true,
-      language: {
-        name: 'python',
-        label: 'Python',
-        fence: 'python',
-        requires: 'The SDK needs `httpx`.',
-      },
-      sample: (op) => pythonSample(op, { model, emit, outputPath: output.path }),
-      paginated: new Set(pagination?.keys() ?? []),
-    }),
-  },
-];
+export const pythonDocs: Generator = ({ model: rawModel, output, emit, pagination }) => {
+  const model = liftInlineAllOf(rawModel);
+  return [
+    {
+      path: output.path.replace(/\.[^.\\/]+$/, '.python.md'),
+      content: renderReferencePage(model, {
+        title: `${model.title} Python SDK reference`,
+        frontmatter: emit.docsFrontmatter === true,
+        language: {
+          name: 'python',
+          label: 'Python',
+          fence: 'python',
+          requires: 'The SDK needs `httpx`.',
+        },
+        sample: (op) => pythonSample(op, { model, emit, outputPath: output.path }),
+        paginated: new Set(pagination?.keys() ?? []),
+      }),
+    },
+  ];
+};

@@ -86,7 +86,9 @@ One self-contained `<stem>.py`: typed dataclass models, a sync `Client` and an a
   `DISCRIMINATORS` registry (`DISCRIMINATORS[Pet] = ("petType", {"cat": Cat, ...})`),
   and `decode()` routes through it — `isinstance` narrowing works on decoded members.
   Undiscriminated unions decode by trying each member in order (the first that
-  hydrates wins — see `_decode.py`). **allOf** is flattened via `flattenAllOf`.
+  hydrates wins — see `_decode.py`). **allOf** is flattened via `flattenAllOf`, and
+  flattenable inline compositions in properties/bodies/params are lifted to named
+  models first via `liftInlineAllOf`.
 - **Auth keys match the other languages.** `auth={"apiKey": {...}}` is the documented key —
   the same spelling TypeScript and PHP use, and the same as the scheme kind — with
   `api_key` accepted as an alias so a snake_case config keeps working.

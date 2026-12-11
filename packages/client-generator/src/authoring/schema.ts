@@ -203,3 +203,206 @@ export function headerCoerceType(
   }
   return 'string';
 }
+
+/**
+ * Hoists flattenable inline `intersection` schemas (`allOf` or OAS 3.1 `$ref`
+ * with siblings) into top-level {@link NamedSchemaModel} entries so nominal
+ * SDK generators (Python, Go, Java, PHP) emit typed models instead of falling
+ * back to `Any`/`any`/`Object`/`mixed`. Returns `model` unchanged when nothing
+ * is lifted, and never mutates the input.
+ */
+export function liftInlineAllOf(model: ApiModel): ApiModel {
+  const usedNames = new Set<string>();
+  const usedPascal = new Set<string>();
+  for (const s of model.schemas) {
+    usedNames.add(s.name);
+    const pascal = casing.pascal(s.name);
+    if (pascal) usedPascal.add(pascal);
+  }
+
+  const added: NamedSchemaModel[] = [];
+
+  const allocateName = (baseName: string): string => {
+    const base = casing.pascal(baseName) || 'InlineModel';
+    if (!usedNames.has(base) && !usedPascal.has(base)) {
+      usedNames.add(base);
+      usedPascal.add(base);
+      return base;
+    }
+    let suffix = 2;
+    while (usedNames.has(`${base}${suffix}`) || usedPascal.has(`${base}${suffix}`)) {
+      suffix++;
+    }
+    const chosen = `${base}${suffix}`;
+    usedNames.add(chosen);
+    usedPascal.add(chosen);
+    return chosen;
+  };
+
+  const currentModel = (): ApiModel =>
+    added.length === 0 ? model : { ...model, schemas: [...model.schemas, ...added] };
+
+  const walkObjectProperties = (
+    properties: readonly PropertyModel[],
+    parentName: string,
+  ): PropertyModel[] | undefined => {
+    let changed = false;
+    const next = properties.map((prop) => {
+      const propSuffix = casing.pascal(prop.name) || 'Field';
+      const walked = walkSchema(prop.schema, `${parentName}${propSuffix}`, true);
+      if (walked === prop.schema) return prop;
+      changed = true;
+      return { ...prop, schema: walked };
+    });
+    return changed ? next : undefined;
+  };
+
+  const walkSchema = (
+    schema: SchemaModel,
+    candidateName: string,
+    liftCurrentIntersection: boolean,
+  ): SchemaModel => {
+    switch (schema.kind) {
+      case 'array': {
+        const items = walkSchema(schema.items, `${candidateName}Item`, true);
+        return items === schema.items ? schema : { ...schema, items };
+      }
+      case 'record': {
+        const value = walkSchema(schema.value, `${candidateName}Value`, true);
+        return value === schema.value ? schema : { ...schema, value };
+      }
+      case 'object': {
+        const nextProps = walkObjectProperties(schema.properties, candidateName);
+        return nextProps ? { ...schema, properties: nextProps } : schema;
+      }
+      case 'union': {
+        const nonNull = schema.members.filter((m) => m.kind !== 'null');
+        const singleNullable = nonNull.length === 1 && schema.members.length > 1;
+        let changed = false;
+        const nextMembers = schema.members.map((member) => {
+          if (member.kind === 'null') return member;
+          const next = singleNullable
+            ? walkSchema(member, candidateName, true)
+            : walkSchema(member, `${candidateName}Option`, true);
+          if (next !== member) changed = true;
+          return next;
+        });
+        return changed ? { ...schema, members: nextMembers } : schema;
+      }
+      case 'intersection': {
+        if (liftCurrentIntersection && flattenAllOf(schema, currentModel()) !== undefined) {
+          const name = allocateName(candidateName);
+          let changed = false;
+          const nextMembers = schema.members.map((member) => {
+            // Preserve direct nested intersections inline; flattenAllOf merges them into this model.
+            const next = walkSchema(member, name, false);
+            if (next !== member) changed = true;
+            return next;
+          });
+          const liftedSchema = changed ? { ...schema, members: nextMembers } : schema;
+          added.push({ name, schema: liftedSchema });
+          return {
+            kind: 'ref',
+            name,
+            ...(schema.metadata ? { metadata: schema.metadata } : {}),
+          };
+        }
+        let changed = false;
+        const nextMembers = schema.members.map((member) => {
+          const next = walkSchema(member, candidateName, false);
+          if (next !== member) changed = true;
+          return next;
+        });
+        return changed ? { ...schema, members: nextMembers } : schema;
+      }
+      default:
+        return schema;
+    }
+  };
+
+  let schemasChanged = false;
+  const nextSchemas = model.schemas.map((named) => {
+    const walked = walkSchema(named.schema, named.name, false);
+    if (walked === named.schema) return named;
+    schemasChanged = true;
+    return { ...named, schema: walked };
+  });
+
+  const walkParams = <T extends { readonly name: string; readonly schema: SchemaModel }>(
+    params: readonly T[],
+    opBase: string,
+  ): T[] | undefined => {
+    let changed = false;
+    const next = params.map((param) => {
+      const suffix = casing.pascal(param.name) || 'Param';
+      const walked = walkSchema(param.schema, `${opBase}${suffix}`, true);
+      if (walked === param.schema) return param;
+      changed = true;
+      return { ...param, schema: walked };
+    });
+    return changed ? next : undefined;
+  };
+
+  let servicesChanged = false;
+  const nextServices = model.services.map((service) => {
+    let opsChanged = false;
+    const nextOperations = service.operations.map((op) => {
+      const opBase = casing.pascal(op.name) || 'Operation';
+      const nextPathParams = walkParams(op.pathParams, opBase);
+      const nextQueryParams = walkParams(op.queryParams, opBase);
+      const nextHeaderParams = walkParams(op.headerParams, opBase);
+      const nextCookieParams = walkParams(op.cookieParams, opBase);
+
+      let nextRequestBody = op.requestBody;
+      if (op.requestBody) {
+        const walkedBody = walkSchema(op.requestBody.schema, `${opBase}Request`, true);
+        if (walkedBody !== op.requestBody.schema) {
+          nextRequestBody = { ...op.requestBody, schema: walkedBody };
+        }
+      }
+
+      let responsesChanged = false;
+      const nextSuccessResponses = op.successResponses.map((resp) => {
+        const ct = resp.contentType.toLowerCase();
+        if (ct === 'text/event-stream' || !ct.includes('json')) return resp;
+        const walkedResp = walkSchema(resp.schema, `${opBase}Response`, true);
+        if (walkedResp === resp.schema) return resp;
+        responsesChanged = true;
+        return { ...resp, schema: walkedResp };
+      });
+
+      const changed =
+        nextPathParams !== undefined ||
+        nextQueryParams !== undefined ||
+        nextHeaderParams !== undefined ||
+        nextCookieParams !== undefined ||
+        nextRequestBody !== op.requestBody ||
+        responsesChanged;
+
+      if (!changed) return op;
+      opsChanged = true;
+      return {
+        ...op,
+        ...(nextPathParams ? { pathParams: nextPathParams } : {}),
+        ...(nextQueryParams ? { queryParams: nextQueryParams } : {}),
+        ...(nextHeaderParams ? { headerParams: nextHeaderParams } : {}),
+        ...(nextCookieParams ? { cookieParams: nextCookieParams } : {}),
+        ...(nextRequestBody !== op.requestBody ? { requestBody: nextRequestBody } : {}),
+        ...(responsesChanged ? { successResponses: nextSuccessResponses } : {}),
+      };
+    });
+    if (!opsChanged) return service;
+    servicesChanged = true;
+    return { ...service, operations: nextOperations };
+  });
+
+  if (added.length === 0 && !schemasChanged && !servicesChanged) {
+    return model;
+  }
+
+  return {
+    ...model,
+    schemas: [...nextSchemas, ...added],
+    services: nextServices,
+  };
+}

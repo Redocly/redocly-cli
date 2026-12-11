@@ -15,6 +15,7 @@ import {
   type Generator,
   identifierFor,
   jsonSuccessSchema,
+  liftInlineAllOf,
   type NeutralPaginationRule,
   type OperationModel,
   paginationItemSchema,
@@ -198,7 +199,8 @@ function writeGoBody(
 }
 
 /** The whole generated file: models + embedded runtime + operations table + Client. */
-export const goGenerator: Generator = ({ model, output, banner, emit, pagination }) => {
+export const goGenerator: Generator = ({ model: rawModel, output, banner, emit, pagination }) => {
+  const model = liftInlineAllOf(rawModel);
   const printer = new GoPrinter();
   const dateType = emit.dateType ?? 'string';
   const packageName = goPackageName(emit.goPackage);
@@ -278,29 +280,36 @@ export const goGenerator: Generator = ({ model, output, banner, emit, pagination
 
 /** One idiomatic Go call per operation — feeds `x-codeSamples` for docs. */
 export function goSample(op: OperationModel, ctx: SampleContext): CodeSample {
+  const liftedModel = liftInlineAllOf(ctx.model);
+  const liftedOp =
+    liftedModel === ctx.model
+      ? op
+      : (liftedModel.services
+          .flatMap((s) => s.operations)
+          .find((candidate) => candidate.name === op.name) ?? op);
   const dateType = ctx.emit.dateType ?? 'string';
   // `goPackage` renames the package clause, and the snippet qualifies with it.
   const pkg = ctx.emit.goPackage ?? 'client';
   // The DEDUPED name: on a collision the method is `GetUser2`, and a snippet naming the
   // raw `GetUser` would show a call that goes to a different operation.
   const ident =
-    goOperationIdents(ctx.model).find((entry) => entry.op.name === op.name)?.ident ??
-    exported(op.name);
+    goOperationIdents(liftedModel).find((entry) => entry.op.name === liftedOp.name)?.ident ??
+    exported(liftedOp.name);
   const args = [
     'ctx',
-    ...op.pathParams.map(
+    ...liftedOp.pathParams.map(
       (param) => `"<${identifierFor(param.name, { style: 'camel', reserved: GO })}>"`
     ),
-    ...(op.requestBody ? [`${goType(op.requestBody.schema, dateType)}{ /* … */ }`] : []),
-    ...(op.queryParams.length > 0 ? ['nil'] : []),
+    ...(liftedOp.requestBody ? [`${goType(liftedOp.requestBody.schema, dateType)}{ /* … */ }`] : []),
+    ...(liftedOp.queryParams.length > 0 ? ['nil'] : []),
   ];
   // The assignment matches the return shape: an SSE method returns one iterator, a void
   // method returns `error` alone — `result, err :=` would not compile against either.
   const call = `client.${ident}(${args.join(', ')})`;
   const statement =
-    sseResponse(op) !== undefined
+    sseResponse(liftedOp) !== undefined
       ? `stream := ${call}`
-      : jsonSuccessSchema(op) === undefined
+      : jsonSuccessSchema(liftedOp) === undefined
         ? `err := ${call}`
         : `result, err := ${call}`;
   return {
@@ -315,20 +324,23 @@ export function goSample(op: OperationModel, ctx: SampleContext): CodeSample {
  * from `goSample` — this generator's own hook — so the page can only ever show the syntax
  * of the SDK beside it, and ejecting this generator takes the page with it.
  */
-export const goDocs: Generator = ({ model, output, emit, pagination }) => [
-  {
-    path: output.path.replace(/\.[^.\\/]+$/, '.go.md'),
-    content: renderReferencePage(model, {
-      title: `${model.title} Go SDK reference`,
-      frontmatter: emit.docsFrontmatter === true,
-      language: {
-        name: 'go',
-        label: 'Go',
-        fence: 'go',
-        requires: 'The SDK needs the standard library only.',
-      },
-      sample: (op) => goSample(op, { model, emit, outputPath: output.path }),
-      paginated: new Set(pagination?.keys() ?? []),
-    }),
-  },
-];
+export const goDocs: Generator = ({ model: rawModel, output, emit, pagination }) => {
+  const model = liftInlineAllOf(rawModel);
+  return [
+    {
+      path: output.path.replace(/\.[^.\\/]+$/, '.go.md'),
+      content: renderReferencePage(model, {
+        title: `${model.title} Go SDK reference`,
+        frontmatter: emit.docsFrontmatter === true,
+        language: {
+          name: 'go',
+          label: 'Go',
+          fence: 'go',
+          requires: 'The SDK needs the standard library only.',
+        },
+        sample: (op) => goSample(op, { model, emit, outputPath: output.path }),
+        paginated: new Set(pagination?.keys() ?? []),
+      }),
+    },
+  ];
+};

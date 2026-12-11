@@ -6,6 +6,7 @@ import {
   enumValues,
   flattenAllOf,
   isNullable,
+  liftInlineAllOf,
   unwrapNullable,
 } from '../schema.js';
 
@@ -155,5 +156,196 @@ describe('schemaAtPointer', () => {
     expect(schemaAtPointer(page, '/missing', m)).toBeUndefined();
     expect(schemaAtPointer(page, 'items', m)).toBeUndefined();
     expect(schemaAtPointer(page, '', m)).toEqual(page);
+  });
+});
+
+describe('liftInlineAllOf', () => {
+  it('lifts flattenable inline intersections in properties, arrays, records, nullables, params, bodies, and responses without mutating input', () => {
+    const money: SchemaModel = {
+      kind: 'object',
+      properties: [
+        { name: 'amount', schema: { kind: 'scalar', scalar: 'number' }, required: true },
+        { name: 'currency', schema: STRING, required: true },
+      ],
+    };
+    const inlineTax: SchemaModel = {
+      kind: 'intersection',
+      description: 'Total with tax breakdown.',
+      members: [
+        { kind: 'ref', name: 'Money' },
+        {
+          kind: 'object',
+          properties: [{ name: 'tax', schema: { kind: 'scalar', scalar: 'number' }, required: true }],
+        },
+      ],
+    };
+    const inlineLine: SchemaModel = {
+      kind: 'intersection',
+      members: [
+        { kind: 'ref', name: 'Money' },
+        { kind: 'object', properties: [{ name: 'sku', schema: STRING, required: true }] },
+      ],
+    };
+    const inlineAdjustment: SchemaModel = {
+      kind: 'intersection',
+      members: [
+        { kind: 'ref', name: 'Money' },
+        { kind: 'object', properties: [{ name: 'reason', schema: STRING, required: true }] },
+      ],
+    };
+    const nonFlattenable: SchemaModel = {
+      kind: 'intersection',
+      members: [
+        { kind: 'ref', name: 'Money' },
+        {
+          kind: 'union',
+          members: [
+            { kind: 'object', properties: [{ name: 'a', schema: STRING, required: true }] },
+            { kind: 'object', properties: [{ name: 'b', schema: { kind: 'scalar', scalar: 'integer' }, required: true }] },
+          ],
+        },
+      ],
+    };
+
+    const rawModel: ApiModel = {
+      title: 'Shop',
+      version: '1.0.0',
+      schemas: [
+        { name: 'Money', schema: money },
+        {
+          name: 'Order',
+          schema: {
+            kind: 'object',
+            properties: [
+              { name: 'total', schema: inlineTax, required: true },
+              { name: 'discount', schema: { kind: 'union', members: [inlineTax, { kind: 'null' }] }, required: false },
+              { name: 'lines', schema: { kind: 'array', items: inlineLine }, required: true },
+              { name: 'adjustments', schema: { kind: 'record', value: inlineAdjustment }, required: false },
+              { name: 'mixed', schema: nonFlattenable, required: false },
+            ],
+          },
+        },
+        // Collision seed to ensure disambiguation against existing names
+        { name: 'OrderTotal', schema: money },
+      ],
+      services: [
+        {
+          name: 'Orders',
+          operations: [
+            {
+              name: 'createOrder',
+              method: 'POST',
+              path: '/orders',
+              pathParams: [],
+              queryParams: [
+                {
+                  name: 'filter',
+                  required: false,
+                  schema: {
+                    kind: 'intersection',
+                    members: [
+                      { kind: 'ref', name: 'Money' },
+                      { kind: 'object', properties: [{ name: 'tag', schema: STRING, required: false }] },
+                    ],
+                  },
+                },
+              ],
+              headerParams: [],
+              cookieParams: [],
+              requestBody: {
+                required: true,
+                contentType: 'application/json',
+                schema: {
+                  kind: 'intersection',
+                  members: [
+                    { kind: 'ref', name: 'Order' },
+                    { kind: 'object', properties: [{ name: 'idempotencyKey', schema: STRING, required: true }] },
+                  ],
+                },
+              },
+              successResponses: [
+                {
+                  statusCode: 201,
+                  contentType: 'application/json',
+                  schema: {
+                    kind: 'intersection',
+                    members: [
+                      { kind: 'ref', name: 'Order' },
+                      { kind: 'object', properties: [{ name: 'createdAt', schema: STRING, required: true }] },
+                    ],
+                  },
+                },
+              ],
+              errorResponses: [],
+              security: [],
+            },
+          ],
+        },
+      ],
+      securitySchemes: [],
+    } as unknown as ApiModel;
+
+    const lifted = liftInlineAllOf(rawModel);
+    expect(lifted).not.toBe(rawModel);
+    // Input must remain untouched for generators that handle intersections natively (ts/zod).
+    const rawOrder = rawModel.schemas[1].schema;
+    expect(rawOrder.kind === 'object' && rawOrder.properties[0].schema.kind).toBe('intersection');
+    expect(rawModel.schemas).toHaveLength(3);
+
+    const names = lifted.schemas.map((s) => s.name);
+    expect(names).toContain('OrderTotal2');
+    expect(names).toContain('OrderDiscount');
+    expect(names).toContain('OrderLinesItem');
+    expect(names).toContain('OrderAdjustmentsValue');
+    expect(names).toContain('CreateOrderFilter');
+    expect(names).toContain('CreateOrderRequest');
+    expect(names).toContain('CreateOrderResponse');
+
+    const liftedOrder = lifted.schemas[1].schema;
+    expect(liftedOrder.kind).toBe('object');
+    if (liftedOrder.kind === 'object') {
+      expect(liftedOrder.properties.find((p) => p.name === 'total')?.schema).toEqual({
+        kind: 'ref',
+        name: 'OrderTotal2',
+      });
+      expect(liftedOrder.properties.find((p) => p.name === 'discount')?.schema).toEqual({
+        kind: 'union',
+        members: [{ kind: 'ref', name: 'OrderDiscount' }, { kind: 'null' }],
+      });
+      expect(liftedOrder.properties.find((p) => p.name === 'lines')?.schema).toEqual({
+        kind: 'array',
+        items: { kind: 'ref', name: 'OrderLinesItem' },
+      });
+      expect(liftedOrder.properties.find((p) => p.name === 'adjustments')?.schema).toEqual({
+        kind: 'record',
+        value: { kind: 'ref', name: 'OrderAdjustmentsValue' },
+      });
+      // Non-flattenable intersections remain untouched rather than lifting half-broken models.
+      expect(liftedOrder.properties.find((p) => p.name === 'mixed')?.schema.kind).toBe(
+        'intersection'
+      );
+    }
+
+    const op = lifted.services[0].operations[0];
+    expect(op.queryParams[0].schema).toEqual({ kind: 'ref', name: 'CreateOrderFilter' });
+    expect(op.requestBody?.schema).toEqual({ kind: 'ref', name: 'CreateOrderRequest' });
+    expect(op.successResponses[0].schema).toEqual({ kind: 'ref', name: 'CreateOrderResponse' });
+  });
+
+  it('returns the exact same model reference when there are no flattenable inline intersections', () => {
+    const plain = model({
+      User: {
+        kind: 'object',
+        properties: [{ name: 'name', schema: STRING, required: true }],
+      },
+      Composite: {
+        kind: 'intersection',
+        members: [
+          { kind: 'ref', name: 'User' },
+          { kind: 'object', properties: [{ name: 'role', schema: STRING, required: true }] },
+        ],
+      },
+    });
+    expect(liftInlineAllOf(plain)).toBe(plain);
   });
 });
