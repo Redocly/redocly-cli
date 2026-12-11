@@ -26,6 +26,11 @@ describe('Arazzo spec-step-action-asyncapi', () => {
               - stepId: create-order
                 operationId: $sourceDescriptions.cafe-api.createOrder
                 action: send
+              - stepId: ping
+                x-operation:
+                  url: http://localhost:4000/ping
+                  method: post
+                action: send
           - workflowId: order-for-ada
             steps:
               - stepId: create-order
@@ -49,6 +54,20 @@ describe('Arazzo spec-step-action-asyncapi', () => {
           "location": [
             {
               "pointer": "#/workflows/0/steps/0/action",
+              "reportOnKey": true,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The \`action\` field applies only to AsyncAPI steps. Remove it from a step that runs a workflow or calls an OpenAPI operation.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-action-asyncapi",
+          "ruleId": "spec-step-action-asyncapi",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/1/action",
               "reportOnKey": true,
               "source": "arazzo.yaml",
             },
@@ -120,7 +139,7 @@ describe('Arazzo spec-step-action-asyncapi', () => {
         {
           "location": [
             {
-              "pointer": "#/workflows/0/steps/1",
+              "pointer": "#/workflows/0/steps/1/operationId",
               "reportOnKey": true,
               "source": "arazzo.yaml",
             },
@@ -134,7 +153,7 @@ describe('Arazzo spec-step-action-asyncapi', () => {
         {
           "location": [
             {
-              "pointer": "#/workflows/0/steps/2",
+              "pointer": "#/workflows/0/steps/2/operationId",
               "reportOnKey": true,
               "source": "arazzo.yaml",
             },
@@ -182,7 +201,7 @@ describe('Arazzo spec-step-action-asyncapi', () => {
         {
           "location": [
             {
-              "pointer": "#/workflows/0/steps/0",
+              "pointer": "#/workflows/0/steps/0/operationId",
               "reportOnKey": true,
               "source": "arazzo.yaml",
             },
@@ -227,6 +246,38 @@ describe('Arazzo spec-step-action-asyncapi', () => {
             steps:
               - stepId: create-order
                 workflowId: create-order
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        rules: { 'spec-step-action-asyncapi': 'error' },
+      }),
+    });
+
+    expect(results).toEqual([]);
+  });
+
+  it('does not report a step of an Arazzo 1.0 description', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.0.1
+        info:
+          title: Cool API
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: openapi.yaml
+        workflows:
+          - workflowId: create-order
+            steps:
+              - stepId: create-order
+                operationId: $sourceDescriptions.cafe-api.createOrder
+                action: send
       `,
       'arazzo.yaml'
     );
