@@ -42,19 +42,6 @@ describe('announcement', () => {
           ║  If such a file is in another folder, update its paths.                                  ║
           ║  Learn more: https://redocly.com/docs/cli/configuration#split-up-the-configuration-file  ║
           ║                                                                                          ║
-          ║  Redocly CLI installs the Redocly skills for AI coding agents:                           ║
-          ║                                                                                          ║
-          ║    redocly-cli         lint, bundle, build docs, test, and more                          ║
-          ║    redocly-lint-rules  write lint rules and plugins                                      ║
-          ║    recheck-lint        lint the Markdown that the agent changed                          ║
-          ║    recheck-config      set up recheck in redocly.yaml                                    ║
-          ║    redocly             set up, write, and publish docs                                   ║
-          ║    redocly-api-docs    add and change API reference docs                                 ║
-          ║    redocly-authoring   write pages, navigation, and Markdoc tags                         ║
-          ║                                                                                          ║
-          ║  Install them in your project: \`redocly skills\`.                                         ║
-          ║  Docs: https://redocly.com/docs/cli/commands/skills                                      ║
-          ║                                                                                          ║
           ╚══════════════════════════════════════════════════════════════════════════════════════════╝
 
 
