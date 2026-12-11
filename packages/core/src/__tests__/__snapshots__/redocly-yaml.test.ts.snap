@@ -562,6 +562,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "metadata": {
         "type": "object",
       },
+      "mockServer": "MockServer",
       "oas2Decorators": "Decorators",
       "oas2Preprocessors": "Preprocessors",
       "oas2Rules": "Rules",
@@ -6026,6 +6027,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "metadata": {
         "type": "object",
       },
+      "mockServer": "MockServer",
       "oas2Decorators": {
         "type": "object",
       },
@@ -8736,6 +8738,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "metadata": {
         "type": "object",
       },
+      "mockServer": "MockServer",
       "oas2Decorators": {
         "type": "object",
       },

@@ -1,3 +1,9 @@
+---
+seo:
+  title: push command in Redocly CLI v2
+  description: Push files to a Redocly platform project with the Redocly CLI v2 push command, overwrite mount paths, or wait for deployments.
+---
+
 # `push`
 
 Use the push command with the Redocly platform.

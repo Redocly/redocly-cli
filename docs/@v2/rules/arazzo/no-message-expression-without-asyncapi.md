@@ -1,3 +1,8 @@
+---
+seo:
+  description: Disallow the $message runtime expression in Arazzo steps that call OpenAPI operations or workflows with the no-message-expression-without-asyncapi rule.
+---
+
 # no-message-expression-without-asyncapi
 
 Disallows the `$message` runtime expression in a step that calls an OpenAPI operation or a workflow.

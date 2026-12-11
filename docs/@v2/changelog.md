@@ -7,6 +7,40 @@ toc:
 
 <!-- do-not-remove -->
 
+## 2.91.0 (2026-12-11)
+
+### Minor Changes
+
+- Added a check to the `spec-step-action-asyncapi` rule: it reports a step of an Arazzo 1.1 description that calls an AsyncAPI operation by `operationId` and has no `action` field.
+- Updated the `spec-step-correlationId-receive` rule to report a `correlationId` in an Arazzo 1.1 step that calls an OpenAPI operation or runs a workflow.
+- Added the `spec-step-action-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports the `action` field of a step that calls an OpenAPI operation or runs a workflow, because the field applies only to AsyncAPI steps.
+- Added the `spec-step-channelPath-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step whose `channelPath` references a source description that is not an AsyncAPI description.
+- Added the `step-dependsOn-unique` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step whose `dependsOn` list has the same value more than once.
+- Added an experimental `--coverage` option to the `respect` command, which displays how much of each OpenAPI source description the executed steps covered.
+  Use it with `--verbose` to list what no step covered, or with `--json-output` to save the coverage in the JSON logs.
+- Added `format` validation to the workflow inputs check in Respect.
+  An input that does not match its `format`, such as `format: date`, produces a warning, and the workflow still runs.
+
+### Patch Changes
+
+- Fixed an issue where the `spec-step-correlationId-receive` rule reported a `correlationId` in an Arazzo 1.0 step that the `struct` rule already reported.
+- Fixed an issue where the `struct` rule did not report a step of an Arazzo 1.1 description that had an empty `dependsOn` list.
+- Fixed an issue where the `drift` command failed with `--coverage` when the schemas of the API description referenced each other.
+- Fixed an issue where an empty pattern in a rule's `appliesTo`, `excludes`, or `exceptions` stopped the `recheck` command or turned the rule off instead of giving a configuration error.
+- Fixed an issue where the `recheck` command accepted an invalid value in a rule under `recheck.apiDescriptions.rules` instead of giving a configuration error.
+- Made the `recheck` command faster on projects with many Markdown files.
+- Fixed an issue where the response schema check in Respect failed with the `compare is not a function` error when the schema used `formatMinimum` or another format comparison keyword.
+  Respect ignores these keywords because they are not part of JSON Schema.
+- Fixed an issue where the `respect` command failed with `Invalid count value: -Infinity` when you ran it without a file.
+- Fixed an issue where Respect cut off `--input` and `--server` values, and values in a `Cookie` header parameter, at the second `=` character, such as the padding of a base64 token.
+- Updated @redocly/openapi-core to v2.91.0.
+- Updated @redocly/platform-integration to v2.91.0.
+- Updated @redocly/recheck to v2.91.0.
+- Updated @redocly/respect-core to v2.91.0.
+
 ## 2.90.0 (2026-12-10)
 
 ### Minor Changes
