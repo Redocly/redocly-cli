@@ -17,7 +17,7 @@ export function checkPathCasing(
   let sharedSegmentsCount = 1;
   while (
     sharedSegmentsCount < baseSegments.length &&
-    baseSegments[sharedSegmentsCount].toLowerCase() === segments[sharedSegmentsCount].toLowerCase()
+    baseSegments[sharedSegmentsCount].toLowerCase() === segments[sharedSegmentsCount]?.toLowerCase()
   ) {
     sharedSegmentsCount++;
   }
