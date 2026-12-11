@@ -1,5 +1,12 @@
 # @redocly/cli
 
+## 2.91.1
+
+### Patch Changes
+
+- Fixed the `semantic-line-breaks` assertion in `recheck` rules so that it skips front matter: it no longer reports a front matter value with two sentences, and `--fix` no longer splits the value into lines that are not valid YAML.
+- Updated @redocly/recheck to v2.91.1.
+
 ## 2.91.0
 
 ### Minor Changes
