@@ -25,6 +25,16 @@ The rules below are the specific practices this repository enforces — most are
    A fallback, a branch, or an error message that serves only a checkout of this repository is dead code for the user.
    Handle the difference between development and production in the build or in `package.json`, so the code has one path for both.
 
+1. No `process.exit()` in `packages/*/src`, apart from the one call in `commandWrapper` (`packages/cli/src/wrapper.ts`).
+   Throw an error instead, such as a `HandledError` for a failure that the user can fix.
+   `commandWrapper` catches the error that a command throws, and sets the exit code.
+   The `oxlint-redocly-plugin/no-process-exit` lint rule reports a call.
+
+1. No `console` call and no `process.stdout.write()` or `process.stderr.write()` call in `packages/*/src`, apart from the logger itself (`packages/core/src/logger.ts`).
+   Call the `logger` instead, which the other packages import from `@redocly/openapi-core`.
+   Give a call that needs the stream itself, such as the output stream of `readline`, a lint-disable comment with the reason.
+   The `eslint/no-console` and `oxlint-redocly-plugin/no-stdout-stderr-write` lint rules report a call.
+
 1. No `any` to silence the type checker.
    Fix the type instead; the shared type definitions live in `packages/core/src/types/`.
    Try avoiding typecasting (especially double typecasting), except for tests.

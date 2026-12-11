@@ -17,6 +17,10 @@ Write new traversal as a visitor instead of parsing or drilling into documents b
 - **Walker** — `walkDocument` in `packages/core/src/walk.ts`.
   It traverses the parsed document, resolves each `$ref`, and calls the visitor hooks at every node.
 
+Do not add the `allowed` function to a node type (`NodeType` in `packages/core/src/types/index.ts`), because the function is deprecated.
+When a field is valid only with a value of another field, first try to describe the case with node types: a function in `properties`, `items`, or `additionalProperties` of the parent type returns a different node type for each case.
+When node types cannot describe the case, write a rule that reports the field.
+
 There is no `Reference` node: a `$ref` and its target share the target's type.
 The `ref` visitor key visits the references themselves.
 A typed hook receives the `$ref` target without the keys next to the `$ref`.
