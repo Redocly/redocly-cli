@@ -79,7 +79,7 @@ Try these with any of the other commands.
 ## Case-sensitive file paths
 
 Redocly CLI treats file paths as case-sensitive on every operating system, as Linux does.
-A command that works on macOS or Windows also works in CI.
+This applies to API descriptions and the files they reference, the configuration file, and the plugin and decorator paths in it.
 Write each path in the letter case of the name on disk.
 For example, if the API description file is named `openapi.yaml`, the following command fails, and the error message displays the name to use:
 

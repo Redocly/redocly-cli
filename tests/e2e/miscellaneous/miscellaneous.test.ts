@@ -30,7 +30,7 @@ describe('miscellaneous', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot_3.txt'));
   });
 
-  test('lint should warn about a configuration file named in another letter case', async () => {
+  test('lint should warn about the configuration and ignore files named in another letter case', async () => {
     const testPath = join(folderPath, 'case-sensitive-config-name');
     const args = getParams(indexEntryPoint, ['lint', 'openapi.yaml']);
     const result = getCommandOutput(args, { testPath });

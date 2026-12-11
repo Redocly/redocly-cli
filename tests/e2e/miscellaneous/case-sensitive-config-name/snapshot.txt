@@ -16,6 +16,7 @@ Reference: https://redocly.com/docs/cli/rules/oas/operation-4xx-response
 
 
 Found Redocly.yaml. Rename it to redocly.yaml to use it.
+Found .Redocly.lint-ignore.yaml. Rename it to .redocly.lint-ignore.yaml to use it.
 No configurations were provided -- using built in recommended configuration by default.
 
 validating openapi.yaml...

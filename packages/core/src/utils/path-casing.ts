@@ -11,13 +11,13 @@ export function checkPathCasing(
   folderEntries: Map<string, string[]> = new Map()
 ): string | undefined {
   const baseSegments = path.resolve(baseFolder).split(path.sep);
-  const segments = path.resolve(filePath).split(path.sep);
+  const segments = path.resolve(baseFolder, filePath).split(path.sep);
 
   // The first segment is the root of the file system or the drive.
   let sharedSegmentsCount = 1;
   while (
     sharedSegmentsCount < baseSegments.length &&
-    baseSegments[sharedSegmentsCount] === segments[sharedSegmentsCount]
+    baseSegments[sharedSegmentsCount].toLowerCase() === segments[sharedSegmentsCount].toLowerCase()
   ) {
     sharedSegmentsCount++;
   }

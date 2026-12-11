@@ -198,7 +198,7 @@ export class BaseResolver {
       return cachedDocument;
     }
 
-    const doc = this.#checkPathCasing(base, absoluteRef)
+    const doc = this.#checkPathCasing(base, ref, absoluteRef)
       .then(() => this.loadExternalRef(absoluteRef))
       .then((source) => this.parseDocument(source, isRoot) as Document<T>);
 
@@ -208,21 +208,18 @@ export class BaseResolver {
   }
 
   // A path from a remote document is a URL, so only a path from a local file or from the caller is compared.
-  async #checkPathCasing(base: string | null, absoluteRef: string) {
+  async #checkPathCasing(base: string | null, ref: string, absoluteRef: string) {
     // A browser has no file system to compare with.
     if (isBrowser || (base !== null && isAbsoluteUrl(base) && !isFileUrl(base))) return;
     if (isAbsoluteUrl(absoluteRef) && !isFileUrl(absoluteRef)) return;
+    // An editor or another caller can give a root document by an absolute path in a letter case other than on disk.
+    if (base === null && (path.isAbsolute(ref) || isFileUrl(ref))) return;
 
-    const filePath = isFileUrl(absoluteRef) ? url.fileURLToPath(absoluteRef) : absoluteRef;
     const casingError =
       base === null
-        ? checkPathCasing(
-            path.relative(process.cwd(), filePath),
-            process.cwd(),
-            this.#folderEntries
-          )
+        ? checkPathCasing(ref, process.cwd(), this.#folderEntries)
         : checkPathCasing(
-            filePath,
+            isFileUrl(absoluteRef) ? url.fileURLToPath(absoluteRef) : absoluteRef,
             path.dirname(isFileUrl(base) ? url.fileURLToPath(base) : base),
             this.#folderEntries
           );
