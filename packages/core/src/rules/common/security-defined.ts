@@ -1,4 +1,3 @@
-import { COMPONENT_NAME_CHARS } from '../../oas-types.js';
 import type { Location } from '../../ref-utils.js';
 import type {
   Oas3Definition,
@@ -6,33 +5,20 @@ import type {
   Oas3_2Definition,
   Oas3Operation,
   Oas3PathItem,
-  Oas3SecurityScheme,
 } from '../../typings/openapi.js';
-import type {
-  Oas2Definition,
-  Oas2Operation,
-  Oas2PathItem,
-  Oas2SecurityScheme,
-} from '../../typings/swagger.js';
+import type { Oas2Definition, Oas2Operation, Oas2PathItem } from '../../typings/swagger.js';
 import type { Oas3Rule, Oas2Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
+import { createUndefinedSecuritySchemesVisitor } from './utils/undefined-security-schemes.js';
 
 type AnyOas3Definition = Oas3Definition | Oas3_1Definition | Oas3_2Definition;
-
-const COMPONENT_NAME_PATTERN = new RegExp(`^[${COMPONENT_NAME_CHARS}]+$`);
-// the characters that RFC 3986 allows in a URI reference
-const URI_REFERENCE_PATTERN = /^[\w\-.~:/?#[\]@!$&'()*+,;=%]+$/;
 
 export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
   exceptions?: { path: string; methods?: string[] }[];
 }) => {
-  const referencedSchemes = new Map<
-    string,
-    {
-      defined?: boolean;
-      from: Location[];
-    }
-  >();
+  const undefinedSecuritySchemes = createUndefinedSecuritySchemesVisitor(
+    'https://redocly.com/docs/cli/rules/oas/security-defined'
+  );
 
   const operationsWithoutSecurity: Location[] = [];
   let eachOperationHasSecurity: boolean = true;
@@ -40,25 +26,9 @@ export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
 
   return {
     Root: {
+      enter: undefinedSecuritySchemes.Root.enter,
       leave(root: Oas2Definition | AnyOas3Definition, { report, specVersion }: UserContext) {
-        for (const [name, scheme] of referencedSchemes.entries()) {
-          if (scheme.defined) continue;
-          // In OpenAPI 3.2, a name that cannot be a component name but can be a URI is the URI of a Security Scheme Object
-          if (
-            specVersion === 'oas3_2' &&
-            !COMPONENT_NAME_PATTERN.test(name) &&
-            URI_REFERENCE_PATTERN.test(name)
-          ) {
-            continue;
-          }
-          for (const reportedFromLocation of scheme.from) {
-            report({
-              message: `There is no \`${name}\` security scheme defined.`,
-              location: reportedFromLocation.key(),
-              reference: 'https://redocly.com/docs/cli/rules/oas/security-defined',
-            });
-          }
-        }
+        undefinedSecuritySchemes.report({ report, specVersion });
 
         if (root.security || eachOperationHasSecurity) {
           return;
@@ -73,20 +43,8 @@ export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
         }
       },
     },
-    SecurityScheme(_securityScheme: Oas2SecurityScheme | Oas3SecurityScheme, { key }: UserContext) {
-      referencedSchemes.set(key.toString(), { defined: true, from: [] });
-    },
-    SecurityRequirement(requirements, { location }) {
-      for (const requirement of Object.keys(requirements)) {
-        const authScheme = referencedSchemes.get(requirement);
-        const requirementLocation = location.child([requirement]);
-        if (!authScheme) {
-          referencedSchemes.set(requirement, { from: [requirementLocation] });
-        } else {
-          authScheme.from.push(requirementLocation);
-        }
-      }
-    },
+    SecurityScheme: undefinedSecuritySchemes.SecurityScheme,
+    SecurityRequirement: undefinedSecuritySchemes.SecurityRequirement,
     PathItem: {
       enter(pathItem: Oas2PathItem | Oas3PathItem, { key }: UserContext) {
         path = key as string;

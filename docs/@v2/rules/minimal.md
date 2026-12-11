@@ -48,6 +48,7 @@ Warnings:
 - [spec-no-invalid-encoding-combinations](./oas/spec-no-invalid-encoding-combinations.md)
 - [spec-no-invalid-jsonpath-expressions](./arazzo/spec-no-invalid-jsonpath-expressions.md)
 - [spec-no-invalid-parameter-combinations](./oas/spec-no-invalid-parameter-combinations.md)
+- [spec-no-invalid-link-operations](./oas/spec-no-invalid-link-operations.md)
 - [spec-no-invalid-runtime-expressions](./arazzo/spec-no-invalid-runtime-expressions.md)
 - [spec-no-invalid-tag-parents](./oas/spec-no-invalid-tag-parents.md)
 - [spec-no-invalid-xml-combinations](./oas/spec-no-invalid-xml-combinations.md)

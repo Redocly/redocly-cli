@@ -148,6 +148,8 @@
             - page: rules/oas/no-invalid-parameter-examples.md
             - page: rules/oas/no-invalid-schema-examples.md
             - page: rules/oas/spec-no-invalid-tag-parents.md
+            - page: rules/oas/spec-no-undefined-security-schemes.md
+            - page: rules/oas/spec-no-invalid-link-operations.md
             - page: rules/oas/spec-example-values.md
             - page: rules/oas/spec-discriminator-defaultMapping.md
             - page: rules/oas/spec-no-invalid-additionalOperations.md

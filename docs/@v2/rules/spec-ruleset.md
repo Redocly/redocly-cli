@@ -10,6 +10,8 @@ All the rules are of severity `error`:
 - [criteria-unique](./arazzo/criteria-unique.md)
 - [no-duplicated-tag-names](./oas/no-duplicated-tag-names.md)
 - [spec-no-invalid-tag-parents](./oas/spec-no-invalid-tag-parents.md)
+- [spec-no-undefined-security-schemes](./oas/spec-no-undefined-security-schemes.md)
+- [spec-no-invalid-link-operations](./oas/spec-no-invalid-link-operations.md)
 - [no-identical-paths](./oas/no-identical-paths.md)
 - [no-server-variables-empty-enum](./oas/no-server-variables-empty-enum.md) (OpenAPI 3.1 and 3.2)
 - [no-undefined-server-variable](./oas/no-undefined-server-variable.md)

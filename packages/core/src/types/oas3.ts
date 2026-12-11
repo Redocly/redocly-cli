@@ -1,4 +1,4 @@
-import { isMappingRef } from '../ref-utils.js';
+import { isAbsoluteUrl, isMappingRef } from '../ref-utils.js';
 import { listOf, mapOf, type NodeType } from './index.js';
 
 const responseCodeRegexp = /^[0-9][0-9Xx]{2}$/;
@@ -540,11 +540,19 @@ const Response: NodeType = {
 
 const Link: NodeType = {
   properties: {
-    operationRef: {
-      type: 'string',
-      description:
-        'A relative or absolute reference to an OAS operation. This field is mutually exclusive of the operationId field, and MUST point to an Operation Object. Relative operationRef values MAY be used to locate an existing Operation Object in the OpenAPI definition.',
-    },
+    operationRef: (value: unknown) =>
+      typeof value === 'string' && !isAbsoluteUrl(value)
+        ? {
+            type: 'string',
+            directResolveAs: 'SpecExtension',
+            description:
+              'A relative or absolute reference to an OAS operation. This field is mutually exclusive of the operationId field, and MUST point to an Operation Object. Relative operationRef values MAY be used to locate an existing Operation Object in the OpenAPI definition.',
+          }
+        : {
+            type: 'string',
+            description:
+              'A relative or absolute reference to an OAS operation. This field is mutually exclusive of the operationId field, and MUST point to an Operation Object. Relative operationRef values MAY be used to locate an existing Operation Object in the OpenAPI definition.',
+          },
     operationId: {
       type: 'string',
       description:
