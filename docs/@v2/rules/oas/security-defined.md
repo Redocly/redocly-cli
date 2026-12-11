@@ -91,7 +91,7 @@ components:
 
 In OpenAPI 3.2, a security requirement can also name a security scheme by its URI.
 The rule resolves the URI relative to the file that holds the security requirement, and reports a URI that does not resolve to a security scheme.
-The rule resolves a name that starts with `#`, `./`, or `../`, contains `/`, or ends with `.yaml`, `.yml`, or `.json`.
+The rule resolves a name that starts with `#`, contains `/`, or ends with `.yaml`, `.yml`, or `.json`.
 It does not check a URI of another form, such as a URN, because it cannot resolve it.
 Every other name is the name of a component.
 

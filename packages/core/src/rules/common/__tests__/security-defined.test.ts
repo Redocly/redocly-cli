@@ -392,6 +392,7 @@ describe('Oas3.2 security-defined', () => {
                 - 'urn:cafe:security-schemes:apiKey': []
                 - bearerAuth: []
                 - bearer auth: []
+                - apiKey: []
               responses:
                 '201':
                   description: Created

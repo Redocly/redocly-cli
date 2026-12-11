@@ -91,8 +91,10 @@ export const SecurityScopesDefined: Oas3Rule | Oas2Rule = (opts: { requireScopes
         }
       },
     },
-    SecurityScheme(scheme: SecurityScheme, { key, resolve, location }: UserContext) {
-      definedSchemes.set(key.toString(), getDefinedScheme(scheme, resolve, location));
+    NamedSecuritySchemes: {
+      SecurityScheme(scheme: SecurityScheme, { key, resolve, location }: UserContext) {
+        definedSchemes.set(key.toString(), getDefinedScheme(scheme, resolve, location));
+      },
     },
     SecurityRequirement(requirement: Record<string, string[] | undefined>, ctx: UserContext) {
       for (const [schemeName, scopes] of Object.entries(requirement)) {
