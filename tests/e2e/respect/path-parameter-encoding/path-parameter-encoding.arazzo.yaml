@@ -5,7 +5,7 @@ info:
 sourceDescriptions:
   - name: cafe-api
     type: openapi
-    url: https://cafe.redocly.com/_bundle/openapi/cafe.yaml
+    url: ../../../../resources/cafe.yaml
 workflows:
   - workflowId: path-parameter-encoding
     steps:
