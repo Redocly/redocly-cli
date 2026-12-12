@@ -42,9 +42,14 @@ export function typeName(name: string): string {
   return TAKEN_TYPE_NAMES.has(ident) ? `${ident}Model` : ident;
 }
 
-/** Java runtime/JDK type names plus emitted schema names (e.g. `Config` -> `ConfigModel`). */
-export function javaReservedModelNames(model: ApiModel): string[] {
-  return [...TAKEN_TYPE_NAMES, ...model.schemas.map((schema) => typeName(schema.name))];
+/** Java runtime/JDK type names, emitted schema names, and the enclosing class name. */
+export function javaReservedModelNames(model: ApiModel, outputStem?: string): string[] {
+  const names = [...TAKEN_TYPE_NAMES, ...model.schemas.map((schema) => typeName(schema.name))];
+  if (outputStem) {
+    const enclosing = identifierFor(outputStem, { style: 'pascal', reserved: JAVA });
+    names.push(enclosing, `${enclosing}Runtime`);
+  }
+  return names;
 }
 
 export function memberName(name: string): string {

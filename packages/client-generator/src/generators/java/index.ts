@@ -65,7 +65,9 @@ export const javaGenerator: Generator = ({
   pagination,
   reportFinding,
 }) => {
-  const model = liftInlineAllOf(rawModel, { reserve: javaReservedModelNames(rawModel) });
+  const model = liftInlineAllOf(rawModel, {
+    reserve: javaReservedModelNames(rawModel, output.stem),
+  });
   const printer = new JavaPrinter();
   const dateType = emit.dateType ?? 'string';
   const className = javaClassName(output.stem, model);
@@ -183,7 +185,10 @@ export const javaGenerator: Generator = ({
 
 /** One idiomatic Java call per operation — feeds `x-codeSamples` for docs. */
 export function javaSample(op: OperationModel, ctx: SampleContext): CodeSample {
-  const liftedModel = liftInlineAllOf(ctx.model, { reserve: javaReservedModelNames(ctx.model) });
+  const stem = ctx.outputPath.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
+  const liftedModel = liftInlineAllOf(ctx.model, {
+    reserve: javaReservedModelNames(ctx.model, stem),
+  });
   const liftedOp =
     liftedModel === ctx.model
       ? op
@@ -191,7 +196,6 @@ export function javaSample(op: OperationModel, ctx: SampleContext): CodeSample {
           .flatMap((s) => s.operations)
           .find((candidate) => candidate.name === op.name) ?? op);
   const dateType = ctx.emit.dateType ?? 'string';
-  const stem = ctx.outputPath.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
   const className = javaClassName(stem, liftedModel);
   const ident =
     methodIdents(liftedModel).get(liftedOp.name) ?? identifierFor(liftedOp.name, { reserved: JAVA });
@@ -227,7 +231,9 @@ export function javaSample(op: OperationModel, ctx: SampleContext): CodeSample {
  * of the SDK beside it, and ejecting this generator takes the page with it.
  */
 export const javaDocs: Generator = ({ model: rawModel, output, emit, pagination }) => {
-  const model = liftInlineAllOf(rawModel, { reserve: javaReservedModelNames(rawModel) });
+  const model = liftInlineAllOf(rawModel, {
+    reserve: javaReservedModelNames(rawModel, output.stem),
+  });
   return [
     {
       path: output.path.replace(/\.[^.\\/]+$/, '.java.md'),
