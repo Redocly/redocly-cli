@@ -12,6 +12,7 @@ import {
   type Generator,
   identifierFor,
   jsonSuccessSchema,
+  liftInlineAllOf,
   type NeutralPaginationRule,
   type OperationModel,
   paginationItemSchema,
@@ -52,7 +53,8 @@ function stripPhpHeader(source: string): string {
 }
 
 /** The whole generated file: namespace + models + embedded runtime + operations + Client. */
-export const phpGenerator: Generator = ({ model, output, banner, emit, pagination }) => {
+export const phpGenerator: Generator = ({ model: rawModel, output, banner, emit, pagination }) => {
+  const model = liftInlineAllOf(rawModel);
   const printer = new PhpPrinter();
   const dateType = emit.dateType ?? 'string';
   const namespace = identifierFor(model.title, { style: 'pascal', reserved: PHP });
@@ -219,20 +221,23 @@ export function phpSample(op: OperationModel, ctx: SampleContext): CodeSample {
  * from `phpSample` — this generator's own hook — so the page can only ever show the syntax
  * of the SDK beside it, and ejecting this generator takes the page with it.
  */
-export const phpDocs: Generator = ({ model, output, emit, pagination }) => [
-  {
-    path: output.path.replace(/\.[^.\\/]+$/, '.php.md'),
-    content: renderReferencePage(model, {
-      title: `${model.title} PHP SDK reference`,
-      frontmatter: emit.docsFrontmatter === true,
-      language: {
-        name: 'php',
-        label: 'PHP',
-        fence: 'php',
-        requires: 'The SDK needs the curl extension.',
-      },
-      sample: (op) => phpSample(op, { model, emit, outputPath: output.path }),
-      paginated: new Set(pagination?.keys() ?? []),
-    }),
-  },
-];
+export const phpDocs: Generator = ({ model: rawModel, output, emit, pagination }) => {
+  const model = liftInlineAllOf(rawModel);
+  return [
+    {
+      path: output.path.replace(/\.[^.\\/]+$/, '.php.md'),
+      content: renderReferencePage(model, {
+        title: `${model.title} PHP SDK reference`,
+        frontmatter: emit.docsFrontmatter === true,
+        language: {
+          name: 'php',
+          label: 'PHP',
+          fence: 'php',
+          requires: 'The SDK needs the curl extension.',
+        },
+        sample: (op) => phpSample(op, { model, emit, outputPath: output.path }),
+        paginated: new Set(pagination?.keys() ?? []),
+      }),
+    },
+  ];
+};

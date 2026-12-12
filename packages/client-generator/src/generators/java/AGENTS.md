@@ -57,7 +57,8 @@ title. The generator takes no options; a different package is a change to
   member. `permits` is implied: the members sit in the same compilation unit. A union with a
   target that has no record of its own is typed `Object`, and its `parseX` returns the raw
   map for an unknown value. Undiscriminated unions, inline objects, and intersections that
-  do not flatten are `Object`. **allOf** is flattened.
+  do not flatten are `Object`. **allOf** is flattened (and flattenable inline compositions in
+  properties/bodies/params are lifted to named records first via `liftInlineAllOf`).
 - **Types:** `String`/`Long`/`Double`/`Boolean`, `List<T>`, `Map<String, T>`, record and
   enum names, `Object` for everything untyped. Under `dateType: Date`, `date-time` is
   `OffsetDateTime` and `date` is `LocalDate`; hydration goes through `asOffsetDateTime` /

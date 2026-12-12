@@ -8,7 +8,60 @@ import type {
   PropertyModel,
   SchemaModel,
 } from '../intermediate-representation/model.js';
+import { reservedModuleNames } from '../reserved-names.js';
 import { casing, uniqueIdentifiers } from './naming.js';
+
+// Runtime, typing, and client symbols declared by the nominal SDK generators (Python, Go,
+// Java, PHP) outside the TypeScript module-scope reserved set.
+const SDK_RUNTIME_TYPE_NAMES = [
+  'APIError',
+  'Annotated',
+  'Any',
+  'ApiTimeoutError',
+  'AsyncClient',
+  'AsyncIterator',
+  'AsyncPageCall',
+  'Auth',
+  'Awaitable',
+  'BaseException',
+  'BaseModel',
+  'BasicAuth',
+  'Callable',
+  'ClassVar',
+  'Client',
+  'Config',
+  'ConfigDict',
+  'DISCRIMINATORS',
+  'Dict',
+  'E',
+  'Enum',
+  'Exception',
+  'Field',
+  'Generic',
+  'Iterator',
+  'JsonValue',
+  'KeyError',
+  'List',
+  'Literal',
+  'Optional',
+  'PageCall',
+  'PaginationSpec',
+  'RetryConfig',
+  'Runtime',
+  'RuntimeError',
+  'SecuritySpec',
+  'Servers',
+  'SettledCall',
+  'T',
+  'TData',
+  'Thread',
+  'Tuple',
+  'TypeError',
+  'TypeVar',
+  'Union',
+  'ValueError',
+  'Void',
+];
 
 /** Follow a `ref` chain through the model's named schemas; undefined on a miss or cycle. */
 export function deref(schema: SchemaModel, model: ApiModel): SchemaModel | undefined {
@@ -202,4 +255,239 @@ export function headerCoerceType(
     if (typeof schema.value === 'boolean') return 'boolean';
   }
   return 'string';
+}
+
+/**
+ * Hoists flattenable inline `intersection` schemas (`allOf` or OAS 3.1 `$ref`
+ * with siblings) into top-level {@link NamedSchemaModel} entries so nominal
+ * SDK generators (Python, Go, Java, PHP) emit typed models instead of falling
+ * back to `Any`/`any`/`Object`/`mixed`. Returns `model` unchanged when nothing
+ * is lifted, and never mutates the input.
+ */
+export function liftInlineAllOf(
+  model: ApiModel,
+  options?: { readonly reserve?: Iterable<string> },
+): ApiModel {
+  const usedNames = new Set<string>();
+  const usedPascal = new Set<string>();
+  const usedLower = new Set<string>();
+  const reserveName = (name: string) => {
+    usedNames.add(name);
+    usedLower.add(name.toLowerCase());
+    const pascal = casing.pascal(name);
+    if (pascal) {
+      usedPascal.add(pascal);
+      usedLower.add(pascal.toLowerCase());
+    }
+  };
+  for (const name of reservedModuleNames()) reserveName(name);
+  for (const name of SDK_RUNTIME_TYPE_NAMES) reserveName(name);
+  if (options?.reserve) {
+    for (const name of options.reserve) reserveName(name);
+  }
+  const baseReservedLower = new Set(usedLower);
+  for (const s of model.schemas) {
+    const pascal = casing.pascal(s.name);
+    reserveName(s.name);
+    // Java's typeName() appends `Model` when a schema collides with a runtime/JDK type (e.g. `Config` -> `ConfigModel`).
+    if (pascal && baseReservedLower.has(pascal.toLowerCase())) {
+      reserveName(`${pascal}Model`);
+    }
+  }
+
+  const added: NamedSchemaModel[] = [];
+
+  const allocateName = (baseName: string): string => {
+    const base = casing.pascal(baseName) || 'InlineModel';
+    const isFree = (candidate: string) =>
+      !usedNames.has(candidate) &&
+      !usedPascal.has(candidate) &&
+      !usedLower.has(candidate.toLowerCase());
+    if (isFree(base)) {
+      reserveName(base);
+      return base;
+    }
+    let suffix = 2;
+    while (!isFree(`${base}${suffix}`)) {
+      suffix++;
+    }
+    const chosen = `${base}${suffix}`;
+    reserveName(chosen);
+    return chosen;
+  };
+
+  const currentModel = (): ApiModel =>
+    added.length === 0 ? model : { ...model, schemas: [...model.schemas, ...added] };
+
+  const walkObjectProperties = (
+    properties: readonly PropertyModel[],
+    parentName: string,
+  ): PropertyModel[] | undefined => {
+    let changed = false;
+    const next = properties.map((prop) => {
+      const propSuffix = casing.pascal(prop.name) || 'Field';
+      const walked = walkSchema(prop.schema, `${parentName}${propSuffix}`, true);
+      if (walked === prop.schema) return prop;
+      changed = true;
+      return { ...prop, schema: walked };
+    });
+    return changed ? next : undefined;
+  };
+
+  const walkSchema = (
+    schema: SchemaModel,
+    candidateName: string,
+    liftCurrentIntersection: boolean,
+  ): SchemaModel => {
+    switch (schema.kind) {
+      case 'array': {
+        const items = walkSchema(schema.items, `${candidateName}Item`, true);
+        return items === schema.items ? schema : { ...schema, items };
+      }
+      case 'record': {
+        const value = walkSchema(schema.value, `${candidateName}Value`, true);
+        return value === schema.value ? schema : { ...schema, value };
+      }
+      case 'object': {
+        const nextProps = walkObjectProperties(schema.properties, candidateName);
+        return nextProps ? { ...schema, properties: nextProps } : schema;
+      }
+      case 'union': {
+        const nonNull = schema.members.filter((m) => m.kind !== 'null');
+        const singleNullable = nonNull.length === 1 && schema.members.length > 1;
+        let changed = false;
+        const nextMembers = schema.members.map((member) => {
+          if (member.kind === 'null') return member;
+          const next = singleNullable
+            ? walkSchema(member, candidateName, true)
+            : walkSchema(member, `${candidateName}Option`, true);
+          if (next !== member) changed = true;
+          return next;
+        });
+        return changed ? { ...schema, members: nextMembers } : schema;
+      }
+      case 'intersection': {
+        if (liftCurrentIntersection && flattenAllOf(schema, currentModel()) !== undefined) {
+          const name = allocateName(candidateName);
+          let changed = false;
+          const nextMembers = schema.members.map((member) => {
+            // Preserve direct nested intersections inline; flattenAllOf merges them into this model.
+            const next = walkSchema(member, name, false);
+            if (next !== member) changed = true;
+            return next;
+          });
+          const liftedSchema = changed ? { ...schema, members: nextMembers } : schema;
+          added.push({ name, schema: liftedSchema });
+          return {
+            kind: 'ref',
+            name,
+            ...(schema.metadata ? { metadata: schema.metadata } : {}),
+          };
+        }
+        let changed = false;
+        const nextMembers = schema.members.map((member) => {
+          const next = walkSchema(member, candidateName, false);
+          if (next !== member) changed = true;
+          return next;
+        });
+        return changed ? { ...schema, members: nextMembers } : schema;
+      }
+      default:
+        return schema;
+    }
+  };
+
+  let schemasChanged = false;
+  const nextSchemas: NamedSchemaModel[] = [];
+  for (const named of model.schemas) {
+    const start = added.length;
+    const walked = walkSchema(named.schema, named.name, false);
+    if (walked === named.schema) {
+      nextSchemas.push(named);
+    } else {
+      schemasChanged = true;
+      // Emit models lifted from `named` before `named` itself so declaration-order
+      // targets (e.g. Python/Pydantic) never hit forward-reference errors.
+      nextSchemas.push(...added.slice(start), { ...named, schema: walked });
+    }
+  }
+  const serviceAddedStart = added.length;
+
+  const walkParams = <T extends { readonly name: string; readonly schema: SchemaModel }>(
+    params: readonly T[],
+    opBase: string,
+  ): T[] | undefined => {
+    let changed = false;
+    const next = params.map((param) => {
+      const suffix = casing.pascal(param.name) || 'Param';
+      const walked = walkSchema(param.schema, `${opBase}${suffix}`, true);
+      if (walked === param.schema) return param;
+      changed = true;
+      return { ...param, schema: walked };
+    });
+    return changed ? next : undefined;
+  };
+
+  let servicesChanged = false;
+  const nextServices = model.services.map((service) => {
+    let opsChanged = false;
+    const nextOperations = service.operations.map((op) => {
+      const opBase = casing.pascal(op.name) || 'Operation';
+      const nextPathParams = walkParams(op.pathParams, opBase);
+      const nextQueryParams = walkParams(op.queryParams, opBase);
+      const nextHeaderParams = walkParams(op.headerParams, opBase);
+      const nextCookieParams = walkParams(op.cookieParams, opBase);
+
+      let nextRequestBody = op.requestBody;
+      if (op.requestBody) {
+        const walkedBody = walkSchema(op.requestBody.schema, `${opBase}Request`, true);
+        if (walkedBody !== op.requestBody.schema) {
+          nextRequestBody = { ...op.requestBody, schema: walkedBody };
+        }
+      }
+
+      let responsesChanged = false;
+      const nextSuccessResponses = op.successResponses.map((resp) => {
+        const ct = resp.contentType.toLowerCase();
+        if (ct === 'text/event-stream' || !ct.includes('json')) return resp;
+        const walkedResp = walkSchema(resp.schema, `${opBase}Response`, true);
+        if (walkedResp === resp.schema) return resp;
+        responsesChanged = true;
+        return { ...resp, schema: walkedResp };
+      });
+
+      const changed =
+        nextPathParams !== undefined ||
+        nextQueryParams !== undefined ||
+        nextHeaderParams !== undefined ||
+        nextCookieParams !== undefined ||
+        nextRequestBody !== op.requestBody ||
+        responsesChanged;
+
+      if (!changed) return op;
+      opsChanged = true;
+      return {
+        ...op,
+        ...(nextPathParams ? { pathParams: nextPathParams } : {}),
+        ...(nextQueryParams ? { queryParams: nextQueryParams } : {}),
+        ...(nextHeaderParams ? { headerParams: nextHeaderParams } : {}),
+        ...(nextCookieParams ? { cookieParams: nextCookieParams } : {}),
+        ...(nextRequestBody !== op.requestBody ? { requestBody: nextRequestBody } : {}),
+        ...(responsesChanged ? { successResponses: nextSuccessResponses } : {}),
+      };
+    });
+    if (!opsChanged) return service;
+    servicesChanged = true;
+    return { ...service, operations: nextOperations };
+  });
+
+  if (added.length === 0 && !schemasChanged && !servicesChanged) {
+    return model;
+  }
+
+  return {
+    ...model,
+    schemas: [...nextSchemas, ...added.slice(serviceAddedStart)],
+    services: nextServices,
+  };
 }

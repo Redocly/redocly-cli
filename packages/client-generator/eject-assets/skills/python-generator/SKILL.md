@@ -35,7 +35,9 @@ One self-contained `<stem>.py`: typed dataclass models, a sync `Client` and an a
 - **`models: pydantic` emits `BaseModel` classes instead**, for the FastAPI-shaped half of
   the ecosystem that expects them. A wire name becomes `Field(alias=…)` with
   `populate_by_name=True`, so `_field_map` is not emitted in this mode — the alias is the
-  mapping. Everything else is unchanged: the same class names, the same field names, the
+  mapping. Every `BaseModel` also runs `<Model>.model_rebuild()` after all schema classes
+  and module-level aliases are defined, so lifted `allOf` models and out-of-order component
+  references resolve before `model_validate`. Everything else is unchanged: the same class names, the same field names, the
   same `Optional[T] = None`, the same enums and union aliases, the same client and runtime.
   Switching modes must not change a call site.
 - **A discriminated union carries its discriminator into the pydantic annotation.** The
@@ -86,7 +88,9 @@ One self-contained `<stem>.py`: typed dataclass models, a sync `Client` and an a
   `DISCRIMINATORS` registry (`DISCRIMINATORS[Pet] = ("petType", {"cat": Cat, ...})`),
   and `decode()` routes through it — `isinstance` narrowing works on decoded members.
   Undiscriminated unions decode by trying each member in order (the first that
-  hydrates wins — see `_decode.py`). **allOf** is flattened via `flattenAllOf`.
+  hydrates wins — see `_decode.py`). **allOf** is flattened via `flattenAllOf`, and
+  flattenable inline compositions in properties/bodies/params are lifted to named
+  models first via `liftInlineAllOf`.
 - **Auth keys match the other languages.** `auth={"apiKey": {...}}` is the documented key —
   the same spelling TypeScript and PHP use, and the same as the scheme kind — with
   `api_key` accepted as an alias so a snake_case config keeps working.

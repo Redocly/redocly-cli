@@ -42,6 +42,11 @@ export function typeName(name: string): string {
   return TAKEN_TYPE_NAMES.has(ident) ? `${ident}Model` : ident;
 }
 
+/** Java runtime/JDK type names plus emitted schema names (e.g. `Config` -> `ConfigModel`). */
+export function javaReservedModelNames(model: ApiModel): string[] {
+  return [...TAKEN_TYPE_NAMES, ...model.schemas.map((schema) => typeName(schema.name))];
+}
+
 export function memberName(name: string): string {
   return naming.memberName(name);
 }
