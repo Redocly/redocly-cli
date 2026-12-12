@@ -392,6 +392,14 @@ describe('liftInlineAllOf', () => {
         kind: 'object',
         properties: [{ name: 'fee', schema: inlineAllOf('amount'), required: false }],
       },
+      Value: {
+        kind: 'object',
+        properties: [{ name: 'error', schema: inlineAllOf('code'), required: false }],
+      },
+      Type: {
+        kind: 'object',
+        properties: [{ name: 'error', schema: inlineAllOf('detail'), required: false }],
+      },
     });
 
     const lifted = liftInlineAllOf(m);
@@ -401,10 +409,14 @@ describe('liftInlineAllOf', () => {
     expect(names).not.toContain('List');
     expect(names).not.toContain('ConfigModel');
     expect(names).not.toContain('OrderFee');
+    expect(names).not.toContain('ValueError');
+    expect(names).not.toContain('TypeError');
     expect(names).toContain('ApiError2');
     expect(names).toContain('ApiTimeoutError2');
     expect(names).toContain('LIst2');
     expect(names).toContain('ConfigModel2');
     expect(names).toContain('OrderFee2');
+    expect(names).toContain('ValueError2');
+    expect(names).toContain('TypeError2');
   });
 });

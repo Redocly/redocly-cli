@@ -35,7 +35,9 @@ One self-contained `<stem>.py`: typed dataclass models, a sync `Client` and an a
 - **`models: pydantic` emits `BaseModel` classes instead**, for the FastAPI-shaped half of
   the ecosystem that expects them. A wire name becomes `Field(alias=…)` with
   `populate_by_name=True`, so `_field_map` is not emitted in this mode — the alias is the
-  mapping. Everything else is unchanged: the same class names, the same field names, the
+  mapping. Every `BaseModel` also runs `<Model>.model_rebuild()` after all schema classes
+  and module-level aliases are defined, so lifted `allOf` models and out-of-order component
+  references resolve before `model_validate`. Everything else is unchanged: the same class names, the same field names, the
   same `Optional[T] = None`, the same enums and union aliases, the same client and runtime.
   Switching modes must not change a call site.
 - **A discriminated union carries its discriminator into the pydantic annotation.** The

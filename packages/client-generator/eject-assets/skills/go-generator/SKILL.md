@@ -54,7 +54,8 @@ runtime. Go ≥ 1.21, standard library only — zero dependencies.
 - **Enums** are typed consts (`type Status string` + `StatusInProgress Status = …`);
   **discriminated unions** are `type X = any` plus a generated `UnmarshalX([]byte)`
   dispatcher; **allOf** is flattened (and flattenable inline compositions in
-  properties/bodies/params are lifted to named structs first via `liftInlineAllOf`).
+  properties/bodies/params are lifted to named structs first via `liftInlineAllOf`,
+  reserving Go enum constants and package-level generated declarations via `goReservedModelNames`).
 - **Errors:** `(T, error)` returns ARE the error mode — `errorMode` does not change the
   output (the generator declares `errorModes: ['throw']`, so `result` fails fast).
   Non-2xx → `*APIError`; timeouts → `*TimeoutError`.

@@ -1,3 +1,4 @@
+import type { ApiModel } from '../../../intermediate-representation/model.js';
 import { GO_CAFE } from '../../__tests__/fixtures/cafe-models.js';
 import { generatorInput } from '../../__tests__/fixtures/generator-input.js';
 import { GENERATOR_VERSION } from '../../compatibility.js';
@@ -127,5 +128,63 @@ describe('goGenerator: telemetry option', () => {
     const module = withTelemetry[1].content;
     expect(module).toContain('\npackage billing\n');
     expect(module).toContain(`usageTelemetryGeneratorVersion = "${GENERATOR_VERSION}"`);
+  });
+
+  it('reserves generated Go enum constant identifiers before lifting inline allOf models', () => {
+    const modelWithEnumCollision = {
+      title: 'EnumCollision',
+      version: '1.0.0',
+      serverUrl: 'https://api.example.com',
+      securitySchemes: [],
+      services: [],
+      schemas: [
+        {
+          name: 'ApiStatus',
+          schema: { kind: 'enum', scalar: 'string', values: ['pending', 'done'] },
+        },
+        {
+          name: 'BaseMeta',
+          schema: {
+            kind: 'object',
+            properties: [{ name: 'id', schema: { kind: 'scalar', scalar: 'string' }, required: true }],
+          },
+        },
+        {
+          name: 'Api',
+          schema: {
+            kind: 'object',
+            properties: [
+              {
+                name: 'statusPending',
+                required: false,
+                schema: {
+                  kind: 'intersection',
+                  members: [
+                    { kind: 'ref', name: 'BaseMeta' },
+                    {
+                      kind: 'object',
+                      properties: [
+                        { name: 'reason', schema: { kind: 'scalar', scalar: 'string' }, required: false },
+                      ],
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    } as unknown as ApiModel;
+
+    const out = goGenerator({
+      model: modelWithEnumCollision,
+      outputPath: '/out/client.ts',
+      outputMode: 'single',
+      emit: {},
+    })[0].content;
+
+    expect(out).toContain('ApiStatusPending ApiStatus = "pending"');
+    expect(out).toContain('type ApiStatusPending2 struct {');
+    expect(out).toContain('StatusPending *ApiStatusPending2');
   });
 });

@@ -20,15 +20,23 @@ function serverUrlExpression(server: ServerModel): string {
   return parts.join(' + ');
 }
 
-/** One `<Name>URL` function per declared server; server variables become parameters. */
-export function writeGoServers(printer: GoPrinter, model: ApiModel): void {
+/** Planned unique `<Name>URL` function names for each declared server. */
+export function goServerEntries(model: ApiModel): Array<{ server: ServerModel; name: string }> {
   const servers = model.servers ?? [];
-  if (servers.length === 0) return;
   const usedNames = new Set<string>();
-  servers.forEach((server, index) => {
+  return servers.map((server, index) => {
     let name = `${exported(server.description ?? `server${index + 1}`)}URL`;
     if (usedNames.has(name)) name = `${name}${index + 1}`;
     usedNames.add(name);
+    return { server, name };
+  });
+}
+
+/** One `<Name>URL` function per declared server; server variables become parameters. */
+export function writeGoServers(printer: GoPrinter, model: ApiModel): void {
+  const entries = goServerEntries(model);
+  if (entries.length === 0) return;
+  for (const { server, name } of entries) {
     const params = server.variables.map(
       (variable) => `${identifierFor(variable.name, { style: 'camel', reserved: GO })} string`
     );
@@ -49,5 +57,5 @@ export function writeGoServers(printer: GoPrinter, model: ApiModel): void {
       '}'
     );
     printer.blank();
-  });
+  }
 }

@@ -29,7 +29,7 @@ import { GO_RUNTIME_SOURCE, GO_TELEMETRY_SOURCE } from '@redocly/client-generato
 
 import { writeGoServers } from './client.ts';
 import { goPaginationLiteral, goSecurityLiteral } from './descriptor.ts';
-import { renderGoModels } from './models.ts';
+import { goReservedModelNames, renderGoModels } from './models.ts';
 import { GO, goOperationIdents, goPackageName, naming } from './naming.ts';
 import { writeGoMethod } from './operations.ts';
 import { writeGoPaginationWrappers } from './pagination.ts';
@@ -198,9 +198,13 @@ function writeGoBody(
   }
 }
 
+function liftGoModel(rawModel: ApiModel): ApiModel {
+  return liftInlineAllOf(rawModel, { reserve: goReservedModelNames(rawModel) });
+}
+
 /** The whole generated file: models + embedded runtime + operations table + Client. */
 export const goGenerator: Generator = ({ model: rawModel, output, banner, emit, pagination }) => {
-  const model = liftInlineAllOf(rawModel);
+  const model = liftGoModel(rawModel);
   const printer = new GoPrinter();
   const dateType = emit.dateType ?? 'string';
   const packageName = goPackageName(emit.goPackage);
@@ -280,7 +284,7 @@ export const goGenerator: Generator = ({ model: rawModel, output, banner, emit, 
 
 /** One idiomatic Go call per operation — feeds `x-codeSamples` for docs. */
 export function goSample(op: OperationModel, ctx: SampleContext): CodeSample {
-  const liftedModel = liftInlineAllOf(ctx.model);
+  const liftedModel = liftGoModel(ctx.model);
   const liftedOp =
     liftedModel === ctx.model
       ? op
@@ -325,7 +329,7 @@ export function goSample(op: OperationModel, ctx: SampleContext): CodeSample {
  * of the SDK beside it, and ejecting this generator takes the page with it.
  */
 export const goDocs: Generator = ({ model: rawModel, output, emit, pagination }) => {
-  const model = liftInlineAllOf(rawModel);
+  const model = liftGoModel(rawModel);
   return [
     {
       path: output.path.replace(/\.[^.\\/]+$/, '.go.md'),
