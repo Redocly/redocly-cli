@@ -400,6 +400,10 @@ describe('liftInlineAllOf', () => {
         kind: 'object',
         properties: [{ name: 'error', schema: inlineAllOf('detail'), required: false }],
       },
+      T: {
+        kind: 'object',
+        properties: [{ name: 'data', schema: inlineAllOf('payload'), required: false }],
+      },
     });
 
     const lifted = liftInlineAllOf(m);
@@ -411,6 +415,7 @@ describe('liftInlineAllOf', () => {
     expect(names).not.toContain('OrderFee');
     expect(names).not.toContain('ValueError');
     expect(names).not.toContain('TypeError');
+    expect(names).not.toContain('TData');
     expect(names).toContain('ApiError2');
     expect(names).toContain('ApiTimeoutError2');
     expect(names).toContain('LIst2');
@@ -418,5 +423,6 @@ describe('liftInlineAllOf', () => {
     expect(names).toContain('OrderFee2');
     expect(names).toContain('ValueError2');
     expect(names).toContain('TypeError2');
+    expect(names).toContain('TData2');
   });
 });
