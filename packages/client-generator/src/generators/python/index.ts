@@ -32,7 +32,7 @@ import {
   renderPythonModels,
   type PythonModels,
 } from './models.ts';
-import { methodArguments, naming, operationIdents, PY } from './naming.ts';
+import { className, methodArguments, naming, operationIdents, PY } from './naming.ts';
 
 export { renderPythonModels, type PythonModels } from './models.ts';
 export { pythonType } from './types.ts';
@@ -73,7 +73,7 @@ export const pythonGenerator: Generator = ({
   options,
   pagination,
 }) => {
-  const model = liftInlineAllOf(rawModel);
+  const model = liftInlineAllOf(rawModel, { aliases: (name) => [className(name)] });
   const errorMode = emit.errorMode ?? 'throw';
   const dateType = emit.dateType ?? 'string';
   const models = (options?.models as PythonModels | undefined) ?? 'dataclass';
@@ -232,7 +232,7 @@ export function pythonSample(op: OperationModel, ctx: SampleContext): CodeSample
  * of the SDK beside it, and ejecting this generator takes the page with it.
  */
 export const pythonDocs: Generator = ({ model: rawModel, output, emit, pagination }) => {
-  const model = liftInlineAllOf(rawModel);
+  const model = liftInlineAllOf(rawModel, { aliases: (name) => [className(name)] });
   return [
     {
       path: output.path.replace(/\.[^.\\/]+$/, '.python.md'),

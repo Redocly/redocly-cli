@@ -187,4 +187,63 @@ describe('goGenerator: telemetry option', () => {
     expect(out).toContain('type ApiStatusPending2 struct {');
     expect(out).toContain('StatusPending *ApiStatusPending2');
   });
+
+  it('compares Go N-prefix exported names when allocating lifted digit-leading models', () => {
+    const modelWithDigitCollision = {
+      title: 'DigitCollision',
+      version: '1.0.0',
+      serverUrl: 'https://api.example.com',
+      securitySchemes: [],
+      services: [],
+      schemas: [
+        {
+          name: 'Base',
+          schema: {
+            kind: 'object',
+            properties: [{ name: 'id', schema: { kind: 'scalar', scalar: 'string' }, required: true }],
+          },
+        },
+        {
+          name: 'N3DX',
+          schema: {
+            kind: 'object',
+            properties: [{ name: 'existing', schema: { kind: 'scalar', scalar: 'string' }, required: true }],
+          },
+        },
+        {
+          name: '_3D',
+          schema: {
+            kind: 'object',
+            properties: [
+              {
+                name: 'x',
+                required: false,
+                schema: {
+                  kind: 'intersection',
+                  members: [
+                    { kind: 'ref', name: 'Base' },
+                    {
+                      kind: 'object',
+                      properties: [{ name: 'depth', schema: { kind: 'scalar', scalar: 'string' }, required: false }],
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    } as unknown as ApiModel;
+
+    const out = goGenerator({
+      model: modelWithDigitCollision,
+      outputPath: '/out/client.ts',
+      outputMode: 'single',
+      emit: {},
+    })[0].content;
+
+    expect(out).toContain('type N3Dx struct {');
+    expect(out).toContain('type N3Dx2 struct {');
+    expect(out).toContain('X *N3Dx2');
+  });
 });

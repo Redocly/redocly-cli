@@ -425,4 +425,33 @@ describe('liftInlineAllOf', () => {
     expect(names).toContain('TypeError2');
     expect(names).toContain('TData2');
   });
+
+  it('checks optional target-language aliases when checking collisions', () => {
+    const m = model({
+      Base: { kind: 'object', properties: [{ name: 'id', schema: STRING, required: true }] },
+      N3DX: { kind: 'object', properties: [{ name: 'ok', schema: STRING, required: true }] },
+      _3D: {
+        kind: 'object',
+        properties: [
+          {
+            name: 'x',
+            schema: {
+              kind: 'intersection',
+              members: [
+                { kind: 'ref', name: 'Base' },
+                { kind: 'object', properties: [{ name: 'v', schema: STRING, required: false }] },
+              ],
+            },
+            required: false,
+          },
+        ],
+      },
+    });
+    const lifted = liftInlineAllOf(m, {
+      aliases: (name) => (/^\d/.test(name) ? [`N${name}`] : [name]),
+    });
+    const names = lifted.schemas.map((s) => s.name);
+    expect(names).toContain('3Dx2');
+    expect(names).not.toContain('3Dx');
+  });
 });

@@ -199,7 +199,10 @@ function writeGoBody(
 }
 
 function liftGoModel(rawModel: ApiModel): ApiModel {
-  return liftInlineAllOf(rawModel, { reserve: goReservedModelNames(rawModel) });
+  return liftInlineAllOf(rawModel, {
+    reserve: goReservedModelNames(rawModel),
+    aliases: (name) => [exported(name)],
+  });
 }
 
 /** The whole generated file: models + embedded runtime + operations table + Client. */

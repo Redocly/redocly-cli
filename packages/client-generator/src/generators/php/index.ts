@@ -30,7 +30,7 @@ import {
 import { writeServers } from './client.ts';
 import { phpPaginationLiteral, phpSecurityLiteral } from './descriptor.ts';
 import { hydration, renderPhpModels } from './models.ts';
-import { methodIdents, methodName, PHP, phpString, propertyName } from './naming.ts';
+import { className, methodIdents, methodName, PHP, phpString, propertyName } from './naming.ts';
 import { writePhpMethod } from './operations.ts';
 import { writePhpPaginationWrappers } from './pagination.ts';
 import { phpType } from './types.ts';
@@ -54,7 +54,7 @@ function stripPhpHeader(source: string): string {
 
 /** The whole generated file: namespace + models + embedded runtime + operations + Client. */
 export const phpGenerator: Generator = ({ model: rawModel, output, banner, emit, pagination }) => {
-  const model = liftInlineAllOf(rawModel);
+  const model = liftInlineAllOf(rawModel, { aliases: (name) => [className(name)] });
   const printer = new PhpPrinter();
   const dateType = emit.dateType ?? 'string';
   const namespace = identifierFor(model.title, { style: 'pascal', reserved: PHP });
@@ -222,7 +222,7 @@ export function phpSample(op: OperationModel, ctx: SampleContext): CodeSample {
  * of the SDK beside it, and ejecting this generator takes the page with it.
  */
 export const phpDocs: Generator = ({ model: rawModel, output, emit, pagination }) => {
-  const model = liftInlineAllOf(rawModel);
+  const model = liftInlineAllOf(rawModel, { aliases: (name) => [className(name)] });
   return [
     {
       path: output.path.replace(/\.[^.\\/]+$/, '.php.md'),

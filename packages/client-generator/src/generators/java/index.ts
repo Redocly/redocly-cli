@@ -30,6 +30,7 @@ import {
   javaString,
   methodIdents,
   plainPackageName,
+  typeName,
 } from './naming.ts';
 import { paramsClassName, writeJavaMethod, writeParamsClass } from './operations.ts';
 import { writeJavaPaginationWrappers } from './pagination.ts';
@@ -67,6 +68,7 @@ export const javaGenerator: Generator = ({
 }) => {
   const model = liftInlineAllOf(rawModel, {
     reserve: javaReservedModelNames(rawModel, output.stem),
+    aliases: (name) => [typeName(name)],
   });
   const printer = new JavaPrinter();
   const dateType = emit.dateType ?? 'string';
@@ -188,6 +190,7 @@ export function javaSample(op: OperationModel, ctx: SampleContext): CodeSample {
   const stem = ctx.outputPath.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
   const liftedModel = liftInlineAllOf(ctx.model, {
     reserve: javaReservedModelNames(ctx.model, stem),
+    aliases: (name) => [typeName(name)],
   });
   const liftedOp =
     liftedModel === ctx.model
@@ -233,6 +236,7 @@ export function javaSample(op: OperationModel, ctx: SampleContext): CodeSample {
 export const javaDocs: Generator = ({ model: rawModel, output, emit, pagination }) => {
   const model = liftInlineAllOf(rawModel, {
     reserve: javaReservedModelNames(rawModel, output.stem),
+    aliases: (name) => [typeName(name)],
   });
   return [
     {

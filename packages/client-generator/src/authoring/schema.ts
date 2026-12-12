@@ -266,18 +266,34 @@ export function headerCoerceType(
  */
 export function liftInlineAllOf(
   model: ApiModel,
-  options?: { readonly reserve?: Iterable<string> },
+  options?: {
+    readonly reserve?: Iterable<string>;
+    readonly aliases?: (name: string) => Iterable<string>;
+  },
 ): ApiModel {
   const usedNames = new Set<string>();
   const usedPascal = new Set<string>();
   const usedLower = new Set<string>();
-  const reserveName = (name: string) => {
-    usedNames.add(name);
-    usedLower.add(name.toLowerCase());
+  const keysFor = (name: string): string[] => {
+    const keys = [name];
     const pascal = casing.pascal(name);
-    if (pascal) {
-      usedPascal.add(pascal);
-      usedLower.add(pascal.toLowerCase());
+    if (pascal) keys.push(pascal);
+    if (options?.aliases) {
+      for (const alias of options.aliases(name)) {
+        if (alias) keys.push(alias);
+      }
+    }
+    return keys;
+  };
+  const reserveName = (name: string) => {
+    for (const key of keysFor(name)) {
+      usedNames.add(key);
+      usedLower.add(key.toLowerCase());
+      const pascal = casing.pascal(key);
+      if (pascal) {
+        usedPascal.add(pascal);
+        usedLower.add(pascal.toLowerCase());
+      }
     }
   };
   for (const name of reservedModuleNames()) reserveName(name);
@@ -300,9 +316,14 @@ export function liftInlineAllOf(
   const allocateName = (baseName: string): string => {
     const base = casing.pascal(baseName) || 'InlineModel';
     const isFree = (candidate: string) =>
-      !usedNames.has(candidate) &&
-      !usedPascal.has(candidate) &&
-      !usedLower.has(candidate.toLowerCase());
+      keysFor(candidate).every((key) => {
+        const pascal = casing.pascal(key);
+        return (
+          !usedNames.has(key) &&
+          !usedLower.has(key.toLowerCase()) &&
+          (!pascal || (!usedPascal.has(pascal) && !usedLower.has(pascal.toLowerCase())))
+        );
+      });
     if (isFree(base)) {
       reserveName(base);
       return base;
