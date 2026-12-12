@@ -1,8 +1,8 @@
 import { capitalize, HandledError, logger, type OutputFormat } from '@redocly/openapi-core';
 import {
-  getApiKeys,
   getDomain,
   getMostUrgentSunsetWarning,
+  getPlatformCredentials,
   getPushStatus,
   PlatformApiError,
   waitForDeployment,
@@ -12,6 +12,7 @@ import {
   type PushResponse,
   type ScorecardItem,
   type SunsetWarning,
+  type PlatformCredentials,
   type ProjectRefResolution,
 } from '@redocly/platform-integration';
 import * as colors from 'colorette';
@@ -19,6 +20,7 @@ import * as colors from 'colorette';
 import { printExecutionTime } from '../utils/miscellaneous.js';
 import { Spinner } from '../utils/spinner.js';
 import type { CommandArgs } from '../wrapper.js';
+import { notLoggedInMessage } from './project/utils.js';
 
 export type PushStatusArgv = {
   organization: string;
@@ -59,10 +61,17 @@ export async function handlePushStatus({
   let projectRef = { organization, project };
 
   try {
-    const apiKey = getApiKeys();
+    const credentials = requireCredentials(
+      domain,
+      await getPlatformCredentials(domain, version, {
+        organization,
+        project,
+        command: 'push-status',
+      })
+    );
     const statusOptions = {
       domain,
-      apiKey,
+      ...credentials,
       ...projectRef,
       pushId,
       version,
@@ -122,6 +131,19 @@ export async function handlePushStatus({
     spinner.stop(); // Spinner can block process exit, so we need to stop it explicitly.
     printSunsetWarning('push-status', sunsetWarnings);
   }
+}
+
+export function requireCredentials(
+  domain: string,
+  credentials: PlatformCredentials | undefined
+): PlatformCredentials {
+  if (credentials) {
+    return credentials;
+  }
+
+  throw new Error(
+    `${notLoggedInMessage(domain)} In a GitHub Actions workflow, you can also grant the job \`permissions: id-token: write\` and trust the repository on the CI/CD access tab of Remote content in the project.`
+  );
 }
 
 export function handlePlatformError(

@@ -1,8 +1,8 @@
 import { logger, pluralize, type OutputFormat } from '@redocly/openapi-core';
 import {
   collectFilesToPush,
-  getApiKeys,
   getDomain,
+  getPlatformCredentials,
   pushFiles,
   type FileToUpload,
   type SunsetWarning,
@@ -16,6 +16,7 @@ import {
   handlePlatformError,
   printSlugDeprecation,
   printSunsetWarning,
+  requireCredentials,
 } from './push-status.js';
 
 export type PushArgv = {
@@ -59,7 +60,6 @@ export async function handlePush({
   const sunsetWarnings: SunsetWarning[] = [];
 
   try {
-    const apiKey = getApiKeys();
     files = collectFilesToPush(argv.files, (existingPath, replacementPath) => {
       logger.warn(`File ${existingPath} is overwritten by ${replacementPath}\n`);
     });
@@ -70,7 +70,10 @@ export async function handlePush({
 
     const push = await pushFiles({
       domain,
-      apiKey,
+      ...requireCredentials(
+        domain,
+        await getPlatformCredentials(domain, version, { organization, project, command: 'push' })
+      ),
       organization,
       project,
       mountPath,

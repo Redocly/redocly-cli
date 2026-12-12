@@ -20,11 +20,37 @@ The content of the destination folder (in other words the `--mount-path`) is ove
 Have the following values ready to use with the `push` command:
 
 - A user account in a [Redocly platform project](https://auth.cloud.redocly.com/).
-- An active organization [API key](https://redocly.com/docs/platform/organization/api-keys).
+- An active organization [API key](https://redocly.com/docs/platform/organization/api-keys), or a session from the [`login`](./login.md) command.
 - [Redocly CLI](../installation.md) installed.
 
 Use the `REDOCLY_AUTHORIZATION` environment variable to set the API key.
 See the [Manage API keys](https://redocly.com/docs/platform/organization/api-keys) page in the documentation for details on how to get your API key in the Redocly platform.
+Without an API key, the command uses the session of the [`login`](./login.md) command.
+
+## Authenticate from GitHub Actions without an API key
+
+A GitHub Actions workflow can run the `push` command without a stored API key.
+The command exchanges the GitHub OIDC token of the workflow for a short-lived credential that works for one project.
+
+1. In the project, navigate to **Remote content** > **CI/CD access** tab and trust the GitHub repository.
+   This feature is available on the Enterprise plan and in the Scale plan add-on.
+2. Grant the job the `id-token: write` permission.
+3. Run the command without setting `REDOCLY_AUTHORIZATION`.
+
+```yaml
+permissions:
+  id-token: write
+  contents: read
+
+steps:
+  - uses: actions/checkout@v4
+  - run: npx @redocly/cli push docs/museum.yaml --organization <organizationId> --project <projectId> --mount-path docs/museum --branch "$GITHUB_REF_NAME" --author "$GITHUB_ACTOR <$GITHUB_ACTOR@users.noreply.github.com>" --message "Update the docs"
+```
+
+If you set `REDOCLY_AUTHORIZATION`, the command uses it instead of the OIDC token.
+
+The credential lasts 60 minutes.
+With `--wait-for-deployment`, the wait gets a new credential, so a wait that runs longer than 60 minutes fails.
 
 ## Command usage
 
