@@ -1,5 +1,12 @@
 import { buildHeaders } from './build-headers.js';
 
+type HarPostDataParam = {
+  name: string;
+  value?: string;
+  fileName?: string;
+  contentType?: string;
+};
+
 /**
  * The HAR `postData` entry for a request body.
  *
@@ -7,18 +14,11 @@ import { buildHeaders } from './build-headers.js';
  * was sent, so anything reading the HAR back — `drift`'s request-body
  * validation, for one — silently has nothing to check.
  */
-export type HarPostDataParam = {
-  name: string;
-  value?: string;
-  fileName?: string;
-  contentType?: string;
-};
-
 export function buildPostData(
   body: unknown,
   headers: any = {}
 ): { mimeType?: string; text?: string; params?: HarPostDataParam[] } {
-  if (isFormData(body)) {
+  if (body instanceof FormData) {
     const params = formDataParams(body);
     return params.length > 0 ? { mimeType: 'multipart/form-data', params } : {};
   }
@@ -42,14 +42,6 @@ export function buildPostData(
     mimeType: typeof contentType === 'string' ? contentType : fallbackMimeType,
     text,
   };
-}
-
-/**
- * Matched by tag rather than `instanceof`, because the CLI bundle can carry a
- * `FormData` implementation other than the global one.
- */
-function isFormData(body: unknown): body is FormData {
-  return Object.prototype.toString.call(body) === '[object FormData]';
 }
 
 /**
