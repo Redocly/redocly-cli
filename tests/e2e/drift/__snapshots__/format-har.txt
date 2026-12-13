@@ -4,7 +4,7 @@
 ┃ Traffic: ./tests/e2e/drift/fixtures/traffic.har
 ┃ Match mode: strict-host
 ┃ Traffic format: har
-┃ Exchanges: total=2 documented=1 undocumented=1
+┃ Exchanges: total=3 documented=2 undocumented=1
 ┃ Findings: total=1 error=1 warning=0 info=0
 ┗ Problems: total=1
 
