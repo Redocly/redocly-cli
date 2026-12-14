@@ -441,11 +441,11 @@ function resolveParameters(
 ): ParameterWithIn[] {
   return parameters
     .map((parameter) => {
-      const xAllowReserved = (parameter as Record<string, unknown>)['x-allowReserved'];
       const resolvedParameter = resolveReusableComponentItem(parameter, ctx);
       if (!isParameterWithIn(resolvedParameter)) {
         return undefined;
       }
+      const xAllowReserved = (resolvedParameter as Record<string, unknown>)['x-allowReserved'];
       // The API description says how to serialize the value, and `x-allowReserved` overrides it.
       const allowReserved =
         typeof xAllowReserved === 'boolean'
