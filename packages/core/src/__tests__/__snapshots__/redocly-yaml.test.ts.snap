@@ -7569,6 +7569,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "expires": {
         "type": "number",
       },
+      "includeInDevelopment": {
+        "type": "boolean",
+      },
       "mode": {
         "enum": [
           "auto",
@@ -11359,6 +11362,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "expires": {
         "type": "number",
+      },
+      "includeInDevelopment": {
+        "type": "boolean",
       },
       "mode": {
         "enum": [
@@ -15815,6 +15821,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
@@ -15877,6 +15886,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "nonce": {
         "type": "string",
+      },
+      "productionOnly": {
+        "type": "boolean",
       },
       "referrerpolicy": {
         "type": "string",
@@ -17981,6 +17993,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "expires": {
         "type": "number",
+      },
+      "includeInDevelopment": {
+        "type": "boolean",
       },
       "mode": {
         "enum": [
@@ -21686,6 +21701,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
@@ -21748,6 +21766,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "nonce": {
         "type": "string",
+      },
+      "productionOnly": {
+        "type": "boolean",
       },
       "referrerpolicy": {
         "type": "string",
@@ -25054,6 +25075,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
@@ -25116,6 +25140,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "nonce": {
         "type": "string",
+      },
+      "productionOnly": {
+        "type": "boolean",
       },
       "referrerpolicy": {
         "type": "string",

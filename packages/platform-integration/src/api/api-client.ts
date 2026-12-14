@@ -1,4 +1,5 @@
 import type { ReadStream } from 'node:fs';
+import { STATUS_CODES } from 'node:http';
 import type { Readable } from 'node:stream';
 import { FormData } from 'undici';
 
@@ -8,6 +9,7 @@ import { getRedoclyEnvironment } from '../utils/redocly-environment.js';
 import { createAuthHeaders, type PlatformCredentials } from './auth-headers.js';
 import type {
   CreatePullRequestPayload,
+  OidcCredentialResponse,
   OrganizationResponse,
   ProjectBuildResponse,
   ProjectResponse,
@@ -149,9 +151,30 @@ abstract class ResourceApi {
       return responseBody as T;
     }
 
-    throw new PlatformApiError(
-      `${responseBody.title || response.statusText || 'Unknown error'}.`,
-      response.status
+    const message = `${responseBody.title || response.statusText || 'Unknown error'}.`;
+    // The platform puts the status text in `detail` when the error has nothing more to say.
+    const detail = responseBody.detail !== STATUS_CODES[response.status] && responseBody.detail;
+
+    throw new PlatformApiError(detail ? `${message} ${detail}` : message, response.status);
+  }
+}
+
+export class OidcCredentialsApi extends ResourceApi {
+  // Needs no auth headers: the GitHub Actions OIDC token in the body is the credential.
+  exchange(
+    organization: string,
+    project: string,
+    idToken: string
+  ): Promise<OidcCredentialResponse> {
+    return this.fetchJson(
+      `${this.projectUrl(organization, project)}/oidc-credentials`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ idToken }),
+        timeout: DEFAULT_FETCH_TIMEOUT,
+        redirect: 'error',
+      },
+      'Failed to exchange the GitHub OIDC token for an API key'
     );
   }
 }
