@@ -73,3 +73,14 @@ plus the `python`, `go`, `php`, and `java` SDKs, the generated CLI, and its Mark
 - `src/emitters/` — the renderers that turn that model into source text.
 - `src/generators/` — one folder per generator: a thin entry plus the design skill it must match.
 - `src/authoring/` — the language-neutral toolkit generators are written with, ours and users'.
+
+## Commands that do a similar job
+
+Commands that do a similar job do it the same way: they reuse the same code where they can, and at least do not contradict each other.
+
+- `respect` validates a response against a schema as `lint` validates an example, so both should use the same validation mechanism.
+- `generate-client` builds requests from an OpenAPI description as `respect` does, so it should follow `respect`.
+- `drift` and `respect` both have the `--coverage` option, so it should mean the same in both.
+
+The existing discrepancies can stay.
+When a change touches one of them, warn the contributor clearly and name the other commands, because this is a good time to reconsider how the commands connect.

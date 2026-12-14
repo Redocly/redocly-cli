@@ -5,12 +5,13 @@ These are procedures — follow them in order.
 
 ## Changesets
 
-- Every feature or fix needs a changeset of its own, also when one pull request holds several.
-  Run `npx changeset` (or `npx changeset --empty` to fill it in by hand) and describe the change in sentence case.
+- A changeset becomes an entry of the changelog, so write it for the user: the part that was added or fixed, concisely, in sentence case, and without the internals.
+  Add a short **Note** or **Warning**, depending on the severity or impact, only when the user has to change something to keep an existing flow working, and say what; one that repeats the message, such as "lint now reports …" after "Added the … rule", is noise.
+- Combine what can be combined: the fixes or additions that the user sees as one change share one changeset, also when they come from several commits or packages.
+  Write a separate changeset only for a change that the user sees separately, or that needs a different bump.
+- Run `npx changeset` (or `npx changeset --empty` to fill it in by hand).
 - Bumping one package bumps the others too, so list inside the changeset only the packages whose behavior changed for the end user.
   Follow semver.
-- Write a precise, user-friendly message: the part that was fixed or added, and what the user has to change, without the internals.
-  Add a short **Note** only when the user has to change something to keep an existing flow working, and say what; a Note that repeats the message is noise.
 - Before writing the message, read the appropriate package `CHANGELOG.md` to match the existing entry structure.
 - Skip the changeset for a change that the user of the published packages does not see — for example, a refactor, an export that only the built-in code imports, or edits to these AI-instruction files or repository tooling.
 
