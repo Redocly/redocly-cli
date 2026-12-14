@@ -14,7 +14,7 @@ import {
 } from '@redocly/openapi-core';
 import { blue, gray, green, yellow } from 'colorette';
 import { writeFileSync } from 'fs';
-import { dirname, resolve } from 'path';
+import { resolve } from 'path';
 import { performance } from 'perf_hooks';
 
 import { type OutputExtension, type Totals } from '../types.js';
@@ -98,14 +98,6 @@ export async function handleBundle({
         );
       }
 
-      const { outputFile, ext } = getOutputFileName({
-        entrypoint: path,
-        output,
-        argvOutput: argv.output,
-        ext: argv.ext,
-        entries: argv?.apis?.length || 0,
-      });
-
       const {
         bundle: result,
         problems,
@@ -119,11 +111,17 @@ export async function handleBundle({
         componentRenamingConflicts: argv['component-renaming-conflicts-severity'],
         componentNamesStrategy: argv['component-names-strategy'],
         overlays,
-        outputDir: outputFile && dirname(resolve(outputFile)),
         collectSpecData,
       });
 
       const fileTotals = getTotals(problems);
+      const { outputFile, ext } = getOutputFileName({
+        entrypoint: path,
+        output,
+        argvOutput: argv.output,
+        ext: argv.ext,
+        entries: argv?.apis?.length || 0,
+      });
 
       if (fileTotals.errors === 0 || argv.force) {
         if (!outputFile) {

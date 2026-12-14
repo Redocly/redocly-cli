@@ -17,7 +17,7 @@ paths:
                 format: binary
               examples:
                 Cappuccino:
-                  externalValue: ./cappuccino.png
+                  externalValue: cappuccino.png
                 Brownie:
                   $ref: '#/components/examples/Brownie'
             image/bmp:
@@ -26,14 +26,14 @@ paths:
                 format: binary
               examples:
                 Cappuccino:
-                  externalValue: ./cappuccino.bmp
+                  externalValue: cappuccino.bmp
             text/plain:
               schema:
                 description: Alternative image text.
                 type: string
               examples:
                 Cappuccino:
-                  externalValue: ./cappuccino.txt
+                  externalValue: cappuccino.txt
 components:
   examples:
     Brownie:

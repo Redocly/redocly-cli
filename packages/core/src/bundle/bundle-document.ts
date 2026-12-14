@@ -31,7 +31,6 @@ export type CoreBundleOptions = {
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
   overlays?: string[];
-  outputDir?: string;
 };
 
 type BundleContext = WalkContext;
@@ -56,7 +55,6 @@ export async function bundleDocument(opts: {
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
   overlays?: string[];
-  outputDir?: string;
 }): Promise<BundleResult> {
   const {
     document,
@@ -69,7 +67,6 @@ export async function bundleDocument(opts: {
     componentRenamingConflicts,
     componentNamesStrategy = 'basename',
     overlays = [],
-    outputDir,
   } = opts;
   const specVersion = detectSpec(document.parsed);
   const specMajorVersion = getMajorSpecVersion(specVersion);
@@ -109,11 +106,7 @@ export async function bundleDocument(opts: {
     });
   }
 
-  const makeBundler = (
-    refMap: ResolvedRefMap,
-    dereferenceRefs: boolean,
-    bundleOutputDir?: string
-  ) => ({
+  const makeBundler = (refMap: ResolvedRefMap, dereferenceRefs: boolean) => ({
     severity: 'error' as const,
     ruleId: 'bundler',
     visitor: makeBundleVisitor({
@@ -124,7 +117,6 @@ export async function bundleDocument(opts: {
       keepUrlRefs,
       componentRenamingConflicts,
       componentNamesStrategy,
-      outputDir: bundleOutputDir,
     }),
   });
 
@@ -133,15 +125,13 @@ export async function bundleDocument(opts: {
   );
 
   // With overlays, dereferencing and decorators wait until the overlays are applied (see below).
-  // Until then, the kept example file paths stay relative to the root file, because the second pass
-  // resolves them from the root document.
   walkDocument({
     document,
     rootType: normalizedTypes.Root,
     normalizedVisitors: normalizeVisitors(
       overlays.length > 0
         ? [makeBundler(resolvedRefMap, false)]
-        : [makeBundler(resolvedRefMap, dereference, outputDir), ...decoratorVisitors],
+        : [makeBundler(resolvedRefMap, dereference), ...decoratorVisitors],
       normalizedTypes
     ),
     resolvedRefMap,
@@ -177,7 +167,7 @@ export async function bundleDocument(opts: {
       document,
       rootType: normalizedTypes.Root,
       normalizedVisitors: normalizeVisitors(
-        [makeBundler(overlaidRefMap, dereference, outputDir), ...decoratorVisitors],
+        [makeBundler(overlaidRefMap, dereference), ...decoratorVisitors],
         normalizedTypes
       ),
       resolvedRefMap: overlaidRefMap,

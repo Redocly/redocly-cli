@@ -140,7 +140,6 @@ export function makeBundleVisitor({
   keepUrlRefs,
   componentRenamingConflicts = 'warn',
   componentNamesStrategy = 'basename',
-  outputDir = path.dirname(toLocalPath(rootDocument.source.absoluteRef)),
 }: {
   version: SpecMajorVersion;
   dereference: boolean;
@@ -149,8 +148,8 @@ export function makeBundleVisitor({
   keepUrlRefs: boolean;
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
-  outputDir?: string;
 }) {
+  const rootDir = path.dirname(toLocalPath(rootDocument.source.absoluteRef));
   let components: Record<string, ComponentsGroup>;
   let rootLocation: Location;
 
@@ -228,20 +227,15 @@ export function makeBundleVisitor({
             return;
           }
 
-          // A file that is not UTF-8 text, such as an image, reads with U+FFFD in place of the bytes
-          // that are not UTF-8, or with NUL characters, which text does not have. The example keeps
-          // the reference: a path relative to the folder of the bundle, or a URL when the file or the
-          // bundle is not on the local disk.
+          // A binary file, such as an image, reads with U+FFFD in place of the bytes that are not UTF-8,
+          // or with NUL characters. Its example keeps the reference, from the folder of the root file,
+          // where the example is after the bundle.
           if (
             typeof resolved.node === 'string' &&
             (resolved.node.includes('\uFFFD') || resolved.node.includes('\0'))
           ) {
-            const target = toLocalPath(resolved.location.source.absoluteRef);
-            if (isAbsoluteUrl(target) || isAbsoluteUrl(outputDir)) {
-              node.externalValue = resolved.location.source.absoluteRef;
-            } else if (path.dirname(toLocalPath(ctx.location.source.absoluteRef)) !== outputDir) {
-              node.externalValue = slash(path.relative(outputDir, target));
-            }
+            const file = toLocalPath(resolved.location.source.absoluteRef);
+            node.externalValue = isAbsoluteUrl(file) ? file : slash(path.relative(rootDir, file));
             return;
           }
 

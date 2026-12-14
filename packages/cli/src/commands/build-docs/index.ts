@@ -13,7 +13,7 @@ import {
 } from '@redocly/openapi-core';
 import { cyan } from 'colorette';
 import { writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { convertSwagger2OpenAPI } from 'redoc';
 
@@ -51,12 +51,9 @@ export const handlerBuildCommand = async ({
 
   const apiRef = isAbsoluteUrl(pathToApi) ? pathToApi : resolve(pathToApi);
   const aliasConfig = config.forAlias(alias);
-  const { definition, specType } = await loadDefinition(
-    apiRef,
-    aliasConfig,
-    dirname(resolve(argv.o)),
-    collectSpecData
-  ).catch((error) => handleError(error, apiRef));
+  const { definition, specType } = await loadDefinition(apiRef, aliasConfig, collectSpecData).catch(
+    (error) => handleError(error, apiRef)
+  );
   for (const optionsKey of ['openapi', 'asyncapi', 'graphql'] as const) {
     if (optionsKey !== specType && argv[optionsKey] !== undefined) {
       logger.warn(
@@ -98,7 +95,6 @@ const unsupportedSpecNames: Partial<Record<SpecMajorVersion, string>> = {
 async function loadDefinition(
   apiRef: string,
   config: Config,
-  outputDir: string,
   collectSpecData?: CollectSpecData
 ): Promise<{ definition: Record<string, unknown> | string; specType: SpecType }> {
   if (isGraphqlRef(apiRef)) {
@@ -109,12 +105,7 @@ async function loadDefinition(
     return { definition, specType: 'graphql' };
   }
 
-  const { bundle: bundleResult } = await bundle({
-    ref: apiRef,
-    config,
-    outputDir,
-    collectSpecData,
-  });
+  const { bundle: bundleResult } = await bundle({ ref: apiRef, config, collectSpecData });
   const parsed = bundleResult.parsed as Record<string, unknown>;
   const specVersion = getMajorSpecVersion(detectSpec(parsed));
 

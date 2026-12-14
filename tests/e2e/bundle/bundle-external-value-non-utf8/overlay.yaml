@@ -1,8 +1,0 @@
-overlay: 1.0.0
-info:
-  title: Rename the menu item photo operation
-  version: 1.0.0
-actions:
-  - target: $.paths['/menu-item-images/{menuItemId}'].get
-    update:
-      summary: Get a menu item photo
