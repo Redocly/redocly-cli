@@ -99,4 +99,22 @@ describe('generate-client CLI flags', () => {
       }
     }
   );
+
+  it('explains the .ts output path to a run that names the file of another language', () => {
+    const result = runCommandResult(
+      'node',
+      [cliEntry, 'generate-client', fixture, '--generator', 'go', '--output', 'client.go'],
+      { testPath: __dirname }
+    );
+    expect(result.stderr.replaceAll(__dirname, '<cwd>')).toMatchInlineSnapshot(`
+      "
+      ❌  output must be a path that ends in .ts.
+         The python, go, php, and java generators write a file with their own extension beside it.
+         Got: <cwd>/client.go
+
+
+      "
+    `);
+    expect(result.status).toBe(1);
+  });
 });

@@ -36,6 +36,18 @@ runtime. Go ≥ 1.21, standard library only — zero dependencies.
   `uniqueIdentifiers(..., { taken: … })`: OpenAPI lets one operation use a name in two
   locations (`id` in the path AND in the query), and Go rejects a duplicate parameter. The
   wire name is untouched, so the request is unchanged.
+- **The variables a method declares where its path arguments are in scope are taken too**:
+  the method's top level (`op`, `query`, `requestURL`, `resp`, `err`, …) and the pagination
+  `call` closure, which builds the URL. Go puts the parameters and the top-level `:=` in one
+  scope, so a path parameter named `query` would not compile. A name declared in a nested
+  block or another closure (`key`, `value`, `merged`) shadows legally and never reads a path
+  argument, so it is not taken. Go arguments are positional, so moving one aside (`query2`)
+  costs the caller nothing.
+- **So are the names a method references anywhere in its body**, nested closures included:
+  the package-level runtime names (`operations`, `buildURL`, `send`, …), the imported
+  packages (`url`, `fmt`, `strconv`, `time`, …), and the predeclared identifiers (`string`,
+  `any`, `error`, `nil`, …). A path parameter named `url` would hide the package from
+  `url.Values{}`. Add a name whenever a method body starts referencing a new one.
 - **Naming:** exported PascalCase via `identifierFor` + an `N` prefix for digit-leading
   names (`3ds` → `N3ds` — an `_`-prefixed field is unexported and invisible to
   `encoding/json`); `+1`/`-1` become `Plus1`/`Minus1`.

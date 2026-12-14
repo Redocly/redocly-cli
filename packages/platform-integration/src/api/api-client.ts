@@ -1,12 +1,16 @@
 import type { ReadStream } from 'node:fs';
+import { STATUS_CODES } from 'node:http';
 import type { Readable } from 'node:stream';
 import { FormData } from 'undici';
 
 import { DEFAULT_CLI_VERSION, DEFAULT_FETCH_TIMEOUT } from '../utils/constants.js';
 import fetchWithTimeout, { type FetchWithTimeoutOptions } from '../utils/fetch-with-timeout.js';
 import { getRedoclyEnvironment } from '../utils/redocly-environment.js';
+import { createAuthHeaders, type PlatformCredentials } from './auth-headers.js';
 import type {
   CreatePullRequestPayload,
+  OidcCredentialResponse,
+  OrganizationResponse,
   ProjectBuildResponse,
   ProjectResponse,
   ProjectSourcesListResponse,
@@ -19,7 +23,7 @@ import type {
 interface BaseApiClient {
   request(url: string, options: FetchWithTimeoutOptions): Promise<Response>;
 }
-type CommandOption = 'push' | 'push-status';
+type CommandOption = 'push' | 'push-status' | 'project clone';
 export type SunsetWarning = { sunsetDate: Date; isSunsetExpired: boolean };
 export type SunsetWarningsBuffer = SunsetWarning[];
 
@@ -147,14 +151,46 @@ abstract class ResourceApi {
       return responseBody as T;
     }
 
-    throw new PlatformApiError(
-      `${responseBody.title || response.statusText || 'Unknown error'}.`,
-      response.status
+    const message = `${responseBody.title || response.statusText || 'Unknown error'}.`;
+    // The platform puts the status text in `detail` when the error has nothing more to say.
+    const detail = responseBody.detail !== STATUS_CODES[response.status] && responseBody.detail;
+
+    throw new PlatformApiError(detail ? `${message} ${detail}` : message, response.status);
+  }
+}
+
+export class OidcCredentialsApi extends ResourceApi {
+  // Needs no auth headers: the GitHub Actions OIDC token in the body is the credential.
+  exchange(
+    organization: string,
+    project: string,
+    idToken: string
+  ): Promise<OidcCredentialResponse> {
+    return this.fetchJson(
+      `${this.projectUrl(organization, project)}/oidc-credentials`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ idToken }),
+        timeout: DEFAULT_FETCH_TIMEOUT,
+        redirect: 'error',
+      },
+      'Failed to exchange the GitHub OIDC token for an API key'
     );
   }
 }
 
-class ProjectsApi extends ResourceApi {
+export class OrganizationsApi extends ResourceApi {
+  // `organization` accepts an id or a slug.
+  find(organization: string): Promise<OrganizationResponse> {
+    return this.fetchJson(
+      `${this.domain}/api/orgs/${encodeURIComponent(organization)}`,
+      { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
+      'Failed to get the organization'
+    );
+  }
+}
+
+export class ProjectsApi extends ResourceApi {
   // Both segments accept an id or a slug; the response carries the ids.
   async find(organization: string, project: string): Promise<ProjectResponse | undefined> {
     try {
@@ -429,17 +465,16 @@ export class PlatformApi {
 
   constructor({
     domain,
-    apiKey,
     command,
     version,
-  }: {
+    ...credentials
+  }: PlatformCredentials & {
     domain: string;
-    apiKey: string;
     command: CommandOption;
     version?: string;
   }) {
     this.apiClient = new PlatformApiClient(command, version);
-    const authHeaders = { Authorization: `Bearer ${apiKey}` };
+    const authHeaders = createAuthHeaders(credentials);
 
     this.projects = new ProjectsApi(this.apiClient, domain, authHeaders);
     this.remotes = new RemotesApi(this.apiClient, domain, authHeaders);

@@ -2,12 +2,28 @@ import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
 
+// The path can go past the output name into the properties of its value, as in `events.0.dates`,
+// and an output name can contain a dot
+function isOutputDefined(definedKeys: string[], outputPath: string) {
+  return definedKeys.some((key) => outputPath === key || outputPath.startsWith(`${key}.`));
+}
+
 export const OutputsDefined: Arazzo1Rule = () => {
   const definedWorkflowOutputs = new Map<string, string[]>();
-  const definedStepOutputs = new Map<string, string[]>();
+  // stepId is unique only within a workflow, so each workflow has its own step outputs
+  let workflowStepOutputs: Map<string, string[]> | undefined;
+  // A reusable object in components belongs to no workflow, so its expressions are checked against the steps of every workflow
+  const allStepOutputs = new Map<string, string[]>();
 
   // Store validation tasks to run after all outputs are collected
   const deferredValidationTasks: Array<() => void> = [];
+
+  function deferCheck(value: unknown, ctx: UserContext) {
+    const stepOutputs = workflowStepOutputs ?? allStepOutputs;
+    deferredValidationTasks.push(() => {
+      checkRuntimeExpressions(value, ctx, stepOutputs);
+    });
+  }
 
   // Match $workflows.{id}.outputs.{key} pattern
   function matchWorkflowOutput({
@@ -23,11 +39,11 @@ export const OutputsDefined: Arazzo1Rule = () => {
     path: string[];
     definedWorkflowOutputs: Map<string, string[]>;
   }) {
-    const workflowOutputPattern = /\$workflows\.([^.\s]+)\.outputs\.([^.\s}\]#]+)/g;
+    const workflowOutputPattern = /\$workflows\.([^.\s]+)\.outputs\.([\w-]+(?:\.[\w-]+)*)/g;
     let match;
 
     while ((match = workflowOutputPattern.exec(value)) !== null) {
-      const [fullMatch, workflowId, outputKey] = match;
+      const [fullMatch, workflowId, outputPath] = match;
       const definedKeys = definedWorkflowOutputs.get(workflowId);
 
       if (!definedKeys) {
@@ -35,9 +51,9 @@ export const OutputsDefined: Arazzo1Rule = () => {
           message: `Workflow "${workflowId}" referenced in runtime expression "${fullMatch}" is not defined or has no outputs.`,
           location: location.child(path),
         });
-      } else if (!definedKeys.includes(outputKey)) {
+      } else if (!isOutputDefined(definedKeys, outputPath)) {
         report({
-          message: `Output key "${outputKey}" is not defined in workflow "${workflowId}". Available outputs: [ ${definedKeys.join(
+          message: `Output key "${outputPath}" is not defined in workflow "${workflowId}". Available outputs: [ ${definedKeys.join(
             ', '
           )} ].`,
           location: location.child(path),
@@ -60,11 +76,11 @@ export const OutputsDefined: Arazzo1Rule = () => {
     path: string[];
     definedStepOutputs: Map<string, string[]>;
   }) {
-    const stepOutputPattern = /\$steps\.([^.\s]+)\.outputs\.([^.\s}\]#]+)/g;
+    const stepOutputPattern = /\$steps\.([^.\s]+)\.outputs\.([\w-]+(?:\.[\w-]+)*)/g;
     let match;
 
     while ((match = stepOutputPattern.exec(value)) !== null) {
-      const [fullMatch, stepId, outputKey] = match;
+      const [fullMatch, stepId, outputPath] = match;
       const definedKeys = definedStepOutputs.get(stepId);
 
       if (!definedKeys) {
@@ -72,9 +88,9 @@ export const OutputsDefined: Arazzo1Rule = () => {
           message: `Step "${stepId}" referenced in runtime expression "${fullMatch}" is not defined or has no outputs.`,
           location: location.child(path),
         });
-      } else if (!definedKeys.includes(outputKey)) {
+      } else if (!isOutputDefined(definedKeys, outputPath)) {
         report({
-          message: `Output key "${outputKey}" is not defined in step "${stepId}". Available outputs: [ ${definedKeys.join(
+          message: `Output key "${outputPath}" is not defined in step "${stepId}". Available outputs: [ ${definedKeys.join(
             ', '
           )} ].`,
           location: location.child(path),
@@ -83,7 +99,12 @@ export const OutputsDefined: Arazzo1Rule = () => {
     }
   }
 
-  function checkRuntimeExpressions(value: unknown, ctx: UserContext, path: string[] = []) {
+  function checkRuntimeExpressions(
+    value: unknown,
+    ctx: UserContext,
+    stepOutputs: Map<string, string[]>,
+    path: string[] = []
+  ) {
     if (typeof value === 'string') {
       matchWorkflowOutput({
         value,
@@ -97,84 +118,79 @@ export const OutputsDefined: Arazzo1Rule = () => {
         report: ctx.report,
         location: ctx.location,
         path,
-        definedStepOutputs,
+        definedStepOutputs: stepOutputs,
       });
     } else if (isPlainObject(value) || Array.isArray(value)) {
       for (const [key, val] of Object.entries(value)) {
-        checkRuntimeExpressions(val, ctx, [...path, key]);
+        checkRuntimeExpressions(val, ctx, stepOutputs, [...path, key]);
       }
     }
   }
 
   return {
-    Step: {
-      enter(step, { report: _report, location: _location }: UserContext) {
-        if (!step.outputs) return;
-        definedStepOutputs.set(step.stepId, Object.keys(step.outputs));
-      },
-    },
-
     Workflow: {
       enter(workflow, { report: _report, location: _location }: UserContext) {
+        workflowStepOutputs = new Map<string, string[]>();
         if (!workflow.outputs) return;
         definedWorkflowOutputs.set(workflow.workflowId, Object.keys(workflow.outputs));
+      },
+      leave() {
+        workflowStepOutputs = undefined;
+      },
+      // Nested, so the walker visits a step that two workflows share through $ref in each of them
+      Step(step) {
+        if (!step.outputs) return;
+        const keys = Object.keys(step.outputs);
+        workflowStepOutputs?.set(step.stepId, keys);
+        const knownKeys = allStepOutputs.get(step.stepId) ?? [];
+        allStepOutputs.set(step.stepId, [
+          ...knownKeys,
+          ...keys.filter((key) => !knownKeys.includes(key)),
+        ]);
       },
     },
 
     Parameters: {
       enter(parameters, ctx: UserContext) {
-        deferredValidationTasks.push(() => {
-          checkRuntimeExpressions(parameters, ctx);
-        });
+        deferCheck(parameters, ctx);
       },
     },
 
     // success and failure action parameters, added in Arazzo 1.1
     ActionParameters: {
       enter(parameters, ctx: UserContext) {
-        deferredValidationTasks.push(() => {
-          checkRuntimeExpressions(parameters, ctx);
-        });
+        deferCheck(parameters, ctx);
       },
     },
 
     RequestBody: {
       enter(requestBody, ctx: UserContext) {
-        deferredValidationTasks.push(() => {
-          checkRuntimeExpressions(requestBody, ctx);
-        });
+        deferCheck(requestBody, ctx);
       },
     },
 
     CriterionObject: {
       enter(criteria, ctx: UserContext) {
-        deferredValidationTasks.push(() => {
-          checkRuntimeExpressions(criteria.condition, ctx);
-        });
+        deferCheck(criteria.context, ctx);
+        deferCheck(criteria.condition, ctx);
       },
     },
 
     Outputs: {
       enter(outputs, ctx: UserContext) {
-        deferredValidationTasks.push(() => {
-          checkRuntimeExpressions(outputs, ctx);
-        });
+        deferCheck(outputs, ctx);
       },
     },
 
     ExtendedSecurity: {
       enter(extendedSecurity, ctx: UserContext) {
-        deferredValidationTasks.push(() => {
-          checkRuntimeExpressions(extendedSecurity, ctx);
-        });
+        deferCheck(extendedSecurity, ctx);
       },
     },
 
     ExtendedOperation: {
       enter(extendedOperation, ctx: UserContext) {
-        deferredValidationTasks.push(() => {
-          checkRuntimeExpressions(extendedOperation, ctx);
-        });
+        deferCheck(extendedOperation, ctx);
       },
     },
 

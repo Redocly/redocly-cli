@@ -31,7 +31,7 @@ import {
   renderPythonModels,
   type PythonModels,
 } from './models.ts';
-import { naming, operationIdents, PY } from './naming.ts';
+import { methodArguments, naming, operationIdents, PY } from './naming.ts';
 
 export { renderPythonModels, type PythonModels } from './models.ts';
 export { pythonType } from './types.ts';
@@ -209,17 +209,12 @@ export function pythonSample(op: OperationModel, ctx: SampleContext): CodeSample
   const ident =
     operationIdents(ctx.model).find((entry) => entry.op.name === op.name)?.ident ??
     identifierFor(op.name, { style: 'snake', reserved: PY });
+  // The method's own argument names: a parameter it moved aside (`body_2`) is called by
+  // that name, or the snippet would not even parse.
+  const { pathArgs, queryArgs } = methodArguments(op);
   const args = [
-    ...op.pathParams.map((param) => {
-      const python = identifierFor(param.name, { style: 'snake', reserved: PY });
-      return `${python}="<${python}>"`;
-    }),
-    ...op.queryParams
-      .filter((param) => param.required)
-      .map((param) => {
-        const python = identifierFor(param.name, { style: 'snake', reserved: PY });
-        return `${python}=...`;
-      }),
+    ...pathArgs.map(({ python }) => `${python}="<${python}>"`),
+    ...queryArgs.filter(({ param }) => param.required).map(({ python }) => `${python}=...`),
     ...(op.requestBody ? ['body=...'] : []),
   ];
   return {

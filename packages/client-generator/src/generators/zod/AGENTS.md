@@ -15,6 +15,8 @@ A standalone `<stem>.zod.ts`: one `export const <Name>Schema` per named IR schem
 
 - **The client stays dependency-free.** zod is the CONSUMER's peer dependency; the
   generated client never imports this module, and this module never imports the client.
+- **zod 4 only.** The module imports `zod/v4`, the permanent path of the zod 4 API, and
+  uses nothing from the zod 3 API.
 - **Output-mode-agnostic:** one module beside the client whatever the sdk's layout.
 - **Emits nothing** when the model has neither named schemas nor JSON operation bodies —
   an empty file is worse than no file.

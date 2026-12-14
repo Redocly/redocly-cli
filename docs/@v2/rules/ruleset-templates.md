@@ -50,8 +50,11 @@ rules:
   security-defined: warn
   spec-components-invalid-map-name: warn
   spec-example-values: warn
+  spec-no-invalid-additionalOperations: warn
   spec-no-invalid-encoding-combinations: warn
+  spec-no-invalid-parameter-combinations: warn
   spec-no-invalid-tag-parents: warn
+  spec-no-invalid-xml-combinations: warn
   struct: error
   tag-description: warn
 ```
@@ -86,6 +89,7 @@ rules:
   security-defined: warn
   spec-components-invalid-map-name: warn
   spec-example-values: warn
+  spec-no-invalid-parameter-combinations: warn
   struct: error
   tag-description: warn
 ```
@@ -121,6 +125,7 @@ rules:
   security-defined: warn
   spec-components-invalid-map-name: warn
   spec-example-values: warn
+  spec-no-invalid-parameter-combinations: warn
   struct: error
   tag-description: warn
 ```
@@ -173,9 +178,16 @@ rules:
   spec-action-mutually-exclusive-fields: warn
   spec-action-stepId-defined: warn
   spec-action-workflowId-defined: warn
+  spec-no-invalid-jsonpath-expressions: warn
+  spec-no-invalid-runtime-expressions: warn
   spec-outputs-invalid-map-name: warn
   spec-querystring-parameters: warn
+  spec-reusableObject-reference-defined: warn
   spec-sourceDescriptions-defined: warn
+  spec-step-action-asyncapi: warn
+  spec-step-channelPath-asyncapi: warn
+  spec-step-correlationId-receive: warn
+  spec-step-dependsOn-defined: warn
   spec-step-mutually-exclusive-fields: warn
   spec-step-operationId-resolved: warn
   spec-step-parameters-in-required: warn
@@ -234,8 +246,11 @@ rules:
   spec-components-invalid-map-name: error
   spec-discriminator-defaultMapping: warn
   spec-example-values: error
+  spec-no-invalid-additionalOperations: error
   spec-no-invalid-encoding-combinations: error
+  spec-no-invalid-parameter-combinations: warn
   spec-no-invalid-tag-parents: error
+  spec-no-invalid-xml-combinations: error
   spec-ref-siblings: warn
   struct: error
   tag-description: warn
@@ -283,6 +298,7 @@ rules:
   security-scopes-defined: warn
   spec-components-invalid-map-name: error
   spec-example-values: error
+  spec-no-invalid-parameter-combinations: warn
   spec-ref-siblings: warn
   struct: error
   tag-description: warn
@@ -330,6 +346,7 @@ rules:
   security-scopes-defined: warn
   spec-components-invalid-map-name: error
   spec-example-values: error
+  spec-no-invalid-parameter-combinations: warn
   spec-ref-siblings: warn
   struct: error
   tag-description: warn
@@ -398,11 +415,13 @@ rules:
   criteria-unique: warn
   no-duplicated-enum-values: warn
   no-enum-type-mismatch: error
+  no-message-expression-without-asyncapi: error
   no-mixed-number-range-constraints: warn
   no-required-schema-properties-undefined: warn
   no-schema-type-mismatch: error
+  no-step-requestBody-with-workflowId: error
   no-unsafe-markdown: warn
-  outputs-defined: warn
+  outputs-defined: error
   parameters-unique: error
   requestBody-replacements-unique: warn
   sourceDescription-name-unique: error
@@ -411,13 +430,21 @@ rules:
   spec-action-mutually-exclusive-fields: error
   spec-action-stepId-defined: error
   spec-action-workflowId-defined: error
+  spec-no-invalid-jsonpath-expressions: error
+  spec-no-invalid-runtime-expressions: error
   spec-outputs-invalid-map-name: error
   spec-querystring-parameters: error
+  spec-reusableObject-reference-defined: error
   spec-sourceDescriptions-defined: error
+  spec-step-action-asyncapi: error
+  spec-step-channelPath-asyncapi: error
+  spec-step-correlationId-receive: error
+  spec-step-dependsOn-defined: error
   spec-step-mutually-exclusive-fields: error
   spec-step-operationId-resolved: error
   spec-step-parameters-in-required: error
   spec-step-workflowId-defined: error
+  step-dependsOn-unique: error
   step-onFailure-unique: warn
   step-onSuccess-unique: warn
   stepId-unique: error

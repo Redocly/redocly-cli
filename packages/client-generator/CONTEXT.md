@@ -67,10 +67,10 @@ Custom generators are authored with `defineGenerator` and selected inline or by 
 _Avoid_: middleware (that's a runtime concept).
 
 **Schema module** (`zod` generator):
-The `<stem>.zod.ts` file the `zod` generator emits — `import { z } from 'zod'` plus one `export const <Name>Schema = z.object(…)` per IR named schema.
+The `<stem>.zod.ts` file the `zod` generator emits — `import { z } from 'zod/v4'` plus one `export const <Name>Schema = z.object(…)` per IR named schema.
 Output-mode-agnostic in phase 1 (one module regardless of how the sdk partitions its files); refs become `z.lazy(() => …)`.
-Only the metadata refinements stable across zod `3.23 || 4` are emitted (`.min`/`.max`/`.int`/`.gt`/`.lt`/`.regex`); format methods (`.email`/`.uuid`/`.url`) are skipped.
-The generated **sdk** client never imports zod — `zod` is the _consumer's_ peer (`^3.23 || ^4`), installed only when validating (`PetSchema.parse(data)`) or deriving types (`z.infer<typeof PetSchema>`).
+Only the metadata refinements `.min`/`.max`/`.int`/`.gt`/`.lt`/`.regex` are emitted; format methods (`.email`/`.uuid`/`.url`) are skipped.
+The generated **sdk** client never imports zod — `zod` is the _consumer's_ peer (`^4.6.6`), installed only when validating (`PetSchema.parse(data)`) or deriving types (`z.infer<typeof PetSchema>`).
 _Avoid_: validation runtime, zod runtime (the sdk has no zod dependency).
 
 **Runtime**:
@@ -122,6 +122,7 @@ _Avoid_: param style, calling convention.
 The client's error-handling shape: `throw` (default — operations throw `ApiError` on non-2xx) or `result` (operations return a discriminated `Result<TData, TError>` = `{ data, error, response }`, with `error` typed from the spec's 4xx/5xx response bodies as the `<Op>Error` union).
 Selected by `--error-mode`.
 Transport/abort failures still throw in both modes; `onError` is a throw-mode hook.
+The mode shapes the client only: the `swr` and `tanstack-query` wrappers throw `ApiError` in both modes, unwrapping a result-mode client's calls.
 _Avoid_: throwOnError, errorHandling, result shape (in code identifiers).
 
 **dateType**:

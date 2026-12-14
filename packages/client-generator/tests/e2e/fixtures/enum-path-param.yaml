@@ -1,0 +1,36 @@
+openapi: 3.1.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+servers:
+  - url: https://api.example.com
+paths:
+  /tables/{tableNumber}:
+    get:
+      operationId: getTable
+      parameters:
+        - name: tableNumber
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/TableNumber'
+      responses:
+        '200':
+          description: A table.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Table'
+components:
+  schemas:
+    TableNumber:
+      type: integer
+      enum:
+        - 1
+        - 2
+        - 25
+    Table:
+      type: object
+      properties:
+        number:
+          $ref: '#/components/schemas/TableNumber'

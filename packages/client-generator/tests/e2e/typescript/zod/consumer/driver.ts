@@ -36,6 +36,18 @@ async function main() {
     );
   }
 
+  // A union body that matches no member reports the failing field of each member.
+  try {
+    await client.pay({ body: { card: 1 } as never });
+    results.push('union-not-validated');
+  } catch (error) {
+    results.push(
+      error instanceof ZodValidationError
+        ? 'union-rejected:' + error.violations.map((v) => v.path).join('|')
+        : 'wrong-error:' + String(error)
+    );
+  }
+
   // With response validation off, a mismatched response resolves untouched.
   nextBody = '{"wrong":true}';
   await client.createOrder({ body: { name: 'x', quantity: 2 } });

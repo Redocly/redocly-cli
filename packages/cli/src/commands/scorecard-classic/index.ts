@@ -48,7 +48,7 @@ export async function handleScorecardClassic({
   const startedAt = performance.now();
   const { verbose } = argv;
 
-  const [{ path, alias }] = await getFallbackApisOrExit(argv.api ? [argv.api] : [], config);
+  const [{ path, alias }] = await getFallbackApisOrExit([argv.api], config);
   const matchedAlias = getAliasOrPath(config, path).alias || alias;
 
   const projectUrl =

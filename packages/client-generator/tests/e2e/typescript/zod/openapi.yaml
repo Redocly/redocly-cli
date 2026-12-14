@@ -20,6 +20,25 @@ paths:
                 required: [id]
                 properties:
                   id: { type: string }
+  /payments:
+    post:
+      operationId: pay
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [card]
+                  properties:
+                    card: { type: string }
+                - type: object
+                  required: [iban]
+                  properties:
+                    iban: { type: string }
+      responses:
+        '204': { description: no content }
   /health:
     get:
       operationId: health

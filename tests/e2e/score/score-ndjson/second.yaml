@@ -1,0 +1,12 @@
+openapi: 3.1.0
+info:
+  title: Second API
+  version: 0.1.0
+paths:
+  /status:
+    get:
+      operationId: getStatus
+      description: Returns the service status.
+      responses:
+        '200':
+          description: OK

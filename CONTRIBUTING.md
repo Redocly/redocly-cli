@@ -72,7 +72,7 @@ Checklist for experimental features:
 
 ## Development guidelines
 
-[Node.js](http://nodejs.org) at v22.12.0+ and NPM v11+ are required.
+[Node.js](http://nodejs.org) at v22.13.0+ and NPM v11+ are required.
 
 After forking the repo, run:
 
@@ -226,7 +226,7 @@ There are two options for testing local changes in other local applications:
 #### NPM linking
 
 To test the local source code of the packages in other local applications, you can use npm linking.
-To learn how to use npm linking, see the [offical docs](https://docs.npmjs.com/cli/v9/commands/npm-link).
+To learn how to use npm linking, see the [official docs](https://docs.npmjs.com/cli/v9/commands/npm-link).
 
 #### Local packing and installing
 
@@ -306,6 +306,11 @@ The tests of the `generate-client` and `eject-generator` commands are e2e tests 
 
 Tests that need an HTTP server use `MockServer` from `packages/client-generator/tests/e2e/helpers/mock-server.ts`.
 While the server runs, start a consumer with the async `runTsx` or `runCommand`, because a synchronous spawn blocks the server.
+
+### Lint output comparison
+
+A CI check compares the lint output of a pull request with a base build on production API descriptions.
+See [tests/lint-output/README.md](./tests/lint-output/README.md).
 
 ### Smoke tests
 

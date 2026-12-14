@@ -48,9 +48,9 @@ describe('pythonGenerator (full client assembly)', () => {
     expect(out).toContain(') -> OrderPage:');
     expect(out).toContain('def get_order(self, order_id: str, *');
     expect(out).toContain('def create_order(self, body: Order, *');
-    expect(out).toContain('return cast(OrderPage, decode(OrderPage, _safe_json(response)))');
+    expect(out).toContain('return cast(OrderPage, decode(OrderPage, _safe_json(_response)))');
     // Wire names survive the snake_case kwargs.
-    expect(out).toContain('params["after"] = encode(after)');
+    expect(out).toContain('_params["after"] = encode(after)');
   });
 
   it('embeds the runtime, the descriptor table, and an async mirror', () => {
@@ -80,7 +80,7 @@ describe('pythonGenerator parity features', () => {
     expect(out).toContain('def list_orders_items(');
     expect(out).toContain('-> Iterator[Order]:'); // typed via schemaAtPointer on the items pointer
     expect(out).toContain('iter_pages(');
-    expect(out).toContain('async for page in aiter_pages(');
+    expect(out).toContain('async for _raw_page in aiter_pages(');
     expect(out).toContain('-> Iterator[OrderPage]:');
   });
 
@@ -91,7 +91,7 @@ describe('pythonGenerator parity features', () => {
     expect(out).toContain('iter_sse(');
     expect(out).toContain('-> AsyncIterator[ServerSentEvent]:');
     expect(out).toContain('aiter_sse(');
-    expect(out).toContain('form_data, form_files = to_multipart(body)');
+    expect(out).toContain('_form_data, _form_files = to_multipart(body)');
     expect(out).not.toContain('**multipart_arguments(body)');
   });
 
@@ -101,7 +101,7 @@ describe('pythonGenerator parity features', () => {
     expect(out).toContain('async def list_orders_with_headers(');
     expect(out).toContain(') -> Envelope[OrderPage]:');
     expect(out).toContain(
-      'read_envelope_headers(response, [("pagination-total", "pagination_total", "integer"), ("link", "link", "string")])'
+      'read_envelope_headers(_response, [("pagination-total", "pagination_total", "integer"), ("link", "link", "string")])'
     );
     // No declared headers, no variant.
     expect(out).not.toContain('get_order_with_headers');

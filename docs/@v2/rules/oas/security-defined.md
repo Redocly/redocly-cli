@@ -89,6 +89,16 @@ components:
       bearerFormat: JWT
 ```
 
+In OpenAPI 3.2, a security requirement can also name a security scheme by its URI.
+The rule does not check such a name, because a URI can point to another document.
+The rule treats a name as a URI only when it contains a character that a component name cannot have, such as `/` or `#`.
+To reference a security scheme by a single-segment URI, write `./security.yaml` instead of `security.yaml`.
+
+```yaml
+security:
+  - './security.yaml#/components/securitySchemes/JWT': []
+```
+
 ## Related rules
 
 - [configurable rules](../configurable-rules.md)

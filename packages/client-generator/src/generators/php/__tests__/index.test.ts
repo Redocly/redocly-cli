@@ -123,10 +123,10 @@ describe('phpGenerator (full client assembly)', () => {
     const out = generatePhp();
     expect(out).toContain('public function listOrdersPages(');
     expect(out).toContain('public function listOrdersItems(');
-    expect(out).toContain('iterPages($call,');
-    expect(out).toContain('yield OrderPage::fromArray($page);');
+    expect(out).toContain('iterPages($_call,');
+    expect(out).toContain('yield OrderPage::fromArray($_page);');
     expect(out).toContain('public function streamEvents(?array $headers = null): \\Generator');
-    expect(out).toContain('yield from iterSse($open,');
+    expect(out).toContain('yield from iterSse($_open,');
     expect(out).toContain('toMultipart($body)');
   });
 
@@ -135,16 +135,16 @@ describe('phpGenerator (full client assembly)', () => {
     expect(out).toContain(
       'public function getOrderPdf(string $orderId, ?array $headers = null): string'
     );
-    expect(out).toContain("return $response['body'];");
+    expect(out).toContain("return $_response['body'];");
   });
 
   it('emits a WithHeaders envelope variant only for ops with declared response headers', () => {
     const out = generatePhp();
     expect(out).toContain('public function listOrdersWithHeaders(');
     expect(out).toContain(
-      "readEnvelopeHeaders($response, [['pagination-total', 'paginationTotal', 'integer'], ['link', 'link', 'string']])"
+      "readEnvelopeHeaders($_response, [['pagination-total', 'paginationTotal', 'integer'], ['link', 'link', 'string']])"
     );
-    expect(out).toContain("status: $response['status']");
+    expect(out).toContain("status: $_response['status']");
     // No declared headers, no variant.
     expect(out).not.toContain('getOrderWithHeaders');
   });
@@ -195,7 +195,7 @@ describe('phpGenerator (full client assembly)', () => {
     expect(out).toContain(
       'public function getDeadline(?array $headers = null): \\DateTimeImmutable'
     );
-    expect(out).toContain('new \\DateTimeImmutable(decodeJson($response))');
+    expect(out).toContain('new \\DateTimeImmutable(decodeJson($_response))');
   });
 
   it('bakes the serverUrl option, not just the description server', () => {

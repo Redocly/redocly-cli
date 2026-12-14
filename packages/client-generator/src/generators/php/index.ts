@@ -148,10 +148,10 @@ export const phpGenerator: Generator = ({ model, output, banner, emit, paginatio
         if (rule === undefined) continue;
         const success = jsonSuccessSchema(op);
         const pageHydration =
-          success === undefined ? undefined : hydration(success, '$page', model, dateType);
+          success === undefined ? undefined : hydration(success, '$_page', model, dateType);
         const element = paginationItemSchema(success, rule.items, model);
         const itemHydration =
-          element === undefined ? undefined : hydration(element, '$item', model, dateType);
+          element === undefined ? undefined : hydration(element, '$_item', model, dateType);
         writePhpPaginationWrappers(
           printer,
           op,

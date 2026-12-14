@@ -21,6 +21,7 @@ import {
   createFormData,
   parseRequestBody,
   resolveReusableComponentItem,
+  resolvePath,
   isParameterWithIn,
   handlePayloadReplacements,
   type ParameterWithIn,
@@ -34,7 +35,10 @@ import {
 import { evaluateRuntimeExpressionPayload } from '../runtime-expressions/index.js';
 import { createRuntimeExpressionCtx, collectSecretValues } from './context/index.js';
 import { getServerUrl } from './get-server-url.js';
-import { resolveXSecurityParameters } from './resolve-x-security-parameters.js';
+import {
+  resolveXSecurityParameters,
+  type DigestCredentials,
+} from './resolve-x-security-parameters.js';
 
 export type RequestData = {
   serverUrl?: {
@@ -48,6 +52,7 @@ export type RequestData = {
   querystringMediaType?: string;
   requestBody: any;
   openapiOperation?: OperationDetails & { securitySchemes?: Record<string, Oas3SecurityScheme> };
+  digestCredentials?: DigestCredentials;
 };
 
 export async function prepareRequest(
@@ -114,6 +119,16 @@ export async function prepareRequest(
   const contentType = stepRequestBodyContentType || requestDataFromOpenAPI?.contentType;
   // if step.parameters is defined, we do not auto-populate parameters from the openapi operation
   const generatedParameters = step.parameters ? [] : requestDataFromOpenAPI?.parameters || [];
+  // An operation-level parameter overrides the path item parameter with the same name and location.
+  const operationParameters: Oas3Parameter[] = [
+    ...(openapiOperation?.parameters || []),
+    ...(openapiOperation?.pathParameters || []),
+  ].filter(
+    (parameter, index, allParameters) =>
+      allParameters.findIndex(
+        ({ name, in: location }) => name === parameter.name && location === parameter.in
+      ) === index
+  );
   const parameters = joinParameters(
     // order is important here, the last one wins
     isPlainObject(requestBody) || Array.isArray(requestBody)
@@ -122,11 +137,11 @@ export async function prepareRequest(
     serverUrl?.parameters || [],
     requestDataFromOpenAPI?.contentTypeParameters || [],
     generatedParameters,
-    resolveParameters(workflowLevelParameters, ctx),
+    resolveParameters(workflowLevelParameters, ctx, operationParameters),
     stepRequestBodyContentType
       ? [{ in: 'header', name: 'content-type', value: stepRequestBodyContentType }]
       : [],
-    resolveParameters(step.parameters || [], ctx)
+    resolveParameters(step.parameters || [], ctx, operationParameters)
   );
 
   // save local $steps context before evaluating runtime expressions
@@ -167,39 +182,52 @@ export async function prepareRequest(
 
   const workflowLevelXSecurityParameters = activeWorkflow?.['x-security'] || [];
 
-  const xSecurityParameters = resolveXSecurityParameters({
+  const { parameters: xSecurityParameters, digestCredentials } = await resolveXSecurityParameters({
     ctx: ctxWithInputs,
     runtimeContext: expressionContext,
     step,
     operation: openapiOperation as OperationDetails & {
       securitySchemes: Record<string, Oas3SecurityScheme>;
     },
+    // A relative `tokenUrl` is resolved against the server URL, so its variables are set first.
+    serverUrl: resolvePath(
+      serverUrl?.url,
+      evaluateRuntimeExpressionPayload({
+        payload: groupParametersValuesByName(parameters, 'path'),
+        context: expressionContext,
+        logger: ctx.options.logger,
+      })
+    ),
     workflowLevelXSecurityParameters: workflowLevelXSecurityParameters as ExtendedSecurity[],
   });
 
   const evaluatedParameters = dropGeneratedQueryConflicts(
     joinParameters(parameters, xSecurityParameters),
     generatedParameters
-  ).map((parameter) => {
-    return {
-      ...parameter,
-      value: evaluateRuntimeExpressionPayload({
-        payload: parameter.value,
-        context: expressionContext,
-        logger: ctx.options.logger,
-      }),
-    };
-  });
+  )
+    // Digest sets its own Authorization header after the challenge
+    .filter(
+      (parameter) =>
+        !digestCredentials ||
+        parameter.in !== 'header' ||
+        parameter.name.toLowerCase() !== 'authorization'
+    )
+    .map((parameter) => {
+      return {
+        ...parameter,
+        value: evaluateRuntimeExpressionPayload({
+          payload: parameter.value,
+          context: expressionContext,
+          logger: ctx.options.logger,
+        }),
+      };
+    });
 
   validateQuerystringParameter(evaluatedParameters, stepId);
 
-  const describedParameters: Oas3Parameter[] = [
-    ...(openapiOperation?.parameters || []),
-    ...(openapiOperation?.pathParameters || []),
-  ];
   const [querystringMediaType, querystringMediaTypeObject] =
     Object.entries(
-      describedParameters.find((parameter) => parameter.in === 'querystring')?.content || {}
+      operationParameters.find((parameter) => parameter.in === 'querystring')?.content || {}
     )[0] || [];
   collectQuerystringSecrets(
     ctx,
@@ -208,10 +236,7 @@ export async function prepareRequest(
     querystringMediaTypeObject
   );
 
-  for (const param of openapiOperation?.parameters || []) {
-    const { schema, name } = param;
-    collectSecretValues(ctx, schema, groupParametersValuesByName(parameters, param.in), [name]);
-  }
+  collectParameterSecrets(ctx, operationParameters, evaluatedParameters);
 
   const evaluatedHeaders = groupParametersValuesByName(evaluatedParameters, 'header');
   // The request is sent with the content type of this header, so it decides how the body is encoded.
@@ -258,6 +283,7 @@ export async function prepareRequest(
     querystringMediaType,
     requestBody: evaluatedBody,
     openapiOperation,
+    digestCredentials,
   };
 }
 
@@ -298,6 +324,21 @@ function dropGeneratedQueryConflicts(
         (parameter.in === 'query' && hasExplicitQuerystring)
       )
   );
+}
+
+// Header names are case-insensitive, so a header value is grouped and found by its lowercase name.
+function collectParameterSecrets(
+  ctx: TestContext,
+  describedParameters: Oas3Parameter[],
+  parameters: ParameterWithIn[]
+) {
+  for (const { schema, name, in: location } of describedParameters) {
+    if (location) {
+      collectSecretValues(ctx, schema, groupParametersValuesByName(parameters, location), [
+        location === 'header' ? name.toLowerCase() : name,
+      ]);
+    }
+  }
 }
 
 // Password fields of a described query string are secrets, the same as password query parameters.
@@ -381,7 +422,7 @@ function validateQuerystringParameter(parameters: ParameterWithIn[], stepId: str
 
 function groupParametersValuesByName(
   parameters: ParameterWithIn[],
-  inValue: 'header' | 'query' | 'path' | 'cookie'
+  inValue: ParameterWithIn['in']
 ): Record<string, string | number | boolean> {
   return parameters.reduce(
     (acc, param) => {
@@ -406,18 +447,29 @@ function evaluateMultipartPayload(
   return isPlainObject(evaluatedPayload) ? createFormData(evaluatedPayload) : evaluatedPayload;
 }
 
-function resolveParameters(parameters: Parameter[], ctx: TestContext): ParameterWithIn[] {
+function resolveParameters(
+  parameters: Parameter[],
+  ctx: TestContext,
+  operationParameters: Oas3Parameter[]
+): ParameterWithIn[] {
   return parameters
     .map((parameter) => {
-      const xAllowReserved = (parameter as Record<string, unknown>)['x-allowReserved'];
       const resolvedParameter = resolveReusableComponentItem(parameter, ctx);
       if (!isParameterWithIn(resolvedParameter)) {
         return undefined;
       }
-      if (typeof xAllowReserved === 'boolean') {
-        return { ...resolvedParameter, allowReserved: xAllowReserved };
-      }
-      return resolvedParameter;
+      const xAllowReserved = (resolvedParameter as Record<string, unknown>)['x-allowReserved'];
+      // The API description says how to serialize the value, and `x-allowReserved` overrides it.
+      const allowReserved =
+        typeof xAllowReserved === 'boolean'
+          ? xAllowReserved
+          : operationParameters.find(
+              ({ name, in: location }) =>
+                name === resolvedParameter.name && location === resolvedParameter.in
+            )?.allowReserved;
+      return allowReserved === undefined
+        ? resolvedParameter
+        : { ...resolvedParameter, allowReserved };
     })
     .filter((parameter) => parameter !== undefined);
 }
@@ -431,9 +483,10 @@ function extractCookieParametersFromHeaderParameters(
       const cookieParameters = String(parameter.value)
         .split(';')
         .map((cookie) => {
-          const [key, value] = cookie.split('=');
-          return { name: key, value, in: 'cookie' as const };
-        });
+          const [key, ...valueParts] = cookie.split('=');
+          return { name: key.trim(), value: valueParts.join('=').trim(), in: 'cookie' as const };
+        })
+        .filter(({ name }) => name);
       result.push(...cookieParameters);
     } else {
       result.push(parameter);

@@ -1,6 +1,8 @@
 import type {
   Config,
   CollectSpecData,
+  CoverageItem,
+  CoverageTotals,
   RuleSeverity,
   LoggerInterface,
   BaseResolver,
@@ -151,7 +153,7 @@ export type RegexpSuccessCriteria = {
   context: string;
   type: 'regex';
 };
-export type JsonPathVerison = 'draft-goessner-dispatch-jsonpath-00';
+export type JsonPathVerison = 'draft-goessner-dispatch-jsonpath-00' | 'rfc9535';
 
 export type JsonPathSuccessCriterionObject = {
   type: 'jsonpath';
@@ -187,6 +189,9 @@ export interface InputSchema {
     [key: string]: any;
   };
   format?: string;
+  allOf?: InputSchema[];
+  anyOf?: InputSchema[];
+  oneOf?: InputSchema[];
 }
 
 export type StepInnerContext = {
@@ -268,6 +273,7 @@ export type RunFileResult = {
   totalRequests: number;
   globalTimeoutError: boolean;
   secretValues?: string[];
+  coverage?: SourceDescriptionCoverage[];
 };
 
 export interface WorkflowExecutionResult {
@@ -303,6 +309,7 @@ export type TestContext = RuntimeExpressionContext & {
   testDescription: TestDescription;
   components?: Record<string, any>;
   secretsSet: Set<string>;
+  oauth2TokenCache: Map<string, { accessToken: string; expiresAt: number }>;
   noSecretsMasking: boolean;
   severity: Record<string, RuleSeverity>;
   apiClient: ApiFetcher;
@@ -352,10 +359,29 @@ export type JsonLogs = {
       totalTimeMs: number;
       globalTimeoutError: boolean;
       secretValues?: string[];
+      coverage?: SourceDescriptionCoverage[];
     }
   >;
   status: string;
   totalTime: number;
+};
+
+export type OperationCoverage = {
+  method: string;
+  path: string;
+  operationId?: string;
+  covered: CoverageItem[];
+  missing: CoverageItem[];
+  // for an operation that no step called: the number of its properties, which `missing` does not list
+  missingProperties?: number;
+};
+
+export type SourceDescriptionCoverage = {
+  name: string;
+  // the URL of the API description, or its path from the working directory
+  url: string;
+  totals: CoverageTotals;
+  operations: OperationCoverage[];
 };
 
 export type DescriptionChecks = {

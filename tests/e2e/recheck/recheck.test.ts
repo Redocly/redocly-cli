@@ -13,6 +13,7 @@ const recheckCases: [dirName: string, args: string[]][] = [
   ['no-recheck-config', ['recheck', 'docs']],
   ['config-error', ['recheck', 'docs']],
   ['api-descriptions', ['recheck']],
+  ['api-description-beside-ref', ['recheck']],
   ['api-missing-pointer', ['recheck']],
   ['api-rule-off-for-pages', ['recheck', '--rule', 'recheck/line-length']],
 ];

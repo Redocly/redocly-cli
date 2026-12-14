@@ -1,11 +1,11 @@
 {
-  "agentReadiness": 89.8,
+  "agentReadiness": 90.3,
   "reachableScore": 91.3,
   "discoverability": 99,
   "subscores": {
     "parameterSimplicity": 0.8625,
     "schemaSimplicity": 0.8125,
-    "documentationQuality": 0.9642857142857143,
+    "documentationQuality": 1,
     "constraintClarity": 0.6875,
     "exampleCoverage": 0.875,
     "errorClarity": 1,
@@ -28,7 +28,7 @@
         "maxRequestSchemaDepth": 0,
         "maxResponseSchemaDepth": 2,
         "totalSchemaProperties": 3,
-        "schemaPropertiesWithDescription": 2,
+        "schemaPropertiesWithDescription": 3,
         "constraintCount": 3,
         "polymorphismCount": 0,
         "anyOfCount": 0,
@@ -178,7 +178,7 @@
         "maxRequestSchemaDepth": 1,
         "maxResponseSchemaDepth": 1,
         "totalSchemaProperties": 6,
-        "schemaPropertiesWithDescription": 5,
+        "schemaPropertiesWithDescription": 6,
         "constraintCount": 3,
         "polymorphismCount": 0,
         "anyOfCount": 0,
@@ -204,7 +204,7 @@
         "maxResponseSchemaDepth": 0,
         "totalSchemaProperties": 0,
         "schemaPropertiesWithDescription": 0,
-        "constraintCount": 1,
+        "constraintCount": 0,
         "polymorphismCount": 0,
         "anyOfCount": 0,
         "hasDiscriminator": false,
@@ -220,11 +220,11 @@
   },
   "operationScores": {
     "getMuseumHours": {
-      "agentReadiness": 90.3,
+      "agentReadiness": 92.8,
       "subscores": {
         "parameterSimplicity": 0.7,
         "schemaSimplicity": 0.75,
-        "documentationQuality": 0.8571428571428571,
+        "documentationQuality": 1,
         "constraintClarity": 1,
         "exampleCoverage": 1,
         "errorClarity": 1,
@@ -304,11 +304,11 @@
       }
     },
     "buyMuseumTickets": {
-      "agentReadiness": 88.5,
+      "agentReadiness": 91.1,
       "subscores": {
         "parameterSimplicity": 1,
         "schemaSimplicity": 0.875,
-        "documentationQuality": 0.8571428571428571,
+        "documentationQuality": 1,
         "constraintClarity": 0.5,
         "exampleCoverage": 1,
         "errorClarity": 1,
@@ -357,8 +357,8 @@
     {
       "kind": "constraint",
       "subscore": "constraintClarity",
-      "impact": 5.3,
-      "count": 15,
+      "impact": 4.9,
+      "count": 5,
       "operations": [
         {
           "method": "get",
@@ -389,28 +389,9 @@
       "safe": false
     },
     {
-      "kind": "property-description",
-      "subscore": "documentationQuality",
-      "impact": 0.5,
-      "count": 2,
-      "operations": [
-        {
-          "method": "get",
-          "path": "/museum-hours",
-          "operationId": "getMuseumHours"
-        },
-        {
-          "method": "post",
-          "path": "/tickets",
-          "operationId": "buyMuseumTickets"
-        }
-      ],
-      "safe": true
-    },
-    {
       "kind": "response-example",
       "subscore": "exampleCoverage",
-      "impact": 0.5,
+      "impact": 1,
       "count": 1,
       "operations": [
         {

@@ -5,7 +5,7 @@ const responseCodeRegexp = /^[0-9][0-9Xx]{2}$/;
 
 const Root: NodeType = {
   properties: {
-    openapi: null,
+    openapi: { type: 'string', pattern: /^3\.0\.\d(-.+)?$/ },
     info: 'Info',
     servers: 'ServerList',
     security: 'SecurityRequirementList',
@@ -490,16 +490,10 @@ const Header: NodeType = {
       description: 'Determines whether this parameter is mandatory. Its default value is false.',
     },
     deprecated: { type: 'boolean' },
-    allowEmptyValue: {
-      type: 'boolean',
-      description:
-        'Specifies that a parameter is deprecated and SHOULD be transitioned out of usage. Default value is false.',
-    },
     style: {
       enum: ['form', 'simple', 'label', 'matrix', 'spaceDelimited', 'pipeDelimited', 'deepObject'],
     },
     explode: { type: 'boolean' },
-    allowReserved: { type: 'boolean' },
     schema: 'Schema',
     example: {
       isExample: true,

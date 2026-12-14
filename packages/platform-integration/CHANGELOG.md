@@ -1,5 +1,89 @@
 # @redocly/platform-integration
 
+## 2.92.0
+
+### Minor Changes
+
+- Added authentication of the `push` and `push-status` commands in GitHub Actions without an API key, using the GitHub OIDC token of the workflow.
+- Added support for a `redocly login` session in the `push` and `push-status` commands.
+
+### Patch Changes
+
+- Updated @redocly/config to v0.88.0.
+- Updated @redocly/openapi-core to v2.92.0.
+
+## 2.91.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.87.0.
+- Updated @redocly/openapi-core to v2.91.0.
+
+## 2.90.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.86.0.
+- Updated @redocly/openapi-core to v2.90.0.
+
+## 2.89.0
+
+### Minor Changes
+
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+
+### Patch Changes
+
+- Updated @redocly/config to v0.84.0.
+- Updated @redocly/openapi-core to v2.89.0.
+
+## 2.88.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.88.0.
+
+## 2.87.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.81.0.
+- Updated @redocly/openapi-core to v2.87.0.
+
+## 2.86.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.79.2.
+- Updated @redocly/openapi-core to v2.86.0.
+
+## 2.85.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.79.1.
+- Updated @redocly/openapi-core to v2.85.0.
+
+## 2.84.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.79.0.
+- Updated the `project clone` command to address the project by its organization and project IDs in the Git remote URL, also when the project is given by slugs.
+
+  Updated the `project pr create` and `project pr status` commands to call the Redocly platform API by IDs, and to show the Git command that switches a clone made with slugs to IDs.
+
+- Updated @redocly/openapi-core to v2.84.0.
+
+## 2.83.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.76.0.
+- Updated @redocly/config to v0.77.0.
+- Updated @redocly/openapi-core to v2.83.0.
+
 ## 2.82.0
 
 ### Patch Changes

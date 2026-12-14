@@ -2,7 +2,10 @@ export type ScalarSchema = {
   name?: never;
   type?: 'string' | 'boolean' | 'number' | 'integer' | 'object' | 'array';
   items?: ScalarSchema;
+  minItems?: number;
   enum?: string[];
+  pattern?: RegExp;
+  patternMessage?: string;
   isExample?: boolean;
   resolvable?: boolean;
   directResolveAs?: string;
@@ -15,7 +18,10 @@ export type NormalizedScalarSchema = {
   name?: never;
   type?: 'string' | 'boolean' | 'number' | 'integer' | 'object' | 'array';
   items?: NormalizedScalarSchema;
+  minItems?: number;
   enum?: string[];
+  pattern?: RegExp;
+  patternMessage?: string;
   directResolveAs?: NormalizedNodeType;
   resolvable: boolean;
   minimum?: number;
@@ -30,6 +36,7 @@ export type NodeType = {
   minItems?: number;
   required?: string[] | ((value: any, key: string | number | undefined) => string[]);
   requiredOneOf?: string[];
+  /** @deprecated Don't add new uses. For a field that is valid only with a value of another field, describe the case with node types, or write a rule when node types cannot describe it. */
   allowed?: (value: any) => string[] | undefined;
   extensionsPrefix?: string;
   description?: string;

@@ -1,0 +1,7 @@
+
+Failed to parse API description at foo.yaml:
+
+  - duplicated mapping key in "./tests/e2e/join/fails-if-invalid-yaml/foo.yaml" (4:3)
+
+
+Exit code: 1

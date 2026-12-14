@@ -80,6 +80,11 @@ describe('semantic-line-breaks assertion', () => {
           'Each operation specifies the applicable requirement.\nTypical responses include:',
         ],
         ['# First. Second.', null],
+        // front matter is YAML, not prose
+        [
+          '---\ndescription: First sentence. Second sentence.\n---\n\nBody first. Body second.\n',
+          '---\ndescription: First sentence. Second sentence.\n---\n\nBody first.\nBody second.\n',
+        ],
         // bullets and numbered items keep their marker and indent the continuation under the content
         ['* First sentence. Second sentence.', '* First sentence.\n  Second sentence.'],
         ['- First one here. Second one here.', '- First one here.\n  Second one here.'],

@@ -257,7 +257,7 @@ describe('renderZodModule', () => {
       },
     ];
     const out = renderZodModule(apiModel({ schemas }));
-    expect(out).toContain('import { z } from "zod";');
+    expect(out).toContain('import { z } from "zod/v4";');
     expect(out).toContain('export const PetSchema = z.object({');
     // No operation has a JSON body -> no validation surface.
     expect(out).not.toContain('operationSchemas');

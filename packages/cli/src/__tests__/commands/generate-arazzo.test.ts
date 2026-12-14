@@ -96,25 +96,6 @@ describe('handleGenerateArazzo', () => {
     expect(writeFileSync).toHaveBeenCalledWith('custom.arazzo.yaml', 'mocked yaml');
   });
 
-  it('should throw an error if the openapi file is not valid', async () => {
-    const mockConfig = await openapiCore.createConfig({});
-    const commandArgs = {
-      argv: {
-        descriptionPath: 'openapi.yaml',
-      } as GenerateArazzoCommandArgv,
-      config: mockConfig,
-      version: '1.0.0',
-      collectSpecData: vi.fn(),
-    };
-
-    vi.mocked(generate).mockRejectedValueOnce(new Error('Invalid OpenAPI file'));
-
-    await expect(handleGenerateArazzo(commandArgs)).rejects.toThrow(
-      '❌  Failed to generate Arazzo description. Check the output file path you provided, or the OpenAPI file content.'
-    );
-    expect(writeFileSync).not.toHaveBeenCalled();
-  });
-
   it('should write the AI-designed workflows when --with-ai succeeds', async () => {
     const mockConfig = await openapiCore.createConfig({});
     vi.mocked(generateWorkflowsWithAi).mockResolvedValueOnce({

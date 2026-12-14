@@ -20,7 +20,7 @@ If the selected generators are not compatible, the command stops and tells you w
 | Generator        | Emits                                                                                                                                                                                                                                                     | App peer dependency                                      |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | `typescript`     | The typed client (default).                                                                                                                                                                                                                               | none                                                     |
-| `zod`            | `<output>.zod.ts`: [Zod](https://zod.dev) schemas and [validation middleware](#runtime-validation).                                                                                                                                                       | `zod` `^3.23 \|\| ^4`                                    |
+| `zod`            | `<output>.zod.ts`: [Zod](https://zod.dev) schemas and [validation middleware](#runtime-validation).                                                                                                                                                       | `zod` `^4.6.6`                                           |
 | `tanstack-query` | `<output>.tanstack.ts`: [TanStack Query](https://tanstack.com/query) v5 [factories](#tanstack-query-factories), with `<op>InfiniteOptions` for paginated operations. React by default; `tanstack-query-vue`/`-svelte`/`-solid` change the adapter import. | `@tanstack/<framework>-query` `^5`                       |
 | `swr`            | `<output>.swr.ts`: [SWR](https://swr.vercel.app) hooks.                                                                                                                                                                                                   | `swr` `^2`                                               |
 | `mock`           | `<output>.mocks.ts`: [MSW](https://mswjs.io) v2 handlers and `create<Schema>` factories.                                                                                                                                                                  | `msw` `^2` (+ `@faker-js/faker` for `--mock-data faker`) |
@@ -37,7 +37,7 @@ redocly generate-client openapi.yaml --output src/client.ts --generator typescri
 
 Some generators need specific options:
 
-- `tanstack-query`, `swr`, `cli`, `go`, `php`, and `java` work only with `--error-mode throw` (the default).
+- `cli`, `go`, `php`, and `java` work only with `--error-mode throw` (the default).
 - `transformers` works only with `--date-type Date`.
 
 For sample output, see the [`zod`](https://github.com/Redocly/redocly-cli/tree/main/packages/client-generator/examples/zod), [`tanstack-query`](https://github.com/Redocly/redocly-cli/tree/main/packages/client-generator/examples/tanstack-query), and [`mock`](https://github.com/Redocly/redocly-cli/tree/main/packages/client-generator/examples/mock) examples.
@@ -426,7 +426,11 @@ The same applies to method arguments: `list_tags(type_=...)`, `ListTagsParams{Ty
 OpenAPI lets one operation use the same parameter name in two locations, such as `id` in the path and `id` in the query.
 The SDKs whose methods take one argument per parameter cannot declare that name twice, so the later parameter gets a suffix: `id_2` in Python, `$id2` in PHP, `id2` in Go and Java.
 A parameter named after an argument the method declares itself, such as `body` or `headers`, moves aside the same way.
-The wire names never change, so both values reach the API as written, and the generator reports each rename.
+So does a parameter named after a function or a type that the generated methods use.
+For example, `send` or `str` becomes `send_2` or `str_2` in Python, and a path parameter `url` becomes `url2` in Go.
+
+The wire names never change, so both values reach the API as written.
+The generator reports a name that one operation uses in two locations, and the other renames show in the method signature.
 To choose the names yourself, rename the parameter in the description.
 The TypeScript client needs no rename, because each layer of its input is a separate object.
 
@@ -641,6 +645,30 @@ else console.log(data.id);
 
 Transport and abort failures still throw in both modes.
 The choice is fixed at generate time.
+
+### Error mode with TanStack Query and SWR
+
+The error mode changes the client only.
+The `tanstack-query` and `swr` output throws `ApiError` for a failed request in both modes, because the two libraries expect a thrown error.
+Thus you can use the result shape in server code, and TanStack Query or SWR in browser code, from one configuration:
+
+```yaml
+client:
+  generators:
+    - typescript
+    - tanstack-query
+  errorMode: result
+```
+
+```ts
+// The client returns a result.
+const { data, error } = await getOrderById({ path: { orderId: 'ord_123' } });
+
+// The query throws. `query.data` is the body, and `query.error` is the `ApiError`.
+const query = useQuery(getOrderByIdOptions({ path: { orderId: 'ord_123' } }));
+```
+
+With `--error-mode result`, the `onError` middleware hook does not run, also for the requests of a query or a hook.
 
 ## Middleware
 

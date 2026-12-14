@@ -1,0 +1,7 @@
+
+Failed to parse API description at openapi.yaml:
+
+  - duplicated mapping key in "./tests/e2e/inspect-node-types/inspect-node-types-invalid-yaml/openapi.yaml" (4:3)
+
+
+Exit code: 1

@@ -97,3 +97,51 @@ describe('generate-client go generator, parameter names an SDK cannot take liter
     expect(result.status, result.stderr).toBe(0);
   }, 180_000);
 });
+
+describe('generate-client go generator, path parameters named like what a method uses', () => {
+  const spec = join(__dirname, '../fixtures/local-name-params-go.yaml');
+  let dir: string;
+
+  beforeAll(async () => {
+    dir = copyConsumer(join(__dirname, 'consumer-local-name-params'));
+    await generateClient({
+      api: spec,
+      output: join(dir, 'client/client.ts'),
+      generators: ['go'],
+    });
+  });
+
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('compiles and sends the values the caller passed', async () => {
+    const build = spawnSync('go', ['build', '-o', 'local-names', '.'], {
+      cwd: dir,
+      encoding: 'utf-8',
+    });
+    expect(build.status, build.stderr).toBe(0);
+
+    const server = await MockServer.start(spec, {
+      handlers: {
+        listStoreItems: ({ request }) => ({
+          status: 200,
+          body: { items: [{}], next: request.query.cursor === undefined ? 'c2' : undefined },
+        }),
+      },
+    });
+    try {
+      const result = await runCommand(join(dir, 'local-names'), [server.url]);
+      expect(result.status, `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`).toBe(0);
+      expect(result.stdout).toContain('GO_LOCAL_NAMES_OK');
+      expect(server.requests.map((request) => request.url)).toEqual([
+        '/things/q1/e1/u1/7',
+        '/stores/b1/q2/o1/s1/items',
+        '/stores/b1/q2/o1/s1/items?cursor=c2',
+      ]);
+      expect(server.handlerErrors).toEqual([]);
+    } finally {
+      await server.close();
+    }
+  }, 180_000);
+});

@@ -1,3 +1,9 @@
+export type OrganizationResponse = {
+  id: string;
+  slug: string;
+  name: string;
+};
+
 export type ProjectResponse = {
   id: string;
   slug: string;
@@ -120,3 +126,5 @@ export type ProjectBuildResponse = {
   url: string;
   deploymentStatus: 'NOT_STARTED' | 'SKIPPED' | 'IN_PROGRESS' | 'SUCCESS' | 'FAILED';
 };
+
+export type OidcCredentialResponse = { apiKey: string; expiresAt: string };

@@ -14,8 +14,7 @@
     "*.js",
     "*.cjs",
     "packages/client-generator/examples/*/src/api/**",
-    "packages/client-generator/examples/*/generate.ts",
-    "packages/client-generator/tests/e2e/typescript/cafe/__snapshots__/*.snapshot.ts"
+    "packages/client-generator/examples/*/generate.ts"
   ],
   "rules": {
     "eslint/no-array-constructor": "error",
@@ -102,9 +101,17 @@
       }
     },
     {
+      "files": ["packages/*/src/**"],
+      "rules": {
+        "oxlint-redocly-plugin/no-process-exit": "error",
+        "oxlint-redocly-plugin/no-stdout-stderr-write": "error"
+      }
+    },
+    {
       "files": ["packages/core/src/logger.ts"],
       "rules": {
-        "eslint/no-console": "allow"
+        "eslint/no-console": "allow",
+        "oxlint-redocly-plugin/no-stdout-stderr-write": "allow"
       }
     },
     {
