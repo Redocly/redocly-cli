@@ -21,6 +21,21 @@ const applyFormats = addFormats as unknown as (
   options: { keywords: boolean }
 ) => void;
 
+const DEFAULT_OPTIONS: Options = {
+  meta: true,
+  allErrors: true,
+  strictSchema: false,
+  inlineRefs: false,
+  validateSchema: false,
+  discriminator: true,
+  allowUnionTypes: true,
+  validateFormats: true,
+  // Without it, `98.8` fails `multipleOf: 0.1` because of floating point division.
+  multipleOfPrecision: 6,
+  passContext: true,
+  logger: false,
+};
+
 // The Schema Object of OpenAPI 2.0 and 3.0 is based on JSON Schema draft 4, and the one of the later versions on draft 2020-12.
 export function getAjvDialect(specVersion: UserContext['specVersion']): AjvDialect {
   return specVersion === 'oas2' || specVersion === 'oas3_0' ? 'draft4' : '2020';
@@ -33,21 +48,7 @@ export function getAjvDialect(specVersion: UserContext['specVersion']): AjvDiale
  */
 export function createAjv(dialect: AjvDialect, options?: Options): AjvInstance {
   const AjvConstructor = dialect === 'draft4' ? AjvDraft4Constructor : Ajv2020;
-  const ajv = new AjvConstructor({
-    meta: true,
-    allErrors: true,
-    strictSchema: false,
-    inlineRefs: false,
-    validateSchema: false,
-    discriminator: true,
-    allowUnionTypes: true,
-    validateFormats: true,
-    // Without it, `98.8` fails `multipleOf: 0.1` because of floating point division.
-    multipleOfPrecision: 6,
-    passContext: true,
-    logger: false,
-    ...options,
-  });
+  const ajv = new AjvConstructor({ ...DEFAULT_OPTIONS, ...options });
 
   // `formatMinimum` and the other comparison keywords are not JSON Schema keywords, so they stay off.
   applyFormats(ajv, { keywords: false });

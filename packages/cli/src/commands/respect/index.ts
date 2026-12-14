@@ -39,7 +39,7 @@ export type RespectArgv = {
   'execution-timeout': number;
   'no-secrets-masking': boolean;
   coverage?: boolean;
-  'allow-additional-properties': boolean;
+  'allow-additional-properties'?: boolean;
 };
 
 export async function handleRespect({
