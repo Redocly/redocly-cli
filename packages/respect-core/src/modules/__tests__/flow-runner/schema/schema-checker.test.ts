@@ -812,6 +812,7 @@ describe('checkSchema', () => {
                   count: { type: 'integer', format: 'int32' },
                   link: { type: 'string', format: 'url' },
                   phone: { type: 'string', format: 'phone' },
+                  since: { type: 'string', format: 'date', formatMinimum: '2026-01-01' },
                 },
               },
             },
@@ -863,6 +864,10 @@ describe('checkSchema', () => {
 
     it('ignores formats that ajv-formats does not know', () => {
       expect(checkBody({ phone: 'call me maybe' })?.passed).toBe(true);
+    });
+
+    it('ignores formatMinimum, which is not a JSON Schema keyword', () => {
+      expect(checkBody({ since: '2025-01-01' })?.passed).toBe(true);
     });
 
     it('reports a value that does not match its format', () => {

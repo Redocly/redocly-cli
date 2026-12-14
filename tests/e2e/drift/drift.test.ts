@@ -279,6 +279,24 @@ describe('drift - input formats', () => {
     await expect(output).toMatchFileSnapshot(join(snapshots, 'format-har.txt'));
   });
 
+  test('reads a multipart HAR body as the request body', async () => {
+    const args = getParams(indexEntryPoint, [
+      'drift',
+      'traffic.har',
+      '--api',
+      'openapi.yaml',
+      '--traffic-format',
+      'har',
+      '--rules',
+      'schema-consistency',
+    ]);
+    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
+      UUID_RE,
+      '<uuid>'
+    );
+    await expect(output).toMatchFileSnapshot(join(snapshots, 'format-har-multipart.txt'));
+  });
+
   test('parses Kong traffic', async () => {
     const args = getParams(indexEntryPoint, [
       'drift',

@@ -214,6 +214,9 @@ The platform builds a preview in a few minutes; `redocly project pr status` then
 Start from `generate-arazzo <openapi>` to scaffold the workflows, then refine the steps and success criteria by hand.
 A step that leaves out `parameters` or `requestBody` takes them from the description's examples, or generates them from the schema.
 Inputs that don't match a workflow's `inputs` schema produce a warning before the workflow runs, and the workflow still runs with the inputs as given.
+Input values are checked against the same formats as `SCHEMA_CHECK`.
+Add `--coverage` (experimental) to see, for every OpenAPI source description, how many of its operations, parameters, schema properties, and response codes the executed steps reached.
+With `--verbose` as well, it shows the coverage of every operation in numbers and lists what no step covered in it.
 
 ## Workflow
 

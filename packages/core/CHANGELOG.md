@@ -1,5 +1,24 @@
 # @redocly/openapi-core
 
+## 2.91.0
+
+### Minor Changes
+
+- Added a check to the `spec-step-action-asyncapi` rule: it reports a step of an Arazzo 1.1 description that calls an AsyncAPI operation by `operationId` and has no `action` field.
+- Updated the `spec-step-correlationId-receive` rule to report a `correlationId` in an Arazzo 1.1 step that calls an OpenAPI operation or runs a workflow.
+- Added the `spec-step-action-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports the `action` field of a step that calls an OpenAPI operation or runs a workflow, because the field applies only to AsyncAPI steps.
+- Added the `spec-step-channelPath-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step whose `channelPath` references a source description that is not an AsyncAPI description.
+- Added the `step-dependsOn-unique` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step whose `dependsOn` list has the same value more than once.
+
+### Patch Changes
+
+- Fixed an issue where the `spec-step-correlationId-receive` rule reported a `correlationId` in an Arazzo 1.0 step that the `struct` rule already reported.
+- Fixed an issue where the `struct` rule did not report a step of an Arazzo 1.1 description that had an empty `dependsOn` list.
+- Updated @redocly/config to v0.87.0.
+
 ## 2.90.0
 
 ### Minor Changes

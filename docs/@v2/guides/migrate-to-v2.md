@@ -1,3 +1,8 @@
+---
+seo:
+  description: Upgrade from Redocly CLI v1.x to v2.x with breaking changes for configuration, rules, ES Modules plugins, YAML parsing, build-docs, and bundle.
+---
+
 # Migrate to Redocly CLI v2.x from v1.x
 
 Redocly CLI v2 introduces improved architecture and removes deprecated features to make the tool easier to maintain and extend.
