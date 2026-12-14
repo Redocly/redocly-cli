@@ -146,6 +146,7 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   - `SCHEMA_CHECK`: Verifies if the response body schema matches what is defined in the provided OpenAPI description.
     The check also fails when the response has a property that the schema does not describe, unless the schema allows it with `additionalProperties` or `unevaluatedProperties`.
     To accept such properties, use the `--allow-additional-properties` option.
+    For an OpenAPI 3.0 description, the check reads the schemas as JSON Schema draft 4, as the lint rules do.
     Respect also validates the `format` keyword, with the same formats as the lint rules:
 
     - date and time: `date`, `time`, `date-time`, `iso-time`, `iso-date-time`, `duration`
@@ -254,15 +255,15 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 - --allow-additional-properties
 - boolean
 - Accepts response properties that the schema does not describe.
-  By default, `SCHEMA_CHECK` accepts only the properties that the schema describes, as the lint rules that check examples do.
-  A response with any other property fails the check, which shows that the API returns more than its description says.
+  By default, `SCHEMA_CHECK` accepts only the properties that the schema describes, as the [`no-invalid-media-type-examples`](../rules/oas/no-invalid-media-type-examples.md) rule does by default.
+  A failure means that the API returns properties that its description doesn't list.
   A schema that sets `additionalProperties` or `unevaluatedProperties` keeps its own setting.
 
-  With this option, the check follows JSON Schema and accepts a property that the schema does not describe.
-  A schema that sets `additionalProperties: false` or `unevaluatedProperties: false` still rejects it.
+  With this option, the check follows the JSON Schema default and accepts such properties.
+  A schema that sets `additionalProperties: false` or `unevaluatedProperties: false` rejects them with or without the option.
   The option applies to every workflow of the run.
 
-  For example, the following command accepts response properties that the description does not list:
+  For example, the following command accepts response properties that the schema doesn't describe:
 
   `npx @redocly/cli@latest respect test-file.yaml --allow-additional-properties`
 
