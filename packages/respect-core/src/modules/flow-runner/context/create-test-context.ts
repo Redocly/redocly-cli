@@ -137,7 +137,7 @@ export function collectSecretValues(
   if (inputValue === undefined) return;
 
   if (schema.format === 'password' && inputValue) {
-    ctx.secretsSet.add(inputValue);
+    ctx.secretsSet.add(String(inputValue));
   }
 
   if (schema.properties) {
