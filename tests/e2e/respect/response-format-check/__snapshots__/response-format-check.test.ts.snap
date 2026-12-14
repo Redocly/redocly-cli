@@ -21,7 +21,7 @@ exports[`should report a response value that does not match its format 1`] = `
       FORMAT must match format "date-time"
       
       > 1 | "A classic Italian tiramisu layered with mascarpone and espresso"
-      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ 👈🏽  format must match format "date-time"
+          | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ 👈🏽  format must match format "date-time"
       
        
   Summary for response-format-check.arazzo.yaml
