@@ -236,13 +236,7 @@ export async function prepareRequest(
     querystringMediaTypeObject
   );
 
-  for (const { schema, name, in: location } of operationParameters) {
-    if (location) {
-      collectSecretValues(ctx, schema, groupParametersValuesByName(evaluatedParameters, location), [
-        name,
-      ]);
-    }
-  }
+  collectParameterSecrets(ctx, operationParameters, evaluatedParameters);
 
   const evaluatedHeaders = groupParametersValuesByName(evaluatedParameters, 'header');
   // The request is sent with the content type of this header, so it decides how the body is encoded.
@@ -330,6 +324,21 @@ function dropGeneratedQueryConflicts(
         (parameter.in === 'query' && hasExplicitQuerystring)
       )
   );
+}
+
+// Header names are case-insensitive, so a header value is grouped and found by its lowercase name.
+function collectParameterSecrets(
+  ctx: TestContext,
+  describedParameters: Oas3Parameter[],
+  parameters: ParameterWithIn[]
+) {
+  for (const { schema, name, in: location } of describedParameters) {
+    if (location) {
+      collectSecretValues(ctx, schema, groupParametersValuesByName(parameters, location), [
+        location === 'header' ? name.toLowerCase() : name,
+      ]);
+    }
+  }
 }
 
 // Password fields of a described query string are secrets, the same as password query parameters.

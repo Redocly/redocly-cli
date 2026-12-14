@@ -28,7 +28,7 @@ afterAll(() => {
   server.close();
 });
 
-test('should mask a password parameter of the path item and a password parameter set by a runtime expression, but not a parameter the operation overrides', async () => {
+test('should mask a password parameter of the path item, set by a runtime expression, or with a mixed-case header name, but not a parameter the operation overrides', async () => {
   const indexEntryPoint = join(process.cwd(), 'packages/cli/lib/index.js');
   const fixturesPath = join(__dirname, 'mask-parameter-secrets.arazzo.yaml');
   const serverUrl = `http://127.0.0.1:${port}`;
@@ -47,6 +47,7 @@ test('should mask a password parameter of the path item and a password parameter
   expect(receivedUrls).toEqual([
     '/orders/ord_path_item_secret',
     '/orders/ord_runtime_expression_secret',
+    '/orders/ord_path_item_secret',
     '/orders/ord_01h1s5z6vf2mm1mz3hevnn9va7',
   ]);
   expect(result.replaceAll(serverUrl, 'http://127.0.0.1:<port>')).toMatchSnapshot();
