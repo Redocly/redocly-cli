@@ -11,6 +11,7 @@
 import {
   allOperations,
   type ApiModel,
+  type DiscriminatorModel,
   type PropertyModel,
   type ScalarKind,
   type SchemaMetadata,
@@ -56,7 +57,7 @@ function baseExpression(schema: SchemaModel, byName: SchemaByName, indent: strin
     case 'enum':
       return enumExpression(schema.values);
     case 'union':
-      return unionExpression(schema.members, byName, indent);
+      return unionExpression(schema.members, schema.discriminator, byName, indent);
     case 'intersection':
       return schema.members
         .map((member) => schemaToZodExpression(member, byName, indent))
@@ -116,10 +117,84 @@ function enumExpression(values: Array<string | number | boolean>): string {
 }
 
 /** `z.union([…])`; a single member collapses to that member's expression. */
-function unionExpression(members: SchemaModel[], byName: SchemaByName, indent: string): string {
+function unionExpression(
+  members: SchemaModel[],
+  discriminator: DiscriminatorModel | undefined,
+  byName: SchemaByName,
+  indent: string
+): string {
   const exprs = members.map((member) => schemaToZodExpression(member, byName, indent));
   if (exprs.length === 1) return exprs[0];
-  return `z.union([${exprs.join(', ')}])`;
+  return (
+    discriminatedUnionExpression(members, discriminator, byName) ?? `z.union([${exprs.join(', ')}])`
+  );
+}
+
+/**
+ * `z.discriminatedUnion(…)` when the union declares a discriminator whose mapping covers
+ * exactly its members, and every member pins the discriminator as a required literal or
+ * enum that allows its mapped values. Otherwise `undefined`, and the union stays `z.union`
+ * (a member where the property is optional still accepts values without it).
+ * zod cannot read the discriminant through `z.lazy` or an `allOf` intersection, so each
+ * member gets one option that pipes a loose object carrying its literal values into the
+ * member schema.
+ */
+function discriminatedUnionExpression(
+  members: SchemaModel[],
+  discriminator: DiscriminatorModel | undefined,
+  byName: SchemaByName
+): string | undefined {
+  if (!discriminator?.mapping.length) return undefined;
+  const valuesByMember = new Map<string, string[]>();
+  for (const member of members) {
+    if (member.kind !== 'ref' || valuesByMember.has(member.name)) return undefined;
+    valuesByMember.set(member.name, []);
+  }
+  for (const entry of discriminator.mapping) {
+    const values = valuesByMember.get(entry.schemaName);
+    if (!values) return undefined;
+    values.push(entry.value);
+  }
+  for (const [name, values] of valuesByMember) {
+    if (!values.length) return undefined;
+    const target = byName.get(name);
+    const pinned = target && pinnedValues(target, discriminator.propertyName);
+    if (!pinned || !values.every((value) => pinned.includes(value))) return undefined;
+  }
+
+  const key = propertyKeyText(discriminator.propertyName);
+  const options = [...valuesByMember].map(([name, values]) => {
+    const literal =
+      values.length === 1
+        ? codeLiteral(values[0])
+        : `[${values.map((value) => codeLiteral(value)).join(', ')}]`;
+    return `z.looseObject({ ${key}: z.literal(${literal}) }).pipe(z.lazy(() => ${schemaConstName(name)}))`;
+  });
+  return `z.discriminatedUnion(${codeLiteral(discriminator.propertyName)}, [${options.join(', ')}])`;
+}
+
+/**
+ * The values a schema pins a required property to (a literal or an enum), looking at its
+ * inline object and the inline objects of an `allOf` intersection. Refs are not followed.
+ */
+function pinnedValues(
+  schema: SchemaModel,
+  propertyName: string
+): Array<string | number | boolean> | undefined {
+  if (schema.kind === 'object') {
+    const property = schema.properties.find((prop) => prop.name === propertyName);
+    if (!property?.required) return undefined;
+    if (property.schema.kind === 'literal') return [property.schema.value];
+    if (property.schema.kind === 'enum') return property.schema.values;
+    return undefined;
+  }
+  if (schema.kind === 'intersection') {
+    for (const member of schema.members) {
+      const values = pinnedValues(member, propertyName);
+      if (values) return values;
+    }
+  }
+  return undefined;
 }
 
 /**

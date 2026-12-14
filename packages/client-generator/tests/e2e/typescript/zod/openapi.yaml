@@ -39,6 +39,17 @@ paths:
                     iban: { type: string }
       responses:
         '204': { description: no content }
+  /drinks:
+    post:
+      operationId: orderDrink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Drink'
+      responses:
+        '204': { description: no content }
   /health:
     get:
       operationId: health
@@ -60,3 +71,24 @@ components:
           properties:
             name: { type: string }
             quantity: { type: integer, minimum: 1 }
+    Drink:
+      oneOf:
+        - $ref: '#/components/schemas/Coffee'
+        - $ref: '#/components/schemas/Tea'
+      discriminator:
+        propertyName: category
+        mapping:
+          coffee: '#/components/schemas/Coffee'
+          tea: '#/components/schemas/Tea'
+    Coffee:
+      type: object
+      required: [category, volume]
+      properties:
+        category: { type: string, enum: [coffee] }
+        volume: { type: integer }
+    Tea:
+      type: object
+      required: [category, temperature]
+      properties:
+        category: { type: string, enum: [tea] }
+        temperature: { type: integer }

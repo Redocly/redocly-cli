@@ -2,9 +2,9 @@
 
   Generating client for shop... 
 
-Client successfully generated: 3 files (124873 bytes) at <project>/src/shop.ts.
+Client successfully generated: 3 files (124873 bytes) at <project>./shop.ts.
 
-❌  client.cliOutput resolves to a file this run generated: <project>/src/shop.cli.ts.
+❌  client.cliOutput resolves to a file this run generated: <project>./shop.cli.ts.
    Give the composed entry its own path.
 
 
