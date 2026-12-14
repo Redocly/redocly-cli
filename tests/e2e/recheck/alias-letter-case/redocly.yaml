@@ -1,5 +1,0 @@
-extends:
-  - recheck/markdown
-apis:
-  cafe:
-    root: Cafe/openapi.yaml

@@ -248,10 +248,11 @@ To control the names, see [Configure the component names strategy](../commands/b
 
 ### Case-sensitive file paths
 
-On macOS and Windows, Redocly CLI v1 opened a file even when its path had another letter case, for example `Openapi.yaml` for `openapi.yaml`.
-Redocly CLI v2 treats file paths as [case-sensitive on every operating system](../commands/index.md#case-sensitive-file-paths).
-Such a path fails, and the error message displays the name to use.
-Write each path, including the `$ref` paths in your API descriptions, in the letter case of the name on disk.
+On macOS and Windows, Redocly CLI v1 resolved a `$ref` even when its path had another letter case, for example `./Pet.yaml` for `pet.yaml`.
+Redocly CLI v2 treats `$ref` file paths as [case-sensitive on every operating system](../commands/index.md#case-sensitive-file-paths).
+Such a `$ref` fails, and the error message displays the name to use.
+Write each `$ref` path in the letter case of the name on disk.
+Redocly CLI v2 also ignores a configuration file named in another letter case, such as `Redocly.yaml`, and displays a warning.
 
 ### Platform changes
 
@@ -311,7 +312,7 @@ paths:
 1. **Replace `undefined` assertions** with `defined: true`.
 1. **Revise `join` command usage** if your workflow relies on root-level `servers` in joined output.
 1. **Revise your YAML files** to comply with the latest YAML specification (v1.2).
-1. **Check the letter case of file paths**, including `$ref` paths, against the names on disk.
+1. **Check the letter case** of `$ref` file paths and of the `redocly.yaml` file name against the names on disk.
 1. **Revise `build-docs` usage**: replace `--theme.openapi` with `--openapi`, remove `--disableGoogleFont`, review your Redoc options and custom templates for Redoc 3, or pin the CLI version to keep the Redoc 2 output.
 1. **Update configuration structure**:
    - Replace `apiDefinitions` with `apis`

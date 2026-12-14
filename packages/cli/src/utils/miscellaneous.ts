@@ -4,7 +4,6 @@ import {
   parseYaml,
   stringifyYaml,
   isAbsoluteUrl,
-  checkPathCasing,
   isEmptyObject,
   isNotEmptyArray,
   isNotEmptyObject,
@@ -38,12 +37,6 @@ export async function getFallbackApisOrExit(
   const res = shouldFallbackToAllDefinitions
     ? fallbackToAllDefinitions(config)
     : await expandGlobsInEntrypoints(argsApis!, config);
-
-  // On Linux a path in another letter case does not exist, so it is reported here with the name to use.
-  for (const { path } of res) {
-    const casingError = isAbsoluteUrl(path) ? undefined : checkPathCasing(path, process.cwd());
-    if (casingError !== undefined) throw new HandledError(casingError);
-  }
 
   const filteredInvalidEntrypoints = res.filter(({ path }) => !isApiPathValid(path));
   if (isNotEmptyArray(filteredInvalidEntrypoints)) {
@@ -112,8 +105,6 @@ async function expandGlobsInEntrypoints(argApis: string[], config: Config) {
         if (shouldResolveGlob) {
           const data = await glob(aliasOrPath, {
             cwd: getConfigDirectory(config),
-            // The default follows the operating system: macOS and Windows ignore letter case.
-            nocase: false,
           });
 
           // `glob` returns the matches in no fixed order.

@@ -78,14 +78,9 @@ Try these with any of the other commands.
 
 ## Case-sensitive file paths
 
-Redocly CLI treats file paths as case-sensitive on every operating system, as Linux does.
-This applies to API descriptions and the files they reference, the configuration file, and the plugin and decorator paths in it.
-Write each path in the letter case of the name on disk.
-For example, if the API description file is named `openapi.yaml`, the following command fails, and the error message displays the name to use:
-
-```bash
-npx @redocly/cli@latest lint Openapi.yaml
-```
+Redocly CLI treats `$ref` file paths as case-sensitive on every operating system, as Linux does.
+Write each `$ref` path in the letter case of the name on disk.
+For example, `$ref: ./Pet.yaml` fails for a file named `pet.yaml`, and the error message displays the name to use.
 
 If `redocly.yaml` or `.redocly.lint-ignore.yaml` has a name in another letter case, Redocly CLI ignores the file and displays a warning.
 

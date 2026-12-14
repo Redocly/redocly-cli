@@ -8,7 +8,7 @@ import * as path from 'node:path';
 export function checkPathCasing(
   filePath: string,
   baseFolder: string,
-  folderEntries: Map<string, string[]> = new Map()
+  folderEntries: Map<string, string[]>
 ): string | undefined {
   const baseSegments = path.resolve(baseFolder).split(path.sep);
   const segments = path.resolve(baseFolder, filePath).split(path.sep);
@@ -17,7 +17,7 @@ export function checkPathCasing(
   let sharedSegmentsCount = 1;
   while (
     sharedSegmentsCount < baseSegments.length &&
-    baseSegments[sharedSegmentsCount].toLowerCase() === segments[sharedSegmentsCount]?.toLowerCase()
+    baseSegments[sharedSegmentsCount] === segments[sharedSegmentsCount]
   ) {
     sharedSegmentsCount++;
   }

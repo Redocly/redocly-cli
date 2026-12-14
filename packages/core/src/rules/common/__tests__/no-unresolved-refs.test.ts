@@ -147,12 +147,12 @@ describe('oas3 boolean-parameter-prefixes', () => {
           '/test':
             put:
               requestBody:
-                $ref: 'fixtures/Ref.yaml'
+                $ref: 'Ref.yaml'
             post:
               requestBody:
-                $ref: 'Fixtures/ref.yaml'
+                $ref: '../Fixtures/ref.yaml'
       `,
-      path.join(__dirname, 'foobar.yaml')
+      path.join(__dirname, 'fixtures', 'foobar.yaml')
     );
 
     const results = await lintDocument({
@@ -172,7 +172,7 @@ describe('oas3 boolean-parameter-prefixes', () => {
             {
               "pointer": "#/paths/~1test/put/requestBody",
               "reportOnKey": false,
-              "source": "foobar.yaml",
+              "source": "fixtures/foobar.yaml",
             },
           ],
           "message": "Can't resolve $ref: 'fixtures/Ref.yaml' doesn't match the letter case on disk: use 'ref.yaml' instead of 'Ref.yaml'.",
@@ -186,7 +186,7 @@ describe('oas3 boolean-parameter-prefixes', () => {
             {
               "pointer": "#/paths/~1test/post/requestBody",
               "reportOnKey": false,
-              "source": "foobar.yaml",
+              "source": "fixtures/foobar.yaml",
             },
           ],
           "message": "Can't resolve $ref: 'Fixtures/ref.yaml' doesn't match the letter case on disk: use 'fixtures' instead of 'Fixtures'.",

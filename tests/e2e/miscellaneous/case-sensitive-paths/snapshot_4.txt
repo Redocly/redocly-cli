@@ -1,6 +1,0 @@
-
-bundling openapi.yaml...
-Failed to load overlay at Overlay.yaml: 'Overlay.yaml' doesn't match the letter case on disk: use 'overlay.yaml' instead of 'Overlay.yaml'.
-
-
-Exit code: 1
