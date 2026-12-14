@@ -2036,4 +2036,47 @@ describe('prepareRequest', () => {
     expect(parameters).toEqual([]);
     expect(localCtx.$workflows[workflowName].steps['list-orders'].request?.header).toEqual({});
   });
+
+  it('should collect a password parameter of the path item as a secret', async () => {
+    const workflowName = 'get-order-workflow';
+    const step = {
+      stepId: 'get-order',
+      operationId: 'getOrderById',
+      parameters: [{ in: 'path', name: 'orderId', value: 'p:ss/w?d' }],
+      checks: [],
+    } as unknown as Step;
+
+    const localCtx = {
+      apiClient,
+      $sourceDescriptions: {
+        'cafe-api': {
+          servers: [{ url: 'https://api.cafe.redocly.com' }],
+          paths: {
+            '/orders/{orderId}': {
+              parameters: [
+                {
+                  name: 'orderId',
+                  in: 'path',
+                  required: true,
+                  schema: { type: 'string', format: 'password' },
+                },
+              ],
+              get: { operationId: 'getOrderById', responses: {} },
+            },
+          },
+        },
+      },
+      sourceDescriptions: [{ name: 'cafe-api', type: 'openapi', url: 'cafe.yaml' }],
+      workflows: [{ workflowId: workflowName, steps: [step] }],
+      $workflows: { [workflowName]: { steps: {} } },
+      $steps: {},
+      $outputs: {},
+      options: { filePath: 'test.yaml' },
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    await prepareRequest(localCtx, step, workflowName);
+
+    expect(localCtx.secretsSet).toEqual(new Set(['p:ss/w?d']));
+  });
 });

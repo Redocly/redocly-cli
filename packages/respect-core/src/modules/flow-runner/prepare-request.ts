@@ -235,9 +235,10 @@ export async function prepareRequest(
     querystringMediaTypeObject
   );
 
-  for (const param of openapiOperation?.parameters || []) {
-    const { schema, name } = param;
-    collectSecretValues(ctx, schema, groupParametersValuesByName(parameters, param.in), [name]);
+  for (const { schema, name, in: location } of describedParameters) {
+    if (location) {
+      collectSecretValues(ctx, schema, groupParametersValuesByName(parameters, location), [name]);
+    }
   }
 
   const evaluatedHeaders = groupParametersValuesByName(evaluatedParameters, 'header');
@@ -409,7 +410,7 @@ function validateQuerystringParameter(parameters: ParameterWithIn[], stepId: str
 
 function groupParametersValuesByName(
   parameters: ParameterWithIn[],
-  inValue: 'header' | 'query' | 'path' | 'cookie'
+  inValue: ParameterWithIn['in']
 ): Record<string, string | number | boolean> {
   return parameters.reduce(
     (acc, param) => {
