@@ -695,4 +695,44 @@ describe('refs inside example values', () => {
       { next: { $ref: 'https://localhost/items?page=2' } },
     ]);
   });
+
+  it('should not follow a $ref inside the content of an externalValue', async () => {
+    const fetchExample = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        text: () => Promise.resolve('{ "next": { "$ref": "https://localhost/items?page=2" } }'),
+        headers: { get: () => 'application/json' },
+      })
+    );
+    const rootDocument = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        paths:
+          /items:
+            get:
+              responses:
+                '200':
+                  description: OK
+                  content:
+                    application/json:
+                      examples:
+                        Items:
+                          externalValue: https://localhost/example.json
+      `,
+      'openapi.yaml'
+    );
+
+    const resolvedRefs = await resolveDocument({
+      rootDocument,
+      externalRefResolver: new BaseResolver({
+        http: { customFetch: fetchExample as any, headers: [] },
+      }),
+      rootType: normalizeTypes(Oas3_2Types).Root,
+    });
+
+    expect(fetchExample).toHaveBeenCalledTimes(1);
+    expect(Array.from(resolvedRefs.values()).map(({ node }) => node)).toEqual([
+      { next: { $ref: 'https://localhost/items?page=2' } },
+    ]);
+  });
 });

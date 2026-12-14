@@ -271,7 +271,7 @@ export async function resolveDocument(opts: {
   // circular object, and the pointer of such a node is different on every lap.
   const seenNodes = new Map<string, Set<unknown>>(); // key format "${type}::${absoluteRef}"
 
-  const resolvePromises: Array<Promise<void>> = [];
+  const resolvePromises: Array<Promise<unknown>> = [];
   resolveRefsInParallel(rootDocument.parsed, rootDocument, '#/', rootType);
 
   let resolved;
@@ -407,24 +407,9 @@ export async function resolveDocument(opts: {
 
       // handle example.externalValue as reference
       if (isExternalValue(node)) {
-        const promise = followRef(
-          rootNodeDocument,
-          { $ref: node.externalValue },
-          {
-            prev: null,
-            node,
-          }
-        ).then((resolvedRef) => {
-          if (resolvedRef.resolved) {
-            resolveRefsInParallel(
-              resolvedRef.node,
-              resolvedRef.document,
-              resolvedRef.nodePointer,
-              type
-            );
-          }
-        });
-        resolvePromises.push(promise);
+        resolvePromises.push(
+          followRef(rootNodeDocument, { $ref: node.externalValue }, { prev: null, node })
+        );
       }
     }
 
