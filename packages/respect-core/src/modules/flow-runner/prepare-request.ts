@@ -119,11 +119,16 @@ export async function prepareRequest(
   const contentType = stepRequestBodyContentType || requestDataFromOpenAPI?.contentType;
   // if step.parameters is defined, we do not auto-populate parameters from the openapi operation
   const generatedParameters = step.parameters ? [] : requestDataFromOpenAPI?.parameters || [];
-  // The operation-level parameters go first, because they override the ones of the path item.
+  // An operation-level parameter overrides the path item parameter with the same name and location.
   const operationParameters: Oas3Parameter[] = [
     ...(openapiOperation?.parameters || []),
     ...(openapiOperation?.pathParameters || []),
-  ];
+  ].filter(
+    (parameter, index, allParameters) =>
+      allParameters.findIndex(
+        ({ name, in: location }) => name === parameter.name && location === parameter.in
+      ) === index
+  );
   const parameters = joinParameters(
     // order is important here, the last one wins
     isPlainObject(requestBody) || Array.isArray(requestBody)
@@ -220,13 +225,9 @@ export async function prepareRequest(
 
   validateQuerystringParameter(evaluatedParameters, stepId);
 
-  const describedParameters: Oas3Parameter[] = [
-    ...(openapiOperation?.parameters || []),
-    ...(openapiOperation?.pathParameters || []),
-  ];
   const [querystringMediaType, querystringMediaTypeObject] =
     Object.entries(
-      describedParameters.find((parameter) => parameter.in === 'querystring')?.content || {}
+      operationParameters.find((parameter) => parameter.in === 'querystring')?.content || {}
     )[0] || [];
   collectQuerystringSecrets(
     ctx,
@@ -235,9 +236,11 @@ export async function prepareRequest(
     querystringMediaTypeObject
   );
 
-  for (const { schema, name, in: location } of describedParameters) {
+  for (const { schema, name, in: location } of operationParameters) {
     if (location) {
-      collectSecretValues(ctx, schema, groupParametersValuesByName(parameters, location), [name]);
+      collectSecretValues(ctx, schema, groupParametersValuesByName(evaluatedParameters, location), [
+        name,
+      ]);
     }
   }
 
