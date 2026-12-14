@@ -1,6 +1,7 @@
 import { HandledError } from '@redocly/openapi-core';
 
 import { createAuthHeaders } from '../../api/auth-headers.js';
+import { DEFAULT_FETCH_TIMEOUT } from '../../utils/constants.js';
 import type { RemoteScorecardAndPlugins, Project } from '../types.js';
 
 export type RemoteScorecardErrorReason =
@@ -105,6 +106,7 @@ async function fetchProjectConfigBySlugs({
   const projectUrl = new URL(`${residency}/api/orgs/${orgSlug}/projects/${projectSlug}`);
   const projectResponse = await fetch(projectUrl, {
     headers: createAuthHeaders(isApiKey ? { apiKey: auth } : { accessToken: auth }),
+    signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT),
   });
 
   onDebug?.(`Project fetch response status: ${projectResponse.status}`);
@@ -138,7 +140,9 @@ async function fetchPlugins(
   onDebug?.(`Fetching plugins from: ${pluginsUrl}`);
 
   try {
-    const pluginsResponse = await fetch(pluginsUrl);
+    const pluginsResponse = await fetch(pluginsUrl, {
+      signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT),
+    });
 
     onDebug?.(`Plugins fetch response status: ${pluginsResponse.status}`);
 

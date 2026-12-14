@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -27,5 +27,28 @@ describe('FileCredentialsStore', () => {
 
     await store.delete();
     await expect(store.read()).resolves.toBeNull();
+  });
+
+  it('runs one locked task at a time', async () => {
+    const events: string[] = [];
+    const task = (name: string) => async () => {
+      events.push(`${name} start`);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      events.push(`${name} end`);
+    };
+
+    await Promise.all([store.withLock(task('first')), store.withLock(task('second'))]);
+
+    expect(events).toEqual(['first start', 'first end', 'second start', 'second end']);
+  });
+
+  it('takes over a lock that a process left behind', async () => {
+    const lockPath = `${store.filePath}.lock`;
+    mkdirSync(path.dirname(lockPath), { recursive: true });
+    writeFileSync(lockPath, '12345');
+    const anHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    utimesSync(lockPath, anHourAgo, anHourAgo);
+
+    await expect(store.withLock(async () => 'done')).resolves.toBe('done');
   });
 });

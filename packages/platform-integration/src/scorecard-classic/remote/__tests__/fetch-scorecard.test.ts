@@ -277,4 +277,22 @@ describe('fetchRemoteScorecardAndPlugins', () => {
       fetchRemoteScorecardAndPlugins({ projectUrl: validProjectUrl, auth: testToken })
     ).rejects.toMatchObject({ reason: 'unreachable', message: 'fetch failed' });
   });
+
+  it('should send the project and plugins requests with a timeout', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        status: 200,
+        json: async () => ({
+          config: { scorecard: { levels: [] }, pluginsUrl: 'https://example.com/plugins.js' },
+        }),
+      })
+      .mockResolvedValueOnce({ status: 200, text: async () => '' });
+
+    await fetchRemoteScorecardAndPlugins({ projectUrl: validProjectUrl, auth: testToken });
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    for (const [, init] of mockFetch.mock.calls) {
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
 });

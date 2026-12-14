@@ -12,9 +12,21 @@ import { getProxyUrl, shouldBypassProxy } from './proxy-env.js';
 export type FetchWithTimeoutOptions = Omit<RequestInit, 'body'> & {
   body?: BodyInit | UndiciFormData;
   timeout?: number;
+  // Sends the request instead of undici, which then applies no proxy settings of its own.
+  fetch?: typeof globalThis.fetch;
 };
 
-export default async (url: string, { timeout, ...options }: FetchWithTimeoutOptions = {}) => {
+export default async (
+  url: string,
+  { timeout, fetch: callerFetch, ...options }: FetchWithTimeoutOptions = {}
+) => {
+  if (callerFetch) {
+    return callerFetch(url, {
+      signal: timeout ? AbortSignal.timeout(timeout) : undefined,
+      ...options,
+    } as RequestInit);
+  }
+
   const proxyUrl = getProxyUrl();
   const useProxy = proxyUrl && !shouldBypassProxy(url);
   let dispatcher: Agent | ProxyAgent | undefined;

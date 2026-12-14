@@ -41,7 +41,8 @@ export class PlatformApiClient implements BaseApiClient {
 
   constructor(
     protected command: string,
-    protected version: string = DEFAULT_CLI_VERSION
+    protected version: string = DEFAULT_CLI_VERSION,
+    private readonly fetch?: typeof globalThis.fetch
   ) {}
 
   public async request(url: string, options: FetchWithTimeoutOptions) {
@@ -55,6 +56,7 @@ export class PlatformApiClient implements BaseApiClient {
       const response = await fetchWithTimeout(url, {
         ...options,
         headers,
+        fetch: this.fetch,
       });
 
       this.collectSunsetWarning(response);

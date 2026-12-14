@@ -22,11 +22,13 @@ export class RedoclyOAuthDeviceFlow {
   private apiClient: PlatformApiClient;
   private clientName = 'redocly-cli';
 
+  // `fetch` replaces the package's own HTTP client, see `RedoclyOAuthClient`.
   constructor(
     private baseUrl: string,
-    version?: string
+    version?: string,
+    fetch?: typeof globalThis.fetch
   ) {
-    this.apiClient = new PlatformApiClient('login', version);
+    this.apiClient = new PlatformApiClient('login', version, fetch);
   }
 
   // `onDeviceCode` gets the URL and code to show the user before the browser opens and polling starts.

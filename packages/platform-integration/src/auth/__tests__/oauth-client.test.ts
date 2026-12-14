@@ -210,13 +210,51 @@ describe('RedoclyOAuthClient', () => {
       });
     });
 
-    it('returns offline when neither the session check nor the refresh reaches the platform', async () => {
+    it('returns offline without a refresh when the session check does not reach the platform', async () => {
+      const refreshToken = vi.fn();
+      mockDeviceFlow({ getTokenStatus: vi.fn().mockResolvedValue('unreachable'), refreshToken });
+
+      await expect(storeClient.getAuthState(mockBaseUrl)).resolves.toEqual({ status: 'offline' });
+      expect(refreshToken).not.toHaveBeenCalled();
+    });
+
+    it('returns offline when the refresh does not reach the platform', async () => {
       mockDeviceFlow({
-        getTokenStatus: vi.fn().mockResolvedValue('unreachable'),
+        getTokenStatus: vi.fn().mockResolvedValue('expired'),
         refreshToken: vi.fn().mockRejectedValue(new TypeError('fetch failed')),
       });
 
       await expect(storeClient.getAuthState(mockBaseUrl)).resolves.toEqual({ status: 'offline' });
+    });
+
+    it('refreshes under the store lock and uses the token that another process stored while it waited', async () => {
+      const otherProcess = new RedoclyOAuthClient('1.2.3', store);
+      const refreshToken = vi.fn();
+      mockDeviceFlow({
+        run: vi.fn().mockResolvedValue({
+          ...credentials,
+          access_token: 'other-token',
+          refresh_token: 'other-refresh',
+        }),
+        getTokenStatus: vi.fn().mockResolvedValueOnce('expired').mockResolvedValue('valid'),
+        refreshToken,
+      });
+      let lockCount = 0;
+      const lockingClient = new RedoclyOAuthClient('1.2.3', {
+        ...store,
+        withLock: async (task) => {
+          lockCount++;
+          await otherProcess.login(mockBaseUrl);
+          return task();
+        },
+      });
+
+      await expect(lockingClient.getAuthState(mockBaseUrl)).resolves.toEqual({
+        status: 'authorized',
+        token: 'other-token',
+      });
+      expect(lockCount).toBe(1);
+      expect(refreshToken).not.toHaveBeenCalled();
     });
 
     it('refreshes an expired token and saves the new credentials', async () => {
