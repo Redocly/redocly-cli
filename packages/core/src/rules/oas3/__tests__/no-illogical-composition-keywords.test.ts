@@ -1,9 +1,13 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { outdent } from 'outdent';
 
 import { parseYamlToDocument, replaceSourceWithRef } from '../../../../__tests__/utils.js';
 import { createConfig } from '../../../config/index.js';
 import { lintDocument } from '../../../lint.js';
 import { BaseResolver } from '../../../resolve.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 describe('Oas3 no-illogical-composition-keywords', () => {
   describe('oneOf', () => {
@@ -1620,6 +1624,199 @@ describe('Oas3 no-illogical-composition-keywords', () => {
       });
 
       expect(replaceSourceWithRef(results)).toEqual([]);
+    });
+
+    it('should not report a single-schema allOf declaring a subtype in its own file', async () => {
+      const document = parseYamlToDocument(
+        outdent`
+          openapi: 3.1.0
+          info:
+            title: Cafe
+            version: '1.0'
+          paths: {}
+          components:
+            schemas:
+              OrderItem:
+                type: object
+                properties:
+                  beverage:
+                    $ref: './fixtures/no-illogical-composition-keywords/Beverage.yaml'
+        `,
+        __dirname + '/foobar.yaml'
+      );
+
+      const results = await lintDocument({
+        externalRefResolver: new BaseResolver(),
+        document,
+        config: await createConfig({
+          rules: { 'no-illogical-composition-keywords': 'error' },
+        }),
+      });
+
+      expect(replaceSourceWithRef(results)).toEqual([]);
+    });
+
+    it('should report a single-schema allOf that wraps a discriminated schema inside a property', async () => {
+      const document = parseYamlToDocument(
+        outdent`
+          openapi: 3.1.0
+          info:
+            title: Cafe
+            version: '1.0'
+          paths: {}
+          components:
+            schemas:
+              MenuItem:
+                type: object
+                required: [category]
+                properties:
+                  category:
+                    type: string
+                discriminator:
+                  propertyName: category
+              OrderItem:
+                type: object
+                properties:
+                  menuItem:
+                    allOf:
+                      - $ref: '#/components/schemas/MenuItem'
+        `,
+        'foobar.yaml'
+      );
+
+      const results = await lintDocument({
+        externalRefResolver: new BaseResolver(),
+        document,
+        config: await createConfig({
+          rules: { 'no-illogical-composition-keywords': 'error' },
+        }),
+      });
+
+      expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+        [
+          {
+            "location": [
+              {
+                "pointer": "#/components/schemas/OrderItem/properties/menuItem/allOf",
+                "reportOnKey": true,
+                "source": "foobar.yaml",
+              },
+            ],
+            "message": "\`allOf\` should have at least two schemas. Use the schema directly instead.",
+            "ruleId": "no-illogical-composition-keywords",
+            "severity": "error",
+            "suggest": [],
+          },
+        ]
+      `);
+    });
+
+    it('should not report a single-schema allOf that a later $ref points to', async () => {
+      const document = parseYamlToDocument(
+        outdent`
+          openapi: 3.1.0
+          info:
+            title: Cafe
+            version: '1.0'
+          paths: {}
+          components:
+            schemas:
+              MenuItem:
+                type: object
+                required: [category]
+                properties:
+                  category:
+                    type: string
+                discriminator:
+                  propertyName: category
+              OrderItem:
+                type: object
+                properties:
+                  menuItem:
+                    allOf:
+                      - $ref: '#/components/schemas/MenuItem'
+              Receipt:
+                type: object
+                properties:
+                  item:
+                    $ref: '#/components/schemas/OrderItem/properties/menuItem'
+        `,
+        'foobar.yaml'
+      );
+
+      const results = await lintDocument({
+        externalRefResolver: new BaseResolver(),
+        document,
+        config: await createConfig({
+          rules: { 'no-illogical-composition-keywords': 'error' },
+        }),
+      });
+
+      expect(replaceSourceWithRef(results)).toEqual([]);
+    });
+
+    it('should report a single-schema allOf that wraps a discriminated oneOf', async () => {
+      const document = parseYamlToDocument(
+        outdent`
+          openapi: 3.1.0
+          info:
+            title: Cafe
+            version: '1.0'
+          paths: {}
+          components:
+            schemas:
+              AnyMenuItem:
+                allOf:
+                  - $ref: '#/components/schemas/MenuItem'
+              MenuItem:
+                discriminator:
+                  propertyName: category
+                oneOf:
+                  - $ref: '#/components/schemas/Beverage'
+                  - $ref: '#/components/schemas/Dessert'
+              Beverage:
+                type: object
+                required: [category]
+                properties:
+                  category:
+                    type: string
+                    enum: [beverage]
+              Dessert:
+                type: object
+                required: [category]
+                properties:
+                  category:
+                    type: string
+                    enum: [dessert]
+        `,
+        'foobar.yaml'
+      );
+
+      const results = await lintDocument({
+        externalRefResolver: new BaseResolver(),
+        document,
+        config: await createConfig({
+          rules: { 'no-illogical-composition-keywords': 'error' },
+        }),
+      });
+
+      expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+        [
+          {
+            "location": [
+              {
+                "pointer": "#/components/schemas/AnyMenuItem/allOf",
+                "reportOnKey": true,
+                "source": "foobar.yaml",
+              },
+            ],
+            "message": "\`allOf\` should have at least two schemas. Use the schema directly instead.",
+            "ruleId": "no-illogical-composition-keywords",
+            "severity": "error",
+            "suggest": [],
+          },
+        ]
+      `);
     });
 
     it('should report an empty allOf', async () => {

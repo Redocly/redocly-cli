@@ -147,11 +147,13 @@ export async function handleGenerateClient({
   );
   if (argv.api === undefined) {
     if (argv.output) {
+      generateClientTelemetry.generate_client_error_category = 'output-for-many-apis';
       throw new HandledError(
         `\n❌  --output can't target multiple APIs. Set \`clientOutput\` under each api in redocly.yaml, or pass a single <api>.\n`
       );
     }
     if (optedIn.length === 0) {
+      generateClientTelemetry.generate_client_error_category = 'no-api';
       throw new HandledError(
         `\n❌  No API to generate. Add a \`client\` block or \`clientOutput\` under an \`apis:\` entry, or pass <api> (a file/URL or an \`apis:\` alias).\n`
       );
@@ -180,6 +182,7 @@ export async function handleGenerateClient({
     (outputPath, index) => outputPaths.indexOf(outputPath) !== index
   );
   if (repeatedOutputPath) {
+    generateClientTelemetry.generate_client_error_category = 'output-conflict';
     throw new HandledError(
       `\n❌  Two APIs write to the same path: ${repeatedOutputPath}.\n   Give each api a distinct \`clientOutput\`.\n`
     );
@@ -253,19 +256,22 @@ async function generateApiClient(
   const outputPath = getOutputPath(entry, run);
 
   if (!outputPath.endsWith('.ts')) {
+    generateClientTelemetry.generate_client_error_category = 'output-extension';
     throw new HandledError(
-      `\n❌  output must point at a TypeScript file (ending in .ts).\n   Got: ${outputPath}\n`
+      `\n❌  output must be a path that ends in .ts.\n   The python, go, php, and java generators write a file with their own extension beside it.\n   Got: ${outputPath}\n`
     );
   }
   // The check before the first write compares only the client files of the apis.
   // A client file can also land on a sibling module (`.zod.ts`, `.cli.ts`, …) of an earlier api.
   if (seenOutputs.has(outputPath)) {
+    generateClientTelemetry.generate_client_error_category = 'output-conflict';
     throw new HandledError(
       `\n❌  Two APIs write to the same path: ${outputPath}.\n   Give each api a distinct \`clientOutput\`.\n`
     );
   }
   seenOutputs.add(outputPath);
   if (clientConfig.serverUrl !== undefined && !isValidServerUrl(clientConfig.serverUrl)) {
+    generateClientTelemetry.generate_client_error_category = 'server-url';
     throw new HandledError(
       `\n❌  serverUrl must be an absolute URL (https://api.example.com) or a root-relative path (/v1) — set via --server-url or the \`client\` block in redocly.yaml.\n   Got: ${clientConfig.serverUrl}\n`
     );
@@ -365,7 +371,8 @@ export function collectGeneratorUsage(
   const toolkitImports = new Set(generateClientTelemetry.generate_client_toolkit_imports ?? []);
   const ejected = new Set(generateClientTelemetry.generate_client_ejected_generators ?? []);
   let customCount = generateClientTelemetry.generate_client_custom_generators_count ?? 0;
-  for (const entry of entries) {
+  // Without a generator in the options, the command generates the `typescript` client.
+  for (const entry of entries.length ? entries : ['typescript']) {
     if (BUILTIN_GENERATOR_NAMES.has(entry)) {
       builtins.add(entry);
       continue;

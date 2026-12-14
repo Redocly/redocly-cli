@@ -3,7 +3,10 @@ import { bgRed, inverse } from 'colorette';
 
 import { UnexpectedError, StatusCodeError } from '../modules/checks/checks.js';
 import { resolvePath } from '../modules/context-parser/index.js';
-import { getResponseSchema } from '../modules/description-parser/index.js';
+import {
+  getResponseHeadersSchema,
+  getResponseSchema,
+} from '../modules/description-parser/index.js';
 import { collectSecretValues, type RequestData } from '../modules/flow-runner/index.js';
 import {
   getVerboseLogs,
@@ -438,6 +441,23 @@ export class ApiFetcher implements IFetcher {
     });
 
     collectSecretValues(ctx, responseSchema, transformedBody);
+
+    const responseHeadersSchema = getResponseHeadersSchema({
+      statusCode: fetchResult.status,
+      descriptionResponses: openapiOperation?.responses,
+    });
+    // Each `Set-Cookie` is its own entry, which `Object.fromEntries` would collapse to the last one.
+    for (const [name, value] of fetchResult.headers?.entries() || []) {
+      collectSecretValues(ctx, responseHeadersSchema, { [name]: value });
+
+      // A later request sends the cookie back as its value alone, without the attributes.
+      if (name === 'set-cookie' && ctx.secretsSet.has(value)) {
+        const [cookie] = value.split(';');
+        const separator = cookie.indexOf('=');
+        const cookieValue = separator === -1 ? '' : cookie.slice(separator + 1).trim();
+        if (cookieValue) ctx.secretsSet.add(cookieValue);
+      }
+    }
 
     const foundResponseBodySecrets = findPotentiallySecretObjectFields(transformedBody);
     for (const secretItem of foundResponseBodySecrets) {

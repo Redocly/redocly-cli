@@ -1,20 +1,12 @@
 import { parseRuntimeExpression } from '../../runtime-expressions/index.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
-
-// An expression embedded in a string, such as `{$sourceDescriptions.<name>.url}` in
-// `{$sourceDescriptions.<name>.url}#/paths/~1orders~1{orderId}/get`. Spaces can surround it.
-// A group without `$`, such as the path template `{orderId}`, is not an expression.
-const EMBEDDED_EXPRESSION = /\{\s*(\$[^{}]*)\}/g;
+import { embeddedExpressions } from '../utils.js';
 
 const STEP_PATH_FIELDS = [
   'operationPath',
   'channelPath', // added in Arazzo 1.1
 ] as const;
-
-function embeddedExpressions(text: string): string[] {
-  return Array.from(text.matchAll(EMBEDDED_EXPRESSION), ([, expression]) => expression.trimEnd());
-}
 
 export const SpecNoInvalidRuntimeExpressions: Arazzo1Rule = () => {
   // The value can have a wrong type: this rule also runs on a description that `struct` rejects.

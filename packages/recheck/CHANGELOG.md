@@ -1,5 +1,38 @@
 # @redocly/recheck
 
+## 2.91.0
+
+### Patch Changes
+
+- Fixed an issue where an empty pattern in a rule's `appliesTo`, `excludes`, or `exceptions` stopped the `recheck` command or turned the rule off instead of giving a configuration error.
+- Fixed an issue where the `recheck` command accepted an invalid value in a rule under `recheck.apiDescriptions.rules` instead of giving a configuration error.
+- Made the `recheck` command faster on projects with many Markdown files.
+- Updated @redocly/openapi-core to v2.91.0.
+
+## 2.90.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.90.0.
+
+## 2.89.0
+
+### Minor Changes
+
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.89.0.
+
+## 2.88.0
+
+### Patch Changes
+
+- Fixed an issue where the `recheck/ul-indent` rule reported a list that was aligned with the content of an indented Markdoc tag.
+- Updated @redocly/openapi-core to v2.88.0.
+
 ## 2.87.0
 
 ### Patch Changes

@@ -49,6 +49,10 @@ const operations = [
   { name: 'Check Config', file: 'benchmark_check-config.json' },
 ];
 
+if (fs.existsSync('benchmark_recheck.json')) {
+  operations.push({ name: 'Recheck', file: 'benchmark_recheck.json' });
+}
+
 const columns = operations.map(({ name, file }) => {
   const data = loadResults(file);
   return { name, data, fastest: findFastest(data) };

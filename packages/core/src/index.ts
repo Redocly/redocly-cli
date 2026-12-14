@@ -10,6 +10,21 @@ export { keysOf } from './utils/keys-of.js';
 export { pause } from './utils/pause.js';
 export { pluralize } from './utils/pluralize.js';
 export { isPropertyExcludedFromTarget, toAjvSchema } from './utils/to-ajv-schema.js';
+export {
+  getSchemaPropertyNames,
+  getSchemaPropertyPaths,
+  getValuePropertyPaths,
+} from './utils/schema-property-paths.js';
+export {
+  addCoverageEntry,
+  getCoverageTotals,
+  markCoverageEntry,
+  type CoverageCount,
+  type CoverageEntries,
+  type CoverageEntry,
+  type CoverageItem,
+  type CoverageTotals,
+} from './utils/coverage-entries.js';
 export { capitalize } from './utils/capitalize.js';
 export { readFileFromUrl } from './utils/read-file-from-url.js';
 export { slash } from './utils/slash.js';
@@ -21,7 +36,7 @@ export { Oas3_2Types } from './types/oas3_2.js';
 export { AsyncApi2Types } from './types/asyncapi2.js';
 export { AsyncApi3Types } from './types/asyncapi3.js';
 export { Arazzo1Types } from './types/arazzo.js';
-export { Arazzo1_1Types } from './types/arazzo1_1.js';
+export { Arazzo1_1Types, isSelectorObject } from './types/arazzo1_1.js';
 export { Overlay1Types } from './types/overlay.js';
 export { OpenRpcTypes } from './types/openrpc.js';
 export { ConfigTypes, createConfigTypes } from './types/redocly-yaml.js';

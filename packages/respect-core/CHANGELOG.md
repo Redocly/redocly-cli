@@ -1,5 +1,53 @@
 # @redocly/respect-core
 
+## 2.91.0
+
+### Minor Changes
+
+- Added an experimental `--coverage` option to the `respect` command, which displays how much of each OpenAPI source description the executed steps covered.
+  Use it with `--verbose` to list what no step covered, or with `--json-output` to save the coverage in the JSON logs.
+- Added `format` validation to the workflow inputs check in Respect.
+  An input that does not match its `format`, such as `format: date`, produces a warning, and the workflow still runs.
+
+### Patch Changes
+
+- Fixed an issue where the response schema check in Respect failed with the `compare is not a function` error when the schema used `formatMinimum` or another format comparison keyword.
+  Respect ignores these keywords because they are not part of JSON Schema.
+- Fixed an issue where Respect cut off `--input` and `--server` values, and values in a `Cookie` header parameter, at the second `=` character, such as the padding of a base64 token.
+- Updated @redocly/openapi-core to v2.91.0.
+
+## 2.90.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.90.0.
+
+## 2.89.0
+
+### Minor Changes
+
+- Added the `spec-reusableObject-reference-defined` rule for Arazzo descriptions.
+  The rule reports a Reusable Object whose `reference` does not link to a parameter, a success action, or a failure action defined in `components`.
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+
+### Patch Changes
+
+- Fixed an issue where Respect could not resolve a Reusable Object that referenced a component whose name contains a dot, such as `$components.parameters.page.size`.
+- Updated @redocly/openapi-core to v2.89.0.
+
+## 2.88.0
+
+### Patch Changes
+
+- Fixed an issue where the `spec-step-operationId-resolved` rule did not report a step with a plain `operationId` in an Arazzo description that defined several non-`arazzo` source descriptions.
+  Use the `$sourceDescriptions.<name>.<operationId>` form in such a description.
+- Fixed an issue where the `outputs-defined` rule did not check the `context` of a criterion for references to a step, a workflow, or an output that is not defined.
+- Fixed an issue where `lint` reported an output whose name contains a dot, such as `order.status`, as not defined, and `respect` failed to read its value.
+- Fixed an issue where Respect did not mask a response header described with `format: password`.
+- Fixed an issue where Respect did not mask a `format: password` value nested under `allOf`, `anyOf`, `oneOf` or array `items`.
+- Updated @redocly/openapi-core to v2.88.0.
+
 ## 2.87.0
 
 ### Patch Changes

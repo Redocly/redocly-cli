@@ -18,8 +18,9 @@ describe('skills', () => {
   let home: string;
   let project: string;
 
+  // The tests do not reach redocly.com: the unit tests of `skills.ts` cover the website skills.
   function runSkills(args: string[] = []) {
-    return getCommandOutput(getParams(indexEntryPoint, ['skills', ...args]), {
+    return getCommandOutput(getParams(indexEntryPoint, ['skills', '--cli-only', ...args]), {
       testPath: project,
       env: {
         HOME: home,

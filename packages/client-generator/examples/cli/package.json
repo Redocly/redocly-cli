@@ -10,6 +10,6 @@
     "@redocly/cli": "latest",
     "tsx": "^4.19.0",
     "typescript": "^5.5.0",
-    "zod": "^4.0.0"
+    "zod": "^4.6.6"
   }
 }

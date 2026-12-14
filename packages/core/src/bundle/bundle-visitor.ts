@@ -18,6 +18,7 @@ import { type OasRef, type Oas3Discriminator, type Oas3Example } from '../typing
 import { componentNameFromTitle } from '../utils/component-name-from-title.js';
 import { dequal } from '../utils/dequal.js';
 import { effectiveRefTarget } from '../utils/effective-ref-target.js';
+import { isPlainObject } from '../utils/is-plain-object.js';
 import { makeRefId } from '../utils/make-ref-id.js';
 import { type Oas3Visitor, type Oas2Visitor } from '../visitors.js';
 import { type UserContext, type ResolveResult, type NonUndefined, type Problem } from '../walk.js';
@@ -25,6 +26,13 @@ import { type ComponentNamesStrategy } from './bundle-document.js';
 
 type ComponentTarget = { node: unknown; location: Location };
 type ComponentsGroup = Record<string, unknown>;
+
+function containsNode(tree: unknown, node: unknown, seenNodes = new Set<unknown>()): boolean {
+  if (tree === node) return true;
+  if (!(isPlainObject(tree) || Array.isArray(tree)) || seenNodes.has(tree)) return false;
+  seenNodes.add(tree);
+  return Object.values(tree).some((child) => containsNode(child, node, seenNodes));
+}
 
 export function mapTypeToComponent(typeName: string, version: SpecMajorVersion) {
   switch (version) {
@@ -139,6 +147,8 @@ export function makeBundleVisitor({
   let rootLocation: Location;
 
   const firstSchemaLocationByName = new Map<string, Location>();
+  const componentRefByNode = new Map<unknown, string>();
+  const circularRefs: Array<{ node: OasRef; target: ComponentTarget; ctx: UserContext }> = [];
 
   const schemaComponentType = mapTypeToComponent('Schema', version)!;
 
@@ -155,8 +165,9 @@ export function makeBundleVisitor({
         if (
           target.location.source === rootDocument.source &&
           target.location.source === ctx.location.source &&
-          ctx.type.name !== 'scalar' &&
-          !dereference
+          !dereference &&
+          // A scalar $ref is not a reference per spec, so copy it unless the copy contains itself.
+          (ctx.type.name !== 'scalar' || containsNode(target.node, node))
         ) {
           // Normalize explicit self-file refs (api.yaml#/x -> #/x). Already-internal refs
           // stay as authored: rewriting them would collapse $ref chains, and AsyncAPI 3
@@ -174,6 +185,14 @@ export function makeBundleVisitor({
         }
 
         const componentType = mapTypeToComponent(ctx.type.name, version);
+
+        // A $ref that its target contains gets the $ref of the component that the target is saved to,
+        // or a copy of the target when no component holds it.
+        if (!componentType && !dereference && containsNode(target.node, node)) {
+          circularRefs.push({ node, target, ctx });
+          return;
+        }
+
         if (!componentType) {
           replaceRef(node, target, ctx);
         } else {
@@ -221,6 +240,16 @@ export function makeBundleVisitor({
           components = root.components = root.components || {};
         } else if (version === 'openrpc1') {
           components = root.components = root.components || {};
+        }
+      },
+      leave() {
+        for (const { node, target, ctx } of circularRefs) {
+          const componentRef = componentRefByNode.get(target.node);
+          if (componentRef) {
+            node.$ref = componentRef;
+          } else {
+            replaceRef(node, target, ctx);
+          }
         }
       },
     },
@@ -291,16 +320,10 @@ export function makeBundleVisitor({
     components[componentType] = components[componentType] || {};
     const name = getComponentName(target, componentType, ctx);
     components[componentType][name] = target.node;
-    if (
-      version === 'oas3' ||
-      version === 'async2' ||
-      version === 'async3' ||
-      version === 'openrpc1'
-    ) {
-      return `#/components/${componentType}/${name}`;
-    } else {
-      return `#/${componentType}/${name}`;
-    }
+    const componentRef =
+      version === 'oas2' ? `#/${componentType}/${name}` : `#/components/${componentType}/${name}`;
+    componentRefByNode.set(target.node, componentRef);
+    return componentRef;
   }
 
   function isEqualOrEqualRef(node: unknown, target: ComponentTarget, ctx: UserContext) {

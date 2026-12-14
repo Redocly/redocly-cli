@@ -1,6 +1,22 @@
+import type { SelectorObject } from '../typings/arazzo.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
 import { Arazzo1Types } from './arazzo.js';
 import type { NodeType } from './index.js';
+
+const SELECTOR_TYPES = ['jsonpath', 'xpath', 'jsonpointer'];
+
+// A literal object is a Selector Object only when it has all three of its fields.
+export function isSelectorObject(value: unknown): value is SelectorObject {
+  if (
+    !isPlainObject(value) ||
+    typeof value.context !== 'string' ||
+    typeof value.selector !== 'string'
+  ) {
+    return false;
+  }
+  const type = isPlainObject(value.type) ? value.type.type : value.type;
+  return typeof type === 'string' && SELECTOR_TYPES.includes(type);
+}
 
 const Root: NodeType = {
   ...Arazzo1Types.Root,
@@ -14,8 +30,11 @@ const Root: NodeType = {
     },
     $self: {
       type: 'string',
+      pattern: /^[^#]*$/,
+      patternMessage:
+        'The `$self` field must not contain a fragment identifier (the part that starts with `#`).',
       description:
-        'This string MUST be in the form of a URI-reference as defined by [RFC3986] Section 4.1. The $self field provides the self-assigned URI of this document, which also serves as its base URI in accordance with [RFC3986] Section 5.1.1.',
+        'This string MUST be in the form of a URI-reference as defined by [RFC3986] Section 4.1. The $self field provides the self-assigned URI of this document, which also serves as its base URI in accordance with [RFC3986] Section 5.1.1. The $self URI MUST NOT contain a fragment identifier.',
     },
   },
 };
@@ -129,9 +148,14 @@ const Step: NodeType = {
     dependsOn: {
       type: 'array',
       items: { type: 'string' },
+      minItems: 1,
       description:
         'A list of steps that MUST be completed before this step can be executed. Each value provided MUST be a stepId.',
     },
+  },
+  // a channel has no direction, so a step that references one must say whether it sends or receives
+  required(value) {
+    return value?.channelPath === undefined ? ['stepId'] : ['stepId', 'action'];
   },
   requiredOneOf: ['x-operation', 'operationId', 'operationPath', 'channelPath', 'workflowId'],
 };
@@ -249,6 +273,16 @@ const Outputs: NodeType = {
     'A map between a friendly name and a dynamic output value defined using a Runtime Expression or a Selector Object. The name MUST use keys that match the regular expression: ^[a-zA-Z0-9_.-]+$.',
 };
 
+const RequestBody: NodeType = {
+  ...Arazzo1Types.RequestBody,
+  properties: {
+    ...Arazzo1Types.RequestBody.properties,
+    // A request body can be any literal value, so only an object that Respect evaluates as a
+    // Selector Object is read as one.
+    payload: (value: unknown) => (isSelectorObject(value) ? 'SelectorObject' : {}),
+  },
+};
+
 const Replacement: NodeType = {
   ...Arazzo1Types.Replacement,
   properties: {
@@ -302,6 +336,7 @@ export const Arazzo1_1Types: Record<string, NodeType> = {
   ExpressionType,
   SelectorObject,
   Outputs,
+  RequestBody,
   Replacement,
   SuccessActionObject,
   FailureActionObject,

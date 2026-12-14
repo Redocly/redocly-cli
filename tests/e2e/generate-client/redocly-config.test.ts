@@ -374,7 +374,7 @@ const cases: ConfigCase[] = [
     `,
     args: [],
     status: 1,
-    contains: [{ file: 'a.zod.ts', text: 'from "zod"' }],
+    contains: [{ file: 'a.zod.ts', text: 'from "zod/v4"' }],
     stderr: ['Two APIs write to the same path'],
   },
   {

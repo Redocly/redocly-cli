@@ -1,0 +1,2 @@
+schema:
+  $ref: openapi.yaml#/components/schemas/Order

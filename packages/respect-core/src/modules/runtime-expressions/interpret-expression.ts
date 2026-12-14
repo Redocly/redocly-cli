@@ -175,9 +175,21 @@ export function resolveSingleExpression(
 function walk(value: unknown, segments: readonly string[]): unknown {
   let current = value;
   let previous: string | undefined;
-  for (const segment of segments) {
+  for (let index = 0; index < segments.length; index++) {
+    let segment = segments[index];
     if (current === null || current === undefined) {
       throw new TypeError(`Cannot read "${segment}" of ${current}`);
+    }
+    if (previous === 'outputs' || previous === '$outputs') {
+      // An Arazzo output name can hold dots, so the longest name that the outputs define wins
+      for (let end = segments.length; end > index + 1; end--) {
+        const name = segments.slice(index, end).join('.');
+        if (Object.hasOwn(Object(current), name)) {
+          segment = name;
+          index = end - 1;
+          break;
+        }
+      }
     }
     current = ownProperty(current, segment, previous?.toLowerCase() === 'header');
     previous = segment;

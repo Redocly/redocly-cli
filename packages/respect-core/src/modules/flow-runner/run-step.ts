@@ -1,4 +1,4 @@
-import { isPlainObject } from '@redocly/openapi-core';
+import { isPlainObject, isSelectorObject } from '@redocly/openapi-core';
 import { blue, white, bold, red } from 'colorette';
 
 import type {
@@ -26,10 +26,7 @@ import {
   printUnknownStep,
 } from '../logger-output/helpers.js';
 import { calculateTotals } from '../logger-output/index.js';
-import {
-  evaluateRuntimeExpressionPayload,
-  isSelectorObject,
-} from '../runtime-expressions/index.js';
+import { evaluateRuntimeExpressionPayload } from '../runtime-expressions/index.js';
 import { callAPIAndAnalyzeResults } from './call-api-and-analyze-results.js';
 import { createRuntimeExpressionCtx } from './context/index.js';
 import { prepareRequest, type RequestData } from './prepare-request.js';
