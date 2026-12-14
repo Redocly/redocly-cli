@@ -123,11 +123,16 @@ function shapeParameter(
   schemaModels: SchemaModels,
   operation: string
 ): ParamModel {
-  const { in: location, style } = parameter;
-  // The 3.2 `querystring` is the one location the client cannot send.
-  if (location === undefined || location === 'querystring') {
+  const { style } = parameter;
+  // The model has a place for these locations only. The 3.2 `querystring` is not supported.
+  // A Swagger 2 `body` or `formData` parameter has another location when the conversion did
+  // not turn it into a request body: one of a path item, or one behind a `$ref`.
+  const location = (['path', 'query', 'header', 'cookie'] as const).find(
+    (sendable) => sendable === parameter.in
+  );
+  if (location === undefined) {
     throw new NotSupportedError(
-      `Unsupported parameter location "${location}" for ${parameter.name} in ${operation}`
+      `Unsupported parameter location "${parameter.in}" for ${parameter.name} in ${operation}`
     );
   }
 
