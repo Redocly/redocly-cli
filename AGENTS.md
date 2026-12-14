@@ -74,7 +74,7 @@ Where each package sits, and the key directories inside it, are in
 [`.claude/rules/architecture.md`](./.claude/rules/architecture.md) — read it before a change lands
 in the wrong package.
 
-Commands that do a similar job do it the same way, as [Commands that do a similar job](./.claude/rules/architecture.md#commands-that-do-a-similar-job) says.
+Commands that do a similar job do it the same way: see [`.claude/rules/architecture.md`](./.claude/rules/architecture.md#commands-that-do-a-similar-job).
 
 ## Build System
 
