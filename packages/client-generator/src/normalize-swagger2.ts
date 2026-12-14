@@ -7,7 +7,7 @@ import { isPlainObject, type Oas3Definition } from '@redocly/openapi-core';
  * `responses[].schema` + `produces` → `responses[].content`). Every `#/definitions`,
  * `#/parameters`, `#/responses` `$ref` is rewritten to its `#/components/...` home.
  */
-export function normalizeSwagger2(doc: Record<string, unknown>): Oas3Definition {
+export function normalizeSwagger2(doc: unknown): Oas3Definition {
   const rewritten = rewriteRefs(doc) as Record<string, unknown>;
 
   const out: Record<string, unknown> = { ...rewritten };

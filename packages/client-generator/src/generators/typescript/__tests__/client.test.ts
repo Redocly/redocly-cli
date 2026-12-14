@@ -8,7 +8,7 @@ import {
   response,
   SCALAR,
 } from '../../../__tests__/fixtures.js';
-import type { ApiModel } from '../../../intermediate-representation/model.js';
+import type { ApiModel } from '../../../intermediate-representation/index.js';
 import { resolveModelPagination } from '../../../pagination.js';
 import type { EmitOptions } from '../../types.js';
 import { emitClientSingleFile, emitRuntimeFiles } from '../client.js';
