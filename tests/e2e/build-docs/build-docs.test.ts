@@ -185,6 +185,19 @@ describe('build-docs', () => {
     expect(output).toContain('A comment that hides the real end tag: \\u003c!--\\u003cscript>');
   });
 
+  test('build docs writes a binary example path relative to the output folder', async () => {
+    const testPath = join(folderPath, 'build-docs-with-binary-external-value');
+    const args = getParams(indexEntryPoint, [
+      'build-docs',
+      'openapi.yaml',
+      '-o=output/redoc-static.html',
+    ]);
+    getCommandOutput(args, { testPath });
+
+    const output = readFileSync(join(testPath, 'output/redoc-static.html'), 'utf8');
+    expect(output).toContain('"externalValue":"../cappuccino.png"');
+  });
+
   test('rejects an Arazzo description instead of rendering it', async () => {
     const testPath = join(folderPath, 'arazzo-build-docs');
     const args = getParams(indexEntryPoint, ['build-docs', 'cafe-workflows.yaml']);
