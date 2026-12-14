@@ -163,6 +163,7 @@ export function commandWrapper<T extends CommandArgv>(
         });
       }
       process.once('beforeExit', () => {
+        // oxlint-disable-next-line oxlint-redocly-plugin/no-process-exit -- the exit code of a command is set here
         process.exit(code);
       });
     }

@@ -2,15 +2,14 @@ import { slash } from '@redocly/openapi-core';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-import { PlatformApi, type SunsetWarning } from './api/index.js';
+import { PlatformApi, type PlatformCredentials, type SunsetWarning } from './api/index.js';
 import type { UpsertRemoteResponse } from './api/types.js';
 import { resolveProjectRef, type ProjectRefResolution } from './resolve-project-ref.js';
 
 export type FileToUpload = { name: string; path: string };
 
-export type PushOptions = {
+export type PushOptions = PlatformCredentials & {
   domain: string;
-  apiKey: string;
   organization: string;
   project: string;
   mountPath: string;
@@ -43,7 +42,6 @@ export type PushResult = Pick<ProjectRefResolution, 'organizationId' | 'projectI
 
 export async function pushFiles({
   domain,
-  apiKey,
   organization,
   project,
   mountPath,
@@ -55,8 +53,9 @@ export async function pushFiles({
   onUploadStart,
   onSunsetWarning,
   onSlugDeprecated,
+  ...credentials
 }: PushOptions): Promise<PushResult> {
-  const client = new PlatformApi({ domain, apiKey, command: 'push', version });
+  const client = new PlatformApi({ domain, command: 'push', version, ...credentials });
 
   try {
     const { organizationId, projectId } = await resolveProjectRef(client, {

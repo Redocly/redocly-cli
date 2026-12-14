@@ -1,3 +1,6 @@
+/**
+ * @deprecated Use `getPlatformCredentials`, which also gets a key in a GitHub Actions workflow without one.
+ */
 export function getApiKeys() {
   if (process.env.REDOCLY_AUTHORIZATION) {
     return process.env.REDOCLY_AUTHORIZATION;

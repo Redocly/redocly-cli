@@ -7,6 +7,30 @@ toc:
 
 <!-- do-not-remove -->
 
+## 2.92.0 (2026-12-14)
+
+### Minor Changes
+
+- Added authentication of the `push` and `push-status` commands in GitHub Actions without an API key, using the GitHub OIDC token of the workflow.
+- Added support for a `redocly login` session in the `push` and `push-status` commands.
+
+### Patch Changes
+
+- Fixed an issue where Respect left `multipart/form-data` request bodies out of its HAR output.
+  `drift` reported "Missing required request body" for multipart uploads.
+  The HAR records the form fields as `postData.params`, a file by its name and type, and `drift` reads them as the request body.
+- Fixed the `semantic-line-breaks` assertion in `recheck` rules so that it skips front matter: it no longer reports a front matter value with two sentences, and `--fix` no longer splits the value into lines that are not valid YAML.
+- Fixed an issue where the response schema check in Respect failed with `type must be string` for a binary response body.
+  For example, the check failed on an `image/png` image described with `type: string` and `format: binary`.
+- Fixed an issue where Respect did not mask a secret in the request URL when the secret contained `*`, or a space together with `!`, `'`, `(`, or `)`.
+- Fixed the encoding of parameter values in Respect.
+  Path parameter values are percent-encoded, and `allowReserved` from the OpenAPI description applies to the values that a step sets.
+  `x-allowReserved` of a reusable parameter is no longer ignored.
+- Updated @redocly/openapi-core to v2.92.0.
+- Updated @redocly/platform-integration to v2.92.0.
+- Updated @redocly/recheck to v2.92.0.
+- Updated @redocly/respect-core to v2.92.0.
+
 ## 2.91.0 (2026-12-11)
 
 ### Minor Changes
