@@ -1,0 +1,98 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`should percent-encode a path parameter value, and keep the reserved characters with allowReserved of the operation or x-allowReserved 1`] = `
+"──────────────────────────────────────────────────────────────────────────────── 
+ 
+  Running workflow path-parameter-encoding.arazzo.yaml / path-parameter-encoding 
+ 
+  ✓ GET /menu-item-images/{menuItemId} - step encode-path-value 
+
+    Request URL: http://127.0.0.1:<port>/menu-item-images/seasonal%2Ficed%20tea
+    Request Headers:
+      accept: image/png, text/plain, application/problem+json 
+ 
+
+    Response status code: 404
+    Response time: <test> ms
+    Response Headers: <response headers test>
+    Response Size: <test> bytes
+    Response Body:
+      {
+        "type": "about:blank",
+        "title": "Menu item not found",
+        "status": 404,
+        "instance": "/menu-item-images/seasonal%2Ficed%20tea"
+      } 
+ 
+    ✓ success criteria check - $statusCode == 404
+    ✓ status code check - $statusCode in [200, 404, 500]
+    ✓ content-type check
+    ✓ schema check
+ 
+  ✓ GET /menu-item-images/{menuItemId} - step keep-reserved-characters 
+
+    Request URL: http://127.0.0.1:<port>/menu-item-images/seasonal:iced%2Ftea
+    Request Headers:
+      accept: application/problem+json 
+ 
+
+    Response status code: 404
+    Response time: <test> ms
+    Response Headers: <response headers test>
+    Response Size: <test> bytes
+    Response Body:
+      {
+        "type": "about:blank",
+        "title": "Menu item not found",
+        "status": 404,
+        "instance": "/menu-item-images/seasonal:iced%2Ftea"
+      } 
+ 
+    ✓ success criteria check - $statusCode == 404
+    ✓ status code check - $statusCode in [404]
+    ✓ content-type check
+    ✓ schema check
+ 
+  ✓ GET /menu-item-images/{menuItemId} - step keep-reserved-characters-of-a-reusable-parameter 
+
+    Request URL: http://127.0.0.1:<port>/menu-item-images/seasonal:iced%2Ftea
+    Request Headers:
+      accept: image/png, text/plain, application/problem+json 
+ 
+
+    Response status code: 404
+    Response time: <test> ms
+    Response Headers: <response headers test>
+    Response Size: <test> bytes
+    Response Body:
+      {
+        "type": "about:blank",
+        "title": "Menu item not found",
+        "status": 404,
+        "instance": "/menu-item-images/seasonal:iced%2Ftea"
+      } 
+ 
+    ✓ success criteria check - $statusCode == 404
+    ✓ status code check - $statusCode in [200, 404, 500]
+    ✓ content-type check
+    ✓ schema check
+ 
+ 
+  Summary for path-parameter-encoding.arazzo.yaml
+  
+  Workflows: 1 passed, 1 total
+  Steps: 3 passed, 3 total
+  Checks: 12 passed, 12 total
+  Time: <test>ms 
+ 
+ 
+┌─────────────────────────────────────────────────────────────────────────────┬────────────┬─────────┬─────────┬──────────┐
+│ Filename                                                                    │ Workflows  │ Passed  │ Failed  │ Warnings │
+├─────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┼─────────┼──────────┤
+│ ✓ path-parameter-encoding.arazzo.yaml                                       │ 1          │ 1       │ -       │ -        │
+└─────────────────────────────────────────────────────────────────────────────┴────────────┴─────────┴─────────┴──────────┘
+ 
+
+
+Exit code: 0"
+`;
