@@ -29,6 +29,10 @@ describe('encodePathValue', () => {
   it('should encode each item of an array and join the items with a comma', () => {
     expect(encodePathValue(['iced/tea', 2])).toBe('iced%2Ftea,2');
   });
+
+  it('should keep the reserved chars except /, ?, and # when allowReserved is true', () => {
+    expect(encodePathValue('a:b/c?d#e f', true)).toBe('a:b%2Fc%3Fd%23e%20f');
+  });
 });
 
 describe('buildQueryString', () => {

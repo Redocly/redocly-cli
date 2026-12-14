@@ -119,6 +119,11 @@ export async function prepareRequest(
   const contentType = stepRequestBodyContentType || requestDataFromOpenAPI?.contentType;
   // if step.parameters is defined, we do not auto-populate parameters from the openapi operation
   const generatedParameters = step.parameters ? [] : requestDataFromOpenAPI?.parameters || [];
+  // The operation-level parameters go first, because they override the ones of the path item.
+  const operationParameters: Oas3Parameter[] = [
+    ...(openapiOperation?.parameters || []),
+    ...(openapiOperation?.pathParameters || []),
+  ];
   const parameters = joinParameters(
     // order is important here, the last one wins
     isPlainObject(requestBody) || Array.isArray(requestBody)
@@ -127,11 +132,11 @@ export async function prepareRequest(
     serverUrl?.parameters || [],
     requestDataFromOpenAPI?.contentTypeParameters || [],
     generatedParameters,
-    resolveParameters(workflowLevelParameters, ctx),
+    resolveParameters(workflowLevelParameters, ctx, operationParameters),
     stepRequestBodyContentType
       ? [{ in: 'header', name: 'content-type', value: stepRequestBodyContentType }]
       : [],
-    resolveParameters(step.parameters || [], ctx)
+    resolveParameters(step.parameters || [], ctx, operationParameters)
   );
 
   // save local $steps context before evaluating runtime expressions
@@ -429,7 +434,11 @@ function evaluateMultipartPayload(
   return isPlainObject(evaluatedPayload) ? createFormData(evaluatedPayload) : evaluatedPayload;
 }
 
-function resolveParameters(parameters: Parameter[], ctx: TestContext): ParameterWithIn[] {
+function resolveParameters(
+  parameters: Parameter[],
+  ctx: TestContext,
+  operationParameters: Oas3Parameter[]
+): ParameterWithIn[] {
   return parameters
     .map((parameter) => {
       const xAllowReserved = (parameter as Record<string, unknown>)['x-allowReserved'];
@@ -437,10 +446,17 @@ function resolveParameters(parameters: Parameter[], ctx: TestContext): Parameter
       if (!isParameterWithIn(resolvedParameter)) {
         return undefined;
       }
-      if (typeof xAllowReserved === 'boolean') {
-        return { ...resolvedParameter, allowReserved: xAllowReserved };
-      }
-      return resolvedParameter;
+      // The API description says how to serialize the value, and `x-allowReserved` overrides it.
+      const allowReserved =
+        typeof xAllowReserved === 'boolean'
+          ? xAllowReserved
+          : operationParameters.find(
+              ({ name, in: location }) =>
+                name === resolvedParameter.name && location === resolvedParameter.in
+            )?.allowReserved;
+      return allowReserved === undefined
+        ? resolvedParameter
+        : { ...resolvedParameter, allowReserved };
     })
     .filter((parameter) => parameter !== undefined);
 }

@@ -35,7 +35,7 @@ afterAll(() => {
   server.close();
 });
 
-test('should percent-encode a path parameter value', async () => {
+test('should percent-encode a path parameter value, and keep the reserved characters that allowReserved of the operation allows', async () => {
   const indexEntryPoint = join(process.cwd(), 'packages/cli/lib/index.js');
   const fixturesPath = join(__dirname, 'path-parameter-encoding.arazzo.yaml');
   const serverUrl = `http://127.0.0.1:${port}`;
@@ -44,11 +44,16 @@ test('should percent-encode a path parameter value', async () => {
     fixturesPath,
     '--server',
     `cafe-api=${serverUrl}`,
+    '--server',
+    `cafe-allow-reserved=${serverUrl}`,
     '--verbose',
   ]);
 
   const result = await runCommandAsync('node', args);
 
-  expect(receivedUrls).toEqual(['/menu-item-images/seasonal%2Ficed%20tea']);
+  expect(receivedUrls).toEqual([
+    '/menu-item-images/seasonal%2Ficed%20tea',
+    '/menu-item-images/seasonal:iced%2Ftea',
+  ]);
   expect(result.replaceAll(serverUrl, 'http://127.0.0.1:<port>')).toMatchSnapshot();
 }, 60_000);

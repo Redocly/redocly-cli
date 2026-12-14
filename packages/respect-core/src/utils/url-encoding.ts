@@ -33,10 +33,16 @@ export function encodeURIValue(value: string, allowReserved = false): string {
 /**
  * Prepares the value of a path parameter for the URL.
  * The items of an array are joined with a comma, as `style: simple` does.
+ * `/`, `?`, and `#` are always encoded, because OpenAPI does not allow them unescaped in a path value.
  */
-export function encodePathValue(value: unknown): string {
+export function encodePathValue(value: unknown, allowReserved = false): string {
   return (Array.isArray(value) ? value : [value])
-    .map((item) => encodeURIValue(String(item)))
+    .map((item) =>
+      encodeURIValue(String(item), allowReserved)
+        .replaceAll('/', '%2F')
+        .replaceAll('?', '%3F')
+        .replaceAll('#', '%23')
+    )
     .join(',');
 }
 

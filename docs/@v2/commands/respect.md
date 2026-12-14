@@ -276,6 +276,8 @@ List every required parameter in that step.
 ## Path parameter values
 
 `respect` percent-encodes a path parameter value, so `seasonal/iced tea` goes out as `seasonal%2Ficed%20tea`.
+A parameter with `allowReserved: true` in the OpenAPI description keeps its reserved characters, such as `:`, except `/`, `?`, and `#`.
+`x-allowReserved` on the parameter in the Arazzo description overrides the value from the OpenAPI description.
 `respect` sends a value that fills a server variable or the URL of an `x-operation` as written.
 
 ## Parameters with `in: querystring`

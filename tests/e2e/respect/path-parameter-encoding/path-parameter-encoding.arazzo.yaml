@@ -6,6 +6,9 @@ sourceDescriptions:
   - name: cafe-api
     type: openapi
     url: ../../../../resources/cafe.yaml
+  - name: cafe-allow-reserved
+    type: openapi
+    url: cafe-allow-reserved.yaml
 workflows:
   - workflowId: path-parameter-encoding
     steps:
@@ -15,5 +18,13 @@ workflows:
           - in: path
             name: menuItemId
             value: seasonal/iced tea
+        successCriteria:
+          - condition: $statusCode == 404
+      - stepId: keep-reserved-characters
+        operationId: cafe-allow-reserved.getMenuItemPhoto
+        parameters:
+          - in: path
+            name: menuItemId
+            value: seasonal:iced/tea
         successCriteria:
           - condition: $statusCode == 404
