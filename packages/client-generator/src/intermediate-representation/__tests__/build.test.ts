@@ -1410,6 +1410,28 @@ describe('buildApiModel: responses', () => {
     });
   });
 
+  it('builds the unknown type for an item schema of false', async () => {
+    const { model } = await build(outdent`
+      openapi: 3.2.0
+      info:
+        title: Redocly Cafe
+        version: 1.0.0
+      paths:
+        /orders/events:
+          get:
+            responses:
+              '200':
+                description: The order events.
+                content:
+                  text/event-stream:
+                    itemSchema: false
+    `);
+
+    expect(model.services[0].operations[0].successResponses[0].itemSchema).toEqual({
+      kind: 'unknown',
+    });
+  });
+
   it('describes no event stream for an operation that returns JSON', async () => {
     const { model } = await build(outdent`
       openapi: 3.1.0

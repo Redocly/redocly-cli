@@ -56,12 +56,19 @@ function shapeBodies(
   schemaModels: SchemaModels
 ): ResponseBodyModel[] {
   const isNamedStatus = code === 'default' || code === '2XX' || code === '4XX' || code === '5XX';
-  return Object.entries(content).map(([contentType, media]) => ({
-    contentType,
-    schema: modelOf(schemaModels, media.schema),
-    status: isNamedStatus ? code : Number(code),
-    itemSchema: media.itemSchema && modelOf(schemaModels, media.itemSchema),
-  }));
+  return Object.entries(content).map(([contentType, media]) => {
+    const body: ResponseBodyModel = {
+      contentType,
+      schema: modelOf(schemaModels, media.schema),
+      status: isNamedStatus ? code : Number(code),
+    };
+
+    if ('itemSchema' in media) {
+      body.itemSchema = modelOf(schemaModels, media.itemSchema);
+    }
+
+    return body;
+  });
 }
 
 /**
