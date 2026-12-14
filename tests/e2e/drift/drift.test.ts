@@ -112,6 +112,22 @@ describe('drift - validate mode', () => {
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-readonly.txt'));
   });
 
+  test('checks the schemas of an OpenAPI 3.0 description as JSON Schema draft 4', async () => {
+    const args = getParams(indexEntryPoint, [
+      'drift',
+      'traffic-openapi-3-0.ndjson',
+      '--api',
+      'cafe-openapi-3-0.yaml',
+      '--rules',
+      'schema-consistency',
+    ]);
+    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
+      UUID_RE,
+      '<uuid>'
+    );
+    await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-openapi-3-0.txt'));
+  });
+
   test('validates the whole query against a querystring parameter', async () => {
     const args = getParams(indexEntryPoint, [
       'drift',
