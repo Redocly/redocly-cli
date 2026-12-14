@@ -31,6 +31,7 @@ export type CoreBundleOptions = {
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
   overlays?: string[];
+  outputDir?: string;
 };
 
 type BundleContext = WalkContext;
@@ -55,6 +56,7 @@ export async function bundleDocument(opts: {
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
   overlays?: string[];
+  outputDir?: string;
 }): Promise<BundleResult> {
   const {
     document,
@@ -67,6 +69,7 @@ export async function bundleDocument(opts: {
     componentRenamingConflicts,
     componentNamesStrategy = 'basename',
     overlays = [],
+    outputDir,
   } = opts;
   const specVersion = detectSpec(document.parsed);
   const specMajorVersion = getMajorSpecVersion(specVersion);
@@ -117,6 +120,7 @@ export async function bundleDocument(opts: {
       keepUrlRefs,
       componentRenamingConflicts,
       componentNamesStrategy,
+      outputDir,
     }),
   });
 

@@ -90,6 +90,20 @@ describe('bundle', () => {
     }
   });
 
+  test('bundle writes the path of a non-UTF-8 file relative to the output folder', async () => {
+    const testPath = join(folderPath, 'bundle-external-value-non-utf8');
+    const outputPath = join(testPath, 'output');
+    try {
+      const args = getParams(indexEntryPoint, ['bundle', 'main', '--output=output/openapi.yaml']);
+      getCommandOutput(args, { testPath });
+      await expect(readFileSync(join(outputPath, 'openapi.yaml'), 'utf-8')).toMatchFileSnapshot(
+        join(testPath, 'output-snapshot.txt')
+      );
+    } finally {
+      rmSync(outputPath, { recursive: true, force: true });
+    }
+  });
+
   test('bundle warns when a written bundle replaces an earlier one', async () => {
     const testPath = join(folderPath, 'bundle-repeated-output');
     const args = getParams(indexEntryPoint, ['bundle']);

@@ -1,3 +1,5 @@
+import * as path from 'node:path';
+
 import { type RuleSeverity } from '../config/types.js';
 import { type SpecMajorVersion } from '../oas-types.js';
 import {
@@ -20,6 +22,7 @@ import { dequal } from '../utils/dequal.js';
 import { effectiveRefTarget } from '../utils/effective-ref-target.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
 import { makeRefId } from '../utils/make-ref-id.js';
+import { slash } from '../utils/slash.js';
 import { type Oas3Visitor, type Oas2Visitor } from '../visitors.js';
 import { type UserContext, type ResolveResult, type NonUndefined, type Problem } from '../walk.js';
 import { type ComponentNamesStrategy } from './bundle-document.js';
@@ -134,6 +137,7 @@ export function makeBundleVisitor({
   keepUrlRefs,
   componentRenamingConflicts = 'warn',
   componentNamesStrategy = 'basename',
+  outputDir = path.dirname(rootDocument.source.absoluteRef),
 }: {
   version: SpecMajorVersion;
   dereference: boolean;
@@ -142,6 +146,7 @@ export function makeBundleVisitor({
   keepUrlRefs: boolean;
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
+  outputDir?: string;
 }) {
   let components: Record<string, ComponentsGroup>;
   let rootLocation: Location;
@@ -209,7 +214,7 @@ export function makeBundleVisitor({
     Example: {
       leave(node: any, ctx: UserContext) {
         if (isExternalValue(node) && node.value === undefined) {
-          const resolved = ctx.resolve({ $ref: node.externalValue });
+          const resolved = ctx.resolve<NonUndefined>({ $ref: node.externalValue });
 
           if (!resolved.location || resolved.node === undefined) {
             reportUnresolvedRef(resolved, ctx.report, ctx.location);
@@ -217,6 +222,22 @@ export function makeBundleVisitor({
           }
 
           if (keepUrlRefs && isAbsoluteUrl(node.externalValue)) {
+            return;
+          }
+
+          // A file that is not UTF-8 text, such as an image, reads with U+FFFD in place of the bytes
+          // that are not UTF-8, or with NUL characters, which text does not have. The example keeps
+          // the reference, written relative to the folder of the bundle.
+          if (
+            typeof resolved.node === 'string' &&
+            (resolved.node.includes('\uFFFD') || resolved.node.includes('\0'))
+          ) {
+            const target = resolved.location.source.absoluteRef;
+            if (isAbsoluteUrl(target)) {
+              node.externalValue = target;
+            } else if (path.dirname(ctx.location.source.absoluteRef) !== outputDir) {
+              node.externalValue = slash(path.relative(outputDir, target));
+            }
             return;
           }
 
