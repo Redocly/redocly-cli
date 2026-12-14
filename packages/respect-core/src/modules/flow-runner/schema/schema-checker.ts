@@ -106,11 +106,11 @@ function checkSchemaFromDescription({
     : undefined;
 
   if (schemaFromDescription) {
-    // A binary body is checked as a string of octets, as `type: string, format: binary` describes it:
-    // `latin1` maps each octet to one character, so `maxLength` counts octets.
     const isBinary = resultBody instanceof ArrayBuffer;
-    const body = isBinary ? Buffer.from(resultBody).toString('latin1') : resultBody;
     try {
+      // A binary body is checked as a string of octets, as `type: string, format: binary` describes it.
+      // The `latin1` decoder (windows-1252) maps each octet to one character, so `maxLength` counts octets.
+      const body = isBinary ? new TextDecoder('latin1').decode(resultBody) : resultBody;
       const target = ajvContext?.apiContext;
       const convertedSchemas = ajvSchemas[target ?? 'none'];
       // A boolean schema has nothing to convert.
