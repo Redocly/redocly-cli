@@ -10,6 +10,7 @@ export { keysOf } from './utils/keys-of.js';
 export { pause } from './utils/pause.js';
 export { pluralize } from './utils/pluralize.js';
 export { isPropertyExcludedFromTarget, toAjvSchema } from './utils/to-ajv-schema.js';
+export { createAjv, getAjvDialect } from './utils/create-ajv.js';
 export {
   getSchemaPropertyNames,
   getSchemaPropertyPaths,

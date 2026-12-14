@@ -141,6 +141,7 @@ describe('checkSchema', () => {
     options: {
       logger,
     },
+    $sourceDescriptions: { cats: { openapi: '3.1.0' } },
   } as unknown as TestContext;
 
   it('should check expectation from test case description', () => {
@@ -278,6 +279,7 @@ describe('checkSchema', () => {
         },
       } as unknown as StepCallContext,
       descriptionOperation: {
+        descriptionName: 'cats',
         responses: {
           '200': {
             description: 'Successful operation.',
@@ -889,6 +891,7 @@ describe('checkSchema', () => {
           },
         } as unknown as StepCallContext,
         descriptionOperation: {
+          descriptionName: 'cats',
           responses: {
             '200': {
               description: 'Menu item photo retrieved successfully.',

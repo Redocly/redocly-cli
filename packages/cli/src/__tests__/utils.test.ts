@@ -715,6 +715,7 @@ describe('cleanArgs', () => {
       'max-fetch-timeout': 100,
       'execution-timeout': 100,
       'no-secrets-masking': false,
+      'allow-additional-properties': false,
     };
     const result = cleanArgs(parsedArgs, rawInput, { server: ['S'], S: ['server'] });
 
@@ -728,6 +729,7 @@ describe('cleanArgs', () => {
         'max-fetch-timeout': 100,
         'execution-timeout': 100,
         'no-secrets-masking': false,
+        'allow-additional-properties': false,
       })
     );
   });
