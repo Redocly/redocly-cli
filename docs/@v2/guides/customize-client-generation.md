@@ -97,7 +97,8 @@ For other artifacts from the same description, write a **custom generator**.
 Examples are validators in another library, a permissions map, or an SDK in your house style.
 A custom generator reads the same API model as the built-in generators.
 Because of this, its output always agrees with the description.
-Do not change the model in a generator: the generators of one run share it, and one schema model can sit in several places of it.
+Do not change the model in a generator.
+The generators of one run share the model, and one schema model can sit in several places of it.
 
 A generator adds artifacts _next to_ the client.
 It does not change the behavior of the generated client.
