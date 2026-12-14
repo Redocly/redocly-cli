@@ -106,6 +106,10 @@ function checkSchemaFromDescription({
     : undefined;
 
   if (schemaFromDescription) {
+    // A binary body is checked as a string of octets, as `type: string, format: binary` describes it:
+    // `latin1` maps each octet to one character, so `maxLength` counts octets.
+    const isBinary = resultBody instanceof ArrayBuffer;
+    const body = isBinary ? Buffer.from(resultBody).toString('latin1') : resultBody;
     try {
       const target = ajvContext?.apiContext;
       const convertedSchemas = ajvSchemas[target ?? 'none'];
@@ -117,9 +121,13 @@ function checkSchemaFromDescription({
       const validate = ajvStrict.compile(schema as JSONSchemaType<unknown>);
       checks.push({
         name: CHECKS.SCHEMA_CHECK,
-        passed: validate.call(ajvContext, resultBody),
+        passed: validate.call(ajvContext, body),
         message: validate.errors
-          ? printAjvErrors(schema as JSONSchemaType<unknown>, resultBody, validate.errors)
+          ? printAjvErrors(
+              schema as JSONSchemaType<unknown>,
+              isBinary ? `[Binary: ${resultBody.byteLength} bytes]` : body,
+              validate.errors
+            )
           : '',
         severity: ctx.severity['SCHEMA_CHECK'],
       });
