@@ -1,15 +1,13 @@
-import type {
-  JSONSchemaType,
-  Context as AjvContext,
-  Options,
-  ValidateFunction,
-} from '@redocly/ajv/dist/2020.js';
 import {
   createAjv,
   detectSpec,
   getAjvDialect,
   isPlainObject,
   toAjvSchema,
+  type AjvContext,
+  type AjvOptions,
+  type AjvValidateFunction,
+  type JSONSchemaType,
 } from '@redocly/openapi-core';
 import { blue, dim, red, green } from 'colorette';
 
@@ -28,7 +26,7 @@ import {
 } from '../../description-parser/index.js';
 
 // The options are the ones of the lint rules that check examples; `verbose` adds the data that the printed errors need.
-const createAjvByDialect = (options?: Options) => ({
+const createAjvByDialect = (options?: AjvOptions) => ({
   '2020': createAjv('2020', { verbose: true, ...options }),
   draft4: createAjv('draft4', { verbose: true, ...options }),
 });
@@ -40,7 +38,7 @@ const ajvHeaders = createAjvByDialect({ coerceTypes: 'array' });
 // A header schema is compiled once per header name, since the name is part of the wrapper schema.
 const headerValidators = new WeakMap<
   object,
-  Map<string, { schema: object; validate: ValidateFunction }>
+  Map<string, { schema: object; validate: AjvValidateFunction }>
 >();
 
 // Ajv keeps a compiled schema by the object it gets, so a schema is converted only once per target.

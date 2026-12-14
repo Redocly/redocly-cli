@@ -4,6 +4,12 @@ import addFormats from 'ajv-formats';
 
 import type { UserContext } from '../walk.js';
 
+export type {
+  Context as AjvContext,
+  JSONSchemaType,
+  Options as AjvOptions,
+  ValidateFunction as AjvValidateFunction,
+} from '@redocly/ajv/dist/2020.js';
 export type AjvDialect = '2020' | 'draft4';
 export type AjvInstance = Ajv2020 | AjvDraft4;
 
