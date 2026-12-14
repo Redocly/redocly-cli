@@ -1,3 +1,8 @@
+---
+seo:
+  description: Require the channelPath field in an Arazzo step to reference an AsyncAPI source description with the spec-step-channelPath-asyncapi rule.
+---
+
 # spec-step-channelPath-asyncapi
 
 The `channelPath` of a step must reference an AsyncAPI source description.
