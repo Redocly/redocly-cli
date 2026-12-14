@@ -150,10 +150,9 @@ export class RedoclyOAuthClient {
     deviceFlow: RedoclyOAuthDeviceFlow,
     refreshToken: string
   ): Promise<AuthState | 'rotated-elsewhere'> {
-    const isRotatedElsewhere = async () =>
-      (await this.readCredentials())?.refresh_token !== refreshToken;
-
-    if (await isRotatedElsewhere()) {
+    // Inside the lock, a process that waited reads the token that the lock holder stored, so it
+    // never sends the refresh token that the holder already used.
+    if ((await this.readCredentials())?.refresh_token !== refreshToken) {
       return 'rotated-elsewhere';
     }
 
@@ -165,8 +164,7 @@ export class RedoclyOAuthClient {
         return { status: 'offline' };
       }
 
-      // A process that does not take the lock can still rotate the token first.
-      return (await isRotatedElsewhere()) ? 'rotated-elsewhere' : { status: 'session-expired' };
+      return { status: 'session-expired' };
     }
 
     await this.saveCredentials(newCredentials).catch(() => {

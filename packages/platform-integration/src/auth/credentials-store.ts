@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 // A lock older than this belongs to a process that ended without releasing it.
+// It is also the longest a task waits for the lock before it runs without it.
 const STALE_LOCK_MS = 30_000;
 const LOCK_RETRY_MS = 100;
 
@@ -42,9 +44,15 @@ export class FileCredentialsStore implements CredentialsStore {
 
   public async withLock<T>(task: () => Promise<T>): Promise<T> {
     const lockPath = `${this.filePath}.lock`;
+    const owner = randomUUID();
+    const giveUpAt = performance.now() + STALE_LOCK_MS;
     let lockState: LockState;
 
-    while ((lockState = tryCreateLock(lockPath)) === 'busy') {
+    // After the wait the task runs without the lock, for example when the lock has a future time.
+    while (
+      (lockState = tryCreateLock(lockPath, owner)) === 'busy' &&
+      performance.now() < giveUpAt
+    ) {
       await sleep(LOCK_RETRY_MS);
     }
 
@@ -52,7 +60,7 @@ export class FileCredentialsStore implements CredentialsStore {
       return await task();
     } finally {
       if (lockState === 'locked') {
-        rmSync(lockPath, { force: true });
+        removeLockOf(lockPath, owner);
       }
     }
   }
@@ -61,21 +69,43 @@ export class FileCredentialsStore implements CredentialsStore {
 // `unavailable` when the folder cannot hold the lock file, for example when it is read-only.
 type LockState = 'locked' | 'busy' | 'unavailable';
 
-function tryCreateLock(lockPath: string): LockState {
+function tryCreateLock(lockPath: string, owner: string): LockState {
   try {
     mkdirSync(path.dirname(lockPath), { recursive: true });
-    writeFileSync(lockPath, String(process.pid), { flag: 'wx' });
+    writeFileSync(lockPath, owner, { flag: 'wx' });
     return 'locked';
   } catch (error) {
     if (error.code !== 'EEXIST') {
       return 'unavailable';
     }
+  }
 
+  try {
+    const staleOwner = readLockOwner(lockPath);
     const lockedAt = statSync(lockPath, { throwIfNoEntry: false })?.mtimeMs ?? Date.now();
-    if (Date.now() - lockedAt > STALE_LOCK_MS) {
-      rmSync(lockPath, { force: true });
+    if (staleOwner !== null && Date.now() - lockedAt > STALE_LOCK_MS) {
+      removeLockOf(lockPath, staleOwner);
     }
 
     return 'busy';
+  } catch {
+    // A stale lock that cannot be removed, for example in a read-only folder.
+    return 'unavailable';
+  }
+}
+
+// Removes the lock only while `owner` holds it, so a lock taken over by another process stays.
+function removeLockOf(lockPath: string, owner: string): void {
+  if (readLockOwner(lockPath) === owner) {
+    rmSync(lockPath, { force: true });
+  }
+}
+
+// `null` when the lock is gone or cannot be read.
+function readLockOwner(lockPath: string): string | null {
+  try {
+    return readFileSync(lockPath, 'utf8');
+  } catch {
+    return null;
   }
 }

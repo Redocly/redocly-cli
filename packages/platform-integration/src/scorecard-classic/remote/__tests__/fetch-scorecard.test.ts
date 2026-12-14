@@ -295,4 +295,70 @@ describe('fetchRemoteScorecardAndPlugins', () => {
       expect(init.signal).toBeInstanceOf(AbortSignal);
     }
   });
+
+  describe('when the plugins server is slow', () => {
+    const projectResponse = {
+      status: 200,
+      json: async () => ({
+        config: { scorecard: { levels: [] }, pluginsUrl: 'https://example.com/plugins.js' },
+      }),
+    };
+    const timeoutError = new DOMException(
+      'The operation was aborted due to timeout',
+      'TimeoutError'
+    );
+
+    it('gives the plugins download a longer limit than the project request', async () => {
+      const timeout = vi.spyOn(AbortSignal, 'timeout');
+      mockFetch
+        .mockResolvedValueOnce(projectResponse)
+        .mockResolvedValueOnce({ status: 200, text: async () => '' });
+
+      await fetchRemoteScorecardAndPlugins({ projectUrl: validProjectUrl, auth: testToken });
+
+      expect(timeout.mock.calls).toEqual([[6000], [30000]]);
+      timeout.mockRestore();
+    });
+
+    it('returns the scorecard without plugins when the headers time out', async () => {
+      mockFetch.mockResolvedValueOnce(projectResponse).mockRejectedValueOnce(timeoutError);
+
+      await expect(
+        fetchRemoteScorecardAndPlugins({ projectUrl: validProjectUrl, auth: testToken })
+      ).resolves.toMatchObject({ scorecard: { levels: [] }, plugins: undefined });
+    });
+
+    it('returns the scorecard without plugins when the body times out', async () => {
+      mockFetch.mockResolvedValueOnce(projectResponse).mockResolvedValueOnce({
+        status: 200,
+        text: () => Promise.reject(timeoutError),
+      });
+
+      await expect(
+        fetchRemoteScorecardAndPlugins({ projectUrl: validProjectUrl, auth: testToken })
+      ).resolves.toMatchObject({ scorecard: { levels: [] }, plugins: undefined });
+    });
+  });
+
+  it('sends both requests through the fetch of the caller', async () => {
+    const callerFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: 200,
+        json: async () => ({
+          config: { scorecard: { levels: [] }, pluginsUrl: 'https://example.com/plugins.js' },
+        }),
+      })
+      .mockResolvedValueOnce({ status: 200, text: async () => 'plugins' });
+
+    await expect(
+      fetchRemoteScorecardAndPlugins({
+        projectUrl: validProjectUrl,
+        auth: testToken,
+        fetch: callerFetch,
+      })
+    ).resolves.toMatchObject({ plugins: 'plugins' });
+    expect(callerFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
 });

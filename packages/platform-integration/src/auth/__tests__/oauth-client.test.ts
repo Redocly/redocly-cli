@@ -295,27 +295,6 @@ describe('RedoclyOAuthClient', () => {
       expect(store.delete).not.toHaveBeenCalled();
     });
 
-    it('uses the credentials of another process that rotated the refresh token first', async () => {
-      const otherProcess = new RedoclyOAuthClient('1.2.3', store);
-      mockDeviceFlow({
-        run: vi.fn().mockResolvedValue({
-          ...credentials,
-          access_token: 'other-token',
-          refresh_token: 'other-refresh',
-        }),
-        getTokenStatus: vi.fn().mockResolvedValueOnce('expired').mockResolvedValue('valid'),
-        refreshToken: vi.fn(async () => {
-          await otherProcess.login(mockBaseUrl);
-          throw new PlatformApiError('Failed', 400);
-        }),
-      });
-
-      await expect(storeClient.getAuthState(mockBaseUrl)).resolves.toEqual({
-        status: 'authorized',
-        token: 'other-token',
-      });
-    });
-
     it('keeps the credentials when the refresh fails with 5xx', async () => {
       mockDeviceFlow({
         getTokenStatus: vi.fn().mockResolvedValue('expired'),

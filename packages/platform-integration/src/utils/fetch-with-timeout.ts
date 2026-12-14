@@ -21,6 +21,7 @@ export default async (
   { timeout, fetch: callerFetch, ...options }: FetchWithTimeoutOptions = {}
 ) => {
   if (callerFetch) {
+    // `options.body` can be an undici `FormData`, which the caller's `fetch` may not accept.
     return callerFetch(url, {
       signal: timeout ? AbortSignal.timeout(timeout) : undefined,
       ...options,
