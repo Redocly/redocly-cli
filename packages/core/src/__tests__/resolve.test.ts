@@ -7,6 +7,7 @@ import { parseYamlToDocument } from '../../__tests__/utils.js';
 import { resolveDocument, BaseResolver, type Document } from '../resolve.js';
 import { normalizeTypes } from '../types/index.js';
 import { Oas3Types } from '../types/oas3.js';
+import { Oas3_2Types } from '../types/oas3_2.js';
 
 vi.mock('node:fs', async () => {
   const actual = await vi.importActual('node:fs');
@@ -652,5 +653,46 @@ describe('remote refs with query strings', () => {
     const resolvedRef = Array.from(resolvedRefs.values())[0];
     expect(resolvedRef.resolved).toBe(true);
     expect(resolvedRef.node).toEqual({ get: { operationId: 'listInvoices' } });
+  });
+});
+
+describe('refs inside example values', () => {
+  it('should not follow a $ref inside the content of a referenced example', async () => {
+    const fetchExample = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        text: () => Promise.resolve('{ "next": { "$ref": "https://localhost/items?page=2" } }'),
+        headers: { get: () => 'application/json' },
+      })
+    );
+    const rootDocument = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        paths:
+          /items:
+            get:
+              responses:
+                '200':
+                  description: OK
+                  content:
+                    application/json:
+                      example:
+                        $ref: https://localhost/example.json
+      `,
+      'openapi.yaml'
+    );
+
+    const resolvedRefs = await resolveDocument({
+      rootDocument,
+      externalRefResolver: new BaseResolver({
+        http: { customFetch: fetchExample as any, headers: [] },
+      }),
+      rootType: normalizeTypes(Oas3_2Types).Root,
+    });
+
+    expect(fetchExample).toHaveBeenCalledTimes(1);
+    expect(Array.from(resolvedRefs.values()).map(({ node }) => node)).toEqual([
+      { next: { $ref: 'https://localhost/items?page=2' } },
+    ]);
   });
 });

@@ -297,6 +297,10 @@ export async function resolveDocument(opts: {
       if (!isPlainObject(node) && !Array.isArray(node)) {
         return;
       }
+      // the walker reads a scalar field, such as `example`, only when the field itself is a $ref
+      if (type === resolvableScalarType && !isRef(node)) {
+        return;
+      }
 
       const seenNodesKey = `${type.name}::${rootNodeDocAbsoluteRef}`;
       let seenNodesOfType = seenNodes.get(seenNodesKey);
