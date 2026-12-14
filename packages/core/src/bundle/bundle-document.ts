@@ -109,7 +109,11 @@ export async function bundleDocument(opts: {
     });
   }
 
-  const makeBundler = (refMap: ResolvedRefMap, dereferenceRefs: boolean) => ({
+  const makeBundler = (
+    refMap: ResolvedRefMap,
+    dereferenceRefs: boolean,
+    bundleOutputDir?: string
+  ) => ({
     severity: 'error' as const,
     ruleId: 'bundler',
     visitor: makeBundleVisitor({
@@ -120,7 +124,7 @@ export async function bundleDocument(opts: {
       keepUrlRefs,
       componentRenamingConflicts,
       componentNamesStrategy,
-      outputDir,
+      outputDir: bundleOutputDir,
     }),
   });
 
@@ -129,13 +133,15 @@ export async function bundleDocument(opts: {
   );
 
   // With overlays, dereferencing and decorators wait until the overlays are applied (see below).
+  // Until then, the kept example file paths stay relative to the root file, because the second pass
+  // resolves them from the root document.
   walkDocument({
     document,
     rootType: normalizedTypes.Root,
     normalizedVisitors: normalizeVisitors(
       overlays.length > 0
         ? [makeBundler(resolvedRefMap, false)]
-        : [makeBundler(resolvedRefMap, dereference), ...decoratorVisitors],
+        : [makeBundler(resolvedRefMap, dereference, outputDir), ...decoratorVisitors],
       normalizedTypes
     ),
     resolvedRefMap,
@@ -171,7 +177,7 @@ export async function bundleDocument(opts: {
       document,
       rootType: normalizedTypes.Root,
       normalizedVisitors: normalizeVisitors(
-        [makeBundler(overlaidRefMap, dereference), ...decoratorVisitors],
+        [makeBundler(overlaidRefMap, dereference, outputDir), ...decoratorVisitors],
         normalizedTypes
       ),
       resolvedRefMap: overlaidRefMap,

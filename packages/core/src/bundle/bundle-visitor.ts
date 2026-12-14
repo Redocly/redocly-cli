@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import * as url from 'node:url';
 
 import { type RuleSeverity } from '../config/types.js';
 import { type SpecMajorVersion } from '../oas-types.js';
@@ -29,6 +30,8 @@ import { type ComponentNamesStrategy } from './bundle-document.js';
 
 type ComponentTarget = { node: unknown; location: Location };
 type ComponentsGroup = Record<string, unknown>;
+
+const toLocalPath = (ref: string) => (isFileUrl(ref) ? url.fileURLToPath(ref) : ref);
 
 function containsNode(tree: unknown, node: unknown, seenNodes = new Set<unknown>()): boolean {
   if (tree === node) return true;
@@ -137,7 +140,7 @@ export function makeBundleVisitor({
   keepUrlRefs,
   componentRenamingConflicts = 'warn',
   componentNamesStrategy = 'basename',
-  outputDir = path.dirname(rootDocument.source.absoluteRef),
+  outputDir = path.dirname(toLocalPath(rootDocument.source.absoluteRef)),
 }: {
   version: SpecMajorVersion;
   dereference: boolean;
@@ -227,15 +230,16 @@ export function makeBundleVisitor({
 
           // A file that is not UTF-8 text, such as an image, reads with U+FFFD in place of the bytes
           // that are not UTF-8, or with NUL characters, which text does not have. The example keeps
-          // the reference, written relative to the folder of the bundle.
+          // the reference: a path relative to the folder of the bundle, or a URL when the file or the
+          // bundle is not on the local disk.
           if (
             typeof resolved.node === 'string' &&
             (resolved.node.includes('\uFFFD') || resolved.node.includes('\0'))
           ) {
-            const target = resolved.location.source.absoluteRef;
-            if (isAbsoluteUrl(target)) {
-              node.externalValue = target;
-            } else if (path.dirname(ctx.location.source.absoluteRef) !== outputDir) {
+            const target = toLocalPath(resolved.location.source.absoluteRef);
+            if (isAbsoluteUrl(target) || isAbsoluteUrl(outputDir)) {
+              node.externalValue = resolved.location.source.absoluteRef;
+            } else if (path.dirname(toLocalPath(ctx.location.source.absoluteRef)) !== outputDir) {
               node.externalValue = slash(path.relative(outputDir, target));
             }
             return;

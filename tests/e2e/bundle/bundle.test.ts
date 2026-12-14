@@ -1,9 +1,15 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { getCommandOutput, getEntrypoints, getParams, cleanupOutput } from '../helpers.js';
+import {
+  getCommandOutput,
+  getEntrypoints,
+  getParams,
+  cleanupOutput,
+  runCommandResult,
+} from '../helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const indexEntryPoint = join(process.cwd(), 'packages/cli/lib/index.js');
@@ -90,18 +96,41 @@ describe('bundle', () => {
     }
   });
 
-  test('bundle writes the path of a non-UTF-8 file relative to the output folder', async () => {
-    const testPath = join(folderPath, 'bundle-external-value-non-utf8');
-    const outputPath = join(testPath, 'output');
-    try {
-      const args = getParams(indexEntryPoint, ['bundle', 'main', '--output=output/openapi.yaml']);
-      getCommandOutput(args, { testPath });
-      await expect(readFileSync(join(outputPath, 'openapi.yaml'), 'utf-8')).toMatchFileSnapshot(
-        join(testPath, 'output-snapshot.txt')
-      );
-    } finally {
-      rmSync(outputPath, { recursive: true, force: true });
+  test.each([
+    { name: 'without overlays', overlayArgs: [], snapshot: 'output-snapshot.txt' },
+    {
+      name: 'with an overlay',
+      overlayArgs: ['--overlay=overlay.yaml'],
+      snapshot: 'overlay-output-snapshot.txt',
+    },
+  ])(
+    'bundle $name writes the path of a non-UTF-8 file relative to the output folder',
+    async ({ overlayArgs, snapshot }) => {
+      const testPath = join(folderPath, 'bundle-external-value-non-utf8');
+      const outputPath = join(testPath, 'output');
+      try {
+        const args = getParams(indexEntryPoint, [
+          'bundle',
+          'main',
+          ...overlayArgs,
+          '--output=output/openapi.yaml',
+        ]);
+        getCommandOutput(args, { testPath });
+        await expect(readFileSync(join(outputPath, 'openapi.yaml'), 'utf-8')).toMatchFileSnapshot(
+          join(testPath, snapshot)
+        );
+      } finally {
+        rmSync(outputPath, { recursive: true, force: true });
+      }
     }
+  );
+
+  test('bundle of a file URL writes the same non-UTF-8 file paths as of a path', async () => {
+    const testPath = join(folderPath, 'bundle-external-value-non-utf8');
+    const fileUrl = pathToFileURL(join(testPath, 'openapi.yaml')).href;
+    const bundleToStdout = (api: string) =>
+      runCommandResult('node', getParams(indexEntryPoint, ['bundle', api]), { testPath }).stdout;
+    expect(bundleToStdout(fileUrl)).toBe(bundleToStdout('openapi.yaml'));
   });
 
   test('bundle warns when a written bundle replaces an earlier one', async () => {
