@@ -27,6 +27,8 @@ type CommandOption = 'push' | 'push-status' | 'project clone';
 export type SunsetWarning = { sunsetDate: Date; isSunsetExpired: boolean };
 export type SunsetWarningsBuffer = SunsetWarning[];
 
+const RETRIED_ERROR_CODES = new Set(['UND_ERR_SOCKET', 'ECONNRESET']);
+
 export class PlatformApiError extends Error {
   constructor(
     message: string,
@@ -51,7 +53,8 @@ export class PlatformApiClient implements BaseApiClient {
       'user-agent': `redocly-cli/${this.version} ${this.command}${environment ? ` ${environment}` : ''}`,
     };
 
-    // A GET request has no side effects. The client sends it again after a network error.
+    // A GET request has no side effects. The client sends it again when the connection closes.
+    // The client does not retry a timeout. The command must fail within the fetch timeout.
     const attempts = options.method === 'GET' ? 3 : 1;
 
     for (let attempt = 1; ; attempt++) {
@@ -65,9 +68,10 @@ export class PlatformApiClient implements BaseApiClient {
 
         return response;
       } catch (err) {
-        if (attempt < attempts) continue;
-
         const reason = err.cause ?? err;
+
+        if (attempt < attempts && RETRIED_ERROR_CODES.has(reason.code)) continue;
+
         let errorMessage = `Failed to fetch. Caused by ${reason.message || reason.name}.`;
 
         if (typeof reason.code === 'string') {
