@@ -133,8 +133,9 @@ function unionExpression(
 /**
  * `z.discriminatedUnion(…)` when the union declares a discriminator whose mapping covers
  * exactly its members, and every member pins the discriminator as a required literal or
- * enum that allows its mapped values. Otherwise `undefined`, and the union stays `z.union`
- * (a member where the property is optional still accepts values without it).
+ * enum that allows exactly its mapped values. Otherwise `undefined`, and the union stays
+ * `z.union` (a member where the property is optional still accepts values without it, and
+ * `.pipe()` needs the member to accept only the values of its option).
  * zod cannot read the discriminant through `z.lazy` or an `allOf` intersection, so each
  * member gets one option that pipes a loose object carrying its literal values into the
  * member schema.
@@ -159,7 +160,12 @@ function discriminatedUnionExpression(
     if (!values.length) return undefined;
     const target = byName.get(name);
     const pinned = target && pinnedValues(target, discriminator.propertyName);
-    if (!pinned || !values.every((value) => pinned.includes(value))) return undefined;
+    if (
+      !pinned ||
+      pinned.length !== values.length ||
+      !values.every((value) => pinned.includes(value))
+    )
+      return undefined;
   }
 
   const key = propertyKeyText(discriminator.propertyName);

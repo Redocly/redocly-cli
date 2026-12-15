@@ -31,12 +31,14 @@ A standalone `<stem>.zod.ts`: one `export const <Name>Schema` per named IR schem
 ## Discriminated unions
 
 A union becomes `z.discriminatedUnion` when its discriminator mapping covers exactly its
-members and every member pins the property as a required literal or enum that allows its
-mapped values. An error then names the failing field of the selected branch. zod cannot
-read the discriminant through `z.lazy` or an `allOf` intersection, so each member is
+members and every member pins the property as a required literal or enum that allows
+exactly its mapped values. An error then names the failing field of the selected branch.
+zod cannot read the discriminant through `z.lazy` or an `allOf` intersection, so each
+member is
 `z.looseObject({ <prop>: z.literal(<values>) }).pipe(z.lazy(() => <Member>Schema))`. Any
 other union stays `z.union`, including one where a member leaves the property optional,
-since such a member still accepts values without it.
+since such a member still accepts values without it. A member whose enum allows more
+values than its mapping also stays out, since `.pipe()` would not compile.
 
 ## The stage files
 

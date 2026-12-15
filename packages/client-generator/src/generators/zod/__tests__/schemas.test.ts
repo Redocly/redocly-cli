@@ -218,6 +218,19 @@ describe('schemaToZodExpression — unions and intersections', () => {
     ).toMatch(/^z\.union\(/);
   });
 
+  it('member whose enum allows more values than its mapping stays z.union', () => {
+    expect(
+      unionExpr(
+        {
+          kind: 'union',
+          members: refs,
+          discriminator: { propertyName: 'category', mapping: fullMapping },
+        },
+        { dessert: { kind: 'enum', scalar: 'string', values: ['beverage', 'dessert'] } }
+      )
+    ).toMatch(/^z\.union\(/);
+  });
+
   it('inline member stays z.union', () => {
     expect(
       unionExpr({

@@ -1054,6 +1054,9 @@ export function isBeverage(value: MenuItem): value is Beverage { … }
 The generator also emits guards for unions nested inside another schema (array items, property values), if every member is a named schema.
 A union without a usable discriminator gets no guard.
 
+The `zod` generator emits `z.discriminatedUnion` for a union whose discriminator mapping covers every member, when each member declares the discriminator as a required literal or enum with exactly its mapped values.
+A validation error then names the failing field of the selected member.
+
 ## Server-Sent Events
 
 An operation whose `2xx` response declares `text/event-stream` generates as a typed **async-generator function**.
