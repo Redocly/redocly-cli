@@ -129,7 +129,13 @@ export class RedoclyOAuthDeviceFlow {
   ): Promise<Credentials> {
     return new Promise((resolve, reject) => {
       const intervalId = setInterval(async () => {
-        const response = await this.getAccessToken(deviceCode);
+        let response;
+        try {
+          response = await this.getAccessToken(deviceCode);
+        } catch {
+          // The next interval polls again. The login timeout stops the polls.
+          return;
+        }
         if (response.access_token) {
           clearInterval(intervalId);
           clearTimeout(timeoutId);

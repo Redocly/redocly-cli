@@ -1,4 +1,3 @@
-// Copied from @redocly/cli.
 import {
   Agent,
   type FormData as UndiciFormData,
@@ -7,6 +6,7 @@ import {
   fetch,
 } from 'undici';
 
+import { DEFAULT_FETCH_TIMEOUT } from './constants.js';
 import { getProxyUrl, shouldBypassProxy } from './proxy-env.js';
 
 export type FetchWithTimeoutOptions = Omit<RequestInit, 'body'> & {
@@ -14,16 +14,14 @@ export type FetchWithTimeoutOptions = Omit<RequestInit, 'body'> & {
   timeout?: number;
 };
 
+// All requests share one pool. Sequential requests reuse an open connection.
+// Idle connections stay open longer than the 5 s interval of the push status poll.
+const agent = new Agent({ keepAliveTimeout: 30_000, connect: { timeout: DEFAULT_FETCH_TIMEOUT } });
+
 export default async (url: string, { timeout, ...options }: FetchWithTimeoutOptions = {}) => {
   const proxyUrl = getProxyUrl();
-  const useProxy = proxyUrl && !shouldBypassProxy(url);
-  let dispatcher: Agent | ProxyAgent | undefined;
-
-  if (useProxy) {
-    dispatcher = new ProxyAgent({ uri: proxyUrl });
-  } else if (timeout) {
-    dispatcher = new Agent({ connect: { timeout } });
-  }
+  const dispatcher =
+    proxyUrl && !shouldBypassProxy(url) ? new ProxyAgent({ uri: proxyUrl }) : agent;
 
   try {
     // undici declares its own Fetch API types, which do not match the global ones callers use.
@@ -37,7 +35,9 @@ export default async (url: string, { timeout, ...options }: FetchWithTimeoutOpti
   } catch (error) {
     // A request that times out while a proxy is still opening the tunnel leaves that socket
     // open, and the open socket keeps the process alive.
-    await dispatcher?.destroy();
+    if (dispatcher !== agent) {
+      await dispatcher.destroy();
+    }
     throw error;
   }
 };

@@ -1,4 +1,4 @@
-import { FormData, type Response, fetch } from 'undici';
+import { Agent, FormData, type Response, fetch } from 'undici';
 import type * as undici from 'undici';
 
 import packageJson from '../../../package.json' with { type: 'json' };
@@ -71,6 +71,10 @@ describe('ApiClient', () => {
 
     beforeEach(() => {
       apiClient = new PlatformApi({ domain: testDomain, apiKey: testToken, command, version });
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
     });
 
     it('should get default project branch', async () => {
@@ -147,6 +151,55 @@ describe('ApiClient', () => {
       await expect(apiClient.remotes.getDefaultBranch(testOrg, testProject)).rejects.toThrow(
         new PlatformApiError('Failed to fetch default branch. Not found.', 404)
       );
+    });
+
+    it('should send the request again after a network error', async () => {
+      vi.mocked(fetch)
+        .mockRejectedValueOnce(
+          new TypeError('fetch failed', {
+            cause: Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' }),
+          })
+        )
+        .mockResolvedValueOnce({
+          ok: true,
+          json: vi.fn().mockResolvedValue({ data: [{ branchName: 'test-branch' }] }),
+        } as unknown as Response);
+
+      const result = await apiClient.remotes.getDefaultBranch(testOrg, testProject);
+
+      expect(result).toEqual('test-branch');
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('should send all requests through one connection pool', async () => {
+      for (const name of ['HTTPS_PROXY', 'HTTP_PROXY', 'http_proxy', 'https_proxy']) {
+        vi.stubEnv(name, '');
+      }
+      mockFetchResponse({
+        ok: true,
+        json: vi.fn().mockResolvedValue({ data: [{ branchName: 'test-branch' }] }),
+      });
+      const otherApiClient = new PlatformApi({ domain: testDomain, apiKey: testToken, command });
+
+      await apiClient.remotes.getDefaultBranch(testOrg, testProject);
+      await otherApiClient.remotes.getDefaultBranch(testOrg, testProject);
+
+      const [first, second] = vi.mocked(fetch).mock.calls;
+      expect(first[1]?.dispatcher).toBeInstanceOf(Agent);
+      expect(second[1]?.dispatcher).toBe(first[1]?.dispatcher);
+    });
+
+    it('should stop after three network errors', async () => {
+      vi.mocked(fetch).mockRejectedValue(
+        new TypeError('fetch failed', {
+          cause: Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' }),
+        })
+      );
+
+      await expect(apiClient.remotes.getDefaultBranch(testOrg, testProject)).rejects.toThrow(
+        'Failed to fetch default branch. Failed to fetch. Caused by other side closed. Code: UND_ERR_SOCKET'
+      );
+      expect(fetch).toHaveBeenCalledTimes(3);
     });
   });
 
@@ -274,6 +327,19 @@ describe('ApiClient', () => {
 
     beforeEach(() => {
       apiClient = new PlatformApi({ domain: testDomain, apiKey: testToken, command, version });
+    });
+
+    it('should not send the push again after a network error', async () => {
+      vi.mocked(fetch).mockRejectedValue(
+        new TypeError('fetch failed', {
+          cause: Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' }),
+        })
+      );
+
+      await expect(
+        apiClient.remotes.push(testOrg, testProject, pushPayload, filesMock)
+      ).rejects.toThrow('Failed to push. Failed to fetch.');
+      expect(fetch).toHaveBeenCalledTimes(1);
     });
 
     it('should push to remote', async () => {
