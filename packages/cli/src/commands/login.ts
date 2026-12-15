@@ -3,6 +3,7 @@ import { getPlatformUrl, RedoclyOAuthClient } from '@redocly/platform-integratio
 import { green } from 'colorette';
 
 import { printDeviceCode } from '../utils/print-device-code.js';
+import { getAnonymousId, isTelemetryEnabled } from '../utils/telemetry.js';
 import type { CommandArgs } from '../wrapper.js';
 
 export type LoginArgv = {
@@ -20,7 +21,12 @@ export async function handleLogin({ argv, config, version }: CommandArgs<LoginAr
       logger.info(`Local credentials file path: ${oauthClient.credentialsFilePath}\n`);
     }
 
-    await oauthClient.login(platformUrl, printDeviceCode);
+    await oauthClient.login(
+      platformUrl,
+      printDeviceCode,
+      undefined,
+      isTelemetryEnabled(config) ? getAnonymousId() : undefined
+    );
     logger.output(green('✅ Logged in\n\n'));
   } catch (error) {
     if (argv.verbose) {

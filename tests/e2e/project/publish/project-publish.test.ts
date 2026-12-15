@@ -1,0 +1,750 @@
+import { execFileSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { brotliDecompressSync } from 'node:zlib';
+
+import { createAjv } from '../../../../packages/core/src/utils/create-ajv.js'; // not able to import from @redocly/openapi-core
+import { getParams, runCommandResultAsync } from '../../helpers.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+const ORGANIZATION = { id: 'org_01h1s5z6vf2mm1mz3hevnn9va7', slug: 'acme', name: 'Acme' };
+const PROJECT_ID = 'prj_01hh1t9sa6gwfv5naz04gr7ehm';
+const PUBLISH_ID = 'pub_01jf2captefvs9bpg3v6twqqj9';
+const COMMIT_SHA = 'f64ae8ea9dd7cf28822c471ea56b6d6765971305';
+const SITE_URL = 'https://acme-docs.redocly.app';
+const BUILD_URL = 'https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1';
+const PROJECT_PATH = `/api/orgs/${ORGANIZATION.id}/projects/${PROJECT_ID}`;
+const PUBLISHES_PATH = `${PROJECT_PATH}/publishes`;
+const PUBLISH_PATH = `${PUBLISHES_PATH}/${PUBLISH_ID}`;
+const API_KEY = 'sk_test-api-key';
+
+type RecordedRequest = {
+  method: string;
+  url: string;
+  headers: IncomingHttpHeaders;
+  body: Buffer;
+  receivedAt: number;
+};
+type Reply = { status: number; body?: unknown; headers?: Record<string, string> } | 'close';
+
+let server: Server;
+let port: number;
+let platformUrl: string;
+let home: string;
+let workspace: string;
+let requests: RecordedRequest[];
+// Replies for `<method> <path>`, used in order; the last one repeats.
+let replies: Map<string, Reply[]>;
+
+const validatePublishOutput = (() => {
+  const ajv = createAjv('2020');
+  const schema = JSON.parse(readFileSync(join(__dirname, 'cli.schema.json'), 'utf8'));
+  ajv.addSchema(schema);
+  return ajv.compile({ $ref: `${schema.$id}#/$defs/publishOutput` });
+})();
+
+function publish(fields: Record<string, unknown> = {}) {
+  return {
+    id: PUBLISH_ID,
+    object: 'publish',
+    uri: `${platformUrl}${PUBLISH_PATH}`,
+    target: 'production',
+    status: 'building',
+    hasChanges: true,
+    commitSha: COMMIT_SHA,
+    siteUrl: SITE_URL,
+    buildId: null,
+    deploymentId: null,
+    buildUrl: null,
+    createdAt: '2026-12-15T10:00:00.000Z',
+    updatedAt: '2026-12-15T10:00:00.000Z',
+    ...fields,
+  };
+}
+
+function defaultReply({ method, url, headers }: RecordedRequest): Reply {
+  const { pathname, searchParams } = new URL(url, platformUrl);
+  const route = `${method} ${pathname}`;
+
+  if (route === 'GET /api/orgs') {
+    return { status: 200, body: { object: 'list', data: [ORGANIZATION] } };
+  }
+  if (route === `GET /api/orgs/${ORGANIZATION.id}/projects`) {
+    const found = searchParams.get('filter') === 'slug:docs';
+    const project = {
+      id: PROJECT_ID,
+      slug: 'docs',
+      name: 'Docs',
+      uri: `${platformUrl}${PROJECT_PATH}`,
+    };
+    return { status: 200, body: { object: 'list', data: found ? [project] : [] } };
+  }
+  if (route === `POST ${PUBLISHES_PATH}`) {
+    return { status: 201, body: publish() };
+  }
+  if (route === `GET ${PUBLISH_PATH}`) {
+    return { status: 200, body: publish({ status: 'succeeded', buildUrl: BUILD_URL }) };
+  }
+  if (route === 'GET /api/session') {
+    const signedIn = headers.cookie?.includes('accessToken=session-token');
+    return signedIn ? { status: 200, body: { user: { id: 'usr_1' } } } : { status: 401, body: {} };
+  }
+  if (route === 'POST /api/device-authorize') {
+    return {
+      status: 200,
+      body: {
+        device_code: 'device-code',
+        user_code: 'CAFE-CODE',
+        verification_uri: 'redocly-test:device',
+        verification_uri_complete: 'redocly-test:device?user_code=CAFE-CODE',
+        interval: 0,
+        expires_in: 30,
+      },
+    };
+  }
+  if (route === 'POST /api/device-token') {
+    return {
+      status: 200,
+      body: { access_token: 'session-token', refresh_token: 'refresh-token', expires_in: 3600 },
+    };
+  }
+  return { status: 404, body: { title: 'Not Found' } };
+}
+
+function reply(method: string, path: string, ...queue: Reply[]) {
+  replies.set(`${method} ${path}`, queue);
+}
+
+beforeAll(async () => {
+  server = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) {
+      chunks.push(chunk);
+    }
+    const recorded = {
+      method: request.method ?? '',
+      url: request.url ?? '',
+      headers: request.headers,
+      body: Buffer.concat(chunks),
+      receivedAt: Date.now(),
+    };
+    requests.push(recorded);
+
+    const queue = replies.get(`${recorded.method} ${new URL(recorded.url, platformUrl).pathname}`);
+    const answer =
+      (queue && queue.length > 1 ? queue.shift() : queue?.[0]) ?? defaultReply(recorded);
+    if (answer === 'close') {
+      request.socket.destroy();
+      return;
+    }
+    response.writeHead(answer.status, { 'content-type': 'application/json', ...answer.headers });
+    response.end(JSON.stringify(answer.body ?? {}));
+  });
+  // Refuses the tunnel that the telemetry asks a proxy for, so the tests send no usage data.
+  server.on('connect', (_request, socket) => socket.destroy());
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  port = (server.address() as AddressInfo).port;
+  platformUrl = `http://127.0.0.1:${port}`;
+});
+
+afterAll(() => {
+  server.closeAllConnections();
+  server.close();
+});
+
+beforeEach(() => {
+  requests = [];
+  replies = new Map();
+  home = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-home-')));
+  workspace = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-')));
+  writeFiles(workspace, { 'redocly.yaml': `residency: ${platformUrl}\n`, 'index.md': '# Cafe\n' });
+});
+
+afterEach(() => {
+  rmSync(home, { recursive: true, force: true });
+  rmSync(workspace, { recursive: true, force: true });
+});
+
+function writeFiles(folder: string, files: Record<string, string>) {
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(folder, path)), { recursive: true });
+    writeFileSync(join(folder, path), content);
+  }
+}
+
+function git(folder: string, args: string[]) {
+  execFileSync('git', ['-C', folder, ...args], { stdio: 'ignore' });
+}
+
+function requestsTo(method: string, path: string) {
+  return requests.filter(
+    (request) => request.method === method && new URL(request.url, platformUrl).pathname === path
+  );
+}
+
+// The files of a create call, decompressed.
+async function uploadedFiles(request: RecordedRequest) {
+  const form = await new Request(platformUrl, {
+    method: 'POST',
+    headers: { 'content-type': String(request.headers['content-type']) },
+    body: new Uint8Array(request.body),
+  }).formData();
+  const files: Record<string, string> = {};
+
+  expect(form.get('filesContentEncoding')).toBe('br');
+  for (const [name, value] of form) {
+    const filePath = name.match(/^files\[(.*)\]$/)?.[1];
+    if (filePath && value instanceof Blob) {
+      files[filePath] = brotliDecompressSync(Buffer.from(await value.arrayBuffer())).toString();
+    }
+  }
+
+  return files;
+}
+
+async function runCli(
+  args: string[],
+  env: Record<string, string> = {},
+  { fastClock = false } = {}
+) {
+  const indexEntryPoint = join(process.cwd(), 'packages/cli/lib/index.js');
+  const nodeArgs = fastClock
+    ? ['--import', pathToFileURL(join(__dirname, 'fast-clock.mjs')).href]
+    : [];
+  const result = await runCommandResultAsync(
+    'node',
+    [...nodeArgs, ...getParams(indexEntryPoint, args)],
+    {
+      testPath: workspace,
+      timeout: 60_000,
+      env: {
+        HOME: home,
+        USERPROFILE: home,
+        REDOCLY_AUTHORIZATION: API_KEY,
+        CI: '',
+        NO_PROXY: '',
+        no_proxy: '',
+        ...env,
+      },
+    }
+  );
+
+  // The CLI never prints a credential.
+  expect(result.stdout + result.stderr).not.toContain(API_KEY);
+  expect(result.stdout + result.stderr).not.toContain('session-token');
+
+  return result;
+}
+
+// Runs `project publish --json` and checks that stdout holds exactly one object that matches the contract.
+async function publishJson(
+  args: string[],
+  env?: Record<string, string>,
+  options?: { fastClock?: boolean }
+) {
+  const { status, stdout, stderr } = await runCli(
+    ['project', 'publish', ...args, '--json'],
+    env,
+    options
+  );
+  const output = JSON.parse(stdout);
+
+  expect(validatePublishOutput(output), JSON.stringify(validatePublishOutput.errors)).toBe(true);
+  expect(status).toBe(output.ok ? 0 : output.humanAction ? 2 : 1);
+
+  return { status, output, stderr };
+}
+
+describe('project publish', () => {
+  test('is hidden in the help of the project command', async () => {
+    const { stdout } = await runCli(['project', '--help']);
+
+    expect(stdout).toContain('clone');
+    expect(stdout).not.toContain('publish');
+  });
+
+  test('needs --prod: previews are not available', async () => {
+    const { status, output } = await publishJson(['.', '--project', 'docs']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe('PREVIEW_NOT_AVAILABLE');
+    expect(requests).toEqual([]);
+  });
+
+  test('needs --project', async () => {
+    const { status, output } = await publishJson(['.', '--prod']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe('PROJECT_REQUIRED');
+    expect(requests).toEqual([]);
+  });
+
+  test('uploads the folder to production and prints the accepted publish', async () => {
+    writeFiles(workspace, { 'guides/auth.md': '# Auth\n' });
+
+    const { status, output, stderr } = await publishJson(['.', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(0);
+    expect(output).toEqual({
+      ok: true,
+      publishId: PUBLISH_ID,
+      target: 'production',
+      publishState: 'building',
+      project: {
+        id: PROJECT_ID,
+        slug: 'docs',
+        organizationId: ORGANIZATION.id,
+        organizationSlug: 'acme',
+        residency: platformUrl,
+        linkedBy: 'flag',
+      },
+      siteUrl: SITE_URL,
+      commitSha: COMMIT_SHA,
+      hasChanges: true,
+      skipped: { count: 0, files: [] },
+    });
+    expect(stderr).toContain('Publishing 3 files to docs.');
+    const [create] = requestsTo('POST', PUBLISHES_PATH);
+    expect(create.url).toBe(`${PUBLISHES_PATH}?target=production`);
+    expect(create.headers.authorization).toBe(`Bearer ${API_KEY}`);
+    expect(await uploadedFiles(create)).toEqual({
+      'redocly.yaml': `residency: ${platformUrl}\n`,
+      'index.md': '# Cafe\n',
+      'guides/auth.md': '# Auth\n',
+    });
+  });
+
+  test('leaves out the files of every .gitignore, .git/info/exclude and the deny-list', async () => {
+    git(workspace, ['init', '--quiet']);
+    writeFileSync(join(workspace, '.git/info/exclude'), 'private.md\n');
+    writeFiles(workspace, {
+      '.gitignore': 'dist/\n*.log\n',
+      'guides/.gitignore': 'drafts/\n!keep.log\n',
+      'guides/auth.md': '# Auth\n',
+      'guides/drafts/wip.md': '# Draft\n',
+      'guides/keep.log': 'kept\n',
+      'debug.log': 'ignored\n',
+      'dist/app.js': '',
+      'private.md': '# Private\n',
+      '.env': 'TOKEN=1\n',
+      '.env.local': 'TOKEN=2\n',
+      'certs/server.pem': '',
+      'certs/server.key': '',
+      '.DS_Store': '',
+      'node_modules/pkg/index.js': '',
+      '.redocly/state.json': '{}',
+    });
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(0);
+    expect(output.skipped.count).toBe(12);
+    expect(output.skipped.files.sort()).toEqual([
+      '.DS_Store',
+      '.env',
+      '.env.local',
+      '.git/',
+      '.redocly/',
+      'certs/server.key',
+      'certs/server.pem',
+      'debug.log',
+      'dist/app.js',
+      'guides/drafts/wip.md',
+      'node_modules/',
+      'private.md',
+    ]);
+    const [create] = requestsTo('POST', PUBLISHES_PATH);
+    expect(Object.keys(await uploadedFiles(create)).sort()).toEqual([
+      '.gitignore',
+      'guides/.gitignore',
+      'guides/auth.md',
+      'guides/keep.log',
+      'index.md',
+      'redocly.yaml',
+    ]);
+  });
+
+  test('applies the .gitignore of the repository root to a docs subfolder', async () => {
+    git(workspace, ['init', '--quiet']);
+    writeFiles(workspace, {
+      '.gitignore': 'docs/internal/\n',
+      'docs/index.md': '# Docs\n',
+      'docs/internal/notes.md': '# Notes\n',
+    });
+
+    const { output } = await publishJson(['docs', '--project', 'docs', '--prod']);
+
+    expect(output.skipped).toEqual({ count: 1, files: ['internal/notes.md'] });
+    const [create] = requestsTo('POST', PUBLISHES_PATH);
+    expect(await uploadedFiles(create)).toEqual({ 'index.md': '# Docs\n' });
+  });
+
+  test('refuses a folder in which the upload filter leaves no file', async () => {
+    git(workspace, ['init', '--quiet']);
+    writeFiles(workspace, { '.gitignore': 'docs/\n', 'docs/index.md': '# Docs\n' });
+
+    const { status, output } = await publishJson(['docs', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe('NOTHING_TO_PUBLISH');
+    expect(output.skipped).toEqual({ count: 1, files: ['index.md'] });
+    expect(requests).toEqual([]);
+  });
+
+  test('refuses a path that does not exist', async () => {
+    const { status, output } = await publishJson(['missing', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(1);
+    expect(output.error).toEqual({ code: 'INVALID_ARGUMENTS', message: 'missing does not exist.' });
+  });
+
+  test('publishes a folder whose only docs file is an API description', async () => {
+    writeFiles(workspace, { 'api/openapi.yaml': 'openapi: 3.1.0\n' });
+
+    const { status } = await publishJson(['api', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(0);
+  });
+
+  test.each<{ name: string; files: Record<string, string>; path: string; message: string }>([
+    {
+      name: 'a code repository root with no redocly.yaml, and suggests its docs folder',
+      files: { 'app/package.json': '{}', 'app/docs/index.md': '# Docs\n', 'app/README.md': '' },
+      path: 'app',
+      message:
+        'app is not a docs folder: it has package.json and no redocly.yaml. Did you mean `app/docs`?',
+    },
+    {
+      name: 'a code repository root, and suggests its API description',
+      files: { 'app/go.mod': '', 'app/openapi.yaml': 'openapi: 3.1.0\n' },
+      path: 'app',
+      message:
+        'app is not a docs folder: it has go.mod and no redocly.yaml. Did you mean `app/openapi.yaml`?',
+    },
+    {
+      name: 'a folder with no docs',
+      files: { 'notes/todo.txt': '' },
+      path: 'notes',
+      message:
+        'notes is not a docs folder: it has no redocly.yaml, Markdown file or API description.',
+    },
+  ])('refuses $name', async ({ files, path, message }) => {
+    writeFiles(workspace, files);
+
+    const { status, output } = await publishJson([path, '--project', 'docs', '--prod']);
+
+    expect(status).toBe(1);
+    expect(output.error).toEqual({ code: 'NOT_A_DOCS_FOLDER', message });
+    expect(requests).toEqual([]);
+  });
+
+  test.each([
+    { name: 'the home folder', path: () => home },
+    { name: 'the root of the file system', path: () => '/' },
+  ])('always refuses $name', async ({ path }) => {
+    writeFiles(home, { 'redocly.yaml': '', 'index.md': '# Home\n' });
+
+    const { output } = await publishJson([path(), '--project', 'docs', '--prod']);
+
+    expect(output.error.code).toBe('NOT_A_DOCS_FOLDER');
+    expect(requests).toEqual([]);
+  });
+
+  test('refuses a clone of a Redocly project', async () => {
+    git(workspace, ['init', '--quiet']);
+    git(workspace, ['remote', 'add', 'origin', `${platformUrl}/api/orgs/acme/projects/docs/git`]);
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe('GIT_CHECKOUT');
+    expect(requests).toEqual([]);
+  });
+
+  test('asks for a login when there are no credentials', async () => {
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod'], {
+      REDOCLY_AUTHORIZATION: '',
+    });
+
+    expect(status).toBe(2);
+    expect(output.error.code).toBe('LOGIN_REQUIRED');
+    expect(output.humanAction).toEqual({
+      type: 'confirm',
+      message: 'Ask the person to run `redocly login` in a terminal, then run this command again.',
+    });
+    expect(requests).toEqual([]);
+  });
+
+  test('publishes with the session of the login command', async () => {
+    await runCli(['login', '--residency', platformUrl], { REDOCLY_AUTHORIZATION: '' });
+
+    const { status } = await publishJson(['.', '--project', 'docs', '--prod'], {
+      REDOCLY_AUTHORIZATION: '',
+    });
+
+    expect(status).toBe(0);
+    expect(requestsTo('POST', PUBLISHES_PATH)[0].headers).toMatchObject({
+      cookie: 'accessToken=session-token',
+    });
+  });
+
+  test('asks for a login when the session expired', async () => {
+    await runCli(['login', '--residency', platformUrl], { REDOCLY_AUTHORIZATION: '' });
+    reply('GET', '/api/session', { status: 401, body: {} });
+    reply('POST', '/api/device-rotate-token', { status: 400, body: {} });
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod'], {
+      REDOCLY_AUTHORIZATION: '',
+    });
+
+    expect(status).toBe(2);
+    expect(output.error.code).toBe('LOGIN_REQUIRED');
+  });
+
+  test('asks for a login when the API refuses the session', async () => {
+    await runCli(['login', '--residency', platformUrl], { REDOCLY_AUTHORIZATION: '' });
+    reply('GET', '/api/orgs', { status: 401, body: { title: 'Unauthorized' } });
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod'], {
+      REDOCLY_AUTHORIZATION: '',
+    });
+
+    expect(status).toBe(2);
+    expect(output.error.code).toBe('LOGIN_REQUIRED');
+  });
+
+  test('fails with INVALID_API_KEY when the API refuses REDOCLY_AUTHORIZATION', async () => {
+    reply('GET', '/api/orgs', { status: 401, body: { title: 'Unauthorized' } });
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe('INVALID_API_KEY');
+  });
+
+  test('sends the anonymous ID of the installation on login and publish', async () => {
+    const anonymousId = 'ann_01JF2CAPTEFVS9BPG3V6TWQQJ9';
+    writeFiles(home, { '.redocly/redocly-cli-anonymous-id': anonymousId });
+    // Telemetry is on; its connection check goes to the proxy, which refuses it.
+    const env = {
+      REDOCLY_AUTHORIZATION: '',
+      REDOCLY_TELEMETRY: '',
+      HTTPS_PROXY: platformUrl,
+      NO_PROXY: '127.0.0.1',
+    };
+
+    await runCli(['login', '--residency', platformUrl], env);
+    await publishJson(['.', '--project', 'docs', '--prod'], env);
+
+    for (const path of ['/api/device-authorize', PUBLISHES_PATH]) {
+      expect(requestsTo('POST', path)[0].headers).toMatchObject({
+        'x-redocly-client': expect.stringMatching(/^redocly-cli\/\d+\.\d+\.\d+/),
+        'x-redocly-anonymous-id': anonymousId,
+      });
+    }
+  });
+
+  test('sends no anonymous ID when telemetry is off', async () => {
+    writeFiles(home, { '.redocly/redocly-cli-anonymous-id': 'ann_01JF2CAPTEFVS9BPG3V6TWQQJ9' });
+
+    await publishJson(['.', '--project', 'docs', '--prod']);
+
+    expect(requestsTo('POST', PUBLISHES_PATH)[0].headers).not.toHaveProperty(
+      'x-redocly-anonymous-id'
+    );
+  });
+
+  test('fails with PROJECT_NOT_FOUND when no organization has the project', async () => {
+    const { status, output } = await publishJson(['.', '--project', 'unknown', '--prod']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe('PROJECT_NOT_FOUND');
+    expect(requestsTo('POST', PUBLISHES_PATH)).toEqual([]);
+  });
+
+  test.each([
+    {
+      reply: { status: 403, body: { title: 'Forbidden', code: 'NOT_ALLOWED' } },
+      code: 'NOT_ALLOWED',
+    },
+    { reply: { status: 404, body: { title: 'Not Found' } }, code: 'PROJECT_NOT_FOUND' },
+    {
+      reply: {
+        status: 409,
+        body: {
+          title: 'Conflict',
+          code: 'GIT_CONNECTED',
+          repositoryUrl: 'https://github.com/acme/docs',
+        },
+      },
+      code: 'GIT_CONNECTED',
+    },
+    { reply: { status: 409, body: { title: 'Conflict', code: 'HEAD_MOVED' } }, code: 'HEAD_MOVED' },
+    {
+      reply: { status: 413, body: { title: 'Content Too Large', code: 'UPLOAD_TOO_LARGE' } },
+      code: 'UPLOAD_TOO_LARGE',
+    },
+    {
+      reply: {
+        status: 429,
+        body: { title: 'Too Many Requests' },
+        headers: { 'retry-after': '30' },
+      },
+      code: 'RATE_LIMITED',
+    },
+    { reply: { status: 500, body: { title: 'Internal Server Error' } }, code: 'SERVER_ERROR' },
+    { reply: { status: 418, body: { title: 'Teapot', code: 'NEW_CODE' } }, code: 'NEW_CODE' },
+  ])('passes the API answer $reply.status $code through', async ({ reply: answer, code }) => {
+    reply('POST', PUBLISHES_PATH, answer);
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe(code);
+    expect(requestsTo('POST', PUBLISHES_PATH)).toHaveLength(1);
+  });
+
+  test('reports the repository of a Git-connected project and the wait of a rate limit', async () => {
+    reply('POST', PUBLISHES_PATH, {
+      status: 409,
+      body: {
+        title: 'Conflict',
+        code: 'GIT_CONNECTED',
+        repositoryUrl: 'https://github.com/acme/docs',
+      },
+    });
+    const gitConnected = await publishJson(['.', '--project', 'docs', '--prod']);
+    reply('POST', PUBLISHES_PATH, { status: 429, body: {}, headers: { 'retry-after': '30' } });
+    const rateLimited = await publishJson(['.', '--project', 'docs', '--prod']);
+
+    expect(gitConnected.output.project).toMatchObject({
+      gitConnected: true,
+      repositoryUrl: 'https://github.com/acme/docs',
+    });
+    expect(rateLimited.output.error.retryAfterSeconds).toBe(30);
+  });
+
+  test('sends the create call again after a lost connection', async () => {
+    reply('POST', PUBLISHES_PATH, 'close', 'close', { status: 201, body: publish() });
+
+    const { status } = await publishJson(['.', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(0);
+    expect(requestsTo('POST', PUBLISHES_PATH)).toHaveLength(3);
+  });
+
+  test('fails with SERVICE_UNAVAILABLE after 2 retries of a 503', async () => {
+    reply('POST', PUBLISHES_PATH, { status: 503, body: { title: 'Service Unavailable' } });
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe('SERVICE_UNAVAILABLE');
+    expect(requestsTo('POST', PUBLISHES_PATH)).toHaveLength(3);
+  });
+
+  test('with --wait, polls every 3 seconds, honours Retry-After, and gives the live site', async () => {
+    reply(
+      'GET',
+      PUBLISH_PATH,
+      { status: 429, body: {}, headers: { 'retry-after': '4' } },
+      { status: 200, body: publish({ status: 'succeeded', buildUrl: BUILD_URL }) }
+    );
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod', '--wait']);
+
+    expect(status).toBe(0);
+    expect(output).toMatchObject({
+      publishState: 'published',
+      siteUrl: SITE_URL,
+      buildUrl: BUILD_URL,
+    });
+    const [create] = requestsTo('POST', PUBLISHES_PATH);
+    const [rateLimited, succeeded] = requestsTo('GET', PUBLISH_PATH);
+    expect(rateLimited.receivedAt - create.receivedAt).toBeGreaterThanOrEqual(3000);
+    expect(succeeded.receivedAt - rateLimited.receivedAt).toBeGreaterThanOrEqual(4000);
+  }, 30_000);
+
+  test('with --wait, gives the build errors of a failed build', async () => {
+    const failed = {
+      status: 'failed',
+      failure: {
+        reason: 'build',
+        message: 'The build failed with 2 errors. The live site did not change.',
+      },
+      buildUrl: BUILD_URL,
+      buildErrorCount: 2,
+      buildErrors: [
+        {
+          file: 'guides/auth.md',
+          line: 14,
+          message: 'Link to ./tokens.md is broken.',
+          code: 'BROKEN_LINK',
+        },
+        { file: null, line: null, message: "Unknown key 'navbr' in redocly.yaml.", code: 'ERROR' },
+      ],
+    };
+    reply('POST', PUBLISHES_PATH, { status: 200, body: publish(failed) });
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod', '--wait']);
+
+    expect(status).toBe(1);
+    expect(output).toMatchObject({
+      error: { code: 'BUILD_FAILED', message: failed.failure.message },
+      publishId: PUBLISH_ID,
+      publishState: 'failed',
+      buildUrl: BUILD_URL,
+      buildErrorCount: 2,
+      buildErrors: failed.buildErrors,
+    });
+  });
+
+  test.each([
+    {
+      publish: { status: 'failed', failure: { reason: 'checks', message: 'A check failed.' } },
+      code: 'CHECKS_FAILED',
+    },
+    {
+      publish: {
+        status: 'failed',
+        failure: { reason: 'deployment', message: 'The deployment failed.' },
+      },
+      code: 'DEPLOY_FAILED',
+    },
+    { publish: { status: 'superseded' }, code: 'PUBLISH_SUPERSEDED' },
+  ])('with --wait, fails with $code', async ({ publish: fields, code }) => {
+    reply('POST', PUBLISHES_PATH, { status: 200, body: publish(fields) });
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod', '--wait']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe(code);
+    expect(output.publishId).toBe(PUBLISH_ID);
+  });
+
+  test('with --wait, stops after 10 minutes with WAIT_TIMEOUT', async () => {
+    reply('GET', PUBLISH_PATH, { status: 200, body: publish() });
+
+    const { status, output } = await publishJson(
+      ['.', '--project', 'docs', '--prod', '--wait'],
+      {},
+      { fastClock: true }
+    );
+
+    expect(status).toBe(1);
+    expect(output).toMatchObject({
+      error: { code: 'WAIT_TIMEOUT' },
+      publishId: PUBLISH_ID,
+      commitSha: COMMIT_SHA,
+      publishState: 'building',
+    });
+    expect(requestsTo('GET', PUBLISH_PATH)).toHaveLength(1);
+  }, 30_000);
+});

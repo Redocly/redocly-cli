@@ -810,6 +810,38 @@ cli
           commandWrapper(handleProjectClone)(argv);
         }
       )
+      .command(
+        'publish [path]',
+        false,
+        (yargs) =>
+          yargs
+            .positional('path', {
+              description: 'Docs folder to publish. Defaults to the current folder.',
+              type: 'string',
+            })
+            .options({
+              prod: {
+                description: 'Publish to production.',
+                type: 'boolean',
+              },
+              project: {
+                description: 'Slug of the project to publish to.',
+                type: 'string',
+              },
+              wait: {
+                description: 'Wait until the site is live or the build fails.',
+                type: 'boolean',
+              },
+              json: {
+                description: 'Print the result as one JSON object.',
+                type: 'boolean',
+              },
+            }),
+        async (argv) => {
+          const { handleProjectPublish } = await import('./commands/project/publish.js');
+          commandWrapper(handleProjectPublish)(argv);
+        }
+      )
       .command('pr', 'Work with the pull requests of a cloned project.', (yargs) =>
         yargs
           .command(

@@ -24,9 +24,10 @@ export class RedoclyOAuthDeviceFlow {
 
   constructor(
     private baseUrl: string,
-    version?: string
+    version?: string,
+    anonymousId?: string
   ) {
-    this.apiClient = new PlatformApiClient('login', version);
+    this.apiClient = new PlatformApiClient('login', version, anonymousId);
   }
 
   // `onDeviceCode` gets the URL and code to show the user before the browser opens and polling starts.

@@ -14,6 +14,7 @@ import type { LoginArgv } from './commands/login.js';
 import type { PreviewProjectArgv } from './commands/preview-project/types.js';
 import type { ProjectCloneArgv } from './commands/project/index.js';
 import type { ProjectPrCreateArgv } from './commands/project/pr.js';
+import type { ProjectPublishArgv } from './commands/project/publish.js';
 import type { ProxyArgv } from './commands/proxy/index.js';
 import type { PushStatusArgv } from './commands/push-status.js';
 import type { PushArgv } from './commands/push.js';
@@ -62,6 +63,7 @@ export type CommandArgv = (
   | SkillsArgv
   | ProjectCloneArgv
   | ProjectPrCreateArgv
+  | ProjectPublishArgv
 ) &
   VerifyConfigOptions;
 

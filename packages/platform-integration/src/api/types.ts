@@ -128,3 +128,27 @@ export type ProjectBuildResponse = {
 };
 
 export type OidcCredentialResponse = { apiKey: string; expiresAt: string };
+
+export type BuildErrorResponse = {
+  // Path in the published folder; null for an error with no file.
+  file: string | null;
+  line: number | null;
+  message: string;
+  code: string;
+};
+
+export type PublishResponse = {
+  id: string;
+  target: 'production';
+  // `building` is the only state that is not final.
+  status: 'building' | 'succeeded' | 'failed' | 'superseded';
+  // Present only when `status` is `failed`.
+  failure?: { reason: string; message: string };
+  hasChanges: boolean;
+  commitSha: string;
+  siteUrl: string;
+  buildUrl: string | null;
+  buildErrors?: BuildErrorResponse[];
+  // The number of errors before `buildErrors` was cut to 100.
+  buildErrorCount?: number;
+};

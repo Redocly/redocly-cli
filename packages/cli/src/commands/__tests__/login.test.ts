@@ -24,7 +24,13 @@ describe('handleLogin()', () => {
 
     await handleLogin({ argv: {}, config: { resolvedConfig: {} } as any, version: '1.2.3' });
 
-    expect(login).toHaveBeenCalledWith('https://app.cloud.redocly.com', expect.any(Function));
+    // Telemetry is off in the unit tests, so no anonymous ID is sent.
+    expect(login).toHaveBeenCalledWith(
+      'https://app.cloud.redocly.com',
+      expect.any(Function),
+      undefined,
+      undefined
+    );
     const stdoutWrite = vi.mocked(process.stdout.write);
     const output = stdoutWrite.mock.calls.map(([text]) => String(text)).join('');
     expect(output).toContain('https://app.redocly.test/device');

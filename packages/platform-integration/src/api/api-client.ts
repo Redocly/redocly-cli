@@ -1,6 +1,7 @@
 import type { ReadStream } from 'node:fs';
 import { STATUS_CODES } from 'node:http';
 import type { Readable } from 'node:stream';
+import { brotliCompressSync } from 'node:zlib';
 import { FormData } from 'undici';
 
 import { DEFAULT_CLI_VERSION, DEFAULT_FETCH_TIMEOUT } from '../utils/constants.js';
@@ -15,6 +16,7 @@ import type {
   ProjectResponse,
   ProjectSourcesListResponse,
   PullRequestCheck,
+  PublishResponse,
   PullRequestResponse,
   PushResponse,
   UpsertRemoteResponse,
@@ -29,21 +31,36 @@ export type SunsetWarningsBuffer = SunsetWarning[];
 
 const RETRIED_ERROR_CODES = new Set(['UND_ERR_SOCKET', 'ECONNRESET']);
 
+export type PlatformApiErrorDetails = {
+  // The `code` of the problem, for the problems a client branches on.
+  code?: string;
+  // Set with the `GIT_CONNECTED` problem.
+  repositoryUrl?: string;
+  // From the `Retry-After` header.
+  retryAfterSeconds?: number;
+};
+
 export class PlatformApiError extends Error {
   constructor(
     message: string,
-    public status: number
+    public status: number,
+    public details: PlatformApiErrorDetails = {}
   ) {
     super(message);
   }
 }
+
+// The request got no response: the connection failed or closed.
+export class PlatformConnectionError extends Error {}
 
 export class PlatformApiClient implements BaseApiClient {
   public sunsetWarnings: SunsetWarningsBuffer = [];
 
   constructor(
     protected command: string,
-    protected version: string = DEFAULT_CLI_VERSION
+    protected version: string = DEFAULT_CLI_VERSION,
+    // The anonymous ID of the CLI installation, sent for attribution only.
+    protected anonymousId?: string
   ) {}
 
   public async request(url: string, options: FetchWithTimeoutOptions) {
@@ -51,6 +68,10 @@ export class PlatformApiClient implements BaseApiClient {
     const headers = {
       ...options.headers,
       'user-agent': `redocly-cli/${this.version} ${this.command}${environment ? ` ${environment}` : ''}`,
+      ...(this.anonymousId && {
+        'x-redocly-client': `redocly-cli/${this.version}`,
+        'x-redocly-anonymous-id': this.anonymousId,
+      }),
     };
 
     // A GET request has no side effects. The client sends it again when the connection closes.
@@ -78,7 +99,7 @@ export class PlatformApiClient implements BaseApiClient {
           errorMessage += ` Code: ${reason.code}`;
         }
 
-        throw new Error(errorMessage);
+        throw new PlatformConnectionError(errorMessage);
       }
     }
   }
@@ -140,7 +161,11 @@ abstract class ResourceApi {
     try {
       const response = await this.client.request(url, {
         ...options,
-        headers: { 'Content-Type': 'application/json', ...this.authHeaders },
+        headers: {
+          // undici sets the multipart content type with its boundary.
+          ...(!(options.body instanceof FormData) && { 'Content-Type': 'application/json' }),
+          ...this.authHeaders,
+        },
       });
 
       return await this.getParsedResponse<T>(response);
@@ -148,7 +173,11 @@ abstract class ResourceApi {
       const message = `${failure}. ${err.message}`;
 
       if (err instanceof PlatformApiError) {
-        throw new PlatformApiError(message, err.status);
+        throw new PlatformApiError(message, err.status, err.details);
+      }
+
+      if (err instanceof PlatformConnectionError) {
+        throw new PlatformConnectionError(message);
       }
 
       throw new Error(message);
@@ -156,17 +185,22 @@ abstract class ResourceApi {
   }
 
   protected async getParsedResponse<T>(response: Response): Promise<T> {
-    const responseBody = await response.json();
-
     if (response.ok) {
-      return responseBody as T;
+      return (await response.json()) as T;
     }
 
+    // A proxy in front of the platform can answer an error without a JSON body.
+    const responseBody = await response.json().catch(() => ({}));
     const message = `${responseBody.title || response.statusText || 'Unknown error'}.`;
     // The platform puts the status text in `detail` when the error has nothing more to say.
     const detail = responseBody.detail !== STATUS_CODES[response.status] && responseBody.detail;
+    const retryAfterSeconds = Number(response.headers?.get('retry-after')) || undefined;
 
-    throw new PlatformApiError(detail ? `${message} ${detail}` : message, response.status);
+    throw new PlatformApiError(detail ? `${message} ${detail}` : message, response.status, {
+      code: responseBody.code,
+      repositoryUrl: responseBody.repositoryUrl,
+      retryAfterSeconds,
+    });
   }
 }
 
@@ -198,6 +232,17 @@ export class OrganizationsApi extends ResourceApi {
       { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
       'Failed to get the organization'
     );
+  }
+
+  // The first 100 organizations of the caller.
+  async list(): Promise<OrganizationResponse[]> {
+    const { data } = await this.fetchJson<{ data: OrganizationResponse[] }>(
+      `${this.domain}/api/orgs?limit=100`,
+      { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
+      'Failed to list the organizations'
+    );
+
+    return data;
   }
 }
 
@@ -231,6 +276,51 @@ export class ProjectsApi extends ResourceApi {
 
       throw new Error(message);
     }
+  }
+
+  async findBySlug(organization: string, slug: string): Promise<ProjectResponse | undefined> {
+    const query = new URLSearchParams({ filter: `slug:${slug}`, limit: '1' });
+    const { data } = await this.fetchJson<{ data: ProjectResponse[] }>(
+      `${this.domain}/api/orgs/${encodeURIComponent(organization)}/projects?${query}`,
+      { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
+      'Failed to find the project'
+    );
+
+    return data[0];
+  }
+}
+
+export class PublishesApi extends ResourceApi {
+  // Replaces the whole tree of the default branch with `files`.
+  create(
+    organization: string,
+    project: string,
+    files: { path: string; content: Buffer }[]
+  ): Promise<PublishResponse> {
+    const formData = new FormData();
+
+    formData.append('filesContentEncoding', 'br');
+    for (const file of files) {
+      formData.append(
+        `files[${file.path}]`,
+        new Blob([brotliCompressSync(file.content)]),
+        file.path
+      );
+    }
+
+    return this.fetchJson(
+      `${this.projectUrl(organization, project)}/publishes?target=production`,
+      { method: 'POST', body: formData },
+      'Failed to publish'
+    );
+  }
+
+  get(organization: string, project: string, publishId: string): Promise<PublishResponse> {
+    return this.fetchJson(
+      `${this.projectUrl(organization, project)}/publishes/${encodeURIComponent(publishId)}`,
+      { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
+      'Failed to get the publish'
+    );
   }
 }
 
