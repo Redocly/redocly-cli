@@ -178,7 +178,7 @@ The full documentation and output rules are in [`.claude/rules/documentation.md`
 
 The full release and commit workflow is in [`.claude/rules/workflow.md`](./.claude/rules/workflow.md).
 
-- Every feature or fix needs a changeset: run `npx changeset` and describe the change for the user in sentence case.
+- Every feature or fix needs a changeset: run `npx changeset --empty`, then fill in the packages and describe the change for the user in sentence case.
   If the change lives in another package, such as `packages/core`, but affects CLI behavior, include `@redocly/cli` as well.
   The packages in `fixed` of `.changeset/config.json` share one version and release together.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.

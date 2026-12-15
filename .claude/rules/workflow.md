@@ -1,22 +1,22 @@
 # Release and commit workflow
 
 The mechanics every change goes through before it lands.
-These are procedures — follow them in order.
+These are procedures — follow them.
 
 ## Changesets
 
-- Every feature or fix needs a changeset.
+- Every feature or fix that the user of the published packages sees needs a changeset.
   It becomes an entry of the changelog, so write it for the user, in the past tense and in sentence case: "Added …", "Fixed an issue where …".
   Each sentence says what the user needs, without the internals, and no sentence repeats another.
-- Add a `**Warning:**` on its own line when an existing flow can break after the update: a command that passed can fail, or its output changes.
+- Add a `**Warning:**` as a separate paragraph of the entry when an existing flow can break after the update: a command that passed can fail, or a file that it writes gets another name or other content.
   Say what to change to keep the flow working.
-  Add a `**Note:**` on its own line when nothing breaks, but the user has to do something to use the change, such as to update a peer dependency.
-  One that repeats the message, such as "lint now reports …" after "Added the … rule", is noise.
+  Add a `**Note:**` in the same way when nothing breaks, but the user has to do something to use the change, such as to update a peer dependency.
+  New problems that are valid, as after a new lint rule or a fix of a rule that missed them, get neither a Warning nor a Note, because the entry already names the rule.
   A human decides whether a change gets the `**Breaking**:` prefix.
 - The fixes or additions that the user sees as one change share one changeset, also when they come from several commits, pull requests, or packages.
   If a pending changeset in `.changeset/` already describes an unreleased feature that this change extends or fixes, edit that changeset instead of adding one.
   Write a separate changeset only for a change that the user sees separately, or that needs a different bump.
-- Run `npx changeset` (or `npx changeset --empty` to fill it in by hand).
+- Run `npx changeset --empty`, then fill in the packages and the message.
 - The packages in `fixed` of `.changeset/config.json` share one version, so list inside the changeset only the packages whose behavior changed for the end user.
   Follow semver.
 - Before writing the message, read the appropriate package `CHANGELOG.md` to match the existing entry structure.
