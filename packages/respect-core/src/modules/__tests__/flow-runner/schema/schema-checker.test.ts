@@ -877,6 +877,52 @@ describe('checkSchema', () => {
     });
   });
 
+  describe('binary body', () => {
+    const checkPhoto = (schema: Record<string, unknown>, octets: number[]) =>
+      checkSchema({
+        stepCallCtx: {
+          $response: {
+            body: new Uint8Array(octets).buffer,
+            statusCode: 200,
+            header: { 'content-type': 'image/png' },
+            contentType: 'image/png',
+          },
+        } as unknown as StepCallContext,
+        descriptionOperation: {
+          responses: {
+            '200': {
+              description: 'Menu item photo retrieved successfully.',
+              content: { 'image/png': { schema } },
+            },
+          },
+        },
+        ctx,
+      }).find(({ name }) => name === CHECKS.SCHEMA_CHECK);
+
+    it('accepts a binary body described as a binary string', () => {
+      // The PNG signature, which is not valid UTF-8.
+      const check = checkPhoto({ type: 'string', format: 'binary' }, [0x89, 0x50, 0x4e, 0x47]);
+      expect(check?.passed).toBe(true);
+    });
+
+    it('counts octets for maxLength and prints the size instead of the bytes', () => {
+      // `€` is 3 octets, but 1 character in UTF-8.
+      const check = checkPhoto(
+        { type: 'string', format: 'binary', maxLength: 2 },
+        [0xe2, 0x82, 0xac]
+      );
+      expect(check?.passed).toBe(false);
+      expect(cleanColors(check?.message ?? '')).toMatchInlineSnapshot(`
+        "
+        MAXLENGTH must NOT have more than 2 characters
+
+        > 1 | "[Binary: 3 bytes]"
+            | ^^^^^^^^^^^^^^^^^^^ 👈🏽  maxLength must NOT have more than 2 characters
+        "
+      `);
+    });
+  });
+
   it('should return empty checks if no response available', () => {
     const stepCtx = {
       $request: {
