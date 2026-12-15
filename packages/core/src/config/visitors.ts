@@ -90,10 +90,10 @@ function bundlerHandleNode(node: unknown, ctx: UserContext) {
   }
 }
 
-// the extensions that make an `icon` value a file and not an icon name
+// the extensions that make a part of an `icon-src` value a file and not an icon name
 const ICON_FILE_EXTENSIONS = ['.svg', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.webp'];
 
-function rewritePaths(value: unknown, dir: string, kind: 'path' | 'srcSet' | 'icon') {
+function rewritePaths(value: unknown, dir: string, kind: 'uri-reference' | 'icon-src') {
   const rewritePath = (item: unknown) => {
     if (
       !isString(item) ||
@@ -106,21 +106,18 @@ function rewritePaths(value: unknown, dir: string, kind: 'path' | 'srcSet' | 'ic
     }
     return slash(path.join(dir, item));
   };
-  if (kind === 'srcSet') {
-    return isString(value)
-      ? value
-          .split(', ')
-          .map((pair) => {
-            const [item, ...names] = pair.split(' ');
-            return [rewritePath(item), ...names].join(' ');
-          })
-          .join(', ')
-      : value;
-  }
-  if (kind === 'icon') {
-    return isString(value) && ICON_FILE_EXTENSIONS.includes(path.extname(value))
-      ? rewritePath(value)
-      : value;
+  if (kind === 'icon-src') {
+    const isIconFile = (item: string) => ICON_FILE_EXTENSIONS.includes(path.extname(item));
+    if (!isString(value) || isIconFile(value)) {
+      return rewritePath(value);
+    }
+    return value
+      .split(', ')
+      .map((pair) => {
+        const [item, ...names] = pair.split(' ');
+        return [isIconFile(item) ? rewritePath(item) : item, ...names].join(' ');
+      })
+      .join(', ');
   }
   return Array.isArray(value) ? value.map(rewritePath) : rewritePath(value);
 }

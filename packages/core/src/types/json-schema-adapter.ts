@@ -30,6 +30,7 @@ function getAjv(): Ajv2020 {
       verbose: true,
     });
     ajv.addFormat('uri-reference', true);
+    ajv.addFormat('icon-src', true);
   }
   return ajv;
 }

@@ -53,7 +53,7 @@
   ],
   "dependencies": {
     "@redocly/ajv": "^8.18.3",
-    "@redocly/config": "file:../../vendor/redocly-config-0.88.0-feat-config-is-file-path.a6143407293.tgz",
+    "@redocly/config": "file:../../vendor/redocly-config-0.88.0-feat-config-is-file-path.e167eb25c95.tgz",
     "ajv": "npm:@redocly/ajv@^8.18.3",
     "ajv-formats": "^3.0.1",
     "colorette": "^2.0.20",

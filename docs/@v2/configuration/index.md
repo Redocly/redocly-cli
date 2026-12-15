@@ -266,9 +266,10 @@ It also covers the file path options of Redocly projects, such as the pages of t
 The file options of decorators and the paths to custom generators are an exception: they stay relative to the root `redocly.yaml`.
 Glob patterns, the paths that are relative to the working directory and the paths in a file referenced by URL stay as written.
 
-Each path of a `srcSet` value is relative to that file too.
-The `icon` of a navigation or breadcrumb item is relative to that file when it names an image file.
+A path in a `srcSet` value is relative to that file too when it ends with an image file extension: `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.ico`, or `.webp`.
+The `icon` of a navigation or breadcrumb item follows the same rule.
 An `icon` that is an icon name stays as written.
+The paths of navigation items below the second level of nesting stay as written.
 
 A value that starts with `/` or with `{{`, such as an environment variable, also stays as written.
 So does the `content` of an `seo.meta` item.

@@ -11,7 +11,6 @@ export type ScalarSchema = {
   directResolveAs?: string;
   minimum?: number;
   format?: string;
-  uriReference?: 'srcSet' | 'icon';
   description?: string;
   documentationLink?: string;
 };
@@ -28,7 +27,6 @@ export type NormalizedScalarSchema = {
   resolvable: boolean;
   minimum?: number;
   format?: string;
-  uriReference?: 'srcSet' | 'icon';
   description?: string;
   documentationLink?: string;
 };
@@ -53,7 +51,7 @@ export type ResolveTypeFn = (value: any, key: string) => string | PropType;
 export type NormalizedNodeType = {
   name: string;
   properties: Record<string, NormalizedPropType | NormalizedResolveTypeFn>;
-  // the properties whose schema has `uriReference`, or it or its list items have `format: uri-reference`
+  // the properties whose schema, or the schema of their list items, has the `uri-reference` or `icon-src` format
   uriReferenceProperties?: string[];
   additionalProperties?: NormalizedPropType | NormalizedResolveTypeFn;
   items?: NormalizedPropType | NormalizedResolveTypeFn;
@@ -185,15 +183,16 @@ export function isNamedType(t: NormalizedPropType): t is NormalizedNodeType {
   return typeof t?.name === 'string';
 }
 
-// how a property holds file paths: one path or a list of paths (`path`), `<path> <name>` pairs
-// (`srcSet`), a path or an icon name (`icon`); undefined when it holds none
+// the format of a property that holds file paths: one path or a list of paths (`uri-reference`),
+// an icon name, an image path or `<path> <name>` pairs (`icon-src`); undefined when it holds none
 export function getUriReferenceKind(
   prop: NormalizedPropType | NormalizedResolveTypeFn
-): 'path' | 'srcSet' | 'icon' | undefined {
+): 'uri-reference' | 'icon-src' | undefined {
   if (typeof prop === 'function' || !prop || isNamedType(prop)) {
     return undefined;
   }
-  return (prop.format ?? prop.items?.format) === 'uri-reference' ? 'path' : prop.uriReference;
+  const format = prop.format ?? prop.items?.format;
+  return format === 'uri-reference' || format === 'icon-src' ? format : undefined;
 }
 
 function isUriReference(prop: NormalizedPropType | NormalizedResolveTypeFn) {

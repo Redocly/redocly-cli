@@ -3063,6 +3063,7 @@ describe('loadConfig', () => {
         { page: '/apis/' },
         { href: 'https://example.com', icon: 'nested/icons/external.svg' },
         { href: 'https://example.com/named', icon: 'book' },
+        { href: 'https://example.com/space', icon: 'nested/icons/my icon.svg' },
         {
           href: 'https://example.com/set',
           icon: { srcSet: 'nested/icons/light.svg light, /icons/dark.svg dark' },
@@ -3071,16 +3072,8 @@ describe('loadConfig', () => {
         {
           group: 'Guides',
           items: [
-            {
-              group: 'Start',
-              items: [
-                { page: 'nested/guides/start.md' },
-                {
-                  group: 'Advanced',
-                  items: [{ page: 'nested/guides/advanced.md', icon: 'nested/icons/advanced.png' }],
-                },
-              ],
-            },
+            { page: 'nested/guides/start.md', icon: 'nested/icons/start.png' },
+            { group: 'Advanced', items: [{ page: './guides/advanced.md' }] },
           ],
         },
       ]);

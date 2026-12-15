@@ -43,6 +43,8 @@ navbar:
       icon: ./icons/external.svg
     - href: https://example.com/named
       icon: book
+    - href: https://example.com/space
+      icon: ./icons/my icon.svg
     - href: https://example.com/set
       icon:
         srcSet: ./icons/light.svg light, /icons/dark.svg dark
@@ -51,13 +53,11 @@ navbar:
         - ../products/sidebars.yaml
     - group: Guides
       items:
-        - group: Start
+        - page: ./guides/start.md
+          icon: ./icons/start.png
+        - group: Advanced
           items:
-            - page: ./guides/start.md
-            - group: Advanced
-              items:
-                - page: ./guides/advanced.md
-                  icon: ./icons/advanced.png
+            - page: ./guides/advanced.md
 logo:
   image: ./images/logo.svg
   srcSet: ./images/logo-dark.svg dark, ./images/logo.svg light
