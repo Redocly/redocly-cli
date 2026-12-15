@@ -9,7 +9,7 @@ import type {
   ResponseBodyModel,
   SchemaModel,
   ServerModel,
-} from '../intermediate-representation/model.js';
+} from '../intermediate-representation/index.js';
 import { schemaAtPointer } from './schema.js';
 
 /** The schema of the operation's primary JSON success response, if it has one. */

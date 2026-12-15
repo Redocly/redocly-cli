@@ -1,6 +1,6 @@
 import { logger } from '@redocly/openapi-core';
 
-import type { ApiModel, SchemaModel } from '../../../intermediate-representation/model.js';
+import type { ApiModel, SchemaModel } from '../../../intermediate-representation/index.js';
 import { JAVA_CAFE } from '../../__tests__/fixtures/cafe-models.js';
 import { generatorInput } from '../../__tests__/fixtures/generator-input.js';
 import { javaDocs, javaGenerator as javaGeneratorEntry, javaSample, javaType } from '../index.js';

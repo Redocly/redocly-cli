@@ -119,11 +119,16 @@ export async function prepareRequest(
   const contentType = stepRequestBodyContentType || requestDataFromOpenAPI?.contentType;
   // if step.parameters is defined, we do not auto-populate parameters from the openapi operation
   const generatedParameters = step.parameters ? [] : requestDataFromOpenAPI?.parameters || [];
-  // The operation-level parameters go first, because they override the ones of the path item.
+  // An operation-level parameter overrides the path item parameter with the same name and location.
   const operationParameters: Oas3Parameter[] = [
     ...(openapiOperation?.parameters || []),
     ...(openapiOperation?.pathParameters || []),
-  ];
+  ].filter(
+    (parameter, index, allParameters) =>
+      allParameters.findIndex(
+        ({ name, in: location }) => name === parameter.name && location === parameter.in
+      ) === index
+  );
   const parameters = joinParameters(
     // order is important here, the last one wins
     isPlainObject(requestBody) || Array.isArray(requestBody)
@@ -220,13 +225,9 @@ export async function prepareRequest(
 
   validateQuerystringParameter(evaluatedParameters, stepId);
 
-  const describedParameters: Oas3Parameter[] = [
-    ...(openapiOperation?.parameters || []),
-    ...(openapiOperation?.pathParameters || []),
-  ];
   const [querystringMediaType, querystringMediaTypeObject] =
     Object.entries(
-      describedParameters.find((parameter) => parameter.in === 'querystring')?.content || {}
+      operationParameters.find((parameter) => parameter.in === 'querystring')?.content || {}
     )[0] || [];
   collectQuerystringSecrets(
     ctx,
@@ -235,10 +236,7 @@ export async function prepareRequest(
     querystringMediaTypeObject
   );
 
-  for (const param of openapiOperation?.parameters || []) {
-    const { schema, name } = param;
-    collectSecretValues(ctx, schema, groupParametersValuesByName(parameters, param.in), [name]);
-  }
+  collectParameterSecrets(ctx, operationParameters, evaluatedParameters);
 
   const evaluatedHeaders = groupParametersValuesByName(evaluatedParameters, 'header');
   // The request is sent with the content type of this header, so it decides how the body is encoded.
@@ -328,6 +326,21 @@ function dropGeneratedQueryConflicts(
   );
 }
 
+// Header names are case-insensitive, so a header value is grouped and found by its lowercase name.
+function collectParameterSecrets(
+  ctx: TestContext,
+  describedParameters: Oas3Parameter[],
+  parameters: ParameterWithIn[]
+) {
+  for (const { schema, name, in: location } of describedParameters) {
+    if (location) {
+      collectSecretValues(ctx, schema, groupParametersValuesByName(parameters, location), [
+        location === 'header' ? name.toLowerCase() : name,
+      ]);
+    }
+  }
+}
+
 // Password fields of a described query string are secrets, the same as password query parameters.
 function collectQuerystringSecrets(
   ctx: TestContext,
@@ -409,7 +422,7 @@ function validateQuerystringParameter(parameters: ParameterWithIn[], stepId: str
 
 function groupParametersValuesByName(
   parameters: ParameterWithIn[],
-  inValue: 'header' | 'query' | 'path' | 'cookie'
+  inValue: ParameterWithIn['in']
 ): Record<string, string | number | boolean> {
   return parameters.reduce(
     (acc, param) => {

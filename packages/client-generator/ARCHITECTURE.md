@@ -29,9 +29,13 @@ flowchart LR
 ```
 
 1. **`loadSpec`** (`loader.ts`) — bundles the OpenAPI document via `@redocly/openapi-core`, resolving external `$ref`s while preserving internal ones, and detects the spec version.
-   Swagger 2.0 is converted to the 3.x shape by `intermediate-representation/normalize-swagger2.ts` first.
-2. **`buildApiModel`** (`intermediate-representation/build.ts`) — walks the document and produces the spec-agnostic **IR** (`intermediate-representation/model.ts`).
+   Swagger 2.0 is converted to the 3.x shape by `normalize-swagger2.ts` first.
+2. **`buildApiModel`** (`intermediate-representation/build.ts`) — produces the spec-agnostic **IR** (`intermediate-representation/model.ts`).
+   The rest of the package imports both from `intermediate-representation/index.ts`.
+   `collect.ts` walks the document once with the `@redocly/openapi-core` walker: it builds the model of every schema with `schema.ts`, and collects the nodes of the operations.
+   An operation needs facts from the whole document, so `operation.ts`, `response.ts`, and `security.ts` shape the operations after the walk.
    Everything downstream reads the IR, never the raw spec ([ADR-0003](./docs/adr/0003-spec-agnostic-ir.md)).
+   A schema node is shaped once, so one `SchemaModel` object can sit in several places of the IR, and a generator must not change the model.
    Facts every generator would otherwise re-derive are computed once here — for example `op.sse` (the streaming facts of a `text/event-stream` operation).
    `intermediate-representation/sanitize-identifiers.ts` renames spec names that collide with generated-module identifiers (the reserved set in `reserved-names.ts` spans every target language, so one schema keeps one name across SDKs).
 3. **`pipeline.ts`** — resolves pagination ONCE for the run (`pagination.ts`: per-operation config > `x-redoclyPagination` > convention, statically fit-verified, one aggregated error; [ADR-0018](./docs/adr/0018-auto-pagination.md)), parses the `--output` anchor, and calls `runGenerators`.
@@ -98,7 +102,7 @@ Compile (`npm run compile`) before running tests, and `npm run prepare -w @redoc
 
 ## How to add things
 
-- **A new schema kind** — add the variant to `SchemaModel` (`intermediate-representation/model.ts`), produce it in `intermediate-representation/build.ts`, and cover it in each generator's `types` stage.
+- **A new schema kind** — add the variant to `SchemaModel` (`intermediate-representation/model.ts`), produce it in `intermediate-representation/schema.ts`, and cover it in each generator's `types` stage.
 - **A new runtime capability** — add a module under `generators/typescript/runtime/`, thread it through the capabilities seam (`runtime/create-client.ts`), list it in `scripts/generate-runtime-sources.mjs`, and teach `inline-runtime.ts` when to embed it; then `npm run prepare` regenerates the snapshot.
 - **A new wrapper generator** — reuse `@redocly/client-generator/contracts/typescript` for operation eligibility and the calling convention, declare its contract (`requires`/`errorModes`/`dateTypes`) in `generators/meta.ts`, and give it a folder with an `AGENTS.md` design skill (a guard test enforces this).
   See [ADR-0011](./docs/adr/0011-wrapper-generators.md).
