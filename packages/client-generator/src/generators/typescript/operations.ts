@@ -164,6 +164,11 @@ function mergedBodyProperties(
 ): string[] | undefined {
   const resolved = resolvedSchema(schema, schemas);
   if (resolved?.kind === 'object') return resolved.properties.map((property) => property.name);
+  // An `omit` is its base without the dropped keys.
+  if (resolved?.kind === 'omit') {
+    const base = mergedBodyProperties({ kind: 'ref', name: resolved.base }, schemas);
+    return base?.filter((name) => !resolved.keys.includes(name));
+  }
   if (resolved?.kind !== 'intersection') return undefined;
   // Deduplicated: `allOf` members routinely redeclare a property to refine it, and the
   // merged body still carries one key for it — counting it twice would read as a collision

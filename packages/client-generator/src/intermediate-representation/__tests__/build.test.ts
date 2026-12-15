@@ -2344,6 +2344,67 @@ describe('buildApiModel — request body readOnly stripping', () => {
     });
   });
 
+  it('drops readOnly props from a $ref member of an inline allOf request body', () => {
+    const op = postBody(
+      {
+        Pet: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', readOnly: true },
+            name: { type: 'string' },
+          },
+        },
+      },
+      {
+        allOf: [
+          { $ref: '#/components/schemas/Pet' },
+          {
+            type: 'object',
+            required: ['note'],
+            properties: { note: { type: 'string' }, token: { type: 'string', readOnly: true } },
+          },
+        ],
+      }
+    );
+    expect(op.requestBody?.schema).toMatchObject({
+      kind: 'intersection',
+      members: [
+        { kind: 'omit', base: 'Pet', keys: ['id'] },
+        { kind: 'object', properties: [{ name: 'note' }] },
+      ],
+    });
+  });
+
+  it('drops a readOnly prop of one allOf member from every member', () => {
+    const op = postBody(
+      {
+        Order: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            customerName: { type: 'string' },
+          },
+        },
+      },
+      {
+        allOf: [
+          { $ref: '#/components/schemas/Order' },
+          {
+            type: 'object',
+            properties: { customerName: { type: 'string', readOnly: true } },
+          },
+        ],
+      }
+    );
+    expect(op.requestBody?.schema).toMatchObject({
+      kind: 'intersection',
+      members: [
+        { kind: 'omit', base: 'Order', keys: ['customerName'] },
+        { kind: 'object', properties: [] },
+      ],
+    });
+  });
+
   // OpenAPI 3.1 is JSON Schema 2020-12: `$ref` is an ordinary keyword, so keywords
   // beside it take effect (this repo's own `spec-ref-siblings` rule says as much).
   // Dropping them left server-computed properties in every request body.
@@ -2445,7 +2506,10 @@ describe('buildApiModel — request body readOnly stripping', () => {
         },
       }
     );
-    const body = op.requestBody?.schema as { kind: string; properties: Array<{ name: string }> };
+    const body = op.requestBody?.schema as {
+      kind: string;
+      properties: Array<{ name: string }>;
+    };
     expect(body.kind).toBe('object');
     expect(body.properties.map((p) => p.name)).toEqual(['name']);
   });
@@ -2463,7 +2527,10 @@ describe('buildApiModel — request body readOnly stripping', () => {
       {},
       { type: 'object', required: ['name'], properties: { name: { type: 'string' } } }
     );
-    const body = op.requestBody?.schema as { kind: string; properties: Array<{ name: string }> };
+    const body = op.requestBody?.schema as {
+      kind: string;
+      properties: Array<{ name: string }>;
+    };
     expect(body.kind).toBe('object');
     expect(body.properties.map((p) => p.name)).toEqual(['name']);
   });
@@ -2580,6 +2647,54 @@ describe('buildApiModel — success response writeOnly stripping', () => {
     expect(get.successResponses[0].schema).toMatchObject({
       kind: 'object',
       properties: [{ name: 'data', schema: omitted }],
+    });
+  });
+
+  it('drops writeOnly props from a $ref member of an inline allOf success response', () => {
+    const op = buildOpOnly({
+      components: {
+        schemas: {
+          User: {
+            type: 'object',
+            properties: {
+              email: { type: 'string' },
+              password: { type: 'string', writeOnly: true },
+            },
+          },
+        },
+      } as never,
+      paths: {
+        '/users': {
+          get: {
+            operationId: 'getUser',
+            responses: {
+              '200': {
+                description: 'ok',
+                content: {
+                  'application/json': {
+                    schema: {
+                      allOf: [
+                        { $ref: '#/components/schemas/User' },
+                        {
+                          type: 'object',
+                          properties: { extra: { type: 'string' } },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    } as Partial<Oas3Definition>);
+    expect(op.successResponses[0].schema).toMatchObject({
+      kind: 'intersection',
+      members: [
+        { kind: 'omit', base: 'User', keys: ['password'] },
+        { kind: 'object', properties: [{ name: 'extra' }] },
+      ],
     });
   });
 });

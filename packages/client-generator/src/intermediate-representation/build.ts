@@ -167,7 +167,12 @@ function buildDiscriminator(
   composedMembers: string[]
 ): DiscriminatorModel | undefined {
   const disc = (
-    schema as { discriminator?: { propertyName?: string; mapping?: Record<string, string> } }
+    schema as {
+      discriminator?: {
+        propertyName?: string;
+        mapping?: Record<string, string>;
+      };
+    }
   ).discriminator;
   if (!disc || typeof disc.propertyName !== 'string') return undefined;
 
@@ -267,8 +272,9 @@ export function buildApiModel(doc: Oas3Definition): ApiModel {
  * returned in responses, so a create body should not demand `id` and a response should
  * not promise `password`. A body that `$ref`s a named schema becomes
  * `Omit<Name, …keys>` (keeping the named type); an inline object has those properties
- * filtered out. Inline arrays, maps, and objects are walked, so a list of `Name` or an
- * inline `{ data: Name }` wrapper is stripped too; a named schema is never walked into,
+ * filtered out. Inline arrays, maps, objects, and `allOf` members are walked, so a list of
+ * `Name` or an inline `{ data: Name }` wrapper is stripped too; an `allOf` drops a flagged
+ * key from every member, since the flag applies to the whole intersection; a named schema is never walked into,
  * because its type is shared. Only success responses are stripped: error bodies keep
  * their schema.
  */
@@ -302,10 +308,14 @@ function dropRedundantUnknown(members: SchemaModel[]): SchemaModel[] {
 function stripDirectional(
   schema: SchemaModel,
   flag: 'readOnly' | 'writeOnly',
-  byName: Map<string, SchemaModel>
+  byName: Map<string, SchemaModel>,
+  // Keys flagged anywhere in the enclosing `allOf`, which apply to this member too.
+  siblingKeys: string[] = []
 ): SchemaModel {
   if (schema.kind === 'ref') {
     const keys = collectFlaggedKeys(schema, flag, byName, new Set());
+    const names = collectFlaggedKeys(schema, flag, byName, new Set(), true);
+    for (const key of siblingKeys) if (names.includes(key) && !keys.includes(key)) keys.push(key);
     return keys.length > 0 ? { kind: 'omit', base: schema.name, keys } : schema;
   }
   if (schema.kind === 'array') {
@@ -314,9 +324,16 @@ function stripDirectional(
   if (schema.kind === 'record') {
     return { ...schema, value: stripDirectional(schema.value, flag, byName) };
   }
+  if (schema.kind === 'intersection') {
+    const keys = collectFlaggedKeys(schema, flag, byName, new Set());
+    return {
+      ...schema,
+      members: schema.members.map((member) => stripDirectional(member, flag, byName, keys)),
+    };
+  }
   if (schema.kind === 'object') {
     const properties = schema.properties
-      .filter((property) => !property[flag])
+      .filter((property) => !property[flag] && !siblingKeys.includes(property.name))
       .map((property) => ({
         ...property,
         schema: stripDirectional(property.schema, flag, byName),
@@ -329,13 +346,15 @@ function stripDirectional(
 /**
  * The top-level property names of a schema that carry `flag`, descending through
  * `$ref`s and `allOf` (intersection) members — the shape entity schemas compose with.
- * A `visited` set guards against recursive refs. Order-preserving and deduped.
+ * A `visited` set guards against recursive refs. Order-preserving and deduped. With
+ * `allNames`, every top-level property name is returned instead of only the flagged ones.
  */
 function collectFlaggedKeys(
   schema: SchemaModel,
   flag: 'readOnly' | 'writeOnly',
   byName: Map<string, SchemaModel>,
-  visited: Set<string>
+  visited: Set<string>,
+  allNames = false
 ): string[] {
   const keys: string[] = [];
   const visit = (s: SchemaModel): void => {
@@ -345,7 +364,8 @@ function collectFlaggedKeys(
       const target = byName.get(s.name);
       if (target) visit(target);
     } else if (s.kind === 'object') {
-      for (const p of s.properties) if (p[flag] && !keys.includes(p.name)) keys.push(p.name);
+      for (const p of s.properties)
+        if ((allNames || p[flag]) && !keys.includes(p.name)) keys.push(p.name);
     } else if (s.kind === 'intersection') {
       for (const member of s.members) visit(member);
     }
@@ -679,7 +699,11 @@ function buildParameter(param: Oas3Parameter, location: string, doc: Oas3Definit
   // `deprecated`. Only set them for query params, and only when present (absence ⇒
   // the defaults, so the IR stays clean and downstream takes the default path).
   if (model.in === 'query') {
-    const p = param as { style?: string; explode?: boolean; allowReserved?: boolean };
+    const p = param as {
+      style?: string;
+      explode?: boolean;
+      allowReserved?: boolean;
+    };
     if (
       p.style === 'form' ||
       p.style === 'spaceDelimited' ||
@@ -696,7 +720,11 @@ function buildParameter(param: Oas3Parameter, location: string, doc: Oas3Definit
 }
 
 function buildRequestBody(
-  rb: { content?: Record<string, Oas3MediaType>; required?: boolean; description?: string },
+  rb: {
+    content?: Record<string, Oas3MediaType>;
+    required?: boolean;
+    description?: string;
+  },
   location: string,
   doc: Oas3Definition
 ): RequestBodyModel | undefined {
@@ -1057,7 +1085,9 @@ function buildSchema(
   if (type === 'object' || schema.properties || schema.additionalProperties) {
     const properties = buildProperties(schema, location, doc);
     const additional = (
-      schema as { additionalProperties?: boolean | Oas3Schema | { $ref: string } }
+      schema as {
+        additionalProperties?: boolean | Oas3Schema | { $ref: string };
+      }
     ).additionalProperties;
 
     if (properties.length === 0 && additional !== false) {

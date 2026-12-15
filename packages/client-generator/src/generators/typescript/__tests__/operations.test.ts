@@ -10,6 +10,7 @@ import {
 // the input shape in both styles, and the `<Op>*` aliases. The wiring itself (Ops,
 // OPERATIONS, client, sugar) is covered in client.test.ts.
 import type {
+  NamedSchemaModel,
   OperationModel,
   RequestBodyModel,
 } from '../../../intermediate-representation/model.js';
@@ -164,12 +165,23 @@ describe('call inputs — the namespaced shape', () => {
 
 describe('call inputs — the merged shape (argsStyle: flat)', () => {
   /** Emit a flat-style client whose only operation is `operation(op)`. */
-  function emitFlat(op: Partial<OperationModel>): string {
+  function emitFlat(op: Partial<OperationModel>, schemas: NamedSchemaModel[] = []): string {
     return emitClientSingleFile(
-      apiModel({ services: [{ name: 'Default', operations: [operation(op)] }] }),
+      apiModel({
+        schemas,
+        services: [{ name: 'Default', operations: [operation(op)] }],
+      }),
       { argsStyle: 'flat' }
     );
   }
+
+  const PET = namedSchema('Pet', {
+    kind: 'object',
+    properties: [
+      { name: 'id', schema: SCALAR, required: true, readOnly: true },
+      { name: 'name', schema: SCALAR, required: true },
+    ],
+  });
 
   it('puts every parameter at one level and intersects a required object body', () => {
     const out = emitFlat({
@@ -191,6 +203,45 @@ describe('call inputs — the merged shape (argsStyle: flat)', () => {
     );
     // The client is told which shape its types promise, so the runtime converts before use.
     expect(out).toContain('argsStyle: "flat"');
+  });
+
+  it('spreads an allOf body whose $ref member is an omit', () => {
+    const out = emitFlat(
+      {
+        name: 'createPet',
+        requestBody: {
+          contentType: 'application/json',
+          schema: {
+            kind: 'intersection',
+            members: [
+              { kind: 'omit', base: 'Pet', keys: ['id'] },
+              {
+                kind: 'object',
+                properties: [{ name: 'note', schema: SCALAR, required: true }],
+              },
+            ],
+          },
+          required: true,
+        },
+      },
+      [PET]
+    );
+    expect(out).toContain('export type CreatePetVariables = CreatePetBody;');
+  });
+
+  it('spreads a body that is an omit, like the same body written as an allOf', () => {
+    const out = emitFlat(
+      {
+        name: 'createPet',
+        requestBody: {
+          contentType: 'application/json',
+          schema: { kind: 'omit', base: 'Pet', keys: ['id'] },
+          required: true,
+        },
+      },
+      [PET]
+    );
+    expect(out).toContain('export type CreatePetVariables = CreatePetBody;');
   });
 
   it('keeps the `body` key for a body a merged call cannot spread', () => {

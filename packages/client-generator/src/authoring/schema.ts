@@ -38,7 +38,20 @@ export function flattenAllOf(
   const resolved = deref(schema, model);
   if (resolved === undefined) return undefined;
   if (resolved.kind === 'object') {
-    return { properties: resolved.properties, description: resolved.description };
+    return {
+      properties: resolved.properties,
+      description: resolved.description,
+    };
+  }
+  // An `omit` is its base without the dropped keys.
+  if (resolved.kind === 'omit') {
+    const base = flattenAllOf({ kind: 'ref', name: resolved.base }, model);
+    return (
+      base && {
+        ...base,
+        properties: base.properties.filter((property) => !resolved.keys.includes(property.name)),
+      }
+    );
   }
   if (resolved.kind !== 'intersection') return undefined;
   const merged = new Map<string, PropertyModel>();
@@ -55,7 +68,10 @@ export function discriminatorCases(
   schema: SchemaModel,
   model: ApiModel
 ):
-  | { property: string; cases: Array<{ value: string; schemaName: string; schema: SchemaModel }> }
+  | {
+      property: string;
+      cases: Array<{ value: string; schemaName: string; schema: SchemaModel }>;
+    }
   | undefined {
   const resolved = deref(schema, model);
   if (resolved?.kind !== 'union' || resolved.discriminator === undefined) return undefined;
@@ -80,9 +96,13 @@ export function unwrapNullable(schema: SchemaModel): SchemaModel {
 }
 
 /** Enum values plus language-safe SCREAMING_SNAKE member-name suggestions. */
-export function enumValues(
-  schema: SchemaModel
-): { values: Array<string | number | boolean>; scalar: string; memberNames: string[] } | undefined {
+export function enumValues(schema: SchemaModel):
+  | {
+      values: Array<string | number | boolean>;
+      scalar: string;
+      memberNames: string[];
+    }
+  | undefined {
   if (schema.kind !== 'enum') return undefined;
   // `casing` owns the value-to-word rules (`-1` → `MINUS_1`), and `uniqueIdentifiers` owns
   // the rest of "language-safe": two values may fold to one name (`a-b` and `a b`), and an
@@ -116,6 +136,12 @@ function stepIntoSchema(
   if (schema.kind === 'object') return schema.properties.find((p) => p.name === key)?.schema;
   if (schema.kind === 'record') return schema.value;
   if (schema.kind === 'array' && /^(0|[1-9]\d*)$/.test(key)) return schema.items;
+  // An `omit` steps through its base, but its dropped keys no longer exist.
+  if (schema.kind === 'omit') {
+    if (schema.keys.includes(key)) return undefined;
+    const base = deref({ kind: 'ref', name: schema.base }, model);
+    return base && stepIntoSchema(base, key, model);
+  }
   if (schema.kind === 'intersection') {
     let match: SchemaModel | undefined;
     for (const member of schema.members) {
@@ -140,12 +166,12 @@ export function schemaAtPointer(
   pointer: string,
   model: ApiModel
 ): SchemaModel | undefined {
-  // An `omit` root (a response without its writeOnly keys) walks its base; the dropped
-  // keys are never a page's items or cursor.
-  const root: SchemaModel = schema.kind === 'omit' ? { kind: 'ref', name: schema.base } : schema;
-  let current = deref(root, model);
+  let current = deref(schema, model);
   if (current === undefined || (pointer !== '' && !pointer.startsWith('/'))) return undefined;
-  if (pointer === '') return current;
+  // An `omit` root (a response without its writeOnly keys) is its base; stepping into it
+  // skips the dropped keys.
+  if (pointer === '')
+    return current.kind === 'omit' ? deref({ kind: 'ref', name: current.base }, model) : current;
   for (const token of pointer.slice(1).split('/')) {
     const key = token.replaceAll('~1', '/').replaceAll('~0', '~');
     const next = stepIntoSchema(current, key, model);
