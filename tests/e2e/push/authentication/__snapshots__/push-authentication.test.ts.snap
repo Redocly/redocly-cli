@@ -11,7 +11,7 @@ Exit code: 1"
 
 exports[`push > exchanges the GitHub Actions OIDC token and shows why the platform refused it 1`] = `
 "
-✗ File upload failed. Reason: Failed to exchange the GitHub OIDC token for an API key. No trusted repository matches the token. repository: acme/docs, ref: refs/heads/main. (status: 403)
+✗ File upload failed. Reason: Failed to exchange the OIDC token for an API key. No trusted repository matches the token. repository: acme/docs, ref: refs/heads/main. (status: 403)
 
 
 
@@ -20,7 +20,7 @@ Exit code: 1"
 
 exports[`push > explains how to sign in when there are no credentials 1`] = `
 "
-✗ File upload failed. Reason: You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. In a GitHub Actions workflow, you can also grant the job \`permissions: id-token: write\` and trust the repository on the CI/CD access tab of Remote content in the project.
+✗ File upload failed. Reason: You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. In a CI job, you can also trust the repository on the CI/CD access tab of Remote content in the project, and give the job an OIDC token: grant GitHub Actions \`permissions: id-token: write\`, or declare \`REDOCLY_ID_TOKEN\` in \`id_tokens\` in GitLab CI/CD.
 
 
 

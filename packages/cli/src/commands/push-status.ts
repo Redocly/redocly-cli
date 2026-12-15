@@ -46,7 +46,10 @@ export class DeploymentError extends Error {}
 export async function handlePushStatus({
   argv,
   version,
-}: CommandArgs<PushStatusArgv>): Promise<PushStatusSummary | void> {
+  credentials: givenCredentials,
+}: CommandArgs<PushStatusArgv> & {
+  credentials?: PlatformCredentials;
+}): Promise<PushStatusSummary | void> {
   const startedAt = performance.now();
   const spinner = new Spinner();
 
@@ -61,14 +64,16 @@ export async function handlePushStatus({
   let projectRef = { organization, project };
 
   try {
-    const credentials = requireCredentials(
-      domain,
-      await getPlatformCredentials(domain, version, {
-        organization,
-        project,
-        command: 'push-status',
-      })
-    );
+    const credentials =
+      givenCredentials ??
+      requireCredentials(
+        domain,
+        await getPlatformCredentials(domain, version, {
+          organization,
+          project,
+          command: 'push-status',
+        })
+      );
     const statusOptions = {
       domain,
       ...credentials,
@@ -142,7 +147,7 @@ export function requireCredentials(
   }
 
   throw new Error(
-    `${notLoggedInMessage(domain)} In a GitHub Actions workflow, you can also grant the job \`permissions: id-token: write\` and trust the repository on the CI/CD access tab of Remote content in the project.`
+    `${notLoggedInMessage(domain)} In a CI job, you can also trust the repository on the CI/CD access tab of Remote content in the project, and give the job an OIDC token: grant GitHub Actions \`permissions: id-token: write\`, or declare \`REDOCLY_ID_TOKEN\` in \`id_tokens\` in GitLab CI/CD.`
   );
 }
 
