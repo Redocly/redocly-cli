@@ -235,7 +235,15 @@ export function makeBundleVisitor({
             (resolved.node.includes('\uFFFD') || resolved.node.includes('\0'))
           ) {
             const file = toLocalPath(resolved.location.source.absoluteRef);
+            const resolvedRef = resolvedRefMap.get(
+              makeRefId(ctx.location.source.absoluteRef, node.externalValue)
+            )!;
             node.externalValue = isAbsoluteUrl(file) ? file : slash(path.relative(outputDir, file));
+            // The decorators that run after the bundler resolve the new path to the same file.
+            resolvedRefMap.set(
+              makeRefId(ctx.location.source.absoluteRef, node.externalValue),
+              resolvedRef
+            );
             return;
           }
 

@@ -1,3 +1,8 @@
 apis:
   main:
     root: openapi.yaml
+
+plugins:
+  - ./plugin.mjs
+decorators:
+  plugin/resolve-external-value: on

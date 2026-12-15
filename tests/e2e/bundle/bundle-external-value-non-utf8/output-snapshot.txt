@@ -18,6 +18,7 @@ paths:
               examples:
                 Cappuccino:
                   externalValue: ../cappuccino.png
+                  x-resolved: true
                 Brownie:
                   $ref: '#/components/examples/Brownie'
             image/bmp:
@@ -27,6 +28,7 @@ paths:
               examples:
                 Cappuccino:
                   externalValue: ../cappuccino.bmp
+                  x-resolved: true
             text/plain:
               schema:
                 description: Alternative image text.
@@ -34,7 +36,9 @@ paths:
               examples:
                 Cappuccino:
                   externalValue: ../cappuccino.txt
+                  x-resolved: true
 components:
   examples:
     Brownie:
       externalValue: ../brownie.png
+      x-resolved: true
