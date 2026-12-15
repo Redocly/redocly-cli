@@ -4,7 +4,7 @@ import { cleanColors } from '../../utils/clean-colors.js';
 import { printErrors } from '../ajv-errors.js';
 
 // The options of the response body check.
-const ajv = createAjv('2020', { verbose: true, defaultUnevaluatedProperties: false });
+const ajv = createAjv('2020', { defaultUnevaluatedProperties: false });
 
 function printSchemaErrors(schema: object, data: unknown) {
   const validate = ajv.compile(schema);
@@ -44,7 +44,7 @@ describe('printErrors', () => {
          8 |     {
          9 |       "name": "Tiramisu",
       > 10 |       "price": "seven"
-           |                ^^^^^^^ 👈🏽  type must be integer
+           |                ^^^^^^^
         11 |     },
         12 |     {
         13 |       "name": "Cappuccino",
@@ -68,7 +68,7 @@ describe('printErrors', () => {
 
           1 | {
         > 2 |   "object": "menuItem",
-            |             ^^^^^^^^^^ 👈🏽  const must be equal to constant
+            |             ^^^^^^^^^^
           3 |   "status": "cancelled"
           4 | }
 
@@ -77,7 +77,7 @@ describe('printErrors', () => {
           1 | {
           2 |   "object": "menuItem",
         > 3 |   "status": "cancelled"
-            |             ^^^^^^^^^^^ 👈🏽  enum must be equal to one of the allowed values
+            |             ^^^^^^^^^^^
           4 | }
         "
       `);
@@ -96,7 +96,7 @@ describe('printErrors', () => {
 
         1 | {
       > 2 |   "id": "espresso"
-          |         ^^^^^^^^^^ 👈🏽
+          |         ^^^^^^^^^^
         3 | }
       "
     `);
@@ -119,7 +119,7 @@ describe('printErrors', () => {
       ONEOF must match exactly one schema in oneOf
 
       > 1 | {}
-          | ^^ 👈🏽
+          | ^^
       "
     `);
   });
@@ -140,7 +140,7 @@ describe('printErrors', () => {
         REQUIRED must have required property 'id'
 
         > 1 | {
-            | ^ 👈🏽  required must have required property 'id'
+            | ^
           2 |   "items": [
           3 |     "prd_espresso",
           4 |     "prd_tiramisu",
@@ -149,7 +149,7 @@ describe('printErrors', () => {
 
           1 | {
         > 2 |   "items": [
-            |            ^ 👈🏽  maxItems must NOT have more than 1 items
+            |            ^
           3 |     "prd_espresso",
           4 |     "prd_tiramisu",
           5 |     "prd_latte"
@@ -167,17 +167,17 @@ describe('printErrors', () => {
 
     expect(printSchemaErrors(menuItemList, { page: { limit: 10, total: 2 } }))
       .toMatchInlineSnapshot(`
-      "
-      UNEVALUATEDPROPERTIES must NOT have unevaluated properties: "total".
+        "
+        UNEVALUATEDPROPERTIES must NOT have unevaluated properties: "total".
 
-        2 |   "page": {
-        3 |     "limit": 10,
-      > 4 |     "total": 2
-          |     ^^^^^^^ 👈🏽  unevaluatedProperties must NOT have unevaluated properties
-        5 |   }
-        6 | }
-      "
-    `);
+          2 |   "page": {
+          3 |     "limit": 10,
+        > 4 |     "total": 2
+            |     ^^^^^^^
+          5 |   }
+          6 | }
+        "
+      `);
   });
 
   it('should mark the name of an additional property', () => {
@@ -194,7 +194,7 @@ describe('printErrors', () => {
         1 | {
         2 |   "limit": 10,
       > 3 |   "total": 2
-          |   ^^^^^^^ 👈🏽  additionalProperties must NOT have additional properties
+          |   ^^^^^^^
         4 | }
       "
     `);
@@ -215,7 +215,7 @@ describe('printErrors', () => {
         1 | {
         2 |   "espresso": 3,
       > 3 |   "Flat White": 4
-          |   ^^^^^^^^^^^^ 👈🏽
+          |   ^^^^^^^^^^^^
         4 | }
       "
     `);
@@ -229,55 +229,35 @@ describe('printErrors', () => {
 
     expect(printSchemaErrors(headers, { 'application/json': 'one', '~version': 'two' }))
       .toMatchInlineSnapshot(`
-      "
-      TYPE must be integer
+        "
+        TYPE must be integer
 
-        1 | {
-      > 2 |   "application/json": "one",
-          |                       ^^^^^ 👈🏽  type must be integer
-        3 |   "~version": "two"
-        4 | }
+          1 | {
+        > 2 |   "application/json": "one",
+            |                       ^^^^^
+          3 |   "~version": "two"
+          4 | }
 
-      TYPE must be integer
+        TYPE must be integer
 
-        1 | {
-        2 |   "application/json": "one",
-      > 3 |   "~version": "two"
-          |               ^^^^^ 👈🏽  type must be integer
-        4 | }
-      "
-    `);
+          1 | {
+          2 |   "application/json": "one",
+        > 3 |   "~version": "two"
+            |               ^^^^^
+          4 | }
+        "
+      `);
   });
 
   it('should print a body that is not an object in one line', () => {
     expect(printSchemaErrors({ type: 'string', format: 'date-time' }, 'A classic Italian tiramisu'))
       .toMatchInlineSnapshot(`
-      "
-      FORMAT must match format "date-time"
+        "
+        FORMAT must match format "date-time"
 
-      > 1 | "A classic Italian tiramisu"
-          | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ 👈🏽  format must match format "date-time"
-      "
-    `);
-  });
-
-  it('should print only the message of an error that points outside of the data', () => {
-    expect(
-      cleanColors(
-        printErrors({ name: 'Espresso' }, [
-          {
-            instancePath: '/photo',
-            schemaPath: '#/properties/photo/type',
-            keyword: 'type',
-            params: { type: 'string' },
-            message: 'must be string',
-          },
-        ])
-      )
-    ).toMatchInlineSnapshot(`
-      "
-      TYPE must be string
-      "
-    `);
+        > 1 | "A classic Italian tiramisu"
+            | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        "
+      `);
   });
 });

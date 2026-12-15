@@ -1,5 +1,5 @@
 import { escapePointerFragment, isPlainObject, type AjvErrorObject } from '@redocly/openapi-core';
-import { bold, gray, magentaBright, red } from 'colorette';
+import { bold, gray, red } from 'colorette';
 
 import { RESET_ESCAPE_CODE } from '../modules/logger-output/helpers.js';
 
@@ -12,13 +12,15 @@ const LINES_BELOW = 3;
 export function printErrors(data: unknown, errors: AjvErrorObject[]): string {
   const { lines, keys, values } = printJson(data);
 
-  const errorsByPosition = new Map<Position | undefined, AjvErrorObject[]>();
+  const errorsByPosition = new Map<Position, AjvErrorObject[]>();
   for (const error of errors) {
     const failedProperty = getFailedProperty(error);
-    const position =
+    // Ajv reports the paths of the data that `printJson` walks, so every error has a position.
+    const position = (
       failedProperty === undefined
         ? values.get(error.instancePath)
-        : keys.get(`${error.instancePath}/${escapePointerFragment(failedProperty)}`);
+        : keys.get(`${error.instancePath}/${escapePointerFragment(failedProperty)}`)
+    )!;
     errorsByPosition.set(position, [...(errorsByPosition.get(position) ?? []), error]);
   }
 
@@ -29,13 +31,8 @@ export function printErrors(data: unknown, errors: AjvErrorObject[]): string {
         red(`${bold(error.keyword.toUpperCase())} ${error.message}${printDetails(error)}`)
       )
     );
-    const [{ keyword, message }] = positionErrors;
-    const label =
-      messages.size === 1 ? red(bold(`👈🏽  ${magentaBright(keyword)} ${message}`)) : '👈🏽';
 
-    return [...messages, ...(position ? ['', ...printFrame(lines, position, label)] : [])].join(
-      '\n'
-    );
+    return [...messages, '', ...printFrame(lines, position)].join('\n');
   }).join('\n\n');
 
   return `${RESET_ESCAPE_CODE}\n${output}${RESET_ESCAPE_CODE}\n`;
@@ -101,7 +98,7 @@ function printJson(data: unknown) {
   return { lines, keys, values };
 }
 
-function printFrame(lines: string[], { line, start, end }: Position, label: string): string[] {
+function printFrame(lines: string[], { line, start, end }: Position): string[] {
   const firstLine = Math.max(line - LINES_ABOVE, 0);
   const lastLine = Math.min(line + LINES_BELOW, lines.length - 1);
   const numberWidth = String(lastLine + 1).length;
@@ -113,7 +110,7 @@ function printFrame(lines: string[], { line, start, end }: Position, label: stri
     }
     return [
       `${red(bold('>'))}${gray(` ${lineNumber} |`)} ${text}`,
-      ` ${gray(` ${' '.repeat(numberWidth)} |`)} ${' '.repeat(start)}${red(bold('^'.repeat(end - start)))} ${label}`,
+      ` ${gray(` ${' '.repeat(numberWidth)} |`)} ${' '.repeat(start)}${red(bold('^'.repeat(end - start)))}`,
     ];
   });
 }

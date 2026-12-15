@@ -25,10 +25,10 @@ import {
   getResponseSchema,
 } from '../../description-parser/index.js';
 
-// The options are the ones of the lint rules that check examples; `verbose` adds the data that the printed errors need.
+// The options are the ones of the lint rules that check examples.
 const createAjvByDialect = (options?: AjvOptions) => ({
-  '2020': createAjv('2020', { verbose: true, ...options }),
-  draft4: createAjv('draft4', { verbose: true, ...options }),
+  '2020': createAjv('2020', options),
+  draft4: createAjv('draft4', options),
 });
 // Ajv keeps a compiled schema together with the default it was compiled with, so each default has its own instances.
 const ajvStrict = createAjvByDialect({ defaultUnevaluatedProperties: false });
