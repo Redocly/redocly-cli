@@ -1,20 +1,36 @@
-import { isPlainObject, logger, parseYaml, type Config } from '@redocly/openapi-core';
+import {
+  bundle,
+  isPlainObject,
+  logger,
+  parseYaml,
+  type Config,
+  type Oas3Definition,
+} from '@redocly/openapi-core';
 import {
   createPublish,
   findProjectBySlug,
   getPlatformCredentials,
   getPlatformUrl,
+  getProjectStatus,
   parseProjectGitUrl,
   PlatformApiError,
   PlatformConnectionError,
   waitForPublish,
   type PlatformCredentials,
+  type PublishFile,
   type PublishResponse,
 } from '@redocly/platform-integration';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import * as path from 'node:path';
 
+import type { Entrypoint } from '../../types.js';
+import {
+  dumpBundle,
+  formatPath,
+  getAliasOrPath,
+  sortTopLevelKeys,
+} from '../../utils/miscellaneous.js';
 import { getAnonymousId, isTelemetryEnabled } from '../../utils/telemetry.js';
 import { CommandExitError, type CommandArgs } from '../../wrapper.js';
 import { runGit } from './utils.js';
@@ -55,24 +71,38 @@ const STATUS_CODES: Record<number, string> = {
   503: 'SERVICE_UNAVAILABLE',
 };
 
+// The name of the bundled API description in the snapshot of a single-file publish.
+const BUNDLED_API_FILE = 'index.yaml';
+
 const LOGIN_REQUIRED_ACTION = {
   type: 'confirm',
   message: 'Ask the person to run `redocly login` in a terminal, then run this command again.',
 };
 
+export type ProjectField = {
+  id: string;
+  slug: string;
+  organizationId: string;
+  organizationSlug: string;
+  residency: string;
+  linkedBy: 'flag';
+  gitConnected?: boolean;
+  repositoryUrl?: string;
+};
+
 // The result fields of the CLI contract that are known when the command ends.
 type PublishFields = Partial<ReturnType<typeof publishFields>> & {
   skipped?: { count: number; files: string[] };
-  project?: {
-    id: string;
-    slug: string;
-    organizationId: string;
-    organizationSlug: string;
-    residency: string;
-    linkedBy: 'flag';
-    gitConnected?: boolean;
-    repositoryUrl?: string;
-  };
+  project?: ProjectField;
+};
+
+// `[path]` of `project publish` and `project status`.
+export type PublishInput = {
+  kind: 'folder' | 'file' | 'alias';
+  // The docs folder, or the folder of the API description.
+  folder: string;
+  // Set for a single API description file or an API alias of redocly.yaml.
+  api?: Entrypoint;
 };
 
 type PublishOutput = PublishFields & {
@@ -81,7 +111,7 @@ type PublishOutput = PublishFields & {
   humanAction?: typeof LOGIN_REQUIRED_ACTION;
 };
 
-class PublishFailure extends Error {
+export class PublishFailure extends Error {
   constructor(
     public code: string,
     message: string,
@@ -91,7 +121,8 @@ class PublishFailure extends Error {
   }
 }
 
-// Uploads a docs folder as a full snapshot to production, and with `--wait` follows the build.
+// Uploads a docs folder, or a single API description bundled into `index.yaml`, as a full snapshot
+// to production, and with `--wait` follows the build.
 // The exit code is 0 for `ok: true`, 2 when a person must act, and 1 otherwise.
 export async function handleProjectPublish({
   argv,
@@ -143,31 +174,26 @@ async function publish(
     );
   }
 
-  const folder = resolveFolder(argv.path ?? '.');
-  checkDocsFolder(folder, argv.path ?? '.');
-
-  const isInRepository = isInGitRepository(folder);
-  if (isInRepository) {
-    const origin = await runGit(['-C', folder, 'remote', 'get-url', 'origin'], { capture: true });
-    if (origin.code === 0 && parseProjectGitUrl(origin.output)) {
-      throw new PublishFailure(
-        'GIT_CHECKOUT',
-        'This folder is a clone of a Redocly project. Use `git push` and `redocly project pr create` instead.'
-      );
-    }
-  }
-
-  const { files, skipped } = await collectFiles(folder, isInRepository);
-  fields.skipped = { count: skipped.length, files: skipped.slice(0, MAX_LISTED_FILES) };
-  if (skipped.length > 0) {
-    logger.info(`Skipped ${skipped.length} files: ${skipped.slice(0, 10).join(', ')}\n`);
-  }
-  if (files.length === 0) {
+  const input = resolveInput(argv.path ?? '.', config);
+  if (await isProjectClone(input.folder)) {
     throw new PublishFailure(
-      'NOTHING_TO_PUBLISH',
-      'The folder has no file to publish: `.gitignore` or the files that are never published exclude all of them.'
+      'GIT_CHECKOUT',
+      'This folder is a clone of a Redocly project. Use `git push` and `redocly project pr create` instead.'
     );
   }
+
+  let snapshot: { files: PublishFile[]; hasExternalRefs: boolean };
+  if (input.api) {
+    snapshot = await bundleApi(input.api, config);
+    fields.skipped = { count: 0, files: [] };
+  } else {
+    snapshot = { files: await readFolder(input.folder, fields), hasExternalRefs: false };
+  }
+  const { files, hasExternalRefs } = snapshot;
+  const toFields = (result: PublishResponse) =>
+    input.api
+      ? mapBuildErrors(publishFields(result), input.api, hasExternalRefs)
+      : publishFields(result);
 
   const platformUrl = getPlatformUrl(config);
   const credentials = await getPlatformCredentials(platformUrl, version);
@@ -192,18 +218,41 @@ async function publish(
       linkedBy: 'flag',
     };
 
+    const status = await getProjectStatus({ ...options, ...project });
+    if (status.gitConnected) {
+      fields.project = {
+        ...fields.project,
+        gitConnected: true,
+        repositoryUrl: status.repositoryUrl,
+      };
+      throw new PublishFailure(
+        'GIT_CONNECTED',
+        `The project gets its files from ${status.repositoryUrl}. Push your changes to that repository instead.`
+      );
+    }
+    if (!status.canPublishProd) {
+      throw new PublishFailure(
+        'NOT_ALLOWED',
+        'Publishing to production needs an organization owner, a project admin, or an API key with write access to the project.'
+      );
+    }
+    const size = files.reduce((total, file) => total + file.content.length, 0);
+    const { maxBytes, maxFiles } = status.limits;
+    if (size > maxBytes || (maxFiles !== null && files.length > maxFiles)) {
+      throw new PublishFailure(
+        'UPLOAD_TOO_LARGE',
+        `The files to publish are ${size} bytes in ${files.length} files. The limit is ${maxBytes} bytes${maxFiles === null ? '' : ` in ${maxFiles} files`}.`
+      );
+    }
+
     logger.info(`Publishing ${files.length} files to ${project.projectSlug}.\n`);
-    let result = await createPublish({
-      ...options,
-      ...project,
-      files: files.map((file) => ({ path: file, content: readFileSync(path.join(folder, file)) })),
-    });
-    Object.assign(fields, publishFields(result));
+    let result = await createPublish({ ...options, ...project, files });
+    Object.assign(fields, toFields(result));
 
     if (argv.wait) {
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
       result = await waitForPublish({ ...options, ...project, publish: result });
-      Object.assign(fields, publishFields(result));
+      Object.assign(fields, toFields(result));
       checkOutcome(result);
     }
   } catch (error) {
@@ -217,16 +266,25 @@ async function publish(
   }
 }
 
-function resolveFolder(inputPath: string): string {
-  const folder = path.resolve(inputPath);
-  if (!existsSync(folder)) {
+export function resolveInput(inputPath: string, config: Config): PublishInput {
+  if (config.resolvedConfig.apis?.[inputPath]) {
+    const api = getAliasOrPath(config, inputPath);
+    return { kind: 'alias', folder: path.dirname(api.path), api };
+  }
+  if (!existsSync(inputPath)) {
     throw new PublishFailure('INVALID_ARGUMENTS', `${inputPath} does not exist.`);
   }
-  if (!statSync(folder).isDirectory()) {
-    throw new PublishFailure('INVALID_ARGUMENTS', `${inputPath} is not a folder.`);
+  if (statSync(inputPath).isFile()) {
+    return {
+      kind: 'file',
+      folder: path.dirname(realpathSync(inputPath)),
+      api: getAliasOrPath(config, inputPath),
+    };
   }
 
-  return realpathSync(folder);
+  const folder = realpathSync(inputPath);
+  checkDocsFolder(folder, inputPath);
+  return { kind: 'folder', folder };
 }
 
 function checkDocsFolder(folder: string, inputPath: string) {
@@ -295,6 +353,16 @@ function isApiDescription(file: string): boolean {
   }
 }
 
+// Whether `folder` is in a checkout of a Redocly-hosted project, made by `redocly project clone`.
+export async function isProjectClone(folder: string): Promise<boolean> {
+  if (!isInGitRepository(folder)) {
+    return false;
+  }
+
+  const origin = await runGit(['-C', folder, 'remote', 'get-url', 'origin'], { capture: true });
+  return origin.code === 0 && Boolean(parseProjectGitUrl(origin.output));
+}
+
 function isInGitRepository(folder: string): boolean {
   for (let current = folder; ; current = path.dirname(current)) {
     if (existsSync(path.join(current, '.git'))) {
@@ -304,6 +372,48 @@ function isInGitRepository(folder: string): boolean {
       return false;
     }
   }
+}
+
+// The files of the snapshot of a docs folder. Adds the files that the upload filter left out to `fields`.
+async function readFolder(folder: string, fields: PublishFields): Promise<PublishFile[]> {
+  const { files, skipped } = await collectFiles(folder, isInGitRepository(folder));
+  fields.skipped = { count: skipped.length, files: skipped.slice(0, MAX_LISTED_FILES) };
+  if (skipped.length > 0) {
+    logger.info(`Skipped ${skipped.length} files: ${skipped.slice(0, 10).join(', ')}\n`);
+  }
+  if (files.length === 0) {
+    throw new PublishFailure(
+      'NOTHING_TO_PUBLISH',
+      'The folder has no file to publish: `.gitignore` or the files that are never published exclude all of them.'
+    );
+  }
+
+  return files.map((file) => ({ path: file, content: readFileSync(path.join(folder, file)) }));
+}
+
+// The snapshot of a single API description: the bundle that `redocly bundle` makes, as `index.yaml`.
+async function bundleApi(api: Entrypoint, config: Config) {
+  const result = await bundle({ ref: api.path, config: config.forAlias(api.alias) }).catch(
+    (error: Error) => {
+      throw new PublishFailure(
+        'BUNDLE_FAILED',
+        `${formatPath(api.path)} does not bundle: ${error.message}`
+      );
+    }
+  );
+  const errors = result.problems.filter((problem) => problem.severity === 'error');
+  if (errors.length > 0) {
+    throw new PublishFailure(
+      'BUNDLE_FAILED',
+      `${formatPath(api.path)} does not bundle: ${errors.map((problem) => problem.message).join(' ')}`
+    );
+  }
+  // Every file that the bundler read, the root file included.
+  const hasExternalRefs = result.fileDependencies.size > 1;
+  // `sortTopLevelKeys` takes every kind of API description; the cast only satisfies its parameter type.
+  const content = dumpBundle(sortTopLevelKeys(result.bundle.parsed as Oas3Definition), 'yaml');
+
+  return { files: [{ path: BUNDLED_API_FILE, content: Buffer.from(content) }], hasExternalRefs };
 }
 
 // The files to upload and the skipped files and folders, relative to `folder` with `/` separators.
@@ -355,6 +465,27 @@ function publishFields(publish: PublishResponse) {
   };
 }
 
+// The build reports `index.yaml`, the bundle. A line of the bundle is not a line of the input when the
+// bundle has the content of other files.
+function mapBuildErrors(
+  resultFields: ReturnType<typeof publishFields>,
+  api: Entrypoint,
+  hasExternalRefs: boolean
+) {
+  return {
+    ...resultFields,
+    buildErrors: resultFields.buildErrors?.map((buildError) =>
+      buildError.file === BUNDLED_API_FILE
+        ? {
+            ...buildError,
+            file: formatPath(api.path),
+            line: hasExternalRefs ? null : buildError.line,
+          }
+        : buildError
+    ),
+  };
+}
+
 function checkOutcome(publish: PublishResponse) {
   if (publish.status === 'building') {
     throw new PublishFailure(
@@ -376,10 +507,10 @@ function checkOutcome(publish: PublishResponse) {
   }
 }
 
-function apiFailure(
+export function apiFailure(
   error: PlatformApiError,
   credentials: PlatformCredentials,
-  fields: PublishFields
+  fields: { project?: ProjectField | null }
 ): PublishFailure {
   if (error.status === 401) {
     return 'apiKey' in credentials

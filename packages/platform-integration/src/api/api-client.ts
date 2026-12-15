@@ -15,6 +15,7 @@ import type {
   ProjectBuildResponse,
   ProjectResponse,
   ProjectSourcesListResponse,
+  ProjectStatusResponse,
   PullRequestCheck,
   PublishResponse,
   PullRequestResponse,
@@ -320,6 +321,14 @@ export class PublishesApi extends ResourceApi {
       `${this.projectUrl(organization, project)}/publishes/${encodeURIComponent(publishId)}`,
       { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
       'Failed to get the publish'
+    );
+  }
+
+  getProjectStatus(organization: string, project: string): Promise<ProjectStatusResponse> {
+    return this.fetchJson(
+      `${this.projectUrl(organization, project)}/status`,
+      { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
+      'Failed to get the project status'
     );
   }
 }

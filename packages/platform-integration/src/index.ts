@@ -22,6 +22,7 @@ export type {
   ProjectResponse,
   ProjectSourceResponse,
   BuildErrorResponse,
+  ProjectStatusResponse,
   PublishResponse,
   PullRequestCheck,
   PullRequestResponse,
@@ -64,6 +65,7 @@ export {
 export {
   createPublish,
   findProjectBySlug,
+  getProjectStatus,
   waitForPublish,
   type PublishClientOptions,
   type PublishFile,

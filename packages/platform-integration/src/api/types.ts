@@ -152,3 +152,25 @@ export type PublishResponse = {
   // The number of errors before `buildErrors` was cut to 100.
   buildErrorCount?: number;
 };
+
+export type ProjectStatusResponse = {
+  projectId: string;
+  projectSlug: string;
+  organizationId: string;
+  organizationSlug: string;
+  // The project source is GitHub, GitLab, Bitbucket or Azure DevOps, so a publish is refused.
+  gitConnected: boolean;
+  // Present when `gitConnected` is `true`.
+  repositoryUrl?: string;
+  // A production publish from this caller would pass the role and source checks.
+  canPublishProd: boolean;
+  publishState: 'unpublished' | 'building' | 'failed' | 'published';
+  siteUrl: string;
+  // Absent when `publishState` is `unpublished`.
+  commitSha?: string;
+  buildUrl?: string;
+  buildErrors?: BuildErrorResponse[];
+  buildErrorCount?: number;
+  // `maxBytes` is the largest upload body; `maxFiles` is null for no limit.
+  limits: { maxBytes: number; maxFiles: number | null };
+};

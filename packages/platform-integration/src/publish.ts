@@ -60,6 +60,15 @@ export async function findProjectBySlug({
   };
 }
 
+// The state of production and whether this caller may publish to it.
+export async function getProjectStatus({
+  organization,
+  project,
+  ...options
+}: PublishClientOptions & ResolvedHostedProject) {
+  return createApis(options).publishes.getProjectStatus(organization, project);
+}
+
 // Sends the create call again after a `503` or a lost connection, at most 2 times.
 // The call is idempotent: the same files on an unchanged head return the same publish.
 export async function createPublish({

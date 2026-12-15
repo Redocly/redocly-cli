@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { brotliDecompressSync } from 'node:zlib';
+import { outdent } from 'outdent';
 
 import { createAjv } from '../../../../packages/core/src/utils/create-ajv.js'; // not able to import from @redocly/openapi-core
 import { getParams, runCommandResultAsync } from '../../helpers.js';
@@ -22,7 +23,14 @@ const BUILD_URL = 'https://app.cloud.redocly.com/org/acme/project/docs/deploymen
 const PROJECT_PATH = `/api/orgs/${ORGANIZATION.id}/projects/${PROJECT_ID}`;
 const PUBLISHES_PATH = `${PROJECT_PATH}/publishes`;
 const PUBLISH_PATH = `${PUBLISHES_PATH}/${PUBLISH_ID}`;
+const STATUS_PATH = `${PROJECT_PATH}/status`;
 const API_KEY = 'sk_test-api-key';
+const CAFE_API = outdent`
+  openapi: 3.1.0
+  info:
+    title: Cafe
+    version: 1.0.0
+`;
 
 type RecordedRequest = {
   method: string;
@@ -42,11 +50,13 @@ let requests: RecordedRequest[];
 // Replies for `<method> <path>`, used in order; the last one repeats.
 let replies: Map<string, Reply[]>;
 
-const validatePublishOutput = (() => {
+const [validatePublishOutput, validateStatusOutput] = (() => {
   const ajv = createAjv('2020');
   const schema = JSON.parse(readFileSync(join(__dirname, 'cli.schema.json'), 'utf8'));
   ajv.addSchema(schema);
-  return ajv.compile({ $ref: `${schema.$id}#/$defs/publishOutput` });
+  return ['publishOutput', 'statusOutput'].map((output) =>
+    ajv.compile({ $ref: `${schema.$id}#/$defs/${output}` })
+  );
 })();
 
 function publish(fields: Record<string, unknown> = {}) {
@@ -68,6 +78,26 @@ function publish(fields: Record<string, unknown> = {}) {
   };
 }
 
+function projectStatus(fields: Record<string, unknown> = {}) {
+  return {
+    object: 'projectStatus',
+    uri: `${platformUrl}${STATUS_PATH}`,
+    projectId: PROJECT_ID,
+    projectSlug: 'docs',
+    organizationId: ORGANIZATION.id,
+    organizationSlug: 'acme',
+    gitConnected: false,
+    canPublishProd: true,
+    publishState: 'published',
+    siteUrl: SITE_URL,
+    commitSha: COMMIT_SHA,
+    buildId: 'pb_1',
+    buildUrl: BUILD_URL,
+    limits: { maxBytes: 524288000, maxFiles: null },
+    ...fields,
+  };
+}
+
 function defaultReply({ method, url, headers }: RecordedRequest): Reply {
   const { pathname, searchParams } = new URL(url, platformUrl);
   const route = `${method} ${pathname}`;
@@ -84,6 +114,9 @@ function defaultReply({ method, url, headers }: RecordedRequest): Reply {
       uri: `${platformUrl}${PROJECT_PATH}`,
     };
     return { status: 200, body: { object: 'list', data: found ? [project] : [] } };
+  }
+  if (route === `GET ${STATUS_PATH}`) {
+    return { status: 200, body: projectStatus() };
   }
   if (route === `POST ${PUBLISHES_PATH}`) {
     return { status: 201, body: publish() };
@@ -260,6 +293,17 @@ async function publishJson(
   expect(status).toBe(output.ok ? 0 : output.humanAction ? 2 : 1);
 
   return { status, output, stderr };
+}
+
+// Runs `project status --json` and checks that stdout holds exactly one object that matches the contract.
+async function statusJson(args: string[], env?: Record<string, string>) {
+  const { status, stdout } = await runCli(['project', 'status', ...args, '--json'], env);
+  const output = JSON.parse(stdout);
+
+  expect(validateStatusOutput(output), JSON.stringify(validateStatusOutput.errors)).toBe(true);
+  expect(status).toBe(output.ok ? 0 : 1);
+
+  return { status, output };
 }
 
 describe('project publish', () => {
@@ -747,4 +791,375 @@ describe('project publish', () => {
     });
     expect(requestsTo('GET', PUBLISH_PATH)).toHaveLength(1);
   }, 30_000);
+
+  test.each([
+    {
+      name: 'NOT_ALLOWED when the login may not publish to production',
+      status: { canPublishProd: false },
+      code: 'NOT_ALLOWED',
+    },
+    {
+      name: 'GIT_CONNECTED when the project gets its files from a Git provider',
+      status: {
+        gitConnected: true,
+        repositoryUrl: 'https://github.com/acme/docs',
+        canPublishProd: false,
+      },
+      code: 'GIT_CONNECTED',
+    },
+    {
+      name: 'UPLOAD_TOO_LARGE when the files are over the limit',
+      status: { limits: { maxBytes: 10, maxFiles: null } },
+      code: 'UPLOAD_TOO_LARGE',
+    },
+  ])('refuses before the upload with $name', async ({ status: fields, code }) => {
+    reply('GET', STATUS_PATH, { status: 200, body: projectStatus(fields) });
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe(code);
+    expect(requestsTo('GET', STATUS_PATH)).toHaveLength(1);
+    expect(requestsTo('POST', PUBLISHES_PATH)).toEqual([]);
+  });
+
+  test('names the repository of a Git-connected project before the upload', async () => {
+    reply('GET', STATUS_PATH, {
+      status: 200,
+      body: projectStatus({ gitConnected: true, repositoryUrl: 'https://github.com/acme/docs' }),
+    });
+
+    const { output } = await publishJson(['.', '--project', 'docs', '--prod']);
+
+    expect(output.project).toMatchObject({
+      gitConnected: true,
+      repositoryUrl: 'https://github.com/acme/docs',
+    });
+  });
+
+  test('bundles a single API description and uploads it as index.yaml only', async () => {
+    writeFiles(workspace, {
+      'api/openapi.yaml': outdent`
+        ${CAFE_API}
+        paths:
+          /menu:
+            get:
+              responses:
+                '200':
+                  description: OK
+                  content:
+                    application/json:
+                      schema:
+                        $ref: ./schemas/menu.yaml
+      `,
+      'api/schemas/menu.yaml': 'type: array\n',
+      'api/server.js': '',
+    });
+
+    const { status, output } = await publishJson([
+      'api/openapi.yaml',
+      '--project',
+      'docs',
+      '--prod',
+    ]);
+
+    expect(status).toBe(0);
+    expect(output.skipped).toEqual({ count: 0, files: [] });
+    const [create] = requestsTo('POST', PUBLISHES_PATH);
+    expect(await uploadedFiles(create)).toEqual({
+      'index.yaml': outdent`
+        ${CAFE_API}
+        paths:
+          /menu:
+            get:
+              responses:
+                '200':
+                  description: OK
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/menu'
+        components:
+          schemas:
+            menu:
+              type: array
+
+      `,
+    });
+  });
+
+  test('bundles the root of an API alias of redocly.yaml', async () => {
+    writeFiles(workspace, {
+      'redocly.yaml': outdent`
+        residency: ${platformUrl}
+        apis:
+          cafe@v1:
+            root: api/openapi.yaml
+      `,
+      'api/openapi.yaml': `${CAFE_API}\npaths: {}`,
+    });
+
+    const { status } = await publishJson(['cafe@v1', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(0);
+    const [create] = requestsTo('POST', PUBLISHES_PATH);
+    expect(await uploadedFiles(create)).toEqual({
+      'index.yaml': `${CAFE_API}\npaths: {}\ncomponents: {}\n`,
+    });
+  });
+
+  test.each([
+    {
+      name: 'an unresolved $ref',
+      content: `${CAFE_API}\npaths:\n  $ref: ./missing.yaml`,
+    },
+    { name: 'a file that is not an API description', content: 'title: Cafe\n' },
+  ])('fails with BUNDLE_FAILED for $name, with no API call', async ({ content }) => {
+    writeFiles(workspace, { 'openapi.yaml': content });
+
+    const { status, output } = await publishJson(['openapi.yaml', '--project', 'docs', '--prod']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe('BUNDLE_FAILED');
+    expect(output.error.message).toMatch(/^openapi\.yaml does not bundle: /);
+    expect(requests).toEqual([]);
+  });
+
+  test.each([
+    { name: 'keeps the line', refs: false, line: 14 },
+    { name: 'drops the line of an input with external $refs', refs: true, line: null },
+  ])('gives build errors of index.yaml the input path and $name', async ({ refs, line }) => {
+    writeFiles(workspace, {
+      'api/openapi.yaml': `${CAFE_API}\npaths:${refs ? '\n  $ref: ./paths.yaml' : ' {}'}`,
+      'api/paths.yaml': '{}\n',
+    });
+    const buildErrors = [
+      { file: 'index.yaml', line: 14, message: 'Unknown key.', code: 'ERROR' },
+      { file: null, line: null, message: 'The build stopped.', code: 'ERROR' },
+    ];
+    reply('POST', PUBLISHES_PATH, {
+      status: 201,
+      body: publish({
+        status: 'failed',
+        failure: { reason: 'build', message: 'The build failed.' },
+        buildErrors,
+        buildErrorCount: 2,
+      }),
+    });
+
+    const { output } = await publishJson([
+      'api/openapi.yaml',
+      '--project',
+      'docs',
+      '--prod',
+      '--wait',
+    ]);
+
+    expect(output.error.code).toBe('BUILD_FAILED');
+    expect(output.buildErrors).toEqual([
+      { file: 'api/openapi.yaml', line, message: 'Unknown key.', code: 'ERROR' },
+      buildErrors[1],
+    ]);
+  });
+});
+
+describe('project status', () => {
+  test('reports the login, the project and the state of production', async () => {
+    const { status, output } = await statusJson(['.', '--project', 'docs']);
+
+    expect(status).toBe(0);
+    expect(output).toEqual({
+      ok: true,
+      login: {
+        loggedIn: true,
+        method: 'api-key',
+        residency: platformUrl,
+        organizationId: ORGANIZATION.id,
+        organizationSlug: 'acme',
+      },
+      mode: 'folder',
+      input: { path: '.', kind: 'folder' },
+      project: {
+        id: PROJECT_ID,
+        slug: 'docs',
+        organizationId: ORGANIZATION.id,
+        organizationSlug: 'acme',
+        residency: platformUrl,
+        linkedBy: 'flag',
+        gitConnected: false,
+      },
+      canPublishProd: true,
+      publishState: 'published',
+      siteUrl: SITE_URL,
+      commitSha: COMMIT_SHA,
+      buildUrl: BUILD_URL,
+    });
+    expect(requestsTo('GET', STATUS_PATH)[0].headers.authorization).toBe(`Bearer ${API_KEY}`);
+  });
+
+  test.each([
+    { publishState: 'unpublished', commitSha: undefined, buildUrl: undefined },
+    { publishState: 'building' },
+    {
+      publishState: 'failed',
+      buildErrorCount: 1,
+      buildErrors: [
+        { file: 'index.md', line: 3, message: 'Link to ./a.md is broken.', code: 'BROKEN_LINK' },
+      ],
+    },
+  ])('reports the $publishState state of the API unchanged', async (fields) => {
+    reply('GET', STATUS_PATH, { status: 200, body: projectStatus(fields) });
+
+    const { status, output } = await statusJson(['.', '--project', 'docs']);
+
+    expect(status).toBe(0);
+    expect(output).toMatchObject(JSON.parse(JSON.stringify(fields)));
+  });
+
+  test('reports a Git-connected project and a login that may not publish', async () => {
+    reply('GET', STATUS_PATH, {
+      status: 200,
+      body: projectStatus({
+        gitConnected: true,
+        repositoryUrl: 'https://github.com/acme/docs',
+        canPublishProd: false,
+      }),
+    });
+
+    const { output } = await statusJson(['.', '--project', 'docs']);
+
+    expect(output.canPublishProd).toBe(false);
+    expect(output.project).toMatchObject({
+      gitConnected: true,
+      repositoryUrl: 'https://github.com/acme/docs',
+    });
+  });
+
+  test('reports a project with no login, with no state and no API call', async () => {
+    const { status, output } = await statusJson(['.', '--project', 'docs'], {
+      REDOCLY_AUTHORIZATION: '',
+    });
+
+    expect(status).toBe(0);
+    expect(output).toEqual({
+      ok: true,
+      login: { loggedIn: false },
+      mode: 'folder',
+      input: { path: '.', kind: 'folder' },
+      project: null,
+      canPublishProd: false,
+    });
+    expect(requests).toEqual([]);
+  });
+
+  test('reports an expired session as no login', async () => {
+    await runCli(['login', '--residency', platformUrl], { REDOCLY_AUTHORIZATION: '' });
+    reply('GET', '/api/orgs', { status: 401, body: { title: 'Unauthorized' } });
+
+    const { status, output } = await statusJson(['.', '--project', 'docs'], {
+      REDOCLY_AUTHORIZATION: '',
+    });
+
+    expect(status).toBe(0);
+    expect(output.login).toEqual({ loggedIn: false });
+    expect(output).not.toHaveProperty('publishState');
+  });
+
+  test('reports a folder with no --project as unpublished, with no API call', async () => {
+    const { status, output } = await statusJson(['.']);
+
+    expect(status).toBe(0);
+    expect(output).toMatchObject({
+      login: { loggedIn: true, method: 'api-key', residency: platformUrl },
+      project: null,
+      canPublishProd: false,
+      publishState: 'unpublished',
+    });
+    expect(requests).toEqual([]);
+  });
+
+  test('reports a clone of a Redocly project as git mode, with no API call', async () => {
+    git(workspace, ['init', '--quiet']);
+    git(workspace, ['remote', 'add', 'origin', `${platformUrl}/api/orgs/acme/projects/docs/git`]);
+
+    const { status, output } = await statusJson(['.', '--project', 'docs']);
+
+    expect(status).toBe(0);
+    expect(output).toMatchObject({
+      mode: 'git',
+      project: null,
+      canPublishProd: false,
+      publishState: 'unpublished',
+    });
+    expect(requests).toEqual([]);
+  });
+
+  test('reports the kind of input: an API description file or an API alias', async () => {
+    writeFiles(workspace, {
+      'redocly.yaml': outdent`
+        residency: ${platformUrl}
+        apis:
+          cafe@v1:
+            root: api/openapi.yaml
+      `,
+      'api/openapi.yaml': 'openapi: 3.1.0\n',
+    });
+
+    const file = await statusJson(['api/openapi.yaml', '--project', 'docs']);
+    const alias = await statusJson(['cafe@v1', '--project', 'docs']);
+
+    expect(file.output.input).toEqual({ path: 'api/openapi.yaml', kind: 'file' });
+    expect(alias.output.input).toEqual({ path: 'cafe@v1', kind: 'alias' });
+  });
+
+  test.each([
+    { path: 'missing', code: 'INVALID_ARGUMENTS' },
+    { path: 'notes', code: 'NOT_A_DOCS_FOLDER' },
+  ])('fails with $code for the path $path', async ({ path, code }) => {
+    writeFiles(workspace, { 'notes/todo.txt': '' });
+
+    const { status, output } = await statusJson([path, '--project', 'docs']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe(code);
+    expect(requests).toEqual([]);
+  });
+
+  test('fails with PROJECT_NOT_FOUND when no organization has the project', async () => {
+    const { status, output } = await statusJson(['.', '--project', 'unknown']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe('PROJECT_NOT_FOUND');
+  });
+
+  test('fails with INVALID_API_KEY when the API refuses REDOCLY_AUTHORIZATION', async () => {
+    reply('GET', '/api/orgs', { status: 401, body: { title: 'Unauthorized' } });
+
+    const { status, output } = await statusJson(['.', '--project', 'docs']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe('INVALID_API_KEY');
+  });
+
+  test.each([
+    {
+      reply: { status: 403, body: { title: 'Forbidden', code: 'NOT_ALLOWED' } },
+      code: 'NOT_ALLOWED',
+    },
+    { reply: { status: 404, body: { title: 'Not Found' } }, code: 'PROJECT_NOT_FOUND' },
+    {
+      reply: { status: 429, body: {}, headers: { 'retry-after': '30' } },
+      code: 'RATE_LIMITED',
+    },
+    { reply: { status: 503, body: {} }, code: 'SERVICE_UNAVAILABLE' },
+    { reply: 'close' as const, code: 'SERVICE_UNAVAILABLE' },
+    { reply: { status: 500, body: {} }, code: 'SERVER_ERROR' },
+  ])('fails with $code for the API answer $reply.status', async ({ reply: answer, code }) => {
+    reply('GET', STATUS_PATH, answer);
+
+    const { status, output } = await statusJson(['.', '--project', 'docs']);
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe(code);
+  });
 });
