@@ -7,6 +7,7 @@ import {
   fetch,
 } from 'undici';
 
+import { DEFAULT_FETCH_TIMEOUT } from './constants.js';
 import { getProxyUrl, shouldBypassProxy } from './proxy-env.js';
 
 export type FetchWithTimeoutOptions = Omit<RequestInit, 'body'> & {
@@ -16,7 +17,7 @@ export type FetchWithTimeoutOptions = Omit<RequestInit, 'body'> & {
 
 // All requests share one pool. Sequential requests reuse an open connection.
 // Idle connections stay open longer than the 5 s interval of the push status poll.
-const agent = new Agent({ keepAliveTimeout: 30_000 });
+const agent = new Agent({ keepAliveTimeout: 30_000, connect: { timeout: DEFAULT_FETCH_TIMEOUT } });
 
 export default async (url: string, { timeout, ...options }: FetchWithTimeoutOptions = {}) => {
   const proxyUrl = getProxyUrl();

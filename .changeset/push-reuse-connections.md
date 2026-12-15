@@ -3,4 +3,4 @@
 '@redocly/cli': patch
 ---
 
-Fixed lost responses in the `push` and `push-status` commands.
+Fixed an issue where the `push` and `push-status` commands sometimes failed with a `fetch failed` network error.
