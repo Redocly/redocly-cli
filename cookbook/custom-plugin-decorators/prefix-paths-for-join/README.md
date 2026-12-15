@@ -33,7 +33,7 @@ const PrefixPathsAndOperationIds = ({ prefix }) => {
   return {
     Server: {
       enter(server) {
-        if (server.url.endsWith(`/${prefix}`)) {
+        if (server.url?.endsWith(`/${prefix}`)) {
           server.url = server.url.slice(0, -`/${prefix}`.length);
         }
       },
@@ -58,7 +58,8 @@ const PrefixPathsAndOperationIds = ({ prefix }) => {
 };
 ```
 
-Put the `prefix-paths.js` file alongside your `redocly.yaml` file, and set the prefix of each API in `redocly.yaml`:
+Put the `prefix-paths.js` file alongside your `redocly.yaml` file.
+In `redocly.yaml`, set the prefix of each API, and the `output` file that `bundle` writes for it:
 
 ```yaml
 plugins:
@@ -67,20 +68,23 @@ plugins:
 apis:
   orders:
     root: orders.yaml
+    output: dist/orders.yaml
     decorators:
       prefix-paths/paths-and-operation-ids:
         prefix: orders
   menu:
     root: menu.yaml
+    output: dist/menu.yaml
     decorators:
       prefix-paths/paths-and-operation-ids:
         prefix: menu
 ```
 
-The `join` command does not apply decorators, so bundle each API description first, and then join the bundles:
+The `join` command does not apply decorators, so bundle the API descriptions first, and then join the bundles.
+Without arguments, `bundle` writes every API of `redocly.yaml` to its `output` file:
 
 ```bash
-redocly bundle orders menu --output dist
+redocly bundle
 redocly join dist/orders.yaml dist/menu.yaml --output openapi.yaml
 ```
 

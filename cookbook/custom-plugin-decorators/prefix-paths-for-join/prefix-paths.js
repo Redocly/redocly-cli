@@ -10,7 +10,7 @@ const PrefixPathsAndOperationIds = ({ prefix }) => {
   return {
     Server: {
       enter(server) {
-        if (server.url.endsWith(`/${prefix}`)) {
+        if (server.url?.endsWith(`/${prefix}`)) {
           server.url = server.url.slice(0, -`/${prefix}`.length);
         }
       },
