@@ -51,8 +51,6 @@ export type ResolveTypeFn = (value: any, key: string) => string | PropType;
 export type NormalizedNodeType = {
   name: string;
   properties: Record<string, NormalizedPropType | NormalizedResolveTypeFn>;
-  // the properties whose schema, or the schema of their list items, has the `uri-reference` or `icon-src` format
-  uriReferenceProperties?: string[];
   additionalProperties?: NormalizedPropType | NormalizedResolveTypeFn;
   items?: NormalizedPropType | NormalizedResolveTypeFn;
   minItems?: number;
@@ -143,12 +141,6 @@ export function normalizeTypes(
         }
       }
       type.properties = mappedProps;
-      const uriReferenceProperties = Object.keys(mappedProps).filter((propName) =>
-        isUriReference(mappedProps[propName])
-      );
-      if (uriReferenceProperties.length) {
-        type.uriReferenceProperties = uriReferenceProperties;
-      }
     }
   }
 
@@ -193,8 +185,4 @@ export function getUriReferenceKind(
   }
   const format = prop.format ?? prop.items?.format;
   return format === 'uri-reference' || format === 'icon-src' ? format : undefined;
-}
-
-function isUriReference(prop: NormalizedPropType | NormalizedResolveTypeFn) {
-  return getUriReferenceKind(prop) !== undefined;
 }

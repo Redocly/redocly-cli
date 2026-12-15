@@ -90,9 +90,6 @@ function bundlerHandleNode(node: unknown, ctx: UserContext) {
   }
 }
 
-// the extensions that make a part of an `icon-src` value a file and not an icon name
-const ICON_FILE_EXTENSIONS = ['.svg', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.webp'];
-
 function rewritePaths(value: unknown, dir: string, kind: 'uri-reference' | 'icon-src') {
   const rewritePath = (item: unknown) => {
     if (
@@ -107,17 +104,15 @@ function rewritePaths(value: unknown, dir: string, kind: 'uri-reference' | 'icon
     return slash(path.join(dir, item));
   };
   if (kind === 'icon-src') {
-    const isIconFile = (item: string) => ICON_FILE_EXTENSIONS.includes(path.extname(item));
-    if (!isString(value) || isIconFile(value)) {
-      return rewritePath(value);
-    }
-    return value
-      .split(', ')
-      .map((pair) => {
-        const [item, ...names] = pair.split(' ');
-        return [isIconFile(item) ? rewritePath(item) : item, ...names].join(' ');
-      })
-      .join(', ');
+    // read as an HTML `srcset`: an item starts the value or follows a comma and ends at whitespace;
+    // an item with a file extension is a path, any other one is an icon name
+    return isString(value)
+      ? value.replace(
+          /((?:^|,)\s*)([^\s,](?:\S*[^\s,])?)/g,
+          (_, before: string, item: string) =>
+            `${before}${path.extname(item) ? rewritePath(item) : item}`
+        )
+      : value;
   }
   return Array.isArray(value) ? value.map(rewritePath) : rewritePath(value);
 }
@@ -140,30 +135,26 @@ function getReferencedLocalDir(sourceRef: string, rootRef: string): string | und
 // file is rewritten relative to that folder
 function rewriteUriReferenceProperties(node: unknown, ctx: UserContext) {
   const { rewrittenNodes, rootRef } = ctx.getVisitorData() as ConfigBundlerVisitorData;
-  const { properties, uriReferenceProperties = [] } = ctx.type;
+  const { properties, additionalProperties } = ctx.type;
   if (!isPlainObject(node) || rewrittenNodes.has(node)) {
     return;
   }
-  // the type of a `oneOf` property is known only with its value
-  const fields = [
-    ...uriReferenceProperties,
-    ...Object.keys(node).filter((field) => typeof properties[field] === 'function'),
-  ];
-  if (!fields.length) {
-    return;
-  }
-  rewrittenNodes.add(node);
-  for (const field of fields) {
+  for (const field of Object.keys(node)) {
     // a `$ref` on the path field itself: the value is written in the referenced file
     const { node: value, location } = isRef(node[field])
       ? ctx.resolve(node[field])
       : { node: node[field], location: ctx.location };
-    const property = properties[field];
+    const property = properties[field] ?? additionalProperties;
+    // the type of a `oneOf` property is known only with its value
     const kind = getUriReferenceKind(
       typeof property === 'function' ? property(value, field) : property
     );
+    if (!kind) {
+      continue;
+    }
+    rewrittenNodes.add(node);
     const sourceDir = location && getReferencedLocalDir(location.source.absoluteRef, rootRef);
-    if (kind && value !== undefined && sourceDir !== undefined) {
+    if (value !== undefined && sourceDir !== undefined) {
       node[field] = rewritePaths(value, sourceDir, kind);
     }
   }

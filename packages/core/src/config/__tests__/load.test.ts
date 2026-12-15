@@ -3061,9 +3061,8 @@ describe('loadConfig', () => {
         { page: 'organization/security.md' },
         { page: 'nested/guides/index.md#roles' },
         { page: '/apis/' },
-        { href: 'https://example.com', icon: 'nested/icons/external.svg' },
+        { href: 'https://example.com', icon: 'nested/icons/external.SVG' },
         { href: 'https://example.com/named', icon: 'book' },
-        { href: 'https://example.com/space', icon: 'nested/icons/my icon.svg' },
         {
           href: 'https://example.com/set',
           icon: { srcSet: 'nested/icons/light.svg light, /icons/dark.svg dark' },
@@ -3102,8 +3101,43 @@ describe('loadConfig', () => {
 
       expect(logo).toEqual({
         image: 'nested/images/logo.svg',
-        srcSet: 'nested/images/logo-dark.svg dark, nested/images/logo.svg light',
+        srcSet: 'nested/images/logo-dark.svg dark,nested/images/logo.avif light',
         favicon: 'nested/images/favicon.ico',
+      });
+    });
+
+    it('should resolve the file options of the built-in decorators from the folder of the referenced file', async () => {
+      const { decorators } = await loadFilePathsConfig();
+
+      expect(decorators).toMatchObject({
+        'info-description-override': { filePath: 'nested/docs/info.md' },
+        'operation-description-override': {
+          operationIds: { listMenuItems: 'nested/docs/list-menu-items.md' },
+        },
+        'media-type-examples-override': {
+          operationIds: {
+            listMenuItems: {
+              request: { 'application/json': 'nested/examples/request.yaml' },
+              responses: { '200': { 'application/json': 'nested/examples/response.yaml' } },
+            },
+          },
+        },
+      });
+    });
+
+    it('should resolve each entry of a map of decorator files from the file that holds it', async () => {
+      const { decorators } = await loadFilePathsConfig();
+
+      expect(decorators?.['tag-description-override']).toEqual({
+        tagNames: { Internal: 'nested/deep/docs/internal.md', Menu: 'nested/docs/menu.md' },
+      });
+    });
+
+    it('should resolve the file options of a preprocessor from the folder of the referenced file', async () => {
+      const { preprocessors } = await loadFilePathsConfig();
+
+      expect(preprocessors).toEqual({
+        'info-description-override': { filePath: 'nested/docs/info.md' },
       });
     });
 

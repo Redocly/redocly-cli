@@ -2,3 +2,6 @@ root: ./orders.yaml
 output: ../../generated/orders.yaml
 overlays:
   - ../../../overlays/public.yaml
+decorators:
+  info-description-override:
+    filePath: ./description.md

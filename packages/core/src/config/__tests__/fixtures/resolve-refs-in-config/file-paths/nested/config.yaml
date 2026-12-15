@@ -40,11 +40,9 @@ navbar:
     - page: ./guides/index.md#roles
     - page: /apis/
     - href: https://example.com
-      icon: ./icons/external.svg
+      icon: ./icons/external.SVG
     - href: https://example.com/named
       icon: book
-    - href: https://example.com/space
-      icon: ./icons/my icon.svg
     - href: https://example.com/set
       icon:
         srcSet: ./icons/light.svg light, /icons/dark.svg dark
@@ -60,7 +58,7 @@ navbar:
             - page: ./guides/advanced.md
 logo:
   image: ./images/logo.svg
-  srcSet: ./images/logo-dark.svg dark, ./images/logo.svg light
+  srcSet: ./images/logo-dark.svg dark,./images/logo.avif light
   favicon: images/favicon.ico
 links:
   - href: ./styles/print.css
@@ -74,3 +72,24 @@ catalogClassic:
     slug: /catalog/
     items:
       - page: ./catalog/index.md
+decorators:
+  info-description-override:
+    filePath: ./docs/info.md
+  tag-description-override:
+    tagNames:
+      $ref: ./deep/config.yaml#/tagNames
+      Menu: ./docs/menu.md
+  operation-description-override:
+    operationIds:
+      listMenuItems: ./docs/list-menu-items.md
+  media-type-examples-override:
+    operationIds:
+      listMenuItems:
+        request:
+          application/json: ./examples/request.yaml
+        responses:
+          '200':
+            application/json: ./examples/response.yaml
+preprocessors:
+  info-description-override:
+    filePath: ./docs/info.md

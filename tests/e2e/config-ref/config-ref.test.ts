@@ -48,6 +48,13 @@ describe('config-ref', () => {
     }
   });
 
+  test('bundle reads the file of a decorator from the folder of the referenced config', () => {
+    run(['bundle', 'orders']);
+    expect(readFileSync(join(testPath, 'config/generated/orders.yaml'), 'utf8')).toContain(
+      'described next to the referenced config'
+    );
+  });
+
   test.each([
     ['cafe', 'Cafe API template'],
     ['orders', 'Root template'],

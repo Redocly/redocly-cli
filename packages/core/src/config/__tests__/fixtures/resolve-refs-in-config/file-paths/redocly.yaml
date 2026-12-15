@@ -54,3 +54,7 @@ userMenu:
   $ref: nested/config.yaml#/userMenu
 catalogClassic:
   $ref: nested/config.yaml#/catalogClassic
+decorators:
+  $ref: nested/config.yaml#/decorators
+preprocessors:
+  $ref: nested/config.yaml#/preprocessors
