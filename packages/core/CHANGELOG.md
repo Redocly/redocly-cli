@@ -1,5 +1,14 @@
 # @redocly/openapi-core
 
+## 2.93.0
+
+### Patch Changes
+
+- Fixed an issue where `lint` and `bundle` followed the `$ref`s inside an `example` or `externalValue` file, and could send requests to an API without end.
+- Fixed an issue where the rules that check examples and the `schema` assertion failed with `compare is not a function` on keywords such as `formatMinimum`.
+  The rules and the assertion ignore these keywords, as Respect does.
+- Fixed an issue where the rules that check examples and the `schema` assertion reported a `url` value on `localhost` or a private host as invalid.
+
 ## 2.92.0
 
 ### Patch Changes
