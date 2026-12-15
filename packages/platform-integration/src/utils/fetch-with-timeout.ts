@@ -1,4 +1,3 @@
-// Copied from @redocly/cli.
 import {
   Agent,
   type FormData as UndiciFormData,
