@@ -19,8 +19,8 @@ This decorator makes the paths and the operation IDs of each API description uni
 It takes a `prefix` option, and does the following:
 
 - It adds the prefix to each path: `/health` becomes `/orders/health`.
-- It removes the prefix from the end of each server URL: `https://api.cafe.redocly.com/orders` becomes `https://api.cafe.redocly.com`.
-  The full URL of each operation stays the same.
+- It removes the prefix from the end of each server URL that ends with it: `https://api.cafe.redocly.com/orders` becomes `https://api.cafe.redocly.com`.
+  The full URL of an operation on such a server stays the same.
 - It adds the prefix to each `operationId`, also to the `operationId` of each link: `getHealth` becomes `ordersGetHealth`.
 
 ## Code
