@@ -1,4 +1,4 @@
-import type { ApiModel, SchemaModel } from '../../intermediate-representation/model.js';
+import type { ApiModel, SchemaModel } from '../../intermediate-representation/index.js';
 import { cliGenerator as cliGeneratorEntry, cliSample } from '../cli/index.js';
 import { builtinGenerators, validateGenerators } from '../index.js';
 import { generatorInput } from './fixtures/generator-input.js';

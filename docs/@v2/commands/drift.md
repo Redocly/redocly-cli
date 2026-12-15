@@ -30,6 +30,13 @@ In that case the schema check reports extra keys instead, except when the server
 A `querystring` parameter without a `content` schema, or with more than one media type, triggers a warning when the description is loaded, because only the first media type is used.
 
 Spec loading reuses the same engine as the other commands (`@redocly/openapi-core`), and schema validation reuses the bundled `@redocly/ajv`, so there are no extra runtime dependencies.
+The schema check uses the same settings as the lint rules that check examples and as Respect:
+
+- The schemas of an OpenAPI 3.0 description are checked as JSON Schema draft 4, and the schemas of OpenAPI 3.1 and 3.2 as JSON Schema draft 2020-12.
+- A value is checked against the `format` of its schema, and a format that the check does not know is skipped.
+  The `url` format accepts any URL with a host, so a URL on `localhost` or a private host is valid.
+
+Unlike these checks, `drift` accepts a property that the schema does not describe, unless the schema forbids it with `additionalProperties` or `unevaluatedProperties`.
 
 ## Supported traffic formats
 

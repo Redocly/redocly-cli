@@ -8,7 +8,7 @@ import {
   type ApiModel,
   type OperationModel,
   getOperationId,
-} from '../intermediate-representation/model.js';
+} from '../intermediate-representation/index.js';
 import { deref, schemaAtPointer, unwrapNullable } from './schema.js';
 
 /** The normalized rule a generator renders into its runtime's pagination spec. */

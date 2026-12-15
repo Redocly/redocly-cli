@@ -59,7 +59,7 @@ export type {
 } from './generators/types.js';
 
 // --- The intermediate representation (the `model` a generator walks) ---------------------------
-export { allOperations, getOperationId } from './intermediate-representation/model.js';
+export { allOperations, getOperationId } from './intermediate-representation/index.js';
 export type {
   ApiModel,
   DiscriminatorModel,
@@ -77,7 +77,7 @@ export type {
   ServerModel,
   ServiceModel,
   SseModel,
-} from './intermediate-representation/model.js';
+} from './intermediate-representation/index.js';
 
 // The TypeScript-emitting renderers (`tsType`, `operationSignature`, …) are exported from
 // `@redocly/client-generator/generate`, which also carries the generation entry point —

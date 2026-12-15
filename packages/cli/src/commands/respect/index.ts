@@ -39,6 +39,7 @@ export type RespectArgv = {
   'execution-timeout': number;
   'no-secrets-masking': boolean;
   coverage?: boolean;
+  'allow-additional-properties'?: boolean;
 };
 
 export async function handleRespect({
@@ -93,6 +94,7 @@ export async function handleRespect({
       externalRefResolver,
       noSecretsMasking: argv['no-secrets-masking'],
       coverage: argv.coverage,
+      allowAdditionalProperties: argv['allow-additional-properties'],
     };
 
     if (options.files.length === 0) {

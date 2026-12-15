@@ -22,11 +22,13 @@ export class RedoclyOAuthDeviceFlow {
   private apiClient: PlatformApiClient;
   private clientName = 'redocly-cli';
 
+  // `fetch` replaces the package's own HTTP client, see `RedoclyOAuthClient`.
   constructor(
     private baseUrl: string,
-    version?: string
+    version?: string,
+    fetch?: typeof globalThis.fetch
   ) {
-    this.apiClient = new PlatformApiClient('login', version);
+    this.apiClient = new PlatformApiClient('login', version, fetch);
   }
 
   // `onDeviceCode` gets the URL and code to show the user before the browser opens and polling starts.
@@ -129,7 +131,13 @@ export class RedoclyOAuthDeviceFlow {
   ): Promise<Credentials> {
     return new Promise((resolve, reject) => {
       const intervalId = setInterval(async () => {
-        const response = await this.getAccessToken(deviceCode);
+        let response;
+        try {
+          response = await this.getAccessToken(deviceCode);
+        } catch {
+          // The next interval polls again. The login timeout stops the polls.
+          return;
+        }
         if (response.access_token) {
           clearInterval(intervalId);
           clearTimeout(timeoutId);
@@ -138,14 +146,14 @@ export class RedoclyOAuthDeviceFlow {
         if (response.error && response.error !== 'authorization_pending') {
           clearInterval(intervalId);
           clearTimeout(timeoutId);
-          reject(response.error_description);
+          reject(new Error(response.error_description));
         }
       }, interval * 1000);
 
       const timeoutId = setTimeout(async () => {
         clearInterval(intervalId);
         clearTimeout(timeoutId);
-        reject('Authorization has expired. Please try again.');
+        reject(new Error('Authorization has expired. Please try again.'));
       }, expiresIn * 1000);
     });
   }

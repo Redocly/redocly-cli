@@ -1,11 +1,48 @@
 ---
 toc:
   maxDepth: 2
+seo:
+  title: Redocly CLI v2 changelog
+  description: See release notes, new features, and bug fixes for Redocly CLI v2 releases.
 ---
 
 # Redocly CLI changelog
 
 <!-- do-not-remove -->
+
+## 2.93.0 (2026-12-15)
+
+### Minor Changes
+
+- Added the `--allow-additional-properties` option to the `respect` command, and the `allowAdditionalProperties` option to the `run` function of `@redocly/respect-core`.
+  With the option, the schema check accepts response properties that the schema doesn't describe.
+
+### Patch Changes
+
+- Fixed an issue where the `stats` command counted an API description with a `$ref` that didn't resolve, leaving out the target of that `$ref`.
+  The command fails with an error that shows each such `$ref`.
+- Changed the order in which the `generate-client` command lists the operations of one path.
+  The operations follow the order of the Path Item fields: `get`, `put`, `post`, `delete`, `options`, `head`, `patch`.
+- Fixed an issue where `lint` and `bundle` followed the `$ref`s inside an `example` or `externalValue` file, and could send requests to an API without end.
+- Fixed an issue where the `login` and `scorecard-classic` commands with the `--verbose` option printed `undefined` instead of the reason why the login failed.
+- Fixed an issue where the `generate-client` command did not follow a `$ref` to a response, a parameter, or a request body in `components` that itself was a `$ref` to another one.
+- Fixed an issue where the rules that check examples and the `schema` assertion failed with `compare is not a function` on keywords such as `formatMinimum`.
+  The rules and the assertion ignore these keywords, as Respect does.
+- Fixed an issue where the rules that check examples and the `schema` assertion reported a `url` value on `localhost` or a private host as invalid.
+- Fixed an issue where the `generate-client` command generated a type that does not exist for a `$ref` to a part of a schema, such as `#/components/schemas/Order/properties/customerName`.
+- Fixed an issue where the `generate-client` command left out a `trace` operation, a `query` operation, or an operation in `additionalOperations` without a warning.
+- Fixed an issue where the `push` and `push-status` commands sometimes failed with a `fetch failed` network error.
+- Fixed an issue where the `generate-client` command failed when a `const` or an `enum` held an object or an array.
+- Fixed an issue where the Respect response schema check failed with `Ajv error` for OpenAPI 3.0 descriptions that used a boolean `exclusiveMinimum` or `exclusiveMaximum`.
+  If an OpenAPI 3.0 description uses the numeric form of these keywords, use the boolean form or update the description to OpenAPI 3.1.
+- Fixed an issue where the `generate-client` command failed with the `Cannot resolve $ref` error on a percent-encoded `$ref`.
+- Fixed an issue where the `generate-client` command failed on a schema with `const: null`.
+  The generated client uses the `null` type for such a schema.
+- Updated @redocly/client-generator to v0.12.3.
+- Updated @redocly/openapi-core to v2.93.0.
+- Updated @redocly/platform-integration to v2.93.0.
+- Updated @redocly/respect-core to v2.93.0.
+- Added a warning to the `generate-client` command for a schema outside `components.schemas` that contains itself.
 
 ## 2.92.0 (2026-12-14)
 
