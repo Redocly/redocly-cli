@@ -41,13 +41,12 @@ describe('printErrors', () => {
       "
       TYPE must be integer
 
-         8 |     {
-         9 |       "name": "Tiramisu",
-      > 10 |       "price": "seven"
-           |                ^^^^^^^
-        11 |     },
-        12 |     {
-        13 |       "name": "Cappuccino",
+       8 | {
+       9 |   "name": "Tiramisu",
+      10 |   "price": "seven"
+         |            ^^^^^^^
+      11 | },
+      12 | {
       "
     `);
   });
@@ -66,19 +65,19 @@ describe('printErrors', () => {
         "
         CONST must be equal to constant: "order".
 
-          1 | {
-        > 2 |   "object": "menuItem",
-            |             ^^^^^^^^^^
-          3 |   "status": "cancelled"
-          4 | }
+        1 | {
+        2 |   "object": "menuItem",
+          |             ^^^^^^^^^^
+        3 |   "status": "cancelled"
+        4 | }
 
         ENUM must be equal to one of the allowed values: "placed", "preparing", "completed", "canceled".
 
-          1 | {
-          2 |   "object": "menuItem",
-        > 3 |   "status": "cancelled"
-            |             ^^^^^^^^^^^
-          4 | }
+        1 | {
+        2 |   "object": "menuItem",
+        3 |   "status": "cancelled"
+          |             ^^^^^^^^^^^
+        4 | }
         "
       `);
   });
@@ -94,10 +93,10 @@ describe('printErrors', () => {
       MINLENGTH must NOT have fewer than 30 characters
       PATTERN must match pattern "^prd_[0-9a-z]{26}$"
 
-        1 | {
-      > 2 |   "id": "espresso"
-          |         ^^^^^^^^^^
-        3 | }
+      1 | {
+      2 |   "id": "espresso"
+        |         ^^^^^^^^^^
+      3 | }
       "
     `);
   });
@@ -118,13 +117,13 @@ describe('printErrors', () => {
       REQUIRED must have required property 'calories'
       ONEOF must match exactly one schema in oneOf
 
-      > 1 | {}
-          | ^^
+      1 | {}
+        | ^^
       "
     `);
   });
 
-  it('should mark an object or an array that takes several lines at its opening bracket', () => {
+  it('should cut an object or an array that takes many lines', () => {
     const order = {
       type: 'object',
       required: ['id'],
@@ -139,20 +138,25 @@ describe('printErrors', () => {
         "
         REQUIRED must have required property 'id'
 
-        > 1 | {
-            | ^
-          2 |   "items": [
-          3 |     "prd_espresso",
-          4 |     "prd_tiramisu",
+        1 | {
+          | ^
+        2 |   "items": [
+          |   ^^^^^^^^^^
+        … |   < 4 more lines >
+        7 | }
+          | ^
 
         MAXITEMS must NOT have more than 1 items
 
-          1 | {
-        > 2 |   "items": [
-            |            ^
-          3 |     "prd_espresso",
-          4 |     "prd_tiramisu",
-          5 |     "prd_latte"
+        1 | {
+        2 |   "items": [
+          |            ^
+        3 |     "prd_espresso",
+          |     ^^^^^^^^^^^^^^^
+        … |     < 2 more lines >
+        6 |   ]
+          |   ^
+        7 | }
         "
       `);
   });
@@ -170,12 +174,12 @@ describe('printErrors', () => {
         "
         UNEVALUATEDPROPERTIES must NOT have unevaluated properties: "total".
 
-          2 |   "page": {
-          3 |     "limit": 10,
-        > 4 |     "total": 2
-            |     ^^^^^^^
-          5 |   }
-          6 | }
+        2 |   "page": {
+        3 |     "limit": 10,
+        4 |     "total": 2
+          |     ^^^^^^^
+        5 |   }
+        6 | }
         "
       `);
   });
@@ -191,11 +195,11 @@ describe('printErrors', () => {
       "
       ADDITIONALPROPERTIES must NOT have additional properties: "total".
 
-        1 | {
-        2 |   "limit": 10,
-      > 3 |   "total": 2
-          |   ^^^^^^^
-        4 | }
+      1 | {
+      2 |   "limit": 10,
+      3 |   "total": 2
+        |   ^^^^^^^
+      4 | }
       "
     `);
   });
@@ -212,41 +216,59 @@ describe('printErrors', () => {
       PATTERN must match pattern "^[a-z]+$": "Flat White".
       PROPERTYNAMES property name must be valid: "Flat White".
 
-        1 | {
-        2 |   "espresso": 3,
-      > 3 |   "Flat White": 4
-          |   ^^^^^^^^^^^^
-        4 | }
+      1 | {
+      2 |   "espresso": 3,
+      3 |   "Flat White": 4
+        |   ^^^^^^^^^^^^
+      4 | }
       "
     `);
   });
 
-  it('should find a property with a slash or a tilde in its name', () => {
+  it('should find a property with a slash, a tilde, or a percent sign in its name', () => {
     const headers = {
       type: 'object',
-      properties: { 'application/json': { type: 'integer' }, '~version': { type: 'integer' } },
+      properties: {
+        'application/json': { type: 'integer' },
+        '~version': { type: 'integer' },
+        '100%25': { type: 'integer' },
+      },
     };
 
-    expect(printSchemaErrors(headers, { 'application/json': 'one', '~version': 'two' }))
-      .toMatchInlineSnapshot(`
-        "
-        TYPE must be integer
+    expect(
+      printSchemaErrors(headers, {
+        'application/json': 'one',
+        '~version': 'two',
+        '100%25': 'three',
+      })
+    ).toMatchInlineSnapshot(`
+      "
+      TYPE must be integer
 
-          1 | {
-        > 2 |   "application/json": "one",
-            |                       ^^^^^
-          3 |   "~version": "two"
-          4 | }
+      1 | {
+      2 |   "application/json": "one",
+        |                       ^^^^^
+      3 |   "~version": "two",
+      4 |   "100%25": "three"
 
-        TYPE must be integer
+      TYPE must be integer
 
-          1 | {
-          2 |   "application/json": "one",
-        > 3 |   "~version": "two"
-            |               ^^^^^
-          4 | }
-        "
-      `);
+      1 | {
+      2 |   "application/json": "one",
+      3 |   "~version": "two",
+        |               ^^^^^
+      4 |   "100%25": "three"
+      5 | }
+
+      TYPE must be integer
+
+      2 |   "application/json": "one",
+      3 |   "~version": "two",
+      4 |   "100%25": "three"
+        |             ^^^^^^^
+      5 | }
+      "
+    `);
   });
 
   it('should print a body that is not an object in one line', () => {
@@ -255,8 +277,8 @@ describe('printErrors', () => {
         "
         FORMAT must match format "date-time"
 
-        > 1 | "A classic Italian tiramisu"
-            | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        1 | "A classic Italian tiramisu"
+          | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
         "
       `);
   });

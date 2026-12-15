@@ -38,11 +38,13 @@ exports[`cats api test case 1`] = `
       
       TYPE must be array
       
-      > 1 | {
+        1 | {
           | ^
         2 |   "current_page": 1,
-        3 |   "data": [
-        4 |     {
+          |   ^^^^^^^^^^^^^^^^^^
+        … |   < 225 more lines >
+      228 | }
+          | ^
       
       
   Workflow name: get-facts-workflow
@@ -52,11 +54,13 @@ exports[`cats api test case 1`] = `
       
       TYPE must be array
       
-      > 1 | {
+        1 | {
           | ^
         2 |   "current_page": 1,
-        3 |   "data": [
-        4 |     {
+          |   ^^^^^^^^^^^^^^^^^^
+        … |   < 143 more lines >
+      146 | }
+          | ^
       
        
   Summary for auto-cat.arazzo.yaml
