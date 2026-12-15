@@ -32,6 +32,7 @@ export type RespectOptions = {
   skipLint?: boolean;
   noSecretsMasking?: boolean;
   coverage?: boolean;
+  allowAdditionalProperties?: boolean;
 };
 
 export async function run(options: RespectOptions): Promise<RunFileResult[]> {

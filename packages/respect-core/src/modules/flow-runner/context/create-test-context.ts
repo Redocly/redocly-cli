@@ -50,8 +50,9 @@ export async function createTestContext(
             base: options.filePath,
             externalRefResolver: options?.externalRefResolver,
           });
-          const { paths, servers, info, security, components } = parsedDocument;
+          const { openapi, paths, servers, info, security, components } = parsedDocument;
           bundledDescriptions[sourceDescription.name] = {
+            openapi,
             paths,
             servers,
             info,
