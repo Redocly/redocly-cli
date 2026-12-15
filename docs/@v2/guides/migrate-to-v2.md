@@ -250,6 +250,8 @@ To control the names, see [Configure the component names strategy](../commands/b
 
 - **Legacy Registry**: Support for the legacy Redocly API Registry has been removed in favor of [Redocly Platform](https://app.cloud.redocly.com/).
 - **Commands**: The `preview-docs` command has been removed - use `preview` instead.
+  The `preview` command takes a project folder, so run it in the folder that contains the API description.
+  To preview an API description from a URL, bundle it into a folder first: `redocly bundle https://raw.githubusercontent.com/Redocly/cafe-api/refs/heads/main/openapi/cafe.yaml --output tmp/openapi.yaml && redocly preview --project-dir tmp`.
 - **Labels**: The `labels` field in the `apis` section has been removed.
 
 ## New features
