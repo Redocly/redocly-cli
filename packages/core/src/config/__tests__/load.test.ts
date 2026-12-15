@@ -3067,6 +3067,17 @@ describe('loadConfig', () => {
           href: 'https://example.com/set',
           icon: { srcSet: 'nested/icons/light.svg light, /icons/dark.svg dark' },
         },
+        {
+          href: 'https://example.com/plain-set',
+          icon: { srcSet: 'nested/icons/one.svg,nested/icons/two.svg' },
+        },
+        {
+          href: 'https://example.com/data',
+          icon: {
+            srcSet:
+              "data:image/svg+xml,%3Csvg viewBox='0 0 2 1'%3E%3Cpath d='M0,0.5L2,0.5'/%3E%3C/svg%3E dark",
+          },
+        },
         { page: 'nested/products/index.md', linkedSidebars: ['products/sidebars.yaml'] },
         {
           group: 'Guides',

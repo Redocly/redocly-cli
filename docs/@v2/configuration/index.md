@@ -270,6 +270,7 @@ A `srcSet` value is a list of paths separated by commas, each with an optional n
 Each path in the list that has a file extension is relative to that file too.
 The `icon` of a navigation or breadcrumb item follows the same rule, so an `icon` that is an icon name stays as written.
 A `srcSet` or `icon` path that contains a space also stays as written.
+So does a value that contains a `data:` URL.
 The paths of navigation items below the second level of nesting stay as written.
 
 A value that starts with `/` or with `{{`, such as an environment variable, also stays as written.

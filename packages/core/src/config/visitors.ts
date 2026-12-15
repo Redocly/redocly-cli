@@ -104,11 +104,11 @@ function rewritePaths(value: unknown, dir: string, kind: 'uri-reference' | 'icon
     return slash(path.join(dir, item));
   };
   if (kind === 'icon-src') {
-    // read as an HTML `srcset`: an item starts the value or follows a comma and ends at whitespace;
-    // an item with a file extension is a path, any other one is an icon name
-    return isString(value)
+    // a list separated by commas, where an item ends at whitespace: an item with a file extension
+    // is a path, any other one is an icon name; a `data:` URL has commas of its own
+    return isString(value) && !value.includes('data:')
       ? value.replace(
-          /((?:^|,)\s*)([^\s,](?:\S*[^\s,])?)/g,
+          /((?:^|,)\s*)([^\s,]+)/g,
           (_, before: string, item: string) =>
             `${before}${path.extname(item) ? rewritePath(item) : item}`
         )
