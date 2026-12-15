@@ -174,6 +174,18 @@ The full list of practices this repo enforces is in [`.claude/rules/code-quality
 
 The full documentation and output rules are in [`.claude/rules/documentation.md`](./.claude/rules/documentation.md).
 
+## Cookbook
+
+The [`cookbook`](./cookbook) is a library of examples that give users a hint of how they could use Redocly CLI for their needs.
+It is not part of the published packages, and it is not built or tested.
+
+- Keep an example simple, readable, and focused on the case it describes.
+- Do not cover tricky edge cases in an example, and do not report their absence in a review.
+  A guard for an unusual input hides the idea that the example shows.
+- Fix or report an example only when it fails on the case it describes.
+
+How to add an entry is in [`CONTRIBUTING.md`](./CONTRIBUTING.md#contribute-to-the-cookbook).
+
 ## Changesets and commits
 
 The full release and commit workflow is in [`.claude/rules/workflow.md`](./.claude/rules/workflow.md).
