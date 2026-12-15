@@ -36,8 +36,7 @@ describe('loadSpec', () => {
     );
 
     const { document } = await loadSpec(file);
-    expect(document.openapi).toBe('3.0.3');
-    expect(document.info?.title).toBe('Minimal');
+    expect(document.parsed).toMatchObject({ openapi: '3.0.3', info: { title: 'Minimal' } });
   });
 
   it('uses a caller-supplied Config instead of building a fresh one', async () => {
@@ -53,7 +52,7 @@ describe('loadSpec', () => {
     );
     const config = await createConfig({});
     const { document } = await loadSpec(file, config);
-    expect(document.openapi).toBe('3.0.3');
+    expect(document.parsed).toMatchObject({ openapi: '3.0.3' });
   });
 
   // The underlying `bundle()` already validates document shape and OpenAPI version, so

@@ -1,18 +1,19 @@
-import Ajv2020, {
-  type ErrorObject,
-  type ValidateFunction,
-  type Context as AjvContext,
-  type Options,
+import type {
+  ErrorObject,
+  ValidateFunction,
+  Context as AjvContext,
 } from '@redocly/ajv/dist/2020.js';
-import AjvDraft4 from '@redocly/ajv/dist/draft4.js';
-import addFormats from 'ajv-formats';
 
 import { escapePointerFragment, isRef, isRefWithSiblings, type Location } from '../ref-utils.js';
 import type { Oas3Schema, Oas3_1Schema } from '../typings/openapi.js';
+import {
+  createAjv,
+  getAjvDialect,
+  type AjvDialect,
+  type AjvInstance,
+} from '../utils/create-ajv.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
 import type { ResolveFn, UserContext } from '../walk.js';
-
-type AjvDialect = '2020' | 'draft4';
 
 // Ajv does not validate these keywords, so schemas that differ only in them share one compiled validator.
 const ANNOTATION_KEYWORDS = [
@@ -28,13 +29,8 @@ function getSchemaIdKey(dialect: AjvDialect) {
   return dialect === 'draft4' ? 'id' : '$id';
 }
 
-function getDialectBySpecVersion(specVersion: UserContext['specVersion']): AjvDialect {
-  if (specVersion === 'oas2' || specVersion === 'oas3_0') return 'draft4';
-  return '2020';
-}
-
 export class AjvValidator {
-  private instances: Partial<Record<AjvDialect, any>> = {};
+  private instances: Partial<Record<AjvDialect, AjvInstance>> = {};
   private sharedValidators = new Map<string, ValidateFunction>();
 
   validate(
@@ -52,7 +48,7 @@ export class AjvValidator {
     const { schemaLoc, instancePath, resolve, allowAdditionalProperties, ajvContext, specVersion } =
       options;
 
-    const dialect = getDialectBySpecVersion(specVersion);
+    const dialect = getAjvDialect(specVersion);
     const validate = this.getValidator(
       schema,
       schemaLoc,
@@ -107,24 +103,12 @@ export class AjvValidator {
     }
   }
 
-  private getAjv(resolve: ResolveFn, dialect: AjvDialect): any {
+  private getAjv(resolve: ResolveFn, dialect: AjvDialect): AjvInstance {
     if (!this.instances[dialect]) {
       const schemaIdKey = getSchemaIdKey(dialect);
 
-      const options: Options = {
+      this.instances[dialect] = createAjv(dialect, {
         schemaId: schemaIdKey,
-        meta: true,
-        allErrors: true,
-        strictSchema: false,
-        inlineRefs: false,
-        validateSchema: false,
-        discriminator: true,
-        allowUnionTypes: true,
-        validateFormats: true,
-        // Without it, `98.8` fails `multipleOf: 0.1` because of floating point division.
-        multipleOfPrecision: 6,
-        passContext: true,
-        logger: false,
         loadSchemaSync(base: string, $ref: string, $id: string) {
           const decodedBase = decodeURI(base.split('#')[0]);
           const resolvedRef = resolve({ $ref }, decodedBase);
@@ -135,12 +119,7 @@ export class AjvValidator {
             ...resolvedRef.node,
           };
         },
-      };
-
-      this.instances[dialect] =
-        dialect === '2020' ? new (Ajv2020 as any)(options) : new (AjvDraft4 as any)(options);
-
-      (addFormats as any)(this.instances[dialect]);
+      });
     }
     return this.instances[dialect];
   }

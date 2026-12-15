@@ -7,7 +7,6 @@ import {
   type CollectSpecData,
   type Config,
   type NormalizedProblem,
-  type Oas3Definition,
 } from '@redocly/openapi-core';
 
 import type { LoadResult } from './types.js';
@@ -46,9 +45,8 @@ export async function loadSpec(
       .join('\n');
     throw new Error(`The API description has ${errors.length} error(s):\n${details}`);
   }
-  const parsed = result.bundle.parsed;
   return {
-    document: parsed as unknown as Oas3Definition,
-    version: detectSpec(parsed),
+    document: result.bundle,
+    version: detectSpec(result.bundle.parsed),
   };
 }

@@ -175,6 +175,32 @@ describe('RedoclyOAuthDeviceFlow', () => {
       expect(childProcess.spawn).not.toHaveBeenCalled();
     });
 
+    it('polls for the token again after a network error', async () => {
+      const request = vi
+        .spyOn(flow['apiClient'], 'request')
+        .mockResolvedValueOnce(
+          Response.json({
+            device_code: 'device-1',
+            user_code: 'ABCD-EFGH',
+            verification_uri: 'https://test.redocly.com/device',
+            verification_uri_complete: 'https://test.redocly.com/device?code=ABCD-EFGH',
+            interval: 0.01,
+            expires_in: 5,
+          })
+        )
+        .mockRejectedValueOnce(
+          new Error('Failed to fetch. Caused by other side closed. Code: UND_ERR_SOCKET')
+        )
+        .mockResolvedValueOnce(
+          Response.json({ access_token: 'token', refresh_token: 'refresh', expires_in: 3600 })
+        );
+
+      const credentials = await flow.run(undefined, async () => true);
+
+      expect(credentials.access_token).toBe('token');
+      expect(request).toHaveBeenCalledTimes(3);
+    });
+
     it('stops the login without polling when the browser hook could not open the page', async () => {
       const request = vi.spyOn(flow['apiClient'], 'request').mockResolvedValueOnce(
         Response.json({
@@ -189,6 +215,44 @@ describe('RedoclyOAuthDeviceFlow', () => {
         'Failed to open the login page.'
       );
       expect(request).toHaveBeenCalledOnce();
+    });
+
+    it('rejects with an error that carries the reason when the platform denies the login', async () => {
+      vi.spyOn(flow['apiClient'], 'request')
+        .mockResolvedValueOnce(
+          Response.json({
+            device_code: 'device-1',
+            user_code: 'ABCD-EFGH',
+            verification_uri: 'https://test.redocly.com/device',
+            verification_uri_complete: 'https://test.redocly.com/device?code=ABCD-EFGH',
+            interval: 0.01,
+            expires_in: 5,
+          })
+        )
+        .mockResolvedValueOnce(
+          Response.json({ error: 'access_denied', error_description: 'The user denied access.' })
+        );
+
+      await expect(flow.run(undefined, async () => true)).rejects.toThrow(
+        new Error('The user denied access.')
+      );
+    });
+
+    it('rejects with an error when the login expires', async () => {
+      vi.spyOn(flow['apiClient'], 'request').mockResolvedValueOnce(
+        Response.json({
+          device_code: 'device-1',
+          user_code: 'ABCD-EFGH',
+          verification_uri: 'https://test.redocly.com/device',
+          verification_uri_complete: 'https://test.redocly.com/device?code=ABCD-EFGH',
+          interval: 1,
+          expires_in: 0.01,
+        })
+      );
+
+      await expect(flow.run(undefined, async () => true)).rejects.toThrow(
+        new Error('Authorization has expired. Please try again.')
+      );
     });
   });
 

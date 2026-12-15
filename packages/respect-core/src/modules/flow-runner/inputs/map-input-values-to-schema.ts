@@ -1,8 +1,6 @@
-import Ajv from '@redocly/ajv/dist/2020.js';
-import { toAjvSchema } from '@redocly/openapi-core';
+import { createAjv, toAjvSchema } from '@redocly/openapi-core';
 
 import type { InputSchema } from '../../../types.js';
-import { addRespectFormats } from '../../../utils/ajv-formats.js';
 
 type MappedValue = {
   [key: string]: any;
@@ -17,20 +15,15 @@ export function resolveInputValuesToSchema(
     return {};
   }
 
-  const ajv = new (Ajv as any)({
-    allErrors: true,
+  const ajv = createAjv('2020', {
     useDefaults: true,
     removeAdditional: 'all',
     coerceTypes: true,
-    strictTypes: false,
-    strictSchema: false,
-    // Without it, `98.8` fails `multipleOf: 0.1` because of floating point division.
-    multipleOfPrecision: 6,
-    // Ajv logs an unknown format to the console; it is ignored, as in `SCHEMA_CHECK`.
-    logger: false,
+    // An invalid inputs schema stops the run with the place of the mistake.
+    validateSchema: true,
+    // Ajv stops on a discriminator that has no `const` or `enum` in its variants.
+    discriminator: false,
   });
-
-  addRespectFormats(ajv);
 
   // The Arazzo description is dereferenced, so a recursive schema holds a copy of itself.
   const validate = ajv.compile(toAjvSchema(schema));

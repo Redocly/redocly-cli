@@ -1,5 +1,18 @@
 # @redocly/recheck
 
+## 2.93.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.93.0.
+
+## 2.92.0
+
+### Patch Changes
+
+- Fixed the `semantic-line-breaks` assertion in `recheck` rules so that it skips front matter: it no longer reports a front matter value with two sentences, and `--fix` no longer splits the value into lines that are not valid YAML.
+- Updated @redocly/openapi-core to v2.92.0.
+
 ## 2.91.0
 
 ### Patch Changes
