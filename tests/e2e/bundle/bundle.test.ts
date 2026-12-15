@@ -96,6 +96,51 @@ describe('bundle', () => {
     }
   });
 
+  test('bundle with an overlay writes the non-UTF-8 file paths relative to the output file', async () => {
+    const testPath = join(folderPath, 'bundle-external-value-non-utf8');
+    const outputPath = join(testPath, 'output');
+    try {
+      const args = getParams(indexEntryPoint, [
+        'bundle',
+        'main',
+        '--overlay=overlay.yaml',
+        '--output=output/openapi.yaml',
+      ]);
+      getCommandOutput(args, { testPath });
+      await expect(readFileSync(join(outputPath, 'openapi.yaml'), 'utf-8')).toMatchFileSnapshot(
+        join(testPath, 'output-snapshot.txt')
+      );
+    } finally {
+      rmSync(outputPath, { recursive: true, force: true });
+    }
+  });
+
+  test('bundle to another folder lists only the files it read in the metafile', async () => {
+    const testPath = join(folderPath, 'bundle-external-value-non-utf8');
+    const outputPath = join(testPath, 'output');
+    try {
+      const args = getParams(indexEntryPoint, [
+        'bundle',
+        'main',
+        '--remove-unused-components',
+        '--metafile=output/meta.json',
+        '--output=output/openapi.yaml',
+      ]);
+      getCommandOutput(args, { testPath });
+      const metafile = JSON.parse(readFileSync(join(outputPath, 'meta.json'), 'utf-8'));
+      expect(metafile.fileDependencies).toEqual([
+        'openapi.yaml',
+        'cappuccino.png',
+        'examples/Brownie.yaml',
+        'cappuccino.bmp',
+        'cappuccino.txt',
+        'brownie.png',
+      ]);
+    } finally {
+      rmSync(outputPath, { recursive: true, force: true });
+    }
+  });
+
   test('bundle of a file URL writes the same non-UTF-8 file paths as of a path', async () => {
     const testPath = join(folderPath, 'bundle-external-value-non-utf8');
     const fileUrl = pathToFileURL(join(testPath, 'openapi.yaml')).href;

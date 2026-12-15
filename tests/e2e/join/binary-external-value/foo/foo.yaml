@@ -1,0 +1,17 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe Menu
+  version: 1.0.0
+paths:
+  /menu-items/{menuItemId}/photo:
+    get:
+      operationId: getMenuItemPhoto
+      summary: Retrieve a menu item photo
+      responses:
+        '200':
+          description: Menu item photo retrieved successfully.
+          content:
+            image/png:
+              examples:
+                Photo:
+                  externalValue: ./photo.png

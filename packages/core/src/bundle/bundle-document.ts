@@ -31,6 +31,7 @@ export type CoreBundleOptions = {
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
   overlays?: string[];
+  outputDir?: string;
 };
 
 type BundleContext = WalkContext;
@@ -55,6 +56,7 @@ export async function bundleDocument(opts: {
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
   overlays?: string[];
+  outputDir?: string;
 }): Promise<BundleResult> {
   const {
     document,
@@ -67,6 +69,7 @@ export async function bundleDocument(opts: {
     componentRenamingConflicts,
     componentNamesStrategy = 'basename',
     overlays = [],
+    outputDir,
   } = opts;
   const specVersion = detectSpec(document.parsed);
   const specMajorVersion = getMajorSpecVersion(specVersion);
@@ -106,7 +109,11 @@ export async function bundleDocument(opts: {
     });
   }
 
-  const makeBundler = (refMap: ResolvedRefMap, dereferenceRefs: boolean) => ({
+  const makeBundler = (
+    refMap: ResolvedRefMap,
+    dereferenceRefs: boolean,
+    examplesOutputDir?: string
+  ) => ({
     severity: 'error' as const,
     ruleId: 'bundler',
     visitor: makeBundleVisitor({
@@ -117,6 +124,7 @@ export async function bundleDocument(opts: {
       keepUrlRefs,
       componentRenamingConflicts,
       componentNamesStrategy,
+      outputDir: examplesOutputDir,
     }),
   });
 
@@ -125,13 +133,15 @@ export async function bundleDocument(opts: {
   );
 
   // With overlays, dereferencing and decorators wait until the overlays are applied (see below).
+  // Until then, the kept example file paths stay relative to the root file, because the second pass
+  // resolves them from the root document.
   walkDocument({
     document,
     rootType: normalizedTypes.Root,
     normalizedVisitors: normalizeVisitors(
       overlays.length > 0
         ? [makeBundler(resolvedRefMap, false)]
-        : [makeBundler(resolvedRefMap, dereference), ...decoratorVisitors],
+        : [makeBundler(resolvedRefMap, dereference, outputDir), ...decoratorVisitors],
       normalizedTypes
     ),
     resolvedRefMap,
@@ -167,7 +177,7 @@ export async function bundleDocument(opts: {
       document,
       rootType: normalizedTypes.Root,
       normalizedVisitors: normalizeVisitors(
-        [makeBundler(overlaidRefMap, dereference), ...decoratorVisitors],
+        [makeBundler(overlaidRefMap, dereference, outputDir), ...decoratorVisitors],
         normalizedTypes
       ),
       resolvedRefMap: overlaidRefMap,
@@ -179,6 +189,9 @@ export async function bundleDocument(opts: {
       ...overlaidCtx.problems.filter(({ ruleId, message }) => !reported.has(`${ruleId}:${message}`))
     );
   }
+
+  // The pass below resolves the kept example file paths from the root file, not from the output file.
+  const fileDependencies = externalRefResolver.getFiles();
 
   if (
     removeUnusedComponents ||
@@ -215,7 +228,7 @@ export async function bundleDocument(opts: {
   return {
     bundle: document,
     problems: ctx.problems.map((problem) => config.addProblemToIgnore(problem)),
-    fileDependencies: externalRefResolver.getFiles(),
+    fileDependencies,
     rootType: normalizedTypes.Root,
     refTypes: ctx.refTypes,
     visitorsData: ctx.visitorsData,

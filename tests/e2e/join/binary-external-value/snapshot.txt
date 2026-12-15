@@ -1,0 +1,47 @@
+
+openapi: 3.2.0
+info:
+  title: Redocly Cafe Menu
+  version: 1.0.0
+tags:
+  - name: foo_other
+    summary: other
+  - name: bar_other
+    summary: other
+paths:
+  /menu-items/{menuItemId}/photo:
+    servers: []
+    get:
+      operationId: getMenuItemPhoto
+      summary: Retrieve a menu item photo
+      responses:
+        '200':
+          description: Menu item photo retrieved successfully.
+          content:
+            image/png:
+              examples:
+                Photo:
+                  externalValue: ../foo/photo.png
+      tags:
+        - foo_other
+  /orders/{orderId}/photo:
+    servers: []
+    get:
+      operationId: getOrderPhoto
+      summary: Retrieve an order photo
+      responses:
+        '200':
+          description: Order photo retrieved successfully.
+          content:
+            image/png:
+              examples:
+                Photo:
+                  externalValue: ../bar/photo.png
+      tags:
+        - bar_other
+components: {}
+
+output/openapi.yaml: join processed in <test>ms
+
+
+Exit code: 0

@@ -1,0 +1,17 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe Orders
+  version: 1.0.0
+paths:
+  /orders/{orderId}/photo:
+    get:
+      operationId: getOrderPhoto
+      summary: Retrieve an order photo
+      responses:
+        '200':
+          description: Order photo retrieved successfully.
+          content:
+            image/png:
+              examples:
+                Photo:
+                  externalValue: ./photo.png

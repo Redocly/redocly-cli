@@ -110,6 +110,7 @@ export async function handleJoin({
         config,
         externalRefResolver: new BaseResolver(config.resolve),
         types: getTypes(detectSpec(document.parsed)),
+        outputDir: path.dirname(path.resolve(specFilename)),
       }).catch((e) => {
         throw new HandledError(`${e.message}: ${blue(document.source.absoluteRef)}`);
       })

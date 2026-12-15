@@ -42,6 +42,18 @@ describe('join', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('writes the paths of binary example files relative to the output file', async () => {
+    const testPath = join(__dirname, 'binary-external-value');
+    const args = getParams(indexEntryPoint, [
+      'join',
+      'foo/foo.yaml',
+      'bar/bar.yaml',
+      '-o=output/openapi.yaml',
+    ]);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   test('prints the problems to stderr', async () => {
     const testPath = join(__dirname, 'prints-problems-to-stderr');
     const args = getParams(indexEntryPoint, ['join', ...entrypoints]);

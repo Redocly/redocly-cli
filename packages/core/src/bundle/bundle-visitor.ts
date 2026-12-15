@@ -140,6 +140,7 @@ export function makeBundleVisitor({
   keepUrlRefs,
   componentRenamingConflicts = 'warn',
   componentNamesStrategy = 'basename',
+  outputDir = path.dirname(toLocalPath(rootDocument.source.absoluteRef)),
 }: {
   version: SpecMajorVersion;
   dereference: boolean;
@@ -148,8 +149,8 @@ export function makeBundleVisitor({
   keepUrlRefs: boolean;
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
+  outputDir?: string;
 }) {
-  const rootDir = path.dirname(toLocalPath(rootDocument.source.absoluteRef));
   let components: Record<string, ComponentsGroup>;
   let rootLocation: Location;
 
@@ -228,14 +229,13 @@ export function makeBundleVisitor({
           }
 
           // A binary file, such as an image, reads with U+FFFD in place of the bytes that are not UTF-8,
-          // or with NUL characters. Its example keeps the reference, from the folder of the root file,
-          // where the example is after the bundle.
+          // or with NUL characters. Its example keeps the reference, from the folder of the output file.
           if (
             typeof resolved.node === 'string' &&
             (resolved.node.includes('\uFFFD') || resolved.node.includes('\0'))
           ) {
             const file = toLocalPath(resolved.location.source.absoluteRef);
-            node.externalValue = isAbsoluteUrl(file) ? file : slash(path.relative(rootDir, file));
+            node.externalValue = isAbsoluteUrl(file) ? file : slash(path.relative(outputDir, file));
             return;
           }
 
