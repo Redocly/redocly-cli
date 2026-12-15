@@ -1,4 +1,4 @@
-import { CONFIG_NODE_TYPE_NAMES } from '@redocly/config';
+import { CONFIG_NODE_TYPE_NAMES, rewriteIconSrcPaths } from '@redocly/config';
 import * as path from 'node:path';
 import * as url from 'node:url';
 
@@ -91,7 +91,7 @@ function bundlerHandleNode(node: unknown, ctx: UserContext) {
 }
 
 function rewritePaths(value: unknown, dir: string, kind: 'uri-reference' | 'icon-src') {
-  const rewritePath = (item: unknown) => {
+  const rewritePath = <T>(item: T) => {
     if (
       !isString(item) ||
       !item ||
@@ -104,15 +104,7 @@ function rewritePaths(value: unknown, dir: string, kind: 'uri-reference' | 'icon
     return slash(path.join(dir, item));
   };
   if (kind === 'icon-src') {
-    // a list separated by commas, where an item ends at whitespace: an item with a file extension
-    // is a path, any other one is an icon name; a `data:` URL has commas of its own
-    return isString(value) && !value.includes('data:')
-      ? value.replace(
-          /((?:^|,)\s*)([^\s,]+)/g,
-          (_, before: string, item: string) =>
-            `${before}${path.extname(item) ? rewritePath(item) : item}`
-        )
-      : value;
+    return isString(value) ? rewriteIconSrcPaths(value, rewritePath) : value;
   }
   return Array.isArray(value) ? value.map(rewritePath) : rewritePath(value);
 }

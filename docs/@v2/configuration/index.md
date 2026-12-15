@@ -267,7 +267,7 @@ The options of decorators from plugins and the paths to custom generators are an
 Glob patterns, the paths that are relative to the working directory and the paths in a file referenced by URL stay as written.
 
 A `srcSet` value is a list of paths separated by commas, each with an optional name after it, such as `./logo.svg light, ./logo-dark.svg dark`.
-Each path in the list that has a file extension is relative to that file too.
+Each path in the list that ends with an image file extension, such as `.svg` or `.png`, is relative to that file too.
 The `icon` of a navigation or breadcrumb item follows the same rule, so an `icon` that is an icon name stays as written.
 A `srcSet` or `icon` path that contains a space also stays as written.
 So does a value that contains a `data:` URL.

@@ -3063,13 +3063,14 @@ describe('loadConfig', () => {
         { page: '/apis/' },
         { href: 'https://example.com', icon: 'nested/icons/external.SVG' },
         { href: 'https://example.com/named', icon: 'book' },
+        { href: 'https://example.com/dotted-name', icon: 'v1.2' },
         {
           href: 'https://example.com/set',
           icon: { srcSet: 'nested/icons/light.svg light, /icons/dark.svg dark' },
         },
         {
           href: 'https://example.com/plain-set',
-          icon: { srcSet: 'nested/icons/one.svg,nested/icons/two.svg' },
+          icon: { srcSet: 'nested/icons/one.svg, nested/icons/two.svg' },
         },
         {
           href: 'https://example.com/data',
@@ -3112,7 +3113,7 @@ describe('loadConfig', () => {
 
       expect(logo).toEqual({
         image: 'nested/images/logo.svg',
-        srcSet: 'nested/images/logo-dark.svg dark,nested/images/logo.avif light',
+        srcSet: 'nested/images/logo-dark.svg dark, nested/images/logo.avif light',
         favicon: 'nested/images/favicon.ico',
       });
     });
