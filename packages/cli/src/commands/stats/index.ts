@@ -7,6 +7,9 @@ import {
   normalizeVisitors,
   walkDocument,
   bundle,
+  formatProblems,
+  getTotals,
+  HandledError,
   type WalkContext,
   type OutputFormat,
   type Document,
@@ -32,7 +35,13 @@ export async function handleStats({ argv, config, collectSpecData }: CommandArgs
   } catch (error) {
     handleError(error, path);
   }
-  const { bundle: document } = await bundle({ config, doc: rootDocument });
+  const { bundle: document, problems } = await bundle({ config, doc: rootDocument });
+  // The stats would leave out the target of a $ref that doesn't resolve.
+  const totals = getTotals(problems);
+  if (totals.errors > 0) {
+    formatProblems(problems, { totals });
+    throw new HandledError(`Failed to resolve API description at ${path}.`);
+  }
   collectSpecData?.(document);
   const specVersion = detectSpec(document.parsed);
   const types = normalizeTypes(config.extendTypes(getTypes(specVersion), specVersion), config);
