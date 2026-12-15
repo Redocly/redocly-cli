@@ -78,9 +78,12 @@ plus the `python`, `go`, `php`, and `java` SDKs, the generated CLI, and its Mark
 
 Commands that do a similar job do it the same way: they reuse the same code where they can, and at least do not contradict each other.
 
-- `respect` validates a response against a schema as `lint` validates an example, so both should use the same validation mechanism.
-- `generate-client` builds requests from an OpenAPI description as `respect` does, so it should follow `respect`.
-- `drift` and `respect` both have the `--coverage` option, so it should mean the same in both.
+The list below holds examples and is not complete, because such connections appear and disappear:
+
+- `lint` and `respect` check a value against a schema with `createAjv` from `@redocly/openapi-core`.
+- `generate-client` and `respect` both build requests from an OpenAPI description.
+  The goal is that each implements the specification as the more correct of the two does, and that the TypeScript client shares code with `respect`.
+- An option that several commands have, such as `--coverage` of `drift` and `respect`, means the same in each.
 
 The existing discrepancies can stay.
-When a change touches one of them, warn the contributor clearly and name the other commands, because this is a good time to reconsider how the commands connect.
+When a change touches what a command shares with another command, tell the user in chat which other command does the same job and whether the change makes them differ, and say it in the PR description, because this is a good time to reconsider how the commands connect.

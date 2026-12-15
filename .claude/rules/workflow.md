@@ -6,12 +6,18 @@ These are procedures — follow them in order.
 ## Changesets
 
 - Every feature or fix needs a changeset.
-  It becomes an entry of the changelog, so write it for the user: the part that was added or fixed, concisely, in sentence case, and without the internals.
-  Add a short **Note** or **Warning**, depending on the severity or impact, only when the user has to change something to keep an existing flow working, and say what; one that repeats the message, such as "lint now reports …" after "Added the … rule", is noise.
-- The fixes or additions that the user sees as one change share one changeset, also when they come from several commits or packages.
+  It becomes an entry of the changelog, so write it for the user, in the past tense and in sentence case: "Added …", "Fixed an issue where …".
+  Each sentence says what the user needs, without the internals, and no sentence repeats another.
+- Add a `**Warning:**` on its own line when an existing flow can break after the update: a command that passed can fail, or its output changes.
+  Say what to change to keep the flow working.
+  Add a `**Note:**` on its own line when nothing breaks, but the user has to do something to use the change, such as to update a peer dependency.
+  One that repeats the message, such as "lint now reports …" after "Added the … rule", is noise.
+  A human decides whether a change gets the `**Breaking**:` prefix.
+- The fixes or additions that the user sees as one change share one changeset, also when they come from several commits, pull requests, or packages.
+  If a pending changeset in `.changeset/` already describes an unreleased feature that this change extends or fixes, edit that changeset instead of adding one.
   Write a separate changeset only for a change that the user sees separately, or that needs a different bump.
 - Run `npx changeset` (or `npx changeset --empty` to fill it in by hand).
-- Bumping one package bumps the others too, so list inside the changeset only the packages whose behavior changed for the end user.
+- The packages in `fixed` of `.changeset/config.json` share one version, so list inside the changeset only the packages whose behavior changed for the end user.
   Follow semver.
 - Before writing the message, read the appropriate package `CHANGELOG.md` to match the existing entry structure.
 - Skip the changeset for a change that the user of the published packages does not see — for example, a refactor, an export that only the built-in code imports, or edits to these AI-instruction files or repository tooling.

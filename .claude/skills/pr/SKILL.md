@@ -79,8 +79,7 @@ It is a file of the change: when the user staged the files, ask them to stage it
 
 - List only the packages whose behavior changed for users.
   If the code is in another package, such as `@redocly/openapi-core`, but it changes CLI behavior, list `@redocly/cli` too.
-- Write it concisely, in the past tense, from the user's point of view: "Added …", "Fixed … so that …".
-  The Changesets section of [`workflow.md`](../../rules/workflow.md) says when to add a **Note** or **Warning**, and which changes share one changeset.
+- Write it by the Changesets section of [`workflow.md`](../../rules/workflow.md), which also says when to edit a pending changeset instead.
 - A refactor and changes to docs, tests, CI, or AI instructions need no changeset.
   The PR then gets the `no changeset needed` label (step 7).
 

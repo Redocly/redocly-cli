@@ -47,11 +47,10 @@ Before submitting a pull request, please make sure the following is done:
 1. It's your responsibility to ensure your contribution does not violate copyright laws.
 1. Each feat/fix PR should also contain a changeset (to create one, run `npx changeset`).
    If your changes are scoped to `packages/core`, `packages/respect-core`, or other packages, but also affect Redocly CLI behavior, include the `@redocly/cli` package as well.
-   Describe concisely what the PR changes for the user, using sentence case (you can refer to our [changelog](https://redocly.com/docs/cli/changelog/)).
-   Use one changeset for the changes that the user sees as one.
+   Describe what the PR changes for the user, as the [changeset rules](./.claude/rules/workflow.md#changesets) say (you can refer to our [changelog](https://redocly.com/docs/cli/changelog/)).
    This creates a file in the `.changeset` folder.
    Commit this file with your changes.
-   If the PR doesn't need a changeset (for example, it is a small change, or updates only documentation), add the `no changeset needed` label to the PR.
+   If the PR doesn't need a changeset (for example, it is a refactor, or updates only documentation or tests), add the `no changeset needed` label to the PR.
 1. Use the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) format for commit messages.
 
 **Please do not modify the PR template.**
