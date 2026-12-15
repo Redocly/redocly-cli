@@ -51,24 +51,31 @@ export class PlatformApiClient implements BaseApiClient {
       'user-agent': `redocly-cli/${this.version} ${this.command}${environment ? ` ${environment}` : ''}`,
     };
 
-    try {
-      const response = await fetchWithTimeout(url, {
-        ...options,
-        headers,
-      });
+    // A GET request has no side effects. The client sends it again after a network error.
+    const attempts = options.method === 'GET' ? 3 : 1;
 
-      this.collectSunsetWarning(response);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await fetchWithTimeout(url, {
+          ...options,
+          headers,
+        });
 
-      return response;
-    } catch (err) {
-      const reason = err.cause ?? err;
-      let errorMessage = `Failed to fetch. Caused by ${reason.message || reason.name}.`;
+        this.collectSunsetWarning(response);
 
-      if (typeof reason.code === 'string') {
-        errorMessage += ` Code: ${reason.code}`;
+        return response;
+      } catch (err) {
+        if (attempt < attempts) continue;
+
+        const reason = err.cause ?? err;
+        let errorMessage = `Failed to fetch. Caused by ${reason.message || reason.name}.`;
+
+        if (typeof reason.code === 'string') {
+          errorMessage += ` Code: ${reason.code}`;
+        }
+
+        throw new Error(errorMessage);
       }
-
-      throw new Error(errorMessage);
     }
   }
 
