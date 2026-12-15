@@ -1,5 +1,5 @@
 import { apiModel, operation, response } from '../../../__tests__/fixtures.js';
-import type { NamedSchemaModel, SchemaModel } from '../../../intermediate-representation/model.js';
+import type { NamedSchemaModel, SchemaModel } from '../../../intermediate-representation/index.js';
 import { renderZodModule, schemaToZodExpression } from '../schemas.js';
 
 /** Print a single expression by wrapping it in a throwaway const. */

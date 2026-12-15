@@ -7,7 +7,7 @@ import type {
   NamedSchemaModel,
   PropertyModel,
   SchemaModel,
-} from '../intermediate-representation/model.js';
+} from '../intermediate-representation/index.js';
 import { casing, uniqueIdentifiers } from './naming.js';
 
 /** Follow a `ref` chain through the model's named schemas; undefined on a miss or cycle. */
