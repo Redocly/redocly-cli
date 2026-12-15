@@ -144,14 +144,14 @@ export class RedoclyOAuthDeviceFlow {
         if (response.error && response.error !== 'authorization_pending') {
           clearInterval(intervalId);
           clearTimeout(timeoutId);
-          reject(response.error_description);
+          reject(new Error(response.error_description));
         }
       }, interval * 1000);
 
       const timeoutId = setTimeout(async () => {
         clearInterval(intervalId);
         clearTimeout(timeoutId);
-        reject('Authorization has expired. Please try again.');
+        reject(new Error('Authorization has expired. Please try again.'));
       }, expiresIn * 1000);
     });
   }
