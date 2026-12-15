@@ -207,7 +207,7 @@ export class BaseResolver {
     return doc;
   }
 
-  // Only a `$ref` from a local file is compared: the root document comes from the caller, and a remote document has URLs.
+  // Only a path written in a local file is compared: the root document comes from the caller, and a remote document has URLs.
   async #checkPathCasing(base: string | null, absoluteRef: string) {
     // A browser has no file system to compare with.
     if (isBrowser || base === null || (isAbsoluteUrl(base) && !isFileUrl(base))) return;

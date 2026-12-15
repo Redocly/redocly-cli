@@ -79,8 +79,8 @@ Try these with any of the other commands.
 ## Case-sensitive file paths
 
 Redocly CLI treats `$ref` file paths as case-sensitive on every operating system, as Linux does.
-Write each `$ref` path in the letter case of the name on disk.
 For example, `$ref: ./Pet.yaml` fails for a file named `pet.yaml`, and the error message displays the name to use.
+The same applies to the paths in `extends`, in `externalValue`, and in the `url` of an Arazzo source description.
 
 If `redocly.yaml` or `.redocly.lint-ignore.yaml` has a name in another letter case, Redocly CLI ignores the file and displays a warning.
 
