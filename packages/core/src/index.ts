@@ -14,6 +14,8 @@ export {
   createAjv,
   getAjvDialect,
   type AjvContext,
+  type AjvDialect,
+  type AjvInstance,
   type AjvOptions,
   type AjvValidateFunction,
   type JSONSchemaType,

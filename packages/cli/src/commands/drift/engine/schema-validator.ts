@@ -1,58 +1,38 @@
-import Ajv2020, {
-  type AnySchema,
-  type Options,
-  type ValidateFunction,
-  type Ajv2020 as Ajv2020Instance,
-} from '@redocly/ajv/dist/2020.js';
-import { isPlainObject, toAjvSchema } from '@redocly/openapi-core';
-import addFormats from 'ajv-formats';
+import type { AnySchema } from '@redocly/ajv/dist/2020.js';
+import {
+  createAjv,
+  isPlainObject,
+  toAjvSchema,
+  type AjvDialect,
+  type AjvInstance,
+  type AjvOptions,
+  type AjvValidateFunction,
+} from '@redocly/openapi-core';
 
 import type { SchemaValidationError } from '../types/index.js';
-
-const AjvConstructor = Ajv2020 as unknown as new (options?: Options) => Ajv2020Instance;
-const applyFormats = addFormats as unknown as (ajv: Ajv2020Instance) => void;
 
 export type ValidationTarget = 'request' | 'response';
 
 export class SchemaValidator {
-  private readonly ajv: Ajv2020Instance;
-  private readonly fallbackAjv: Ajv2020Instance;
+  private readonly ajv: AjvInstance;
+  private readonly fallbackAjv: AjvInstance;
   private readonly objectSchemaCaches = {
-    none: new WeakMap<object, ValidateFunction>(),
-    request: new WeakMap<object, ValidateFunction>(),
-    response: new WeakMap<object, ValidateFunction>(),
+    none: new WeakMap<object, AjvValidateFunction>(),
+    request: new WeakMap<object, AjvValidateFunction>(),
+    response: new WeakMap<object, AjvValidateFunction>(),
   };
-  private readonly scalarSchemaCache = new Map<string, ValidateFunction>();
+  private readonly scalarSchemaCache = new Map<string, AjvValidateFunction>();
 
-  public constructor(options?: { coerceTypes?: boolean }) {
-    const ajvOptions: Options = {
-      strict: false,
-      allErrors: true,
-      allowUnionTypes: true,
-      discriminator: true,
-      // By default, Ajv writes the code of a referenced schema in place of every `$ref` to it,
-      // which undoes what `toAjvSchema` moves to `$defs`.
-      inlineRefs: false,
-      coerceTypes: options?.coerceTypes ? 'array' : false,
-      validateFormats: true,
-      // Without it, `98.8` fails `multipleOf: 0.1` because of floating point division.
-      multipleOfPrecision: 6,
-      verbose: true,
-      formats: {
-        // Some specs misuse `format: "enum"` instead of the `enum` keyword.
-        // Treat it as a no-op format to avoid noisy unknown-format warnings.
-        enum: true,
-      },
-    };
+  public constructor(dialect: AjvDialect, options?: { coerceTypes?: boolean }) {
+    // The shared options stay as they are, so a value has the same result here, in the lint rules, and in Respect.
+    // A parameter value is a string, so it is coerced to the type in its schema, for example `10` to an integer.
+    const ajvOptions: AjvOptions = options?.coerceTypes ? { coerceTypes: 'array' } : {};
 
-    this.ajv = new AjvConstructor(ajvOptions);
+    this.ajv = createAjv(dialect, ajvOptions);
     // Ajv rejects loosely defined discriminators at compile time (for example
     // when the tag property has no `const`/`enum` or is not required); such
     // schemas fall back to being validated against every oneOf branch.
-    this.fallbackAjv = new AjvConstructor({ ...ajvOptions, discriminator: false });
-
-    applyFormats(this.ajv);
-    applyFormats(this.fallbackAjv);
+    this.fallbackAjv = createAjv(dialect, { ...ajvOptions, discriminator: false });
   }
 
   public validate(
@@ -64,7 +44,7 @@ export class SchemaValidator {
       return { valid: true, errors: [] };
     }
 
-    let validate: ValidateFunction;
+    let validate: AjvValidateFunction;
 
     try {
       validate = this.getOrCompileValidator(schema, target);
@@ -84,7 +64,7 @@ export class SchemaValidator {
     return { valid, errors };
   }
 
-  private getOrCompileValidator(schema: unknown, target?: ValidationTarget): ValidateFunction {
+  private getOrCompileValidator(schema: unknown, target?: ValidationTarget): AjvValidateFunction {
     if (isPlainObject(schema)) {
       const cache = this.objectSchemaCaches[target ?? 'none'];
       const cached = cache.get(schema);
@@ -108,7 +88,7 @@ export class SchemaValidator {
     return compiled;
   }
 
-  private compileSchema(schema: AnySchema): ValidateFunction {
+  private compileSchema(schema: AnySchema): AjvValidateFunction {
     try {
       return this.ajv.compile(schema);
     } catch {

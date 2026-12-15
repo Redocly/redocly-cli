@@ -224,6 +224,7 @@ function normalizeSecurity(value: unknown): Record<string, string[]>[] | undefin
 
 function createIndexVisitor(
   specSource: string,
+  specVersion: SpecVersion,
   operationsByMethod: Map<string, OpenApiOperation[]>
 ): Oas3Visitor {
   let rootServers: unknown;
@@ -300,6 +301,7 @@ function createIndexVisitor(
               security: normalizeSecurity(operation.security) ?? normalizeSecurity(rootSecurity),
               securitySchemes,
               specSource,
+              specVersion,
             };
 
             const methodOperations = operationsByMethod.get(method) ?? [];
@@ -330,7 +332,7 @@ function indexDocument(
       {
         severity: 'warn',
         ruleId: 'drift-index',
-        visitor: createIndexVisitor(specSource, operationsByMethod),
+        visitor: createIndexVisitor(specSource, specVersion, operationsByMethod),
       },
     ],
     types

@@ -49,6 +49,7 @@ const createItem: OpenApiOperation = {
   security: undefined,
   securitySchemes: {},
   specSource: 'openapi.yaml',
+  specVersion: 'oas3_1',
 };
 
 const deleteItem: OpenApiOperation = {
