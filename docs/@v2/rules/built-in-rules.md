@@ -1,5 +1,8 @@
 ---
 slug: /docs/cli/rules/built-in-rules
+seo:
+  title: Built-in rules (CLI v2)
+  description: Explore built-in rules in Redocly CLI v2 to lint OpenAPI, AsyncAPI, Arazzo, Open-RPC, and Overlay descriptions.
 ---
 
 # Built-in rules
@@ -96,6 +99,7 @@ The rules list is split into sections.
 - [no-invalid-schema-examples](./oas/no-invalid-schema-examples.md): Schema examples must match declared types
 - [no-required-schema-properties-undefined](./common/no-required-schema-properties-undefined.md): All properties marked as required must be defined
 - [no-schema-type-mismatch](./common/no-schema-type-mismatch.md): Detects schemas with type mismatches between object and items fields, and array and properties fields.
+- [request-contains-parameter](./oas/request-contains-parameter.md): List parameters that operations must define
 - [request-mime-type](./oas/request-mime-type.md): Configure allowed mime types for requests
 - [response-mime-type](./oas/response-mime-type.md): Configure allowed mime types for responses
 - [response-contains-header](./oas/response-contains-header.md): List headers that must be included with specific response types
@@ -157,12 +161,16 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 - [spec-querystring-parameters](./arazzo/spec-querystring-parameters.md): a step must use at most one `querystring` parameter and must not mix it with `query` parameters (Arazzo 1.1)
 - [spec-reusableObject-reference-defined](./arazzo/spec-reusableObject-reference-defined.md): the `reference` of a reusable object must link to a parameter, a success action, or a failure action defined in `components`
 - [spec-sourceDescriptions-defined](./arazzo/spec-sourceDescriptions-defined.md): a `$sourceDescriptions.<name>` reference must use the `name` of a source description defined in `sourceDescriptions`, and the `operationPath` and the `channelPath` of a step must reference a source description
+- [spec-step-action-asyncapi](./arazzo/spec-step-action-asyncapi.md): a step that calls an AsyncAPI operation must have the `action` field, and a step that calls an OpenAPI operation or runs a workflow must not have it (Arazzo 1.1)
+- [spec-step-channelPath-asyncapi](./arazzo/spec-step-channelPath-asyncapi.md): the `channelPath` of a step must reference an AsyncAPI source description (Arazzo 1.1)
+- [spec-step-correlationId-receive](./arazzo/spec-step-correlationId-receive.md): a step with a `correlationId` must be an AsyncAPI step with `action: receive` (Arazzo 1.1)
 - [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md): each value in the `dependsOn` list of a step must reference a defined step (Arazzo 1.1)
 - [spec-step-mutually-exclusive-fields](./arazzo/spec-step-mutually-exclusive-fields.md): a step must use only one of its mutually exclusive operation fields
 - [spec-step-operationId-resolved](./arazzo/spec-step-operationId-resolved.md): the `operationId` of a step must resolve to an operation in a source description
 - [spec-step-parameters-in-required](./arazzo/spec-step-parameters-in-required.md): a parameter must define the `in` field, unless it only reaches steps that use `workflowId`
 - [spec-step-workflowId-defined](./arazzo/spec-step-workflowId-defined.md): the `workflowId` of a step must reference an existing workflow
 - [stepId-unique](./arazzo/stepId-unique.md): the `stepId` must be unique amongst all steps described in the workflow
+- [step-dependsOn-unique](./arazzo/step-dependsOn-unique.md): a step must not be listed more than once in the `dependsOn` list of a step (Arazzo 1.1)
 - [step-onFailure-unique](./arazzo/step-onFailure-unique.md): the `onFailure` actions of the `step` object must be unique
 - [step-onSuccess-unique](./arazzo/step-onSuccess-unique.md): the `onSuccess` actions of the `step` object must be unique
 - [workflow-dependsOn](./arazzo/workflow-dependsOn.md): the items in the `workflow` `dependsOn` property must exist and be unique

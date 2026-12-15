@@ -1,4 +1,4 @@
-import type { ApiModel, SchemaModel } from '../../../intermediate-representation/model.js';
+import type { ApiModel, SchemaModel } from '../../../intermediate-representation/index.js';
 import { phpType } from '../types.js';
 
 const STRING: SchemaModel = { kind: 'scalar', scalar: 'string' };

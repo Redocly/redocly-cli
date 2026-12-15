@@ -1,5 +1,53 @@
 # @redocly/openapi-core
 
+## 2.92.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.88.0.
+
+## 2.91.0
+
+### Minor Changes
+
+- Added a check to the `spec-step-action-asyncapi` rule: it reports a step of an Arazzo 1.1 description that calls an AsyncAPI operation by `operationId` and has no `action` field.
+- Updated the `spec-step-correlationId-receive` rule to report a `correlationId` in an Arazzo 1.1 step that calls an OpenAPI operation or runs a workflow.
+- Added the `spec-step-action-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports the `action` field of a step that calls an OpenAPI operation or runs a workflow, because the field applies only to AsyncAPI steps.
+- Added the `spec-step-channelPath-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step whose `channelPath` references a source description that is not an AsyncAPI description.
+- Added the `step-dependsOn-unique` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step whose `dependsOn` list has the same value more than once.
+
+### Patch Changes
+
+- Fixed an issue where the `spec-step-correlationId-receive` rule reported a `correlationId` in an Arazzo 1.0 step that the `struct` rule already reported.
+- Fixed an issue where the `struct` rule did not report a step of an Arazzo 1.1 description that had an empty `dependsOn` list.
+- Updated @redocly/config to v0.87.0.
+
+## 2.90.0
+
+### Minor Changes
+
+- Added the `spec-step-correlationId-receive` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step that has a `correlationId` without `action: receive`.
+- Added the `ignoreCase` and `ignoreSeparators` options to the `component-name-unique` rule.
+  **Warning:** By default, the rule reports names that differ only in the `-`, `_`, and `.` characters, such as `menu-item` and `menu_item`, so descriptions that passed before may fail. To compare the names exactly, set `ignoreSeparators` to `[]`.
+- Added the `no-message-expression-without-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a `$message` runtime expression in a step that calls an OpenAPI operation or a workflow.
+  Only a step that calls an AsyncAPI operation receives a message.
+  The `recommended` ruleset reports it as an error.
+- Added the `request-contains-parameter` rule, which requires OpenAPI operations to define the specified parameters.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report a `$self` field of an Arazzo 1.1 description that contained a fragment identifier.
+- Fixed an issue where the `spec-sourceDescriptions-defined` rule did not report an `operationPath` or a `channelPath` of an Arazzo step that didn't reference a source description.
+  For example, `channelPath: orderReady`.
+- Fixed an issue where the `component-name-unique` rule reported schemas as not unique when a `$ref` in the root document pointed to them, such as schemas under `$defs` and `definitions`.
+- Updated @redocly/config to v0.86.0.
+- Fixed an issue where the `struct` rule did not report a `$self` field of an OpenAPI 3.2 description that contained a fragment identifier.
+
 ## 2.89.0
 
 ### Minor Changes

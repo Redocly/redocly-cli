@@ -1,9 +1,6 @@
-import type {
-  CoverageItem,
-  NormalizedExchange,
-  OpenApiIndex,
-  OpenApiOperation,
-} from '../../types/index.js';
+import type { CoverageItem } from '@redocly/openapi-core';
+
+import type { NormalizedExchange, OpenApiIndex, OpenApiOperation } from '../../types/index.js';
 import { CoverageCollector } from '../coverage-collector.js';
 
 const itemSchema = {

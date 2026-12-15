@@ -58,7 +58,10 @@ export function sanitizeIdentifiers(model: ApiModel): void {
   // still sanitized standalone so it can never carry an injection payload.
   const fixRef = (name: string): string => renamed.get(name) ?? sanitizeRef(name);
   const fixKey = (key: string): string => renamedKeys.get(key) ?? sanitizeRef(key);
-  for (const schema of model.schemas) rewriteRefs(schema.schema, fixRef);
+  // One schema model can sit in several places of the model, and a second rewrite would
+  // rename a name that is already final.
+  const rewritten = new Set<SchemaModel>();
+  for (const schema of model.schemas) rewriteRefs(schema.schema, fixRef, rewritten);
 
   // Operations become exported functions in the same module where schema types are
   // used, so the two cannot share a name: the function's own `body: X` annotation
@@ -87,7 +90,7 @@ export function sanitizeIdentifiers(model: ApiModel): void {
         op.specName = op.name;
         op.name = safe;
       }
-      rewriteOperationRefs(op, fixRef);
+      rewriteOperationRefs(op, fixRef, rewritten);
       op.security = op.security.map((alternative) => alternative.map(fixKey));
     }
   }
@@ -188,7 +191,13 @@ function causeFor(from: string, taken: ReadonlySet<string>): RenameCause {
 }
 
 /** Rewrite `ref`/`omit`/discriminator targets in a schema subtree via `fixRef` (mutates). */
-function rewriteRefs(schema: SchemaModel, fixRef: (name: string) => string): void {
+function rewriteRefs(
+  schema: SchemaModel,
+  fixRef: (name: string) => string,
+  rewritten: Set<SchemaModel>
+): void {
+  if (rewritten.has(schema)) return;
+  rewritten.add(schema);
   switch (schema.kind) {
     case 'ref':
       schema.name = fixRef(schema.name);
@@ -197,36 +206,48 @@ function rewriteRefs(schema: SchemaModel, fixRef: (name: string) => string): voi
       schema.base = fixRef(schema.base);
       break;
     case 'array':
-      rewriteRefs(schema.items, fixRef);
+      rewriteRefs(schema.items, fixRef, rewritten);
       break;
     case 'record':
-      rewriteRefs(schema.value, fixRef);
+      rewriteRefs(schema.value, fixRef, rewritten);
       break;
     case 'object':
-      for (const prop of schema.properties) rewriteRefs(prop.schema, fixRef);
+      for (const prop of schema.properties) rewriteRefs(prop.schema, fixRef, rewritten);
       break;
     case 'union':
-      for (const member of schema.members) rewriteRefs(member, fixRef);
+      for (const member of schema.members) rewriteRefs(member, fixRef, rewritten);
       if (schema.discriminator) {
-        for (const entry of schema.discriminator.mapping)
-          entry.schemaName = fixRef(entry.schemaName);
+        // A copy of the union shares the discriminator, so the renamed mapping is a new one.
+        schema.discriminator = {
+          ...schema.discriminator,
+          mapping: schema.discriminator.mapping.map((entry) => ({
+            ...entry,
+            schemaName: fixRef(entry.schemaName),
+          })),
+        };
       }
       break;
     case 'intersection':
-      for (const member of schema.members) rewriteRefs(member, fixRef);
+      for (const member of schema.members) rewriteRefs(member, fixRef, rewritten);
       break;
     // scalar / literal / enum / null / unknown carry no schema references.
   }
 }
 
-function rewriteOperationRefs(op: OperationModel, fixRef: (name: string) => string): void {
-  for (const p of op.pathParams) rewriteRefs(p.schema, fixRef);
-  for (const p of op.queryParams) rewriteRefs(p.schema, fixRef);
-  for (const p of op.headerParams) rewriteRefs(p.schema, fixRef);
-  for (const p of op.cookieParams) rewriteRefs(p.schema, fixRef);
-  if (op.requestBody) rewriteRefs(op.requestBody.schema, fixRef);
+function rewriteOperationRefs(
+  op: OperationModel,
+  fixRef: (name: string) => string,
+  rewritten: Set<SchemaModel>
+): void {
+  for (const p of op.pathParams) rewriteRefs(p.schema, fixRef, rewritten);
+  for (const p of op.queryParams) rewriteRefs(p.schema, fixRef, rewritten);
+  for (const p of op.headerParams) rewriteRefs(p.schema, fixRef, rewritten);
+  for (const p of op.cookieParams) rewriteRefs(p.schema, fixRef, rewritten);
+  if (op.requestBody) rewriteRefs(op.requestBody.schema, fixRef, rewritten);
   for (const r of [...op.successResponses, ...op.errorResponses]) {
-    rewriteRefs(r.schema, fixRef);
-    if (r.itemSchema) rewriteRefs(r.itemSchema, fixRef);
+    rewriteRefs(r.schema, fixRef, rewritten);
+    if (r.itemSchema) rewriteRefs(r.itemSchema, fixRef, rewritten);
   }
+  // The event schema is the success response's one before its `writeOnly` properties left.
+  if (op.sse?.eventSchema) rewriteRefs(op.sse.eventSchema, fixRef, rewritten);
 }

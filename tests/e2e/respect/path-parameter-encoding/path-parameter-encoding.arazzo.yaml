@@ -1,0 +1,43 @@
+arazzo: 1.0.1
+info:
+  title: Path parameter encoding
+  version: 1.0.0
+sourceDescriptions:
+  - name: cafe-api
+    type: openapi
+    url: ../../../../resources/cafe.yaml
+  - name: cafe-allow-reserved
+    type: openapi
+    url: cafe-allow-reserved.yaml
+components:
+  parameters:
+    menuItemId:
+      in: path
+      name: menuItemId
+      value: seasonal:iced/tea
+      x-allowReserved: true
+workflows:
+  - workflowId: path-parameter-encoding
+    steps:
+      - stepId: encode-path-value
+        operationId: cafe-api.getMenuItemPhoto
+        parameters:
+          - in: path
+            name: menuItemId
+            value: seasonal/iced tea
+        successCriteria:
+          - condition: $statusCode == 404
+      - stepId: keep-reserved-characters
+        operationId: cafe-allow-reserved.getMenuItemPhoto
+        parameters:
+          - in: path
+            name: menuItemId
+            value: seasonal:iced/tea
+        successCriteria:
+          - condition: $statusCode == 404
+      - stepId: keep-reserved-characters-of-a-reusable-parameter
+        operationId: cafe-api.getMenuItemPhoto
+        parameters:
+          - reference: $components.parameters.menuItemId
+        successCriteria:
+          - condition: $statusCode == 404

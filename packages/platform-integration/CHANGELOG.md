@@ -1,5 +1,31 @@
 # @redocly/platform-integration
 
+## 2.92.0
+
+### Minor Changes
+
+- Added authentication of the `push` and `push-status` commands in GitHub Actions without an API key, using the GitHub OIDC token of the workflow.
+- Added support for a `redocly login` session in the `push` and `push-status` commands.
+
+### Patch Changes
+
+- Updated @redocly/config to v0.88.0.
+- Updated @redocly/openapi-core to v2.92.0.
+
+## 2.91.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.87.0.
+- Updated @redocly/openapi-core to v2.91.0.
+
+## 2.90.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.86.0.
+- Updated @redocly/openapi-core to v2.90.0.
+
 ## 2.89.0
 
 ### Minor Changes

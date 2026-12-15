@@ -10,6 +10,29 @@ export { keysOf } from './utils/keys-of.js';
 export { pause } from './utils/pause.js';
 export { pluralize } from './utils/pluralize.js';
 export { isPropertyExcludedFromTarget, toAjvSchema } from './utils/to-ajv-schema.js';
+export {
+  createAjv,
+  getAjvDialect,
+  type AjvContext,
+  type AjvOptions,
+  type AjvValidateFunction,
+  type JSONSchemaType,
+} from './utils/create-ajv.js';
+export {
+  getSchemaPropertyNames,
+  getSchemaPropertyPaths,
+  getValuePropertyPaths,
+} from './utils/schema-property-paths.js';
+export {
+  addCoverageEntry,
+  getCoverageTotals,
+  markCoverageEntry,
+  type CoverageCount,
+  type CoverageEntries,
+  type CoverageEntry,
+  type CoverageItem,
+  type CoverageTotals,
+} from './utils/coverage-entries.js';
 export { capitalize } from './utils/capitalize.js';
 export { readFileFromUrl } from './utils/read-file-from-url.js';
 export { slash } from './utils/slash.js';

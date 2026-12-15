@@ -7,67 +7,58 @@ seo:
 
 # Redocly CLI commands
 
-API authoring commands:
+**Lint and govern**
 
-- [`lint`](lint.md) Lint an API description.
-- [`split`](split.md) Split an API description into a multi-file structure.
-- [`introspect-mcp`](introspect-mcp.md) Introspect an MCP server and record its capabilities in the `x-mcp` extension of an OpenAPI description [experimental feature].
+- [`lint`](lint.md): Lint an API or Arazzo description.
+- [`check-config`](check-config.md): Lint the Redocly configuration file.
+- [`score`](score.md): Score an API description for integration simplicity and AI agent readiness (experimental).
+- [`scorecard-classic`](scorecard-classic.md): Evaluate an API against the scorecard configuration of a Redocly project.
+- [`stats`](stats.md): Show statistics for an API description.
+- [`recheck`](recheck.md): Lint Markdown prose and structure.
+- [`inspect-node-types`](inspect-node-types.md): Show the node types of an API description, for configurable rules and custom plugins (experimental).
 
-Docs rendering commands:
+**Manage files**
 
-- [`build-docs`](build-docs.md) Build an API description into an HTML file.
-- [`preview`](preview.md) Start a local preview of a Redocly project with one of the product NPM packages.
-- [`translate`](translate.md) Generate translation keys for a Redocly project.
-- [`eject`](eject.md) Eject and modify components from the core theme in a Redocly project.
+- [`bundle`](bundle.md): Bundle a multi-file API description into a single file.
+- [`split`](split.md): Split an API description into a multi-file structure.
+- [`join`](join.md): Join multiple API descriptions into one (experimental).
 
-Docs linting commands:
+**Test**
 
-- [`recheck`](recheck.md) Lint Markdown prose and structure from the `recheck` block.
+- [`respect`](respect.md): Run the API tests of an Arazzo description against a live API.
+- [`generate-arazzo`](generate-arazzo.md): Generate an Arazzo description from an OpenAPI description.
 
-CI and delivery commands:
+**Docs**
 
-- [`bundle`](bundle.md) Bundle an API description.
-- [`diff`](diff.md) Compare two API descriptions and rate each change by the semver bump it requires [experimental feature].
-- [`join`](join.md) Join API descriptions [experimental feature].
+- [`build-docs`](build-docs.md): Build API reference docs from an API description into an HTML file.
+- [`preview`](preview.md): Start a local preview of a Redocly project.
+- [`translate`](translate.md): Generate translation keys for a Redocly project.
+- [`eject`](eject.md): Eject components from the core theme of a Redocly project, to change them.
 
-API testing and drift commands:
+**Generate**
 
-- [`respect`](respect.md) Execute API tests described in an Arazzo description.
-- [`generate-arazzo`](generate-arazzo.md) Generate an Arazzo description from an OpenAPI description.
-- [`proxy`](proxy.md) Capture live HTTP traffic through a reverse proxy into a HAR file [experimental feature].
-- [`drift`](drift.md) Detect drift between recorded HTTP traffic and an OpenAPI description [experimental feature].
-- [`generate-spec`](generate-spec.md) Infer an OpenAPI description from recorded HTTP traffic [experimental feature].
+- [`generate-client`](generate-client.md): Generate typed SDKs and a CLI from an OpenAPI description (experimental).
+- [`eject-generator`](eject-generator.md): Copy a built-in client generator into your repository as an editable file (experimental).
+- [`generate-spec`](generate-spec.md): Infer an OpenAPI description from recorded HTTP traffic (experimental).
+- [`introspect-mcp`](introspect-mcp.md): Record the capabilities of an MCP server in an OpenAPI description (experimental).
 
-Quality report commands:
+**Compare**
 
-- [`stats`](stats.md) Gather statistics for a document.
-- [`score`](score.md) Score an API for integration simplicity and AI agent readiness [experimental feature].
-- [`scorecard-classic`](scorecard-classic.md) Evaluate an API against the scorecard configuration of a Redocly project.
+- [`diff`](diff.md): Compare two API descriptions and rate each change by the semver bump it requires (experimental).
+- [`drift`](drift.md): Detect drift between recorded HTTP traffic and an OpenAPI description (experimental).
+- [`proxy`](proxy.md): Capture live HTTP traffic through a reverse proxy into a HAR file (experimental).
 
-SDK generation commands:
+**Redocly Platform**
 
-- [`generate-client`](generate-client.md) Generate a typed TypeScript client from an OpenAPI description [experimental feature].
-- [`eject-generator`](eject-generator.md) Copy a built-in client generator into your repository as an editable file [experimental feature].
+- [`login`](login.md): Log in to Redocly.
+- [`logout`](logout.md): Clear your stored credentials.
+- [`push`](push.md): Push an API description to the Redocly Platform.
+- [`push-status`](push-status.md): Track a push to the Redocly Platform.
 
-Redocly configuration commands:
+**Tooling**
 
-- [`check-config`](check-config.md) Lint the Redocly configuration file.
-- [`inspect-node-types`](inspect-node-types.md) Show the node type the linter assigns to a location in an API description [experimental feature].
-
-Platform commands:
-
-- [`login`](login.md) Log in to Redocly.
-- [`logout`](logout.md) Clear your stored credentials.
-- [`push`](push.md) Push an API description to the Redocly platform.
-- [`push-status`](push-status.md) Track an in-progress push operation to the Redocly platform.
-
-AI agent setup commands:
-
-- [`skills`](skills.md) Install the Redocly agent skills for AI coding agents.
-
-Shell setup commands:
-
-- [`completion`](completion.md) Generate autocomplete commands (includes install instructions).
+- [`skills`](skills.md): Install the Redocly agent skills for AI coding agents.
+- [`completion`](completion.md): Generate the autocomplete script for your shell.
 
 ## Additional options
 

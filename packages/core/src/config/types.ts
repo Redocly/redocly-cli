@@ -110,7 +110,11 @@ export type RawGovernanceConfig<T extends 'built-in' | undefined = undefined> = 
       BuiltInArazzo1RuleId,
       | 'no-message-expression-without-asyncapi'
       | 'spec-querystring-parameters'
+      | 'spec-step-action-asyncapi'
+      | 'spec-step-channelPath-asyncapi'
+      | 'spec-step-correlationId-receive'
       | 'spec-step-dependsOn-defined'
+      | 'step-dependsOn-unique'
     >,
     RuleConfig,
     T

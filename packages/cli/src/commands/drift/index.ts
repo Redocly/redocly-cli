@@ -5,8 +5,9 @@ import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 
 import { printExecutionTime } from '../../utils/miscellaneous.js';
+import { renderCoverageOverview } from '../../utils/render-coverage-overview.js';
 import type { CommandArgs } from '../../wrapper.js';
-import { renderCoverageJson, renderCoverageOverview } from './engine/coverage-reporter.js';
+import { renderCoverageJson } from './engine/coverage-reporter.js';
 import { renderReport, type ReportFormat } from './engine/reporter.js';
 import { runTrafficValidation } from './engine/runner.js';
 import { loadOpenApiIndex } from './openapi/loader.js';
@@ -156,7 +157,11 @@ export async function handleDrift({ argv, config }: CommandArgs<DriftArgv>) {
   // a machine-readable report.
   const stdoutIsMachineReadable = argv['report-format'] !== 'pretty' && !argv.output;
   if (argv.coverage && coverage) {
-    const overview = renderCoverageOverview(coverage, isColorSupported && !stdoutIsMachineReadable);
+    const overview = renderCoverageOverview({
+      heading: 'API coverage',
+      totals: coverage.totals,
+      color: isColorSupported && !stdoutIsMachineReadable,
+    });
     if (stdoutIsMachineReadable) {
       logger.info(`\n${overview}`);
     } else {

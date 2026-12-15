@@ -141,6 +141,7 @@ describe('checkSchema', () => {
     options: {
       logger,
     },
+    $sourceDescriptions: { cats: { openapi: '3.1.0' } },
   } as unknown as TestContext;
 
   it('should check expectation from test case description', () => {
@@ -278,6 +279,7 @@ describe('checkSchema', () => {
         },
       } as unknown as StepCallContext,
       descriptionOperation: {
+        descriptionName: 'cats',
         responses: {
           '200': {
             description: 'Successful operation.',
@@ -486,12 +488,7 @@ describe('checkSchema', () => {
     `);
   });
 
-  it('should catch ajvStrict.compile error', () => {
-    // oxlint-disable-next-line typescript/no-require-imports
-    vi.spyOn(require('@redocly/ajv/dist/2020').prototype, 'compile').mockImplementationOnce(() => {
-      throw new Error('ajvStrict.compile error');
-    });
-
+  it('should report a schema that Ajv cannot compile', () => {
     const result = checkSchema({
       stepCallCtx: {
         $request: {
@@ -526,7 +523,15 @@ describe('checkSchema', () => {
         },
         $outputs: {},
       } as unknown as StepCallContext,
-      descriptionOperation,
+      descriptionOperation: {
+        ...descriptionOperation,
+        responses: {
+          '200': {
+            description: 'successful operation',
+            content: { 'application/json': { schema: { type: 'array', minItems: 'one' } } },
+          },
+        },
+      },
       ctx,
       ajvContext: { apiContext: 'response' },
     });
@@ -548,7 +553,7 @@ describe('checkSchema', () => {
         severity: 'error',
       },
       {
-        message: 'Ajv error: ajvStrict.compile error',
+        message: 'Ajv error: minItems value must be ["number"]',
         name: CHECKS.SCHEMA_CHECK,
         passed: false,
         severity: 'error',
@@ -812,6 +817,7 @@ describe('checkSchema', () => {
                   count: { type: 'integer', format: 'int32' },
                   link: { type: 'string', format: 'url' },
                   phone: { type: 'string', format: 'phone' },
+                  since: { type: 'string', format: 'date', formatMinimum: '2026-01-01' },
                 },
               },
             },
@@ -865,10 +871,61 @@ describe('checkSchema', () => {
       expect(checkBody({ phone: 'call me maybe' })?.passed).toBe(true);
     });
 
+    it('ignores formatMinimum, which is not a JSON Schema keyword', () => {
+      expect(checkBody({ since: '2025-01-01' })?.passed).toBe(true);
+    });
+
     it('reports a value that does not match its format', () => {
       const check = checkBody({ email: 'not-an-email' });
       expect(check?.passed).toBe(false);
       expect(check?.message).toContain('email');
+    });
+  });
+
+  describe('binary body', () => {
+    const checkPhoto = (schema: Record<string, unknown>, octets: number[]) =>
+      checkSchema({
+        stepCallCtx: {
+          $response: {
+            body: new Uint8Array(octets).buffer,
+            statusCode: 200,
+            header: { 'content-type': 'image/png' },
+            contentType: 'image/png',
+          },
+        } as unknown as StepCallContext,
+        descriptionOperation: {
+          descriptionName: 'cats',
+          responses: {
+            '200': {
+              description: 'Menu item photo retrieved successfully.',
+              content: { 'image/png': { schema } },
+            },
+          },
+        },
+        ctx,
+      }).find(({ name }) => name === CHECKS.SCHEMA_CHECK);
+
+    it('accepts a binary body described as a binary string', () => {
+      // The PNG signature, which is not valid UTF-8.
+      const check = checkPhoto({ type: 'string', format: 'binary' }, [0x89, 0x50, 0x4e, 0x47]);
+      expect(check?.passed).toBe(true);
+    });
+
+    it('counts octets for maxLength and prints the size instead of the bytes', () => {
+      // `€` is 3 octets, but 1 character in UTF-8.
+      const check = checkPhoto(
+        { type: 'string', format: 'binary', maxLength: 2 },
+        [0xe2, 0x82, 0xac]
+      );
+      expect(check?.passed).toBe(false);
+      expect(cleanColors(check?.message ?? '')).toMatchInlineSnapshot(`
+        "
+        MAXLENGTH must NOT have more than 2 characters
+
+        > 1 | "[Binary: 3 bytes]"
+            | ^^^^^^^^^^^^^^^^^^^ 👈🏽  maxLength must NOT have more than 2 characters
+        "
+      `);
     });
   });
 

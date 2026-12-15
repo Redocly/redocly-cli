@@ -2,14 +2,23 @@
 
 ## Introduction
 
-The `score` command analyzes an OpenAPI description and produces a composite **Agent Readiness** score (0–100) that measures how easy the API is to integrate and how usable it is by AI agents and LLM-based tooling. Higher is better.
+The `score` command analyzes an OpenAPI description and produces a composite **Agent Readiness** score.
+The score (0–100) measures how easy the API is to integrate and how usable it is by AI agents and LLM-based tooling.
+Higher is better.
 
-In addition to the top-level score, the command reports normalized subscores, raw metrics for every operation, and a list of **hotspot operations** — the endpoints most likely to cause integration friction — along with human-readable explanations.
+In addition to the top-level score, the command reports:
+
+- normalized subscores
+- raw metrics for every operation
+- list of **hotspot operations** - endpoints most likely to cause integration friction
+
+The command's output includes human-readable explanations.
 
 Before scoring, the command applies the decorators from the [configuration file](../configuration/index.md): those set at the top level and those set for the API in `apis`.
 
 {% admonition type="warning" name="Important" %}
-The `score` command is considered an experimental feature. This means it's still a work in progress and may go through major changes.
+The `score` command is considered an experimental feature.
+This means it's still a work in progress and may go through major changes.
 
 The `score` command supports OpenAPI 3.x descriptions only.
 {% /admonition %}
@@ -37,7 +46,7 @@ The following raw metrics are collected per operation and aggregated across the 
 The schema, example, and dependency metrics read request bodies and success responses.
 Error responses count only toward structured error coverage.
 An `example` or `examples` on a schema property also counts as an example for its request or response.
-In OpenAPI 3.1 and 3.2, a `description` next to a parameter `$ref` counts for that parameter.
+A `description` next to a parameter `$ref` counts for that parameter.
 A `description`, constraint, `example`, `examples`, or `readOnly` next to a schema property `$ref` also counts for that property.
 
 ### Subscores
@@ -46,7 +55,8 @@ The following subscores are normalized to 0–1 and combined into the composite 
 
 `parameterSimplicity`, `schemaSimplicity`, `documentationQuality`, `constraintClarity`, `exampleCoverage`, `errorClarity`, `dependencyClarity`, `identifierClarity`, `polymorphismClarity`, `discoverability`.
 
-The `discoverability` subscore reflects the total number of operations in the API. Larger APIs (approaching 1,000+ operations) receive a lower discoverability score because finding the right endpoint becomes harder for both humans and AI agents.
+The `discoverability` subscore reflects the total number of operations in the API.
+Larger APIs (approaching 1,000+ operations) receive a lower discoverability score because finding the right endpoint becomes harder for both humans and AI agents.
 
 ### Hotspots
 
@@ -169,7 +179,17 @@ Use `--format=json` for machine-readable output:
 redocly score openapi.yaml --format=json
 ```
 
-The JSON output includes the full data: top-level scores, subscores, per-operation raw metrics, per-operation scores, dependency depths, hotspot details with reasoning, the reachable score, the recommendations sorted by impact, and the design findings.
+The JSON output includes the full data:
+
+- top-level scores
+- subscores
+- per-operation raw metrics
+- per-operation scores
+- dependency depths
+- hotspot details with reasoning
+- reachable score
+- recommendations sorted by impact
+- design findings
 
 The JSON format is suitable for CI pipelines, quality gates, or feeding results into dashboards.
 
