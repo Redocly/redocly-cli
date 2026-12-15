@@ -94,6 +94,7 @@ discriminated union on `kind`: `scalar`, `array`, `object`, `record`, `ref`,
 | Helper                                                  | Use                                                                                                                                  |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `flattenAllOf(schema, model)`                           | The merged property view of allOf compositions — languages without intersection types render this.                                   |
+| `liftInlineAllOf(model)`                                | Hoists flattenable inline `allOf` / composed `$ref` compositions into named models — use before emitting nominal SDKs.               |
 | `deref(schema, model)`                                  | Follow a `ref` chain to the schema it names (cycle-guarded).                                                                         |
 | `jsonSuccessSchema(op)` / `sseResponse(op)`             | The primary JSON success schema; the `text/event-stream` response when the operation streams.                                        |
 | `isMultipartBody(op)`                                   | Whether the request body is multipart.                                                                                               |

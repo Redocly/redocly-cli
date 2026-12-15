@@ -37,6 +37,7 @@ export {
   flattenAllOf,
   headerCoerceType,
   isNullable,
+  liftInlineAllOf,
   schemaAtPointer,
   unwrapNullable,
 } from './schema.js';
@@ -49,6 +50,7 @@ export const AUTHORING_HELPER_NAMES = [
   'uniqueIdentifiers',
   'RESERVED_WORDS',
   'flattenAllOf',
+  'liftInlineAllOf',
   'deref',
   'discriminatorCases',
   'jsonSuccessSchema',

@@ -170,6 +170,7 @@ export function renderPythonModels(
   printer.blank();
 
   const aliases = new Map<string, SchemaModel>();
+  const pydanticClasses: string[] = [];
   for (const { name, schema } of model.schemas) {
     const asEnum = enumValues(schema);
     if (asEnum !== undefined) {
@@ -196,6 +197,7 @@ export function renderPythonModels(
           flat.description ?? schema.description,
           pins.get(name)
         );
+        if (models === 'pydantic') pydanticClasses.push(className(name));
         continue;
       }
     }
@@ -217,6 +219,14 @@ export function renderPythonModels(
         ? pythonType(schema, dateType)
         : `Annotated[${pythonType(schema, dateType)}, Field(discriminator=${naming.string(field)})]`;
     printer.line(`${className(name)} = ${union}`);
+    printer.blank();
+  }
+  if (models === 'pydantic' && pydanticClasses.length > 0) {
+    // Rebuild pydantic models once every class and module-level alias is defined so forward
+    // references from lifted allOf models or out-of-order components hydrate cleanly.
+    for (const modelClass of pydanticClasses) {
+      printer.line(`${modelClass}.model_rebuild()`);
+    }
     printer.blank();
   }
   return printer.toString();

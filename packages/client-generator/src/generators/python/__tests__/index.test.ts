@@ -219,4 +219,61 @@ describe('pythonGenerator: telemetry option', () => {
     expect(withTelemetry[0].content).toBe(withoutTelemetry[0].content);
     expect(withTelemetry[1].content).toContain(`GENERATOR_VERSION = "${GENERATOR_VERSION}"`);
   });
+
+  it('rebuilds pydantic models after all classes and aliases so forward-referenced lifted models resolve', () => {
+    const forwardRefModel = {
+      title: 'ForwardRef',
+      version: '1.0.0',
+      serverUrl: 'https://api.example.com',
+      securitySchemes: [],
+      services: [],
+      schemas: [
+        {
+          name: 'Base',
+          schema: { kind: 'object', properties: [{ name: 'id', schema: STRING, required: true }] },
+        },
+        {
+          name: 'Api',
+          schema: {
+            kind: 'object',
+            properties: [
+              {
+                name: 'item',
+                required: true,
+                schema: {
+                  kind: 'intersection',
+                  members: [
+                    { kind: 'ref', name: 'Base' },
+                    {
+                      kind: 'object',
+                      properties: [{ name: 'later', schema: { kind: 'ref', name: 'LaterTarget' }, required: true }],
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+        {
+          name: 'LaterTarget',
+          schema: { kind: 'object', properties: [{ name: 'code', schema: STRING, required: true }] },
+        },
+      ],
+    } as unknown as ApiModel;
+
+    const out = pythonGenerator({
+      model: forwardRefModel,
+      outputPath: '/out/client.ts',
+      outputMode: 'single',
+      options: { models: 'pydantic' },
+      emit: {},
+    })[0].content;
+
+    const laterIdx = out.indexOf('class LaterTarget(BaseModel):');
+    const rebuildIdx = out.indexOf('ApiItem.model_rebuild()');
+    expect(laterIdx).toBeGreaterThan(-1);
+    expect(rebuildIdx).toBeGreaterThan(laterIdx);
+    expect(out).toContain('Api.model_rebuild()');
+    expect(out).toContain('LaterTarget.model_rebuild()');
+  });
 });

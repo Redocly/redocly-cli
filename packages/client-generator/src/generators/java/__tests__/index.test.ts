@@ -404,4 +404,58 @@ describe('javaGenerator parity features', () => {
       warn.mockRestore();
     }
   });
+
+  it('reserves the Java enclosing class name derived from output stem before lifting inline allOf models', () => {
+    const m = {
+      title: 'Api Model Example',
+      version: '1.0.0',
+      serverUrl: 'https://api.example.com',
+      securitySchemes: [],
+      services: [],
+      schemas: [
+        {
+          name: 'Base',
+          schema: {
+            kind: 'object',
+            properties: [{ name: 'id', schema: { kind: 'scalar', scalar: 'string' }, required: true }],
+          },
+        },
+        {
+          name: 'Api',
+          schema: {
+            kind: 'object',
+            properties: [
+              {
+                name: 'model',
+                required: false,
+                schema: {
+                  kind: 'intersection',
+                  members: [
+                    { kind: 'ref', name: 'Base' },
+                    {
+                      kind: 'object',
+                      properties: [
+                        { name: 'variant', schema: { kind: 'scalar', scalar: 'string' }, required: false },
+                      ],
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    } as unknown as ApiModel;
+
+    const files = javaGenerator({
+      model: m,
+      outputPath: '/out/api-model.ts',
+      outputMode: 'single',
+      emit: {},
+    });
+
+    expect(files[0].path).toBe('/out/ApiModel.java');
+    expect(files[0].content).toContain('public final class ApiModel {');
+    expect(files[0].content).toContain('public record ApiModel2(');
+  });
 });
