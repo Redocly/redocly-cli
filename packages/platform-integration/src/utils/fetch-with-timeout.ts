@@ -12,13 +12,26 @@ import { getProxyUrl, shouldBypassProxy } from './proxy-env.js';
 export type FetchWithTimeoutOptions = Omit<RequestInit, 'body'> & {
   body?: BodyInit | UndiciFormData;
   timeout?: number;
+  // Sends the request instead of undici, which then applies no proxy settings of its own.
+  fetch?: typeof globalThis.fetch;
 };
 
 // All requests share one pool. Sequential requests reuse an open connection.
 // Idle connections stay open longer than the 5 s interval of the push status poll.
 const agent = new Agent({ keepAliveTimeout: 30_000, connect: { timeout: DEFAULT_FETCH_TIMEOUT } });
 
-export default async (url: string, { timeout, ...options }: FetchWithTimeoutOptions = {}) => {
+export default async (
+  url: string,
+  { timeout, fetch: callerFetch, ...options }: FetchWithTimeoutOptions = {}
+) => {
+  if (callerFetch) {
+    // `options.body` can be an undici `FormData`, which the caller's `fetch` may not accept.
+    return callerFetch(url, {
+      signal: timeout ? AbortSignal.timeout(timeout) : undefined,
+      ...options,
+    } as RequestInit);
+  }
+
   const proxyUrl = getProxyUrl();
   const dispatcher =
     proxyUrl && !shouldBypassProxy(url) ? new ProxyAgent({ uri: proxyUrl }) : agent;
