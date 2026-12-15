@@ -20,8 +20,8 @@ Have the following before you use the `push-status` command:
 Use the `REDOCLY_AUTHORIZATION` environment variable to set the API key.
 See the [Manage API keys](https://redocly.com/docs/platform/organization/api-keys) page in the documentation for details on how to get your API key in the Redocly platform.
 Without an API key, the command uses the session of the [`login`](./login.md) command.
-In a GitHub Actions workflow, the command can also authenticate without an API key, as the `push` command does.
-See [Authenticate from GitHub Actions without an API key](./push.md#authenticate-from-github-actions-without-an-api-key).
+In a GitHub Actions workflow or a GitLab CI/CD job, the command can also authenticate without an API key, as the `push` command does.
+See [Authenticate from CI without an API key](./push.md#authenticate-from-ci-without-an-api-key).
 
 ## Usage
 
