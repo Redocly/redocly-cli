@@ -143,7 +143,7 @@ export type PublishResponse = {
   // `building` is the only state that is not final.
   status: 'building' | 'succeeded' | 'failed' | 'superseded';
   // Present only when `status` is `failed`.
-  failure?: { reason: string; message: string };
+  failure?: { reason: 'build' | 'checks' | 'deployment'; message: string };
   hasChanges: boolean;
   commitSha: string;
   siteUrl: string;

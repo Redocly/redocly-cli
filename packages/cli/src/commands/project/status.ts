@@ -5,19 +5,21 @@ import {
   getPlatformUrl,
   getProjectStatus,
   PlatformApiError,
-  PlatformConnectionError,
   type BuildErrorResponse,
+  type ProjectStatusResponse,
 } from '@redocly/platform-integration';
 
 import { CommandExitError, type CommandArgs } from '../../wrapper.js';
 import {
   apiFailure,
+  formatBuildError,
   isProjectClone,
   PublishFailure,
   resolveInput,
+  type OutputError,
   type ProjectField,
   type PublishInput,
-} from './publish.js';
+} from './publish-common.js';
 
 export type ProjectStatusArgv = {
   path?: string;
@@ -38,7 +40,7 @@ type StatusFields = {
   input?: { path: string; kind: PublishInput['kind'] };
   project?: ProjectField | null;
   canPublishProd?: boolean;
-  publishState?: string;
+  publishState?: ProjectStatusResponse['publishState'];
   siteUrl?: string;
   commitSha?: string;
   buildUrl?: string;
@@ -48,7 +50,7 @@ type StatusFields = {
 
 type StatusOutput = StatusFields & {
   ok: boolean;
-  error?: { code: string; message: string; retryAfterSeconds?: number };
+  error?: OutputError;
 };
 
 // Reports the login, the project and the state of production. It never asks a person for anything,
@@ -66,8 +68,7 @@ export async function handleProjectStatus({
     output = { ok: true, ...fields };
   } catch (error) {
     if (!(error instanceof PublishFailure)) throw error;
-    const { retryAfterSeconds } = error.details;
-    output = { ok: false, error: { code: error.code, message: error.message, retryAfterSeconds } };
+    output = { ok: false, error: error.outputError };
   }
 
   printOutput(output, argv.json);
@@ -142,13 +143,7 @@ async function readStatus(
       fields.login = { loggedIn: false };
       return;
     }
-    if (error instanceof PlatformApiError) {
-      throw apiFailure(error, credentials, fields);
-    }
-    if (error instanceof PlatformConnectionError) {
-      throw new PublishFailure('SERVICE_UNAVAILABLE', error.message);
-    }
-    throw error;
+    throw apiFailure(error, credentials, platformUrl);
   }
 }
 
@@ -171,7 +166,6 @@ function printOutput(output: StatusOutput, json: boolean | undefined) {
     logger.output(`Site: ${siteUrl}\n`);
   }
   for (const buildError of output.buildErrors ?? []) {
-    const location = [buildError.file, buildError.line].filter(Boolean).join(':');
-    logger.output(`  ${location ? `${location} ` : ''}${buildError.message}\n`);
+    logger.output(formatBuildError(buildError));
   }
 }

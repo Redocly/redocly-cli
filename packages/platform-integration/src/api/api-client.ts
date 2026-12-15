@@ -1,7 +1,6 @@
 import type { ReadStream } from 'node:fs';
 import { STATUS_CODES } from 'node:http';
 import type { Readable } from 'node:stream';
-import { brotliCompressSync } from 'node:zlib';
 import { FormData } from 'undici';
 
 import { DEFAULT_CLI_VERSION, DEFAULT_FETCH_TIMEOUT } from '../utils/constants.js';
@@ -235,15 +234,24 @@ export class OrganizationsApi extends ResourceApi {
     );
   }
 
-  // The first 100 organizations of the caller.
+  // All organizations of the caller.
   async list(): Promise<OrganizationResponse[]> {
-    const { data } = await this.fetchJson<{ data: OrganizationResponse[] }>(
-      `${this.domain}/api/orgs?limit=100`,
-      { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
-      'Failed to list the organizations'
-    );
+    const organizations: OrganizationResponse[] = [];
+    // Relative to the API server URL; null after the last page.
+    let pagePath: string | null = '/orgs?limit=100';
 
-    return data;
+    while (pagePath) {
+      const response: { data: OrganizationResponse[]; page: { nextPage: string | null } } =
+        await this.fetchJson(
+          `${this.domain}/api${pagePath}`,
+          { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
+          'Failed to list the organizations'
+        );
+      organizations.push(...response.data);
+      pagePath = response.page.nextPage;
+    }
+
+    return organizations;
   }
 }
 
@@ -292,21 +300,17 @@ export class ProjectsApi extends ResourceApi {
 }
 
 export class PublishesApi extends ResourceApi {
-  // Replaces the whole tree of the default branch with `files`.
+  // Replaces the whole tree of the default branch with `files`, whose content is compressed with brotli.
   create(
     organization: string,
     project: string,
-    files: { path: string; content: Buffer }[]
+    files: { path: string; content: Buffer<ArrayBuffer> }[]
   ): Promise<PublishResponse> {
     const formData = new FormData();
 
     formData.append('filesContentEncoding', 'br');
     for (const file of files) {
-      formData.append(
-        `files[${file.path}]`,
-        new Blob([brotliCompressSync(file.content)]),
-        file.path
-      );
+      formData.append(`files[${file.path}]`, new Blob([file.content]), file.path);
     }
 
     return this.fetchJson(
