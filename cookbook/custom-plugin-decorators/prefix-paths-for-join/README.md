@@ -21,7 +21,7 @@ It takes a `prefix` option, and does the following:
 - It adds the prefix to each path: `/health` becomes `/orders/health`.
 - It removes the prefix from the end of each server URL: `https://api.cafe.redocly.com/orders` becomes `https://api.cafe.redocly.com`.
   The full URL of each operation stays the same.
-- It adds the prefix to each `operationId`, also in the links that refer to an operation: `getHealth` becomes `ordersGetHealth`.
+- It adds the prefix to each `operationId`, also to the `operationId` of each link: `getHealth` becomes `ordersGetHealth`.
 
 ## Code
 
@@ -40,8 +40,11 @@ const PrefixPathsAndOperationIds = ({ prefix }) => {
     },
     Paths: {
       leave(paths) {
-        for (const [path, pathItem] of Object.entries(paths)) {
+        const pathItems = Object.entries(paths);
+        for (const [path] of pathItems) {
           delete paths[path];
+        }
+        for (const [path, pathItem] of pathItems) {
           paths[`/${prefix}${path}`] = pathItem;
         }
       },

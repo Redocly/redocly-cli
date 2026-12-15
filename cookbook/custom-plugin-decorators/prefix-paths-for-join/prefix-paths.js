@@ -17,8 +17,11 @@ const PrefixPathsAndOperationIds = ({ prefix }) => {
     },
     Paths: {
       leave(paths) {
-        for (const [path, pathItem] of Object.entries(paths)) {
+        const pathItems = Object.entries(paths);
+        for (const [path] of pathItems) {
           delete paths[path];
+        }
+        for (const [path, pathItem] of pathItems) {
           paths[`/${prefix}${path}`] = pathItem;
         }
       },
