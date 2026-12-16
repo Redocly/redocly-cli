@@ -7,7 +7,7 @@
 // Only the `.min/.max/.int/.gt/.lt/.regex` refinements are emitted; format helpers
 // (`.email/.uuid/.url`) are deferred. Refs become `z.lazy(() => …Schema)`,
 // which sidesteps declaration ordering; refs inside a reference cycle are emitted
-// differently (see `planCycles`), because tsc cannot infer a const through `z.lazy`.
+// differently (see `cycleRefs`), because tsc cannot infer a const through `z.lazy`.
 
 import {
   allOperations,
@@ -32,8 +32,8 @@ type SchemaByName = ReadonlyMap<string, SchemaModel>;
 const NO_SCHEMAS: SchemaByName = new Map();
 
 /**
- * How one schema declaration emits its refs to `names`, the schemas it shares a
- * reference cycle with: as the bare const when `direct`, else typed as `z.ZodType`.
+ * How one schema declaration emits its refs to `names`, schemas it shares a reference
+ * cycle with: as the bare const when `direct`, else typed as `z.ZodType`.
  */
 type CycleRefs = { names: ReadonlySet<string>; direct: boolean };
 
@@ -113,7 +113,7 @@ function propertyKeyText(name: string): string {
 
 /**
  * `z.object({ <key>: <expr>(.optional() when !required), … })` — multiline when non-empty.
- * A property with a direct cycle ref is a getter, so the ref is read after all declarations.
+ * A property with a direct cycle ref is a getter, so the ref is read after the declaration.
  */
 function objectExpression(
   properties: PropertyModel[],
@@ -306,57 +306,47 @@ function stronglyConnected(names: string[], edges: Edges): string[][] {
   }
   const groups = new Map<string, string[]>();
   walk(finished.reverse(), reversed, {
-    done: (name, root) => groups.set(root, [...(groups.get(root) ?? []), name]),
+    done: (name, root) => {
+      const group = groups.get(root) ?? [];
+      group.push(name);
+      groups.set(root, group);
+    },
   });
   return [...groups.values()];
 }
 
 /**
- * The declaration order of the named schemas and, for each schema in a reference cycle,
- * how it emits the refs of that cycle.
+ * For each schema in a reference cycle, how it emits the refs of that cycle.
  *
- * tsc infers the type of a cycle only when every ref in it is the bare const and each
- * const is either read in a property getter or declared before the schema that reads it.
- * A cycle that never passes through an object property has no place for a getter, so its
- * closing refs are typed as `z.ZodType` instead.
+ * A schema whose only cycle is a ref to itself in an object property reads that ref as
+ * the bare const in a getter, and tsc infers its full type. In a cycle of several schemas
+ * the inferred types grow past the limits of tsc (TS2589, TS7056), and a ref outside a
+ * property has no place for a getter: there the closing refs are typed as `z.ZodType`.
  */
-function planCycles(schemas: ApiModel['schemas']): {
-  order: string[];
-  cycles: Map<string, CycleRefs>;
-} {
+function cycleRefs(schemas: ApiModel['schemas']): Map<string, CycleRefs> {
   const names = schemas.map((named) => named.name);
-  const known = new Set(names);
-  const edges = (outsideProperties: boolean): Edges =>
-    new Map(
-      schemas.map((named) => [
-        named.name,
-        referencedNames(named.schema, outsideProperties).filter((name) => known.has(name)),
-      ])
-    );
-  const references = edges(false);
-  const outside = edges(true);
+  const references: Edges = new Map(
+    schemas.map((named) => [named.name, referencedNames(named.schema)])
+  );
+  const selfOutsideProperty = new Set(
+    schemas
+      .filter((named) => referencedNames(named.schema, true).includes(named.name))
+      .map((named) => named.name)
+  );
   const closing = closingRefs(names, references);
-  const closingOutside = closingRefs(names, outside);
-
   const cycles = new Map<string, CycleRefs>();
-  const declaredBefore = new Map<string, string[]>(names.map((name) => [name, []]));
   for (const group of stronglyConnected(names, references)) {
-    if (group.length === 1 && !references.get(group[0])?.includes(group[0])) continue;
-    const direct = !group.some((name) => closingOutside.has(name));
-    const inGroup = new Set(group);
+    const [first] = group;
+    if (group.length === 1 && !references.get(first)?.includes(first)) continue;
+    const direct = group.length === 1 && !selfOutsideProperty.has(first);
     for (const name of group) {
-      cycles.set(name, { names: direct ? inGroup : (closing.get(name) ?? new Set()), direct });
-      if (direct) {
-        declaredBefore.set(
-          name,
-          (outside.get(name) ?? []).filter((target) => inGroup.has(target))
-        );
-      }
+      cycles.set(name, {
+        names: direct ? new Set(group) : (closing.get(name) ?? new Set()),
+        direct,
+      });
     }
   }
-  const order: string[] = [];
-  walk(names, declaredBefore, { done: (name) => order.push(name) });
-  return { order, cycles };
+  return cycles;
 }
 
 /**
@@ -608,12 +598,12 @@ export function renderZodModule(model: ApiModel): string {
   const byName: SchemaByName = new Map(model.schemas.map((named) => [named.name, named.schema]));
   const entries = operationSchemaEntries(model, byName);
   if (model.schemas.length === 0 && entries.length === 0) return '';
-  const { order, cycles } = planCycles(model.schemas);
+  const cycles = cycleRefs(model.schemas);
   const blocks = [
     'import { z } from "zod/v4";',
-    ...order.map(
-      (name) =>
-        `export const ${schemaConstName(name)} = ${schemaToZodExpression(byName.get(name) ?? { kind: 'unknown' }, byName, '', cycles.get(name))};`
+    ...model.schemas.map(
+      (named) =>
+        `export const ${schemaConstName(named.name)} = ${schemaToZodExpression(named.schema, byName, '', cycles.get(named.name))};`
     ),
   ];
   if (entries.length === 0) return blocks.join('\n\n');

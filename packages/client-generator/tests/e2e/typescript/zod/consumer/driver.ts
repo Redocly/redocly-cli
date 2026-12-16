@@ -1,4 +1,4 @@
-import { client, configure, use, type Category, type Tree } from './client.js';
+import { client, configure, use, type Category } from './client.js';
 import {
   CategorySchema,
   operationSchemas,
@@ -28,9 +28,9 @@ async function main() {
   // Direct schema access: the map is importable on its own.
   operationSchemas.createOrder.request.parse({ name: 'direct', quantity: 2 });
 
-  // Schemas that refer to themselves keep their full types and validate nested values.
+  // A schema that refers only to itself keeps its full type; cycles validate nested values.
   const category: Category = CategorySchema.parse({ name: 'a', subcategories: [{ name: 'b' }] });
-  const tree: Tree = TreeSchema.parse({ children: [{ value: 'leaf' }] });
+  const tree = TreeSchema.parse({ children: [{ value: 'leaf' }] });
   const nestedRejected = !TreeSchema.safeParse({ children: [{ value: 1 }] }).success;
   results.push(
     'recursive:' +

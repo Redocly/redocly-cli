@@ -298,7 +298,7 @@ describe('renderZodModule — schemas that refer to themselves', () => {
     );
   });
 
-  it('declares a union after its members when the cycle goes through it', () => {
+  it('types only the closing ref as z.ZodType in a cycle of several schemas', () => {
     const out = renderZodModule(
       apiModel({
         schemas: [
@@ -337,20 +337,13 @@ describe('renderZodModule — schemas that refer to themselves', () => {
       })
     );
     expect(out).toContain(
-      [
-        'export const TreeNodeSchema = z.object({',
-        '    get children() {',
-        '        return z.array(TreeSchema);',
-        '    },',
-        '    first: z.lazy(() => TreeLeafSchema).optional()',
-        '});',
-        '',
-        'export const TreeSchema = z.union([z.lazy(() => TreeLeafSchema), TreeNodeSchema]);',
-      ].join('\n')
+      'export const TreeSchema = z.union([z.lazy(() => TreeLeafSchema), z.lazy(() => TreeNodeSchema)]);'
     );
+    expect(out).toContain('children: z.array(z.lazy((): z.ZodType => TreeSchema))');
+    expect(out).toContain('first: z.lazy(() => TreeLeafSchema).optional()');
   });
 
-  it('types the closing ref as z.ZodType when the cycle has no object property', () => {
+  it('types the ref of a schema to itself as z.ZodType outside an object property', () => {
     const out = renderZodModule(
       apiModel({
         schemas: [
