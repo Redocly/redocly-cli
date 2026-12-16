@@ -59,6 +59,7 @@ export class PlatformApiClient implements BaseApiClient {
   constructor(
     protected command: string,
     protected version: string = DEFAULT_CLI_VERSION,
+    private readonly fetch?: typeof globalThis.fetch,
     // The anonymous ID of the CLI installation, sent for attribution only.
     protected anonymousId?: string
   ) {}
@@ -83,6 +84,7 @@ export class PlatformApiClient implements BaseApiClient {
         const response = await fetchWithTimeout(url, {
           ...options,
           headers,
+          fetch: this.fetch,
         });
 
         this.collectSunsetWarning(response);

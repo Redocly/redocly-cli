@@ -1,4 +1,4 @@
-import type { CoverageItem, CoverageTotals } from '@redocly/openapi-core';
+import type { CoverageItem, CoverageTotals, SpecVersion } from '@redocly/openapi-core';
 
 import type { HeaderIgnoreList } from '../utils/http.js';
 
@@ -125,6 +125,7 @@ export interface OpenApiOperation {
   security: Record<string, string[]>[] | undefined;
   securitySchemes: Record<string, unknown>;
   specSource: string;
+  specVersion: SpecVersion;
 }
 
 export interface OpenApiIndex {

@@ -1,5 +1,11 @@
 # @redocly/respect-core
 
+## 2.94.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.94.0.
+
 ## 2.93.0
 
 ### Minor Changes

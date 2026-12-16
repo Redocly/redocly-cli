@@ -1,4 +1,4 @@
-import { isPlainObject, logger } from '@redocly/openapi-core';
+import { getAjvDialect, isPlainObject, logger } from '@redocly/openapi-core';
 import { randomUUID } from 'node:crypto';
 
 import { matchOperation } from '../openapi/matcher.js';
@@ -201,8 +201,16 @@ export class ValidationSession {
   private readonly runId = randomUUID();
   private readonly previewLimit: number;
   private readonly rules: TrafficRule[];
-  private readonly schemaValidator = new SchemaValidator();
-  private readonly coercingSchemaValidator = new SchemaValidator({ coerceTypes: true });
+  private readonly schemaValidators = {
+    '2020': {
+      exact: new SchemaValidator('2020'),
+      coercing: new SchemaValidator('2020', { coerceTypes: true }),
+    },
+    draft4: {
+      exact: new SchemaValidator('draft4'),
+      coercing: new SchemaValidator('draft4', { coerceTypes: true }),
+    },
+  };
   private readonly options: ValidationSessionOptions;
   private readonly coverage: CoverageCollector | undefined;
 
@@ -289,6 +297,11 @@ export class ValidationSession {
     }
     this.coverage?.record(exchange, matchedOperation, cookies);
 
+    // Only a matched operation has schemas to check, in the dialect of its OpenAPI version.
+    const schemaValidators =
+      this.schemaValidators[
+        matchedOperation ? getAjvDialect(matchedOperation.operation.specVersion) : '2020'
+      ];
     const exchangeFindings = await executeRules(this.rules, {
       exchange,
       matchedOperation,
@@ -298,9 +311,11 @@ export class ValidationSession {
       ignoreHeaders: this.ignoreHeaders,
       cookies,
       validateSchema: (schema, value, options) =>
-        options?.coerce
-          ? this.coercingSchemaValidator.validate(schema, value, options?.target)
-          : this.schemaValidator.validate(schema, value, options?.target),
+        schemaValidators[options?.coerce ? 'coercing' : 'exact'].validate(
+          schema,
+          value,
+          options?.target
+        ),
     });
 
     const records: FindingRecord[] = [];

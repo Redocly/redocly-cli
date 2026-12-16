@@ -161,7 +161,7 @@ export async function waitForPublish({
 }
 
 function createApis({ platformUrl, version, anonymousId, ...credentials }: PublishClientOptions) {
-  const client = new PlatformApiClient('project publish', version, anonymousId);
+  const client = new PlatformApiClient('project publish', version, undefined, anonymousId);
   const authHeaders = createAuthHeaders(credentials);
 
   return {

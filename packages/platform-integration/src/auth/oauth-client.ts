@@ -36,9 +36,12 @@ export class RedoclyOAuthClient {
   private readonly credentialsStore: CredentialsStore;
   private readonly pendingAuthStates = new Map<string, Promise<AuthState>>();
 
+  // `fetch` replaces the package's own HTTP client for the platform requests,
+  // for example to use the proxy and certificate settings of the host application.
   constructor(
     private readonly version?: string,
-    credentialsStore?: CredentialsStore
+    credentialsStore?: CredentialsStore,
+    private readonly fetch?: typeof globalThis.fetch
   ) {
     const homeDirPath = homedir();
 
@@ -61,7 +64,7 @@ export class RedoclyOAuthClient {
     openBrowser?: OpenBrowser,
     anonymousId?: string
   ): Promise<void> {
-    const deviceFlow = new RedoclyOAuthDeviceFlow(baseUrl, this.version, anonymousId);
+    const deviceFlow = new RedoclyOAuthDeviceFlow(baseUrl, this.version, this.fetch, anonymousId);
 
     const credentials = await deviceFlow.run(onDeviceCode, openBrowser);
     if (!credentials) {
@@ -80,7 +83,7 @@ export class RedoclyOAuthClient {
 
   public async isAuthorized(platformUrl: string, apiKey?: string): Promise<boolean> {
     if (apiKey) {
-      const deviceFlow = new RedoclyOAuthDeviceFlow(platformUrl, this.version);
+      const deviceFlow = new RedoclyOAuthDeviceFlow(platformUrl, this.version, this.fetch);
       return deviceFlow.verifyApiKey(apiKey);
     }
 
@@ -109,8 +112,10 @@ export class RedoclyOAuthClient {
     return authState;
   }
 
-  // The CLI and editors share the credentials, so another process can rotate the refresh token first.
-  // When the platform rejects the refresh token, the check runs again on the credentials that process stored.
+  // Several processes can share the credentials, and the platform revokes all tokens of a login
+  // when one refresh token is sent twice.
+  // So the refresh runs under the store's lock, and a process that finds the refresh token
+  // already rotated checks again with the credentials that the other process stored.
   private async checkAuthState(platformUrl: string): Promise<AuthState> {
     if (!isValidPlatformUrl(platformUrl)) {
       return { status: 'invalid-platform-url' };
@@ -126,24 +131,39 @@ export class RedoclyOAuthClient {
       return { status: 'residency-mismatch', stored: credentials.residency, expected: platformUrl };
     }
 
-    const deviceFlow = new RedoclyOAuthDeviceFlow(platformUrl, this.version);
+    const deviceFlow = new RedoclyOAuthDeviceFlow(platformUrl, this.version, this.fetch);
     const tokenStatus = await deviceFlow.getTokenStatus(credentials.access_token);
 
     if (tokenStatus === 'valid') {
       return { status: 'authorized', token: credentials.access_token };
     }
 
+    if (tokenStatus === 'unreachable') {
+      return { status: 'offline' };
+    }
+
+    const refresh = () => this.refreshCredentials(deviceFlow, credentials.refresh_token);
+    const authState = await (this.credentialsStore.withLock?.(refresh) ?? refresh());
+
+    return authState === 'rotated-elsewhere' ? this.checkAuthState(platformUrl) : authState;
+  }
+
+  private async refreshCredentials(
+    deviceFlow: RedoclyOAuthDeviceFlow,
+    refreshToken: string
+  ): Promise<AuthState | 'rotated-elsewhere'> {
+    // Inside the lock, a process that waited reads the token that the lock holder stored, so it
+    // never sends the refresh token that the holder already used.
+    if ((await this.readCredentials())?.refresh_token !== refreshToken) {
+      return 'rotated-elsewhere';
+    }
+
     let newCredentials: Credentials;
     try {
-      newCredentials = await deviceFlow.refreshToken(credentials.refresh_token);
+      newCredentials = await deviceFlow.refreshToken(refreshToken);
     } catch (error) {
       if (!(error instanceof PlatformApiError) || error.status >= 500) {
         return { status: 'offline' };
-      }
-
-      const latestCredentials = await this.readCredentials();
-      if (latestCredentials && latestCredentials.refresh_token !== credentials.refresh_token) {
-        return this.checkAuthState(platformUrl);
       }
 
       return { status: 'session-expired' };

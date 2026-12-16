@@ -76,7 +76,7 @@ export async function handleScorecardClassic({
     );
   }
 
-  const auth = apiKey || (await handleLoginAndFetchToken(config, version, verbose));
+  const auth = apiKey || (await handleLoginAndFetchToken(config, projectUrl, version, verbose));
 
   if (!auth) {
     throw new HandledError('Failed to obtain access token or API key.');

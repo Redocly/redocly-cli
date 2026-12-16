@@ -49,6 +49,20 @@ describe('RedoclyOAuthDeviceFlow', () => {
     });
   });
 
+  it('sends its requests through the fetch that the caller passes', async () => {
+    const callerFetch = vi.fn().mockResolvedValue(Response.json({ user: { id: '123' } }));
+    const callerFlow = new RedoclyOAuthDeviceFlow(mockBaseUrl, '1.2.3', callerFetch);
+
+    await expect(callerFlow.getTokenStatus('valid-token')).resolves.toBe('valid');
+    expect(callerFetch).toHaveBeenCalledWith(
+      `${mockBaseUrl}/api/session`,
+      expect.objectContaining({
+        headers: expect.objectContaining({ 'user-agent': 'redocly-cli/1.2.3 login' }),
+        signal: expect.any(AbortSignal),
+      })
+    );
+  });
+
   describe('verifyApiKey', () => {
     it('returns true for valid API key', async () => {
       vi.spyOn(flow['apiClient'], 'request').mockResolvedValue({

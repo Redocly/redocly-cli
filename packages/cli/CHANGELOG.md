@@ -1,5 +1,30 @@
 # @redocly/cli
 
+## 2.94.0
+
+### Patch Changes
+
+- Fixed an issue where two processes that refreshed the same login at once could both end the session, so the user had to log in again.
+  Processes that share the credentials file refresh the token one at a time.
+- Fixed an issue where a session check that could not reach Redocly still refreshed the access token.
+  The token is refreshed only when Redocly rejects it.
+- Fixed an issue where the `struct` rule did not check the `x-tagGroups` extension in OpenAPI 3.1 and 3.2 descriptions.
+- Fixed an issue where the `drift` and `proxy` commands skipped the `schema-consistency` rule with the `compare is not a function` warning when a schema used `formatMinimum` or another format comparison keyword.
+  These keywords are ignored because they are not part of JSON Schema.
+- Fixed an issue where the `drift` and `proxy` commands reported `Schema compilation failed` for an OpenAPI 3.0 description that used a boolean `exclusiveMinimum` or `exclusiveMaximum`.
+  The commands check the schemas of an OpenAPI 3.0 description as JSON Schema draft 4, as the lint rules and Respect do.
+  An OpenAPI 3.0 description that uses the numeric `exclusiveMinimum` or `exclusiveMaximum` of OpenAPI 3.1 fails the schema check: use the boolean form, or change the description to OpenAPI 3.1.
+- Fixed an issue where the `drift` and `proxy` commands reported `Schema compilation failed` instead of checking the value when a schema had a mistake in a keyword that the check does not use, such as `examples` written as a map.
+- Fixed an issue where the `drift` and `proxy` commands printed an `unknown format ... ignored in schema` line for every schema with a format that the schema check does not know, such as `ulid`.
+- Fixed an issue where the `drift` and `proxy` commands reported a URL on `localhost` or a private host as not matching the `url` format.
+  The format accepts any URL with a host, as the lint rules and Respect do.
+- Fixed an issue where `getPlatformUrl`, and with it the `login`, `project`, and `scorecard-classic` commands, ignored `scorecardClassic.fromProjectUrl`, so a project outside the US region resolved to the US platform.
+  `scorecard-classic` also logs in to the platform of the `--project-url` project when no `residency` is configured.
+- Fixed an issue where fetching a remote scorecard or its plugins could wait without limit when Redocly did not answer.
+  A plugins download that does not finish in 30 seconds is skipped, and the scorecard runs without the plugins.
+- Updated @redocly/openapi-core to v2.94.0.
+- Updated @redocly/platform-integration to v2.94.0.
+
 ## 2.93.0
 
 ### Minor Changes

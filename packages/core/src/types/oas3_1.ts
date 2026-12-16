@@ -17,6 +17,7 @@ const Root: NodeType = {
       description:
         'The default value for the $schema keyword within Schema Objects contained within this OAS document. This MUST be in the form of a URI.',
     },
+    'x-tagGroups': 'TagGroups',
   },
   required: ['openapi', 'info'],
   requiredOneOf: ['paths', 'components', 'webhooks'],
