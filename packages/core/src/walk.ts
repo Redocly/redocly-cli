@@ -153,6 +153,8 @@ export function walkDocument<T extends BaseVisitor>(opts: {
     `${type.name}::${location.absolutePointer}`;
   const ignoredNodes = new Set<string>();
   const walkingNodeByType: Record<string, unknown> = {};
+  // a top-level visitor with a skip function enters a seen node that it has only skipped so far
+  const enteredNodesBySkippingContext = new Map<VisitorLevelContext, Set<unknown>>();
 
   // Pre-compute combined enter/leave arrays per type to avoid per-node array allocations
   const anyEnter = normalizedVisitors.any.enter as VisitorNode<any>[];
@@ -315,7 +317,8 @@ export function walkDocument<T extends BaseVisitor>(opts: {
               context.activatedOn?.value.withParentNode !== context.parent.activatedOn.value.node &&
               // do not enter if visited by parent children (it works thanks because deeper visitors are sorted before)
               context.parent.activatedOn.value.nextLevelTypeActivated?.value !== type) ||
-            (!context.parent && !isNodeSeen) // if top-level visit each node just once
+            (!context.parent && // if top-level visit each node just once
+              (!isNodeSeen || (skip && !enteredNodesBySkippingContext.get(context)?.has(seenKey))))
           ) {
             activatedContexts.push(context);
 
@@ -347,6 +350,10 @@ export function walkDocument<T extends BaseVisitor>(opts: {
             }
 
             if (!activatedOn.skipped) {
+              if (skip && !context.parent) {
+                const enteredNodes = enteredNodesBySkippingContext.get(context) ?? new Set();
+                enteredNodesBySkippingContext.set(context, enteredNodes.add(seenKey));
+              }
               visitedBySome = true;
               enteredContexts.add(context);
               visitWithContext(visit, resolvedNode, node, context, ruleId, severity, message);
