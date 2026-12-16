@@ -215,6 +215,58 @@ describe('Config.forAlias', () => {
   it('should handle wrong alias - return the same governance config, empty features', () => {
     expect(testConfig.forAlias('wrong-alias')).toEqual(testConfig);
   });
+  it('should merge apis.<name>.client over the root client block key by key', async () => {
+    const config = await createConfig({
+      client: {
+        outputMode: 'split',
+        generators: ['typescript', 'zod'],
+        pagination: {
+          style: 'cursor',
+          cursorParam: 'cursor',
+          nextCursor: '/next_cursor',
+          items: '/items',
+        },
+      },
+      apis: {
+        orders: {
+          root: './orders.yaml',
+          clientOutput: './generated/orders/client.ts',
+          client: {
+            telemetry: 'on',
+            pagination: {
+              items: '/orders',
+            },
+          },
+        },
+        users: {
+          root: './users.yaml',
+          clientOutput: './generated/users/client.ts',
+        },
+      },
+    });
+
+    expect(config.forAlias('orders').resolvedConfig.client).toEqual({
+      outputMode: 'split',
+      generators: ['typescript', 'zod'],
+      telemetry: 'on',
+      pagination: {
+        style: 'cursor',
+        cursorParam: 'cursor',
+        nextCursor: '/next_cursor',
+        items: '/orders',
+      },
+    });
+    expect(config.forAlias('users').resolvedConfig.client).toEqual({
+      outputMode: 'split',
+      generators: ['typescript', 'zod'],
+      pagination: {
+        style: 'cursor',
+        cursorParam: 'cursor',
+        nextCursor: '/next_cursor',
+        items: '/items',
+      },
+    });
+  });
 });
 
 describe('Config.extendTypes', () => {

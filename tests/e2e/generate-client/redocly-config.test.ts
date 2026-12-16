@@ -193,12 +193,13 @@ const cases: ConfigCase[] = [
     contains: [{ file: 'out.ts', text: 'serverUrl: "/v1"' }],
   },
   {
-    // An api with its own `client` uses that block as a whole: default throw mode, no zod module.
-    name: 'a per-api client block replaces the top-level one (no field-by-field merging)',
+    // An api with its own `client` merges key-by-key over the top-level `client` block.
+    name: 'a per-api client block merges key-by-key over the top-level one',
     config: outdent`
       client:
         generators: [typescript, zod]
         errorMode: result
+        argsStyle: grouped
       apis:
         cafe:
           root: ./openapi.yaml
@@ -208,9 +209,11 @@ const cases: ConfigCase[] = [
     `,
     args: ['cafe'],
     status: 0,
-    contains: [{ file: 'out.ts', text: 'argsStyle: "flat"' }],
-    notContains: [{ file: 'out.ts', text: 'errorMode: "result"' }],
-    missingFiles: ['out.zod.ts'],
+    files: ['out.zod.ts'],
+    contains: [
+      { file: 'out.ts', text: 'argsStyle: "flat"' },
+      { file: 'out.ts', text: 'errorMode: "result"' },
+    ],
   },
   {
     name: 'a per-api block drives split output and extra generators',

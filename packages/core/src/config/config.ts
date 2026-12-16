@@ -183,8 +183,12 @@ export class Config {
 
     const { apis, ...rest } = this.resolvedConfig;
     const { root: _root, output: _output, ...aliasConfig } = apis[alias];
+    const client =
+      isPlainObject(rest.client) && isPlainObject(aliasConfig.client)
+        ? mergeClientConfig(rest.client, aliasConfig.client)
+        : aliasConfig.client ?? rest.client;
     return new Config(
-      { ...rest, ...aliasConfig },
+      { ...rest, ...aliasConfig, ...(client !== undefined ? { client } : {}) },
       {
         configPath: this.configPath,
         document: this.document,
@@ -504,4 +508,19 @@ export class Config {
       }
     }
   }
+}
+
+function mergeClientConfig(
+  base: Record<string, unknown>,
+  override: Record<string, unknown>
+): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(override)) {
+    if (value === undefined) continue;
+    merged[key] =
+      isPlainObject(merged[key]) && isPlainObject(value)
+        ? mergeClientConfig(merged[key], value)
+        : value;
+  }
+  return merged;
 }
