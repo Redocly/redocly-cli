@@ -162,10 +162,17 @@ describe('build-docs', () => {
     let entryUrl: string;
 
     beforeAll(async () => {
+      const files = new Map(
+        [
+          'protos/cafe/v1/cafe.proto',
+          'protos/cafe/v1/menu.proto',
+          'third_party/shop/v1/money.proto',
+        ].map((path) => [`/${path}`, readFileSync(join(folderPath, 'grpc-build-docs', path))])
+      );
       server = createServer((request, response) => {
-        const file = join(folderPath, 'grpc-build-docs', request.url ?? '');
-        if (existsSync(file)) {
-          response.end(readFileSync(file));
+        const file = files.get(request.url ?? '');
+        if (file) {
+          response.end(file);
         } else {
           response.writeHead(404).end();
         }
