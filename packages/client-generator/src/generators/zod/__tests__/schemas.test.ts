@@ -338,6 +338,17 @@ describe('renderZodModule — schemas that refer to themselves', () => {
     expect(out).toContain('children: z.array(z.lazy((): z.ZodType => TreeSchema))');
     expect(out).toContain('first: z.lazy(() => TreeLeafSchema).optional()');
   });
+
+  it('renders a long chain of refs without a cycle', () => {
+    const length = 20000;
+    const schemas: NamedSchemaModel[] = Array.from({ length }, (_, index) => ({
+      name: `Link${index}`,
+      schema: index === length - 1 ? string : { kind: 'ref', name: `Link${index + 1}` },
+    }));
+    const out = renderZodModule(apiModel({ schemas }));
+    expect(out).toContain('export const Link0Schema = z.lazy(() => Link1Schema);');
+    expect(out).not.toContain('z.ZodType');
+  });
 });
 
 describe('renderZodModule — operation validation surface', () => {

@@ -229,49 +229,37 @@ function referencedNames(schema: SchemaModel): string[] {
 }
 
 /**
- * For each schema that is part of a reference cycle: the schemas of that cycle declared
- * at or before it. Typing its refs to them as `z.ZodType` breaks every cycle once.
+ * For each schema, the schemas it refers to with a ref that closes a reference cycle.
+ * Typing those refs as `z.ZodType` breaks every cycle.
  */
-function cycleClosingRefs(schemas: ApiModel['schemas']): Map<string, SchemaNames> {
-  const position = new Map(schemas.map((named, index) => [named.name, index]));
-  const references = new Map(
-    schemas.map((named) => [
-      named.name,
-      referencedNames(named.schema).filter((name) => position.has(name)),
-    ])
-  );
-  const result = new Map<string, SchemaNames>();
-  const visitOrder = new Map<string, number>();
-  const lowLink = new Map<string, number>();
-  const stack: string[] = [];
-
-  // Tarjan's strongly connected components.
-  const visit = (name: string): number => {
-    const order = visitOrder.size;
-    visitOrder.set(name, order);
-    lowLink.set(name, order);
-    stack.push(name);
-    const targets = references.get(name) ?? [];
-    for (const target of targets) {
-      const seen = visitOrder.get(target);
-      const reached =
-        seen === undefined ? visit(target) : stack.includes(target) ? seen : undefined;
-      if (reached !== undefined) lowLink.set(name, Math.min(lowLink.get(name) ?? order, reached));
-    }
-    const low = lowLink.get(name) ?? order;
-    if (low === order) {
-      const cycle = stack.splice(stack.indexOf(name));
-      if (cycle.length > 1 || targets.includes(name)) {
-        for (const member of cycle) {
-          const own = position.get(member) ?? 0;
-          result.set(member, new Set(cycle.filter((other) => (position.get(other) ?? 0) <= own)));
-        }
+function cycleClosingRefs(schemas: ApiModel['schemas']): Map<string, Set<string>> {
+  const references = new Map(schemas.map((named) => [named.name, referencedNames(named.schema)]));
+  const closing = new Map<string, Set<string>>();
+  const open = new Set<string>();
+  const done = new Set<string>();
+  for (const root of schemas) {
+    if (done.has(root.name)) continue;
+    const path = [{ name: root.name, next: 0 }];
+    open.add(root.name);
+    while (path.length > 0) {
+      const frame = path[path.length - 1];
+      const targets = references.get(frame.name) ?? [];
+      if (frame.next === targets.length) {
+        open.delete(frame.name);
+        done.add(frame.name);
+        path.pop();
+        continue;
+      }
+      const target = targets[frame.next++];
+      if (open.has(target)) {
+        closing.set(frame.name, (closing.get(frame.name) ?? new Set<string>()).add(target));
+      } else if (!done.has(target) && references.has(target)) {
+        open.add(target);
+        path.push({ name: target, next: 0 });
       }
     }
-    return low;
-  };
-  for (const named of schemas) if (!visitOrder.has(named.name)) visit(named.name);
-  return result;
+  }
+  return closing;
 }
 
 /**
