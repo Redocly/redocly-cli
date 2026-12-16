@@ -1,5 +1,11 @@
 # @redocly/openapi-core
 
+## 2.94.0
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not check the `x-tagGroups` extension in OpenAPI 3.1 and 3.2 descriptions.
+
 ## 2.93.0
 
 ### Patch Changes
