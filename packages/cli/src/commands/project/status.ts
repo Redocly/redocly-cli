@@ -27,7 +27,6 @@ export type ProjectStatusArgv = {
   json?: boolean;
 };
 
-// The result fields of the CLI contract that are known when the command ends.
 type StatusFields = {
   login?: {
     loggedIn: boolean;
@@ -105,7 +104,6 @@ async function readStatus(
     fields.publishState = 'unpublished';
     return;
   }
-  // The state cannot be read without a login.
   if (!credentials) {
     return;
   }

@@ -14,7 +14,6 @@ import type { Entrypoint } from '../../types.js';
 import { getAliasOrPath } from '../../utils/miscellaneous.js';
 import { notLoggedInMessage, runGit } from './utils.js';
 
-// The error codes of the CLI contract that `project publish` and `project status` give.
 export type ErrorCode =
   | 'PREVIEW_NOT_AVAILABLE'
   | 'PROJECT_REQUIRED'
@@ -39,7 +38,6 @@ export type ErrorCode =
   | 'PUBLISH_SUPERSEDED'
   | 'WAIT_TIMEOUT';
 
-// An API problem code that `ErrorCode` does not list passes through unchanged.
 type OutputErrorCode = ErrorCode | (string & {});
 
 export type OutputError = { code: OutputErrorCode; message: string; retryAfterSeconds?: number };
@@ -55,12 +53,9 @@ export type ProjectField = {
   repositoryUrl?: string;
 };
 
-// `[path]` of `project publish` and `project status`.
 export type PublishInput = {
   kind: 'folder' | 'file' | 'alias';
-  // The docs folder, or the folder of the API description.
   folder: string;
-  // Set for a single API description file or an API alias of redocly.yaml.
   api?: Entrypoint;
 };
 
@@ -98,7 +93,6 @@ const API_DESCRIPTION_KEYS = ['openapi', 'swagger', 'asyncapi', 'arazzo'];
 export const DENIED_NAME =
   /^(\.git|node_modules|\.redocly|\.env|\.env\..*|.*\.pem|.*\.key|\.DS_Store|\.npmrc|\.netrc|\.pypirc|id_rsa.*|id_ed25519.*|.*\.p12|.*\.pfx|credentials\.json|.*\.kdbx)$/;
 
-// The code for an API error without a problem code.
 const STATUS_CODES: Partial<Record<number, ErrorCode>> = {
   400: 'INVALID_ARGUMENTS',
   403: 'NOT_ALLOWED',
@@ -150,7 +144,6 @@ function checkDocsFolder(folder: string, inputPath: string) {
   }
 }
 
-// Why `folder` is not a docs folder; undefined when it is one.
 function whyNotDocsFolder(folder: string): string | undefined {
   const names = readdirSync(folder);
   if (names.includes('redocly.yaml')) {
@@ -169,7 +162,6 @@ function whyNotDocsFolder(folder: string): string | undefined {
   return 'it has no redocly.yaml, Markdown file or API description';
 }
 
-// A docs subfolder or an API description in `folder`.
 function findDocs(folder: string): string | undefined {
   const entries = readdirSync(folder, { withFileTypes: true }).filter(
     (entry) => !DENIED_NAME.test(entry.name)
@@ -195,7 +187,6 @@ function isApiDescription(file: string): boolean {
   }
 }
 
-// Whether `folder` is in a checkout of a Redocly-hosted project, made by `redocly project clone`.
 export async function isProjectClone(folder: string): Promise<boolean> {
   if (!isInGitRepository(folder)) {
     return false;
@@ -216,7 +207,6 @@ export function isInGitRepository(folder: string): boolean {
   }
 }
 
-// The failure for an error of an API call. Throws again an error that did not come from the API.
 export function apiFailure(
   error: unknown,
   credentials: PlatformCredentials,

@@ -20,18 +20,14 @@ const WAIT_TIMEOUT_MS = 10 * 60 * 1000;
 export type PublishClientOptions = PlatformCredentials & {
   platformUrl: string;
   version?: string;
-  // Sent as `x-redocly-anonymous-id` for attribution.
   anonymousId?: string;
 };
 
 export type PublishFile = {
-  // Relative to the published folder, with `/` separators.
   path: string;
   content: Buffer;
 };
 
-// The project with this slug in the organizations of the caller.
-// Throws `PlatformApiError` with status 404 when there is none.
 export async function findProjectBySlug({
   slug,
   ...options
@@ -61,7 +57,6 @@ export async function findProjectBySlug({
   };
 }
 
-// The state of production and whether this caller may publish to it.
 export async function getProjectStatus({
   organization,
   project,
@@ -70,11 +65,8 @@ export async function getProjectStatus({
   return createApis(options).publishes.getProjectStatus(organization, project);
 }
 
-// Uploads `files` as a full snapshot of production. Before it sends a file, it refuses what the API
-// would refuse, with the `PlatformApiError` the API would give: `GIT_CONNECTED` with `repositoryUrl`,
-// `NOT_ALLOWED`, and `UPLOAD_TOO_LARGE` when the compressed files are over the limits of the project.
-// Sends the create call again after a `503` or a lost connection, at most 2 times.
-// The call is idempotent: the same files on an unchanged head return the same publish.
+// Sends the create call again after a `503` or a lost connection, at most 2 times: the same files on
+// an unchanged head return the same publish.
 export async function createPublish({
   organization,
   project,
@@ -138,9 +130,8 @@ function checkUploadSize(
   }
 }
 
-// Polls the publish every 3 seconds, or after `Retry-After` when rate limited or unavailable, until it
-// is not `building` or 10 minutes have passed. A `503` or a lost connection does not end the wait.
-// Returns the last publish read: still `building` after 10 minutes.
+// Polls until the publish is not `building` or 10 minutes have passed; a `503` or a lost connection
+// does not end the wait.
 export async function waitForPublish({
   organization,
   project,

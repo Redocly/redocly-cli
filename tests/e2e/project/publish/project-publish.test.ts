@@ -313,7 +313,7 @@ async function statusJson(args: string[], env?: Record<string, string>) {
 }
 
 describe('project publish', () => {
-  test('is hidden in the help of the project command', async () => {
+  test('is not listed in the help of the project command', async () => {
     const { stdout } = await runCli(['project', '--help']);
 
     expect(stdout).toContain('clone');

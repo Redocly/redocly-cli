@@ -56,10 +56,8 @@ const FAILURE_CODES: Record<NonNullable<PublishResponse['failure']>['reason'], E
   deployment: 'DEPLOY_FAILED',
 };
 
-// The name of the bundled API description in the snapshot of a single-file publish.
 const BUNDLED_API_FILE = 'index.yaml';
 
-// The result fields of the CLI contract that are known when the command ends.
 type PublishFields = Partial<ReturnType<typeof publishFields>> & {
   skipped?: { count: number; files: string[] };
   project?: ProjectField;
@@ -71,9 +69,7 @@ type PublishOutput = PublishFields & {
   humanAction?: PublishFailure['details']['humanAction'];
 };
 
-// Uploads a docs folder, or a single API description bundled into `index.yaml`, as a full snapshot
-// to production, and with `--wait` follows the build.
-// The exit code is 0 for `ok: true`, 2 when a person must act, and 1 otherwise.
+// Exits 0 for `ok: true`, 2 when a person must act, and 1 otherwise.
 export async function handleProjectPublish({
   argv,
   config,
@@ -103,7 +99,6 @@ export async function handleProjectPublish({
   }
 }
 
-// Adds the result fields to `fields` as soon as they are known, so that a failure reports them too.
 async function publish(
   argv: ProjectPublishArgv,
   config: Config,
@@ -183,7 +178,6 @@ async function publish(
   }
 }
 
-// The files of the snapshot of a docs folder. Adds the files that the upload filter left out to `fields`.
 async function readFolder(folder: string, fields: PublishFields): Promise<PublishFile[]> {
   const isInRepository = isInGitRepository(folder);
   const { files, skipped } = await collectFiles(folder, isInRepository);
@@ -202,7 +196,6 @@ async function readFolder(folder: string, fields: PublishFields): Promise<Publis
   return files.map((file) => ({ path: file, content: readFileSync(path.join(folder, file)) }));
 }
 
-// The snapshot of a single API description: the bundle that `redocly bundle` makes, as `index.yaml`.
 async function bundleApi(api: Entrypoint, config: Config) {
   const result = await bundle({ ref: api.path, config: config.forAlias(api.alias) }).catch(
     (error: Error) => {
@@ -219,7 +212,6 @@ async function bundleApi(api: Entrypoint, config: Config) {
       `${formatPath(api.path)} does not bundle: ${errors.map((problem) => problem.message).join(' ')}`
     );
   }
-  // Every file that the bundler read, the root file included.
   const hasExternalRefs = result.fileDependencies.size > 1;
   // `sortTopLevelKeys` takes every kind of API description; the cast only satisfies its parameter type.
   const content = dumpBundle(sortTopLevelKeys(result.bundle.parsed as Oas3Definition), 'yaml');
@@ -227,9 +219,7 @@ async function bundleApi(api: Entrypoint, config: Config) {
   return { files: [{ path: BUNDLED_API_FILE, content: Buffer.from(content) }], hasExternalRefs };
 }
 
-// The files to upload and the skipped files and folders, relative to `folder` with `/` separators.
-// In a Git repository, Git decides which files its ignore rules exclude. Outside one, the
-// `.gitignore` files in `folder` and below apply as Git would apply them.
+// In a Git repository, Git decides which files its ignore rules exclude.
 async function collectFiles(folder: string, isInRepository: boolean) {
   const notIgnored = isInRepository ? await listNotIgnoredFiles(folder) : undefined;
   const files: string[] = [];
