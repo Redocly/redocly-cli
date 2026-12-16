@@ -131,7 +131,7 @@ async function loadDefinition(
 }
 
 function isProtoRef(ref: string): boolean {
-  return /\.proto$/i.test(isAbsoluteUrl(ref) ? new URL(ref).pathname : ref);
+  return /\.proto$/i.test(isAbsoluteUrl(ref) && URL.canParse(ref) ? new URL(ref).pathname : ref);
 }
 
 async function loadProtoDefinition(
@@ -148,9 +148,11 @@ async function loadProtoDefinition(
     read: (file) =>
       resolver
         .loadExternalRef(
-          isAbsoluteUrl(layout.root)
-            ? new URL(file, layout.root).href
-            : path.join(layout.root, file)
+          file === layout.entry
+            ? apiRef
+            : isAbsoluteUrl(layout.root)
+              ? new URL(file, layout.root).href
+              : path.join(layout.root, file)
         )
         .then(
           (source) => source.body,

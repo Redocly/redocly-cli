@@ -160,6 +160,7 @@ describe('build-docs', () => {
     const testPath = join(folderPath, 'remote-grpc-build-docs');
     let server: Server;
     let entryUrl: string;
+    const requests: string[] = [];
 
     beforeAll(async () => {
       const files = new Map(
@@ -170,7 +171,8 @@ describe('build-docs', () => {
         ].map((path) => [`/${path}`, readFileSync(join(folderPath, 'grpc-build-docs', path))])
       );
       server = createServer((request, response) => {
-        const file = files.get(request.url ?? '');
+        requests.push(request.url ?? '');
+        const file = files.get(new URL(request.url ?? '', 'http://127.0.0.1').pathname);
         if (file) {
           response.end(file);
         } else {
@@ -197,6 +199,13 @@ describe('build-docs', () => {
 
       const output = readFileSync(join(testPath, 'redoc-static.html'), 'utf8');
       expect(output).toContain('"path":"third_party/shop/v1/money.proto"');
+    });
+
+    test('keeps the query of the entry URL', async () => {
+      const args = getParams(indexEntryPoint, ['build-docs', `${entryUrl}?ref=main`]);
+      await runCommandAsync('node', args, { testPath });
+
+      expect(requests).toContain('/protos/cafe/v1/cafe.proto?ref=main');
     });
   });
 
