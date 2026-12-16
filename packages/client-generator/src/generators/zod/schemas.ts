@@ -315,13 +315,18 @@ function stronglyConnected(names: string[], edges: Edges): string[][] {
   return [...groups.values()];
 }
 
+// tsc expands the type of a `z.lazy` ref in place, so in a cycle the inferred type of one
+// schema repeats the types of the others. Past a few thousand repeats tsc fails (TS2589,
+// and TS7056 under `declaration`); this limit stays well below that.
+const MAX_CYCLE_EXPANSION = 500;
+
 /**
  * For each schema in a reference cycle, how it emits the refs of that cycle.
  *
  * A schema whose only cycle is a ref to itself in an object property reads that ref as
- * the bare const in a getter, and tsc infers its full type. In a cycle of several schemas
- * the inferred types grow past the limits of tsc (TS2589, TS7056), and a ref outside a
- * property has no place for a getter: there the closing refs are typed as `z.ZodType`.
+ * the bare const in a getter, and tsc infers its full type. In every other cycle the
+ * closing refs are typed as `z.ZodType`, and so is each further ref that would expand the
+ * inferred type past `MAX_CYCLE_EXPANSION`.
  */
 function cycleRefs(schemas: ApiModel['schemas']): Map<string, CycleRefs> {
   const names = schemas.map((named) => named.name);
@@ -338,13 +343,36 @@ function cycleRefs(schemas: ApiModel['schemas']): Map<string, CycleRefs> {
   for (const group of stronglyConnected(names, references)) {
     const [first] = group;
     if (group.length === 1 && !references.get(first)?.includes(first)) continue;
-    const direct = group.length === 1 && !selfOutsideProperty.has(first);
-    for (const name of group) {
-      cycles.set(name, {
-        names: direct ? new Set(group) : (closing.get(name) ?? new Set()),
-        direct,
-      });
+    if (group.length === 1 && !selfOutsideProperty.has(first)) {
+      cycles.set(first, { names: new Set(group), direct: true });
+      continue;
     }
+    const inGroup = new Set(group);
+    const untyped = new Map(group.map((name) => [name, new Set(closing.get(name))]));
+    const typed: Edges = new Map(
+      group.map((name) => [
+        name,
+        (references.get(name) ?? []).filter(
+          (target) => inGroup.has(target) && !untyped.get(name)?.has(target)
+        ),
+      ])
+    );
+    const expansion = new Map<string, number>();
+    walk(group, typed, {
+      done: (name) => {
+        let size = 1;
+        const targets = typed.get(name) ?? [];
+        for (const target of new Set(targets)) {
+          const repeats = targets.filter((other) => other === target).length;
+          const cost = repeats * (expansion.get(target) ?? 1);
+          if (size + cost > MAX_CYCLE_EXPANSION) untyped.get(name)?.add(target);
+          else size += cost;
+        }
+        expansion.set(name, size);
+      },
+    });
+    for (const name of group)
+      cycles.set(name, { names: untyped.get(name) ?? new Set(), direct: false });
   }
   return cycles;
 }

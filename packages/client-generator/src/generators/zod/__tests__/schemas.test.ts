@@ -362,6 +362,25 @@ describe('renderZodModule — schemas that refer to themselves', () => {
     );
   });
 
+  it('types further refs as z.ZodType when a cycle would expand the inferred type too far', () => {
+    const ring = 6;
+    const schemas: NamedSchemaModel[] = Array.from({ length: ring }, (_, index) => ({
+      name: `Ring${index}`,
+      schema: {
+        kind: 'object',
+        properties: ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => ({
+          name,
+          schema: { kind: 'ref', name: `Ring${(index + 1) % ring}` },
+          required: false,
+        })),
+      },
+    }));
+    const out = renderZodModule(apiModel({ schemas }));
+    expect(out).toContain('a: z.lazy(() => Ring1Schema).optional()');
+    expect(out).toContain('a: z.lazy((): z.ZodType => Ring2Schema).optional()');
+    expect(out).toContain('a: z.lazy((): z.ZodType => Ring0Schema).optional()');
+  });
+
   it('renders a long chain of refs without a cycle', () => {
     const length = 20000;
     const schemas: NamedSchemaModel[] = Array.from({ length }, (_, index) => ({

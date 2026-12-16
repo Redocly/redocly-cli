@@ -94,3 +94,70 @@ components:
         - type: array
           items:
             $ref: '#/components/schemas/JsonValue'
+    # A cycle whose inferred type would repeat the other schemas too many times for tsc.
+    Ring0:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring1' },
+          b: { $ref: '#/components/schemas/Ring1' },
+          c: { $ref: '#/components/schemas/Ring1' },
+          d: { $ref: '#/components/schemas/Ring1' },
+          e: { $ref: '#/components/schemas/Ring1' },
+          f: { $ref: '#/components/schemas/Ring1' },
+        }
+    Ring1:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring2' },
+          b: { $ref: '#/components/schemas/Ring2' },
+          c: { $ref: '#/components/schemas/Ring2' },
+          d: { $ref: '#/components/schemas/Ring2' },
+          e: { $ref: '#/components/schemas/Ring2' },
+          f: { $ref: '#/components/schemas/Ring2' },
+        }
+    Ring2:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring3' },
+          b: { $ref: '#/components/schemas/Ring3' },
+          c: { $ref: '#/components/schemas/Ring3' },
+          d: { $ref: '#/components/schemas/Ring3' },
+          e: { $ref: '#/components/schemas/Ring3' },
+          f: { $ref: '#/components/schemas/Ring3' },
+        }
+    Ring3:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring4' },
+          b: { $ref: '#/components/schemas/Ring4' },
+          c: { $ref: '#/components/schemas/Ring4' },
+          d: { $ref: '#/components/schemas/Ring4' },
+          e: { $ref: '#/components/schemas/Ring4' },
+          f: { $ref: '#/components/schemas/Ring4' },
+        }
+    Ring4:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring5' },
+          b: { $ref: '#/components/schemas/Ring5' },
+          c: { $ref: '#/components/schemas/Ring5' },
+          d: { $ref: '#/components/schemas/Ring5' },
+          e: { $ref: '#/components/schemas/Ring5' },
+          f: { $ref: '#/components/schemas/Ring5' },
+        }
+    Ring5:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring0' },
+          b: { $ref: '#/components/schemas/Ring0' },
+          c: { $ref: '#/components/schemas/Ring0' },
+          d: { $ref: '#/components/schemas/Ring0' },
+          e: { $ref: '#/components/schemas/Ring0' },
+          f: { $ref: '#/components/schemas/Ring0' },
+        }
