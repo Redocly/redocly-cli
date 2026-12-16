@@ -3174,6 +3174,16 @@ describe('loadConfig', () => {
       });
     });
 
+    it('should resolve the file options of a decorator in an extends file from the folder of that file', async () => {
+      const { resolvedConfig } = await loadConfig({
+        configPath: path.join(`${fixtureDir}-extends`, 'redocly.yaml'),
+      });
+
+      expect(resolvedConfig.decorators).toEqual({
+        'info-description-override': { filePath: 'shared/docs/info.md' },
+      });
+    });
+
     it('should load an API named after a key that every object inherits', async () => {
       const { resolvedConfig } = await createConfig(`apis:\n  valueOf:\n    root: ./openapi.yaml`);
 

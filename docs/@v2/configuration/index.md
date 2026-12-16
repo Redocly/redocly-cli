@@ -261,21 +261,14 @@ mockServer:
 ```
 
 File paths in a referenced file are relative to that file.
-This covers the paths that Redocly CLI reads, including the file options of the built-in decorators and preprocessors.
-It also covers the file path options of Redocly projects, such as the pages of the navigation, the logo and the favicon, in a product version that loads the config with this version of `@redocly/openapi-core`.
+This covers the paths that Redocly CLI reads, such as the `root` and `output` of an API, and the file options of the built-in decorators and preprocessors.
+In a file listed in [`extends`](./extends.md), the file options of the built-in decorators and preprocessors are relative to that file too.
 The options of decorators from plugins and the paths to custom generators are an exception: they stay relative to the root `redocly.yaml`.
 Glob patterns, the paths that are relative to the working directory and the paths in a file referenced by URL stay as written.
-
-A `srcSet` value is a list of paths separated by commas, each with an optional name after it, such as `./logo.svg light, ./logo-dark.svg dark`.
-Each path in the list that ends with an image file extension, such as `.svg` or `.png`, is relative to that file too.
-The `icon` of a navigation or breadcrumb item follows the same rule, so an `icon` that is an icon name stays as written.
-A `srcSet` or `icon` path that contains a space also stays as written.
-So does a value that contains a `data:` URL.
-The paths of navigation items below the second level of nesting stay as written.
-
 A value that starts with `/` or with `{{`, such as an environment variable, also stays as written.
-So does the `content` of an `seo.meta` item.
-In `page`, start a link to a route, such as `/apis/`, with `/`: without it, the value becomes a file path.
+
+Redocly projects read more file paths from `redocly.yaml`, such as the pages of the navigation, the logo and the favicon.
+The [configuration options of Redocly projects](https://redocly.com/docs/realm/config#paths-in-a-referenced-file) describe how those paths are resolved.
 
 {% admonition type="info" %}
 When using the `push` command with a config file that includes `$ref`s, all referenced files are explicitly uploaded using the `--files` option.
