@@ -156,6 +156,19 @@ describe('build-docs', () => {
     );
   });
 
+  test('rejects grpc.importPaths that is not a string or an array of strings', async () => {
+    const testPath = join(folderPath, 'grpc-build-docs');
+    const args = getParams(indexEntryPoint, [
+      'build-docs',
+      'protos/cafe/v1/cafe.proto',
+      '--grpc={"importPaths":{"a":"third_party"}}',
+    ]);
+    const result = getCommandOutput(args, { testPath });
+    expect(result).toContain(
+      'Expected grpc.importPaths to be a string or an array of strings, got: {"a":"third_party"}'
+    );
+  });
+
   describe('build docs for a remote gRPC description', () => {
     const testPath = join(folderPath, 'remote-grpc-build-docs');
     let server: Server;
@@ -170,13 +183,18 @@ describe('build-docs', () => {
           'third_party/shop/v1/money.proto',
         ].map((path) => [`/${path}`, readFileSync(join(folderPath, 'grpc-build-docs', path))])
       );
+      const statuses = new Map([
+        ['private', 401],
+        ['broken', 500],
+      ]);
       server = createServer((request, response) => {
         requests.push(request.url ?? '');
-        const file = files.get(new URL(request.url ?? '', 'http://127.0.0.1').pathname);
+        const { pathname } = new URL(request.url ?? '', 'http://127.0.0.1');
+        const file = files.get(pathname);
         if (file) {
           response.end(file);
         } else {
-          response.writeHead(404).end();
+          response.writeHead(statuses.get(pathname.split('/')[1]) ?? 404).end();
         }
       });
       server.listen(0, '127.0.0.1');
@@ -206,6 +224,27 @@ describe('build-docs', () => {
       await runCommandAsync('node', args, { testPath });
 
       expect(requests).toContain('/protos/cafe/v1/cafe.proto?ref=main');
+    });
+
+    test('reports why the entry file did not load', async () => {
+      const privateUrl = entryUrl.replace('/protos/', '/private/');
+      const args = getParams(indexEntryPoint, ['build-docs', privateUrl]);
+      const result = await runCommandAsync('node', args, { testPath });
+
+      expect(result).toContain(`Failed to load ${privateUrl}: 401 Unauthorized`);
+    });
+
+    test('reports why an import did not load', async () => {
+      const args = getParams(indexEntryPoint, [
+        'build-docs',
+        entryUrl,
+        '--grpc.importPaths=../../../broken',
+      ]);
+      const result = await runCommandAsync('node', args, { testPath });
+
+      expect(result).toContain(
+        `Failed to load ${new URL('/broken/cafe/v1/menu.proto', entryUrl).href}: 500 Internal Server Error`
+      );
     });
   });
 

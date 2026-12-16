@@ -8,7 +8,9 @@ import {
   HandledError,
   isAbsoluteUrl,
   isGraphqlRef,
+  isProtoRef,
   logger,
+  ResolveError,
   type SpecMajorVersion,
 } from '@redocly/openapi-core';
 import { cyan } from 'colorette';
@@ -56,7 +58,7 @@ export const handlerBuildCommand = async ({
     : undefined;
   const { definition, specType } = await (
     grpcOptions
-      ? loadProtoDefinition(apiRef, grpcOptions.importPaths, aliasConfig)
+      ? loadProtoDefinition(apiRef, grpcOptions.importPaths, aliasConfig, collectSpecData)
       : loadDefinition(apiRef, aliasConfig, collectSpecData)
   ).catch((error) => handleError(error, apiRef));
   for (const optionsKey of ['openapi', 'asyncapi', 'graphql', 'grpc'] as const) {
@@ -130,38 +132,47 @@ async function loadDefinition(
   }
 }
 
-function isProtoRef(ref: string): boolean {
-  return /\.proto$/i.test(isAbsoluteUrl(ref) && URL.canParse(ref) ? new URL(ref).pathname : ref);
-}
-
 async function loadProtoDefinition(
   apiRef: string,
   importPaths: unknown,
-  config: Config
+  config: Config,
+  collectSpecData?: CollectSpecData
 ): Promise<{ definition: Record<string, unknown>; specType: SpecType }> {
-  const layout = protoLayout(apiRef, [importPaths ?? []].flat().map(String), config.configPath);
+  const folders = [importPaths ?? []].flat();
+  if (!folders.every((folder): folder is string => typeof folder === 'string')) {
+    throw new HandledError(
+      `Expected grpc.importPaths to be a string or an array of strings, got: ${JSON.stringify(importPaths)}`
+    );
+  }
+  const layout = protoLayout(apiRef, folders, config.configPath);
   const resolver = new BaseResolver(config.resolve);
   const missing: string[] = [];
   const definition = await parseProto({
     entry: layout.entry,
     importPaths: [...layout.importPaths, ''],
-    read: (file) =>
-      resolver
-        .loadExternalRef(
-          file === layout.entry
-            ? apiRef
-            : isAbsoluteUrl(layout.root)
-              ? new URL(file, layout.root).href
-              : path.join(layout.root, file)
-        )
-        .then(
-          (source) => source.body,
-          () => undefined
-        ),
+    read: async (file) => {
+      if (file === layout.entry) {
+        const source = await resolver.loadExternalRef(apiRef);
+        collectSpecData?.({ source });
+        return source.body;
+      }
+      const ref = isAbsoluteUrl(layout.root)
+        ? new URL(file, layout.root).href
+        : path.join(layout.root, file);
+      return resolver.loadExternalRef(ref).then(
+        (source) => source.body,
+        (error: ResolveError) => {
+          if (isMissingFile(error.originalError, ref)) return undefined;
+          throw error;
+        }
+      );
+    },
     onMissingImport: ({ message }) => missing.push(message),
     onAmbiguousImport: ({ message }) => logger.warn(`${message}\n`),
   }).catch((error: Error) => {
-    throw new HandledError(`Failed to parse API description at ${apiRef}:\n\n  - ${error.message}`);
+    throw error instanceof ResolveError
+      ? error
+      : new HandledError(`Failed to parse API description at ${apiRef}:\n\n  - ${error.message}`);
   });
   if (missing.length > 0) {
     throw new HandledError(
@@ -206,4 +217,8 @@ function isOutside(paths: typeof path, folder: string, target: string): boolean 
   return (
     fromFolder === '..' || fromFolder.startsWith(`..${paths.sep}`) || paths.isAbsolute(fromFolder)
   );
+}
+
+function isMissingFile(error: NodeJS.ErrnoException, ref: string): boolean {
+  return error.code === 'ENOENT' || error.message.startsWith(`Failed to load ${ref}: 404 `);
 }
