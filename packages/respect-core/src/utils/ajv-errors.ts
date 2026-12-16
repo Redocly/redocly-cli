@@ -1,4 +1,4 @@
-import type { JSONSchemaType } from '@redocly/ajv/dist/2020.js';
+import type { JSONSchemaType } from '@redocly/openapi-core';
 import betterAjvErrors from 'better-ajv-errors';
 
 import { RESET_ESCAPE_CODE } from '../modules/logger-output/helpers.js';

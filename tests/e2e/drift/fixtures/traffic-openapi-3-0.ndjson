@@ -1,0 +1,2 @@
+{"request":{"method":"GET","url":"https://api.cafe.redocly.com/menu","headers":{"host":"api.cafe.redocly.com"}},"response":{"status":200,"headers":{"content-type":"application/json"},"body":"{\"object\":\"list\",\"items\":[{\"name\":\"Espresso\",\"description\":null,\"volume\":30}]}"}}
+{"request":{"method":"GET","url":"https://api.cafe.redocly.com/menu","headers":{"host":"api.cafe.redocly.com"}},"response":{"status":200,"headers":{"content-type":"application/json"},"body":"{\"object\":\"list\",\"items\":[{\"name\":\"Empty cup\",\"description\":null,\"volume\":0}]}"}}

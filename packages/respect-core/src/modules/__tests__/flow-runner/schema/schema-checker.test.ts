@@ -141,6 +141,7 @@ describe('checkSchema', () => {
     options: {
       logger,
     },
+    $sourceDescriptions: { cats: { openapi: '3.1.0' } },
   } as unknown as TestContext;
 
   it('should check expectation from test case description', () => {
@@ -278,6 +279,7 @@ describe('checkSchema', () => {
         },
       } as unknown as StepCallContext,
       descriptionOperation: {
+        descriptionName: 'cats',
         responses: {
           '200': {
             description: 'Successful operation.',
@@ -486,12 +488,7 @@ describe('checkSchema', () => {
     `);
   });
 
-  it('should catch ajvStrict.compile error', () => {
-    // oxlint-disable-next-line typescript/no-require-imports
-    vi.spyOn(require('@redocly/ajv/dist/2020').prototype, 'compile').mockImplementationOnce(() => {
-      throw new Error('ajvStrict.compile error');
-    });
-
+  it('should report a schema that Ajv cannot compile', () => {
     const result = checkSchema({
       stepCallCtx: {
         $request: {
@@ -526,7 +523,15 @@ describe('checkSchema', () => {
         },
         $outputs: {},
       } as unknown as StepCallContext,
-      descriptionOperation,
+      descriptionOperation: {
+        ...descriptionOperation,
+        responses: {
+          '200': {
+            description: 'successful operation',
+            content: { 'application/json': { schema: { type: 'array', minItems: 'one' } } },
+          },
+        },
+      },
       ctx,
       ajvContext: { apiContext: 'response' },
     });
@@ -548,7 +553,7 @@ describe('checkSchema', () => {
         severity: 'error',
       },
       {
-        message: 'Ajv error: ajvStrict.compile error',
+        message: 'Ajv error: minItems value must be ["number"]',
         name: CHECKS.SCHEMA_CHECK,
         passed: false,
         severity: 'error',
@@ -889,6 +894,7 @@ describe('checkSchema', () => {
           },
         } as unknown as StepCallContext,
         descriptionOperation: {
+          descriptionName: 'cats',
           responses: {
             '200': {
               description: 'Menu item photo retrieved successfully.',
