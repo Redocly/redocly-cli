@@ -1,9 +1,14 @@
-import Ajv, {
+import {
+  createAjv,
+  detectSpec,
+  getAjvDialect,
+  isPlainObject,
+  toAjvSchema,
+  type AjvContext,
+  type AjvOptions,
+  type AjvValidateFunction,
   type JSONSchemaType,
-  type Context as AjvContext,
-  type ValidateFunction,
-} from '@redocly/ajv/dist/2020.js';
-import { isPlainObject, toAjvSchema } from '@redocly/openapi-core';
+} from '@redocly/openapi-core';
 import { blue, dim, red, green } from 'colorette';
 
 import {
@@ -13,7 +18,6 @@ import {
   type TestContext,
 } from '../../../types.js';
 import { printErrors as printAjvErrors } from '../../../utils/ajv-errors.js';
-import { addRespectFormats } from '../../../utils/ajv-formats.js';
 import { CHECKS } from '../../checks/index.js';
 import {
   contentTypeMatchesPattern,
@@ -21,33 +25,20 @@ import {
   getResponseSchema,
 } from '../../description-parser/index.js';
 
-const ajvOptions = {
-  schemaId: '$id',
-  meta: true,
-  allErrors: true,
-  strictSchema: false,
-  inlineRefs: false,
-  validateSchema: false,
-  discriminator: true,
-  allowUnionTypes: true,
-  validateFormats: true,
-  // Without it, `98.8` fails `multipleOf: 0.1` because of floating point division.
-  multipleOfPrecision: 6,
-  passContext: true,
-  logger: false,
-  verbose: true,
-  defaultUnevaluatedProperties: false,
-};
-const ajvStrict = new (Ajv as any)(ajvOptions);
+// The options are the ones of the lint rules that check examples; `verbose` adds the data that the printed errors need.
+const createAjvByDialect = (options?: AjvOptions) => ({
+  '2020': createAjv('2020', { verbose: true, ...options }),
+  draft4: createAjv('draft4', { verbose: true, ...options }),
+});
+// Ajv keeps a compiled schema together with the default it was compiled with, so each default has its own instances.
+const ajvStrict = createAjvByDialect({ defaultUnevaluatedProperties: false });
+const ajvAllowingAdditionalProperties = createAjvByDialect();
 // Header values are strings, so they are coerced to the type in their schema, for example `10` to an integer.
-const ajvHeaders = new (Ajv as any)({ ...ajvOptions, coerceTypes: 'array' });
-for (const ajv of [ajvStrict, ajvHeaders]) {
-  addRespectFormats(ajv);
-}
+const ajvHeaders = createAjvByDialect({ coerceTypes: 'array' });
 // A header schema is compiled once per header name, since the name is part of the wrapper schema.
 const headerValidators = new WeakMap<
   object,
-  Map<string, { schema: object; validate: ValidateFunction }>
+  Map<string, { schema: object; validate: AjvValidateFunction }>
 >();
 
 // Ajv keeps a compiled schema by the object it gets, so a schema is converted only once per target.
@@ -89,6 +80,14 @@ export function checkSchema({
   return checks;
 }
 
+// The dialect follows the OpenAPI version of the source description, as in the lint rules that check examples.
+function getSchemaDialect(
+  descriptionOperation: DescriptionChecks['descriptionOperation'],
+  ctx: TestContext
+) {
+  return getAjvDialect(detectSpec(ctx.$sourceDescriptions[descriptionOperation.descriptionName]));
+}
+
 function checkSchemaFromDescription({
   checks,
   descriptionOperation,
@@ -106,7 +105,11 @@ function checkSchemaFromDescription({
     : undefined;
 
   if (schemaFromDescription) {
+    const isBinary = resultBody instanceof ArrayBuffer;
     try {
+      // A binary body is checked as a string of octets, as `type: string, format: binary` describes it.
+      // The `latin1` decoder (windows-1252) maps each octet to one character, so `maxLength` counts octets.
+      const body = isBinary ? new TextDecoder('latin1').decode(resultBody) : resultBody;
       const target = ajvContext?.apiContext;
       const convertedSchemas = ajvSchemas[target ?? 'none'];
       // A boolean schema has nothing to convert.
@@ -114,12 +117,20 @@ function checkSchemaFromDescription({
         convertedSchemas.set(schemaFromDescription, toAjvSchema(schemaFromDescription, { target }));
       }
       const schema = convertedSchemas.get(schemaFromDescription) ?? schemaFromDescription;
-      const validate = ajvStrict.compile(schema as JSONSchemaType<unknown>);
+      const ajv = ctx.options.allowAdditionalProperties
+        ? ajvAllowingAdditionalProperties
+        : ajvStrict;
+      const dialect = getSchemaDialect(descriptionOperation, ctx);
+      const validate = ajv[dialect].compile(schema as JSONSchemaType<unknown>);
       checks.push({
         name: CHECKS.SCHEMA_CHECK,
-        passed: validate.call(ajvContext, resultBody),
+        passed: validate.call(ajvContext, body),
         message: validate.errors
-          ? printAjvErrors(schema as JSONSchemaType<unknown>, resultBody, validate.errors)
+          ? printAjvErrors(
+              schema as JSONSchemaType<unknown>,
+              isBinary ? `[Binary: ${resultBody.byteLength} bytes]` : body,
+              validate.errors
+            )
           : '',
         severity: ctx.severity['SCHEMA_CHECK'],
       });
@@ -253,7 +264,8 @@ function checkResponseHeadersFromDescription({
           type: 'object',
           properties: { [name]: toAjvSchema(header.schema, { target: 'response' }) },
         };
-        validator = { schema, validate: ajvHeaders.compile(schema) };
+        const dialect = getSchemaDialect(descriptionOperation, ctx);
+        validator = { schema, validate: ajvHeaders[dialect].compile(schema) };
         validators.set(name, validator);
       }
       // Ajv coerces only values inside an object, so the header value is wrapped in one.

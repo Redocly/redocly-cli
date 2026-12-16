@@ -1,5 +1,52 @@
 # @redocly/respect-core
 
+## 2.94.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.94.0.
+
+## 2.93.0
+
+### Minor Changes
+
+- Added the `--allow-additional-properties` option to the `respect` command, and the `allowAdditionalProperties` option to the `run` function of `@redocly/respect-core`.
+  With the option, the schema check accepts response properties that the schema doesn't describe.
+
+### Patch Changes
+
+- Fixed an issue where the Respect response schema check failed with `Ajv error` for OpenAPI 3.0 descriptions that used a boolean `exclusiveMinimum` or `exclusiveMaximum`.
+  If an OpenAPI 3.0 description uses the numeric form of these keywords, use the boolean form or update the description to OpenAPI 3.1.
+- Updated @redocly/openapi-core to v2.93.0.
+
+## 2.92.0
+
+### Patch Changes
+
+- Fixed an issue where the response schema check in Respect failed with `type must be string` for a binary response body.
+  For example, the check failed on an `image/png` image described with `type: string` and `format: binary`.
+- Fixed an issue where Respect did not mask a secret in the request URL when the secret contained `*`, or a space together with `!`, `'`, `(`, or `)`.
+- Fixed the encoding of parameter values in Respect.
+  Path parameter values are percent-encoded, and `allowReserved` from the OpenAPI description applies to the values that a step sets.
+  `x-allowReserved` of a reusable parameter is no longer ignored.
+- Updated @redocly/openapi-core to v2.92.0.
+
+## 2.91.0
+
+### Minor Changes
+
+- Added an experimental `--coverage` option to the `respect` command, which displays how much of each OpenAPI source description the executed steps covered.
+  Use it with `--verbose` to list what no step covered, or with `--json-output` to save the coverage in the JSON logs.
+- Added `format` validation to the workflow inputs check in Respect.
+  An input that does not match its `format`, such as `format: date`, produces a warning, and the workflow still runs.
+
+### Patch Changes
+
+- Fixed an issue where the response schema check in Respect failed with the `compare is not a function` error when the schema used `formatMinimum` or another format comparison keyword.
+  Respect ignores these keywords because they are not part of JSON Schema.
+- Fixed an issue where Respect cut off `--input` and `--server` values, and values in a `Cookie` header parameter, at the second `=` character, such as the padding of a base64 token.
+- Updated @redocly/openapi-core to v2.91.0.
+
 ## 2.90.0
 
 ### Patch Changes

@@ -101,9 +101,17 @@
       }
     },
     {
+      "files": ["packages/*/src/**"],
+      "rules": {
+        "oxlint-redocly-plugin/no-process-exit": "error",
+        "oxlint-redocly-plugin/no-stdout-stderr-write": "error"
+      }
+    },
+    {
       "files": ["packages/core/src/logger.ts"],
       "rules": {
-        "eslint/no-console": "allow"
+        "eslint/no-console": "allow",
+        "oxlint-redocly-plugin/no-stdout-stderr-write": "allow"
       }
     },
     {

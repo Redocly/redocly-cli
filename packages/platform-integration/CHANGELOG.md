@@ -1,5 +1,51 @@
 # @redocly/platform-integration
 
+## 2.94.0
+
+### Minor Changes
+
+- Added an optional `fetch` argument to `RedoclyOAuthClient`, `RedoclyOAuthDeviceFlow`, and `PlatformApiClient`, and an optional `fetch` parameter to `fetchRemoteScorecardAndPlugins`.
+  Pass it to send the login, token, and scorecard requests through your own HTTP client, for example to use its proxy and certificate settings.
+
+### Patch Changes
+
+- Fixed an issue where two processes that refreshed the same login at once could both end the session, so the user had to log in again.
+  Processes that share the credentials file refresh the token one at a time.
+- Fixed an issue where a session check that could not reach Redocly still refreshed the access token.
+  The token is refreshed only when Redocly rejects it.
+- Fixed an issue where `getPlatformUrl`, and with it the `login`, `project`, and `scorecard-classic` commands, ignored `scorecardClassic.fromProjectUrl`, so a project outside the US region resolved to the US platform.
+  `scorecard-classic` also logs in to the platform of the `--project-url` project when no `residency` is configured.
+- Fixed an issue where fetching a remote scorecard or its plugins could wait without limit when Redocly did not answer.
+  A plugins download that does not finish in 30 seconds is skipped, and the scorecard runs without the plugins.
+- Updated @redocly/openapi-core to v2.94.0.
+
+## 2.93.0
+
+### Patch Changes
+
+- Fixed an issue where the `login` and `scorecard-classic` commands with the `--verbose` option printed `undefined` instead of the reason why the login failed.
+- Fixed an issue where the `push` and `push-status` commands sometimes failed with a `fetch failed` network error.
+- Updated @redocly/openapi-core to v2.93.0.
+
+## 2.92.0
+
+### Minor Changes
+
+- Added authentication of the `push` and `push-status` commands in GitHub Actions without an API key, using the GitHub OIDC token of the workflow.
+- Added support for a `redocly login` session in the `push` and `push-status` commands.
+
+### Patch Changes
+
+- Updated @redocly/config to v0.88.0.
+- Updated @redocly/openapi-core to v2.92.0.
+
+## 2.91.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.87.0.
+- Updated @redocly/openapi-core to v2.91.0.
+
 ## 2.90.0
 
 ### Patch Changes

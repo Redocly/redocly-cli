@@ -273,6 +273,41 @@ describe('ApiFetcher', () => {
       );
     });
 
+    it('should encode path parameters even with allowReserved while keeping server variables raw', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi.fn(
+        async () => new Response('{}', { headers: { 'content-type': 'application/json' } })
+      );
+      const ctx = {
+        options: {
+          logger,
+          fetch,
+          maxFetchTimeout: 1000,
+        },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as unknown as TestContext;
+      const requestData = {
+        serverUrl: { url: 'https://{host}/{basePath}' },
+        path: '/items/{itemId}',
+        method: 'get' as OperationMethod,
+        parameters: [
+          { in: 'path' as const, name: 'host', value: 'api.example.com:8443' },
+          { in: 'path' as const, name: 'basePath', value: 'v1/public' },
+          { in: 'path' as const, name: 'itemId', value: 'a/b?c#d', allowReserved: true },
+        ],
+        requestBody: undefined,
+      };
+
+      await apiFetcher.fetchResult({ ctx, step: {} as Step, requestData, workflowId: 'test' });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.example.com:8443/v1/public/items/a%2Fb%3Fc%23d',
+        expect.any(Object)
+      );
+    });
+
     async function fetchSetCookies(setCookies: string[], format?: string) {
       const apiFetcher = new ApiFetcher({});
       const ctx = {

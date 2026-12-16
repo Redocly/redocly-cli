@@ -6,10 +6,11 @@ import { printDeviceCode } from '../../utils/print-device-code.js';
 
 export async function handleLoginAndFetchToken(
   config: Config,
+  projectUrl: string,
   version: string,
   verbose = false
 ): Promise<string | null> {
-  const platformUrl = getPlatformUrl(config, config.resolvedConfig?.residency);
+  const platformUrl = getPlatformUrl(config, config.resolvedConfig?.residency || projectUrl);
 
   const oauthClient = new RedoclyOAuthClient(version);
   let accessToken = await oauthClient.getAccessToken(platformUrl);

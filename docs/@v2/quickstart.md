@@ -1,3 +1,9 @@
+---
+seo:
+  title: Redocly CLI v2 quickstart guide
+  description: Build static HTML API documentation, lint an OpenAPI description with built-in rulesets, and craft a custom ruleset using Redocly CLI.
+---
+
 # Redocly CLI quickstart guide
 
 Take your first steps with the Redocly CLI by following the steps in this guide.

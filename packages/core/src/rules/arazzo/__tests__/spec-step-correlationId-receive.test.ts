@@ -47,7 +47,7 @@ describe('Arazzo spec-step-correlationId-receive', () => {
               "source": "arazzo.yaml",
             },
           ],
-          "message": "The \`correlationId\` field applies only to a step with \`action: receive\`.",
+          "message": "The \`correlationId\` field applies only to AsyncAPI steps with \`action: receive\`.",
           "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-correlationid-receive",
           "ruleId": "spec-step-correlationId-receive",
           "severity": "error",
@@ -61,7 +61,7 @@ describe('Arazzo spec-step-correlationId-receive', () => {
               "source": "arazzo.yaml",
             },
           ],
-          "message": "The \`correlationId\` field applies only to a step with \`action: receive\`.",
+          "message": "The \`correlationId\` field applies only to AsyncAPI steps with \`action: receive\`.",
           "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-correlationid-receive",
           "ruleId": "spec-step-correlationId-receive",
           "severity": "error",
@@ -69,6 +69,103 @@ describe('Arazzo spec-step-correlationId-receive', () => {
         },
       ]
     `);
+  });
+
+  it('should report a correlationId in a step that calls an OpenAPI operation or runs a workflow', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: openapi.yaml
+        workflows:
+          - workflowId: create-order
+            steps:
+              - stepId: create-order
+                operationId: $sourceDescriptions.cafe-api.createOrder
+                action: receive
+                correlationId: $inputs.email
+          - workflowId: order-for-ada
+            steps:
+              - stepId: create-order
+                workflowId: create-order
+                correlationId: $inputs.email
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'spec-step-correlationId-receive': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/0/correlationId",
+              "reportOnKey": true,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The \`correlationId\` field applies only to AsyncAPI steps with \`action: receive\`.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-correlationid-receive",
+          "ruleId": "spec-step-correlationId-receive",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/1/steps/0/correlationId",
+              "reportOnKey": true,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The \`correlationId\` field applies only to AsyncAPI steps with \`action: receive\`.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-correlationid-receive",
+          "ruleId": "spec-step-correlationId-receive",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should not report a step of an Arazzo 1.0 description', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.0.1
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: openapi.yaml
+        workflows:
+          - workflowId: create-order
+            steps:
+              - stepId: create-order
+                operationId: $sourceDescriptions.cafe-api.createOrder
+                correlationId: $inputs.email
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'spec-step-correlationId-receive': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
   });
 
   it('should not report a correlationId in a step with the receive action', async () => {
