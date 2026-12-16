@@ -308,10 +308,10 @@ paths:
 1. **Revise `join` command usage** if your workflow relies on root-level `servers` in joined output.
 1. **Revise your YAML files** to comply with the latest YAML specification (v1.2).
 1. **Revise `build-docs` usage**:
-    - replace `--theme.openapi` with `--openapi`
-    - remove `--disableGoogleFont`
-    - review your Redoc options and custom templates for Redoc 3
-    - optionally, pin the CLI version to keep the Redoc 2 output.
+   - replace `--theme.openapi` with `--openapi`
+   - remove `--disableGoogleFont`
+   - review your Redoc options and custom templates for Redoc 3
+   - optionally, pin the CLI version to keep the Redoc 2 output.
 1. **Update configuration structure**:
    - Replace `apiDefinitions` with `apis`
    - Move `features.openapi.*` to `openapi.*`
