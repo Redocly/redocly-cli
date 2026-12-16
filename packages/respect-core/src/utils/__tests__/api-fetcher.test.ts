@@ -233,7 +233,7 @@ describe('ApiFetcher', () => {
           {
             in: 'header' as const,
             name: 'content-type',
-            value: 'application/x-www-form-urlencoded',
+            value: 'application/x-www-form-urlencoded; charset=utf-8',
           },
         ],
         requestBody: { tag: ['a', 'b'], filter: { size: 'large' }, limit: 1 },

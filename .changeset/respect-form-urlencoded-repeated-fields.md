@@ -3,4 +3,4 @@
 '@redocly/cli': patch
 ---
 
-Fixed `respect` losing values in `application/x-www-form-urlencoded` request bodies: repeated names in a string payload are all sent, and array fields are sent once per item instead of comma-joined.
+Fixed an issue where Respect lost values in `application/x-www-form-urlencoded` request bodies: all values of a repeated name in a string payload are sent, an array field is sent once per item instead of comma-joined, and a nested object is sent as JSON instead of `[object Object]`.

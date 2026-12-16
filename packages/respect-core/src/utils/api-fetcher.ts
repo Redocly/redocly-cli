@@ -29,6 +29,7 @@ import {
   encodeFormFields,
   encodePathValue,
   encodeQuerystring,
+  isFormUrlencoded,
 } from './url-encoding.js';
 
 interface IFetcher {
@@ -225,7 +226,7 @@ export class ApiFetcher implements IFetcher {
     }
 
     let encodedBody;
-    if (contentType === 'application/x-www-form-urlencoded') {
+    if (isFormUrlencoded(contentType)) {
       encodedBody = isPlainObject(requestBody)
         ? encodeFormFields(requestBody)
         : new URLSearchParams(requestBody).toString();
