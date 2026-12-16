@@ -52,45 +52,20 @@ exports[`should fail the schema check on response properties that the schema doe
       
       UNEVALUATEDPROPERTIES must NOT have unevaluated properties: "page".
       
-      > 1 | {
-      | ^
-      > 2 |   "object": "list",
-      | ^^^^^^^^^^^^^^^^^^^
-      > 3 |   "page": {
-      | ^^^^^^^^^^^^^^^^^^^
-      > 4 |     "nextPage": null,
-      | ^^^^^^^^^^^^^^^^^^^
-      > 5 |     "previousPage": null,
-      | ^^^^^^^^^^^^^^^^^^^
-      > 6 |     "limit": 10
-      | ^^^^^^^^^^^^^^^^^^^
-      > 7 |   },
-      | ^^^^^^^^^^^^^^^^^^^
-      > 8 |   "items": []
-      | ^^^^^^^^^^^^^^^^^^^
-      > 9 | }
-      | ^^ 👈🏽  unevaluatedProperties must NOT have unevaluated properties: "page".
+      1 | {
+      2 |   "object": "list",
+      3 |   "page": {
+        |   ^^^^^^
+      4 |     "nextPage": null,
+      5 |     "previousPage": null,
       
       UNEVALUATEDPROPERTIES must NOT have unevaluated properties: "items".
       
-      > 1 | {
-      | ^
-      > 2 |   "object": "list",
-      | ^^^^^^^^^^^^^^^^^^^
-      > 3 |   "page": {
-      | ^^^^^^^^^^^^^^^^^^^
-      > 4 |     "nextPage": null,
-      | ^^^^^^^^^^^^^^^^^^^
-      > 5 |     "previousPage": null,
-      | ^^^^^^^^^^^^^^^^^^^
-      > 6 |     "limit": 10
-      | ^^^^^^^^^^^^^^^^^^^
-      > 7 |   },
-      | ^^^^^^^^^^^^^^^^^^^
-      > 8 |   "items": []
-      | ^^^^^^^^^^^^^^^^^^^
-      > 9 | }
-      | ^^ 👈🏽  unevaluatedProperties must NOT have unevaluated properties: "items".
+      6 |     "limit": 10
+      7 |   },
+      8 |   "items": []
+        |   ^^^^^^^
+      9 | }
       
        
   Summary for allow-additional-properties.arazzo.yaml
