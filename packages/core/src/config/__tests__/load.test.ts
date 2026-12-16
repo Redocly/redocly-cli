@@ -3173,6 +3173,12 @@ describe('loadConfig', () => {
         markdoc: { extend: { tagsFile: slash(path.join(fixtureDir, 'nested/tags.js')) } },
       });
     });
+
+    it('should load an API named after a key that every object inherits', async () => {
+      const { resolvedConfig } = await createConfig(`apis:\n  valueOf:\n    root: ./openapi.yaml`);
+
+      expect(resolvedConfig.apis?.valueOf).toMatchObject({ root: './openapi.yaml' });
+    });
   });
 });
 

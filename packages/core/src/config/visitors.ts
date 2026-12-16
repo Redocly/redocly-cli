@@ -6,6 +6,7 @@ import { isAbsoluteUrl, isFileUrl, isRef, replaceRef } from '../ref-utils.js';
 import { getUriReferenceKind } from '../types/index.js';
 import { NormalizedConfigTypes } from '../types/redocly-yaml.js';
 import type { OasRef } from '../typings/openapi.js';
+import { getOwn } from '../utils/get-own.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
 import { isString } from '../utils/is-string.js';
 import { slash } from '../utils/slash.js';
@@ -136,7 +137,7 @@ function rewriteUriReferenceProperties(node: unknown, ctx: UserContext) {
     const { node: value, location } = isRef(node[field])
       ? ctx.resolve(node[field])
       : { node: node[field], location: ctx.location };
-    const property = properties[field] ?? additionalProperties;
+    const property = getOwn(properties, field) ?? additionalProperties;
     // the type of a `oneOf` property is known only with its value
     const kind = getUriReferenceKind(
       typeof property === 'function' ? property(value, field) : property
