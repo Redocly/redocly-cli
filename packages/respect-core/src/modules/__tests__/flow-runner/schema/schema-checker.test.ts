@@ -312,13 +312,12 @@ describe('checkSchema', () => {
       "
       TYPE must be string
 
-        4 |     "title": "Invalid item",
-        5 |     "cause": {
-      > 6 |       "title": 404
-          |                ^^^ 👈🏽  type must be string
-        7 |     }
-        8 |   }
-        9 | }
+      4 |   "title": "Invalid item",
+      5 |   "cause": {
+      6 |     "title": 404
+        |              ^^^
+      7 |   }
+      8 | }
       "
     `);
   });
@@ -357,13 +356,12 @@ describe('checkSchema', () => {
       "
       TYPE must be array
 
-         7 |         {
-         8 |           "kind": "section",
-      >  9 |           "entries": "none"
-           |                      ^^^^^^ 👈🏽  type must be array
-        10 |         }
-        11 |       ]
-        12 |     }
+       7 |   {
+       8 |     "kind": "section",
+       9 |     "entries": "none"
+         |                ^^^^^^
+      10 |   }
+      11 | ]
       "
     `);
   });
@@ -382,10 +380,10 @@ describe('checkSchema', () => {
       "
       TYPE must be string
 
-        1 | {
-      > 2 |   "name": 42
-          |           ^^ 👈🏽  type must be string
-        3 | }
+      1 | {
+      2 |   "name": 42
+        |           ^^
+      3 | }
       "
     `);
   });
@@ -479,11 +477,11 @@ describe('checkSchema', () => {
       "
       TYPE must be integer
 
-        2 |   "category": "beverage",
-        3 |   "name": "Espresso",
-      > 4 |   "volume": "small"
-          |             ^^^^^^^ 👈🏽  type must be integer
-        5 | }
+      2 |   "category": "beverage",
+      3 |   "name": "Espresso",
+      4 |   "volume": "small"
+        |             ^^^^^^^
+      5 | }
       "
     `);
   });
@@ -922,8 +920,8 @@ describe('checkSchema', () => {
         "
         MAXLENGTH must NOT have more than 2 characters
 
-        > 1 | "[Binary: 3 bytes]"
-            | ^^^^^^^^^^^^^^^^^^^ 👈🏽  maxLength must NOT have more than 2 characters
+        1 | "[Binary: 3 bytes]"
+          | ^^^^^^^^^^^^^^^^^^^
         "
       `);
     });

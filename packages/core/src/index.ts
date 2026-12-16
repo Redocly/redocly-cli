@@ -15,6 +15,7 @@ export {
   getAjvDialect,
   type AjvContext,
   type AjvDialect,
+  type AjvErrorObject,
   type AjvInstance,
   type AjvOptions,
   type AjvValidateFunction,
