@@ -25,10 +25,10 @@ import {
   getResponseSchema,
 } from '../../description-parser/index.js';
 
-// The options are the ones of the lint rules that check examples; `verbose` adds the data that the printed errors need.
+// The options are the ones of the lint rules that check examples.
 const createAjvByDialect = (options?: AjvOptions) => ({
-  '2020': createAjv('2020', { verbose: true, ...options }),
-  draft4: createAjv('draft4', { verbose: true, ...options }),
+  '2020': createAjv('2020', options),
+  draft4: createAjv('draft4', options),
 });
 // Ajv keeps a compiled schema together with the default it was compiled with, so each default has its own instances.
 const ajvStrict = createAjvByDialect({ defaultUnevaluatedProperties: false });
@@ -36,10 +36,7 @@ const ajvAllowingAdditionalProperties = createAjvByDialect();
 // Header values are strings, so they are coerced to the type in their schema, for example `10` to an integer.
 const ajvHeaders = createAjvByDialect({ coerceTypes: 'array' });
 // A header schema is compiled once per header name, since the name is part of the wrapper schema.
-const headerValidators = new WeakMap<
-  object,
-  Map<string, { schema: object; validate: AjvValidateFunction }>
->();
+const headerValidators = new WeakMap<object, Map<string, AjvValidateFunction>>();
 
 // Ajv keeps a compiled schema by the object it gets, so a schema is converted only once per target.
 const ajvSchemas = {
@@ -127,7 +124,6 @@ function checkSchemaFromDescription({
         passed: validate.call(ajvContext, body),
         message: validate.errors
           ? printAjvErrors(
-              schema as JSONSchemaType<unknown>,
               isBinary ? `[Binary: ${resultBody.byteLength} bytes]` : body,
               validate.errors
             )
@@ -204,8 +200,9 @@ function checkContentTypeFromDescription({
       passed: false,
       message: `Content type ${red(responseContentType)} for ${blue(
         statusCode
-      )} response is not described in the schema.
-       Expected content types: ${blue(possibleContentTypesFromDescription.join(', '))}.`,
+      )} response is not described in the schema.\nExpected content types: ${blue(
+        possibleContentTypesFromDescription.join(', ')
+      )}.`,
       severity: ctx.severity['CONTENT_TYPE_CHECK'],
     });
   } else {
@@ -258,15 +255,14 @@ function checkResponseHeadersFromDescription({
     try {
       const validators = headerValidators.get(header.schema) ?? new Map();
       headerValidators.set(header.schema, validators);
-      let validator = validators.get(name);
-      if (!validator) {
-        const schema = {
+      let validate = validators.get(name);
+      if (!validate) {
+        const dialect = getSchemaDialect(descriptionOperation, ctx);
+        validate = ajvHeaders[dialect].compile({
           type: 'object',
           properties: { [name]: toAjvSchema(header.schema, { target: 'response' }) },
-        };
-        const dialect = getSchemaDialect(descriptionOperation, ctx);
-        validator = { schema, validate: ajvHeaders[dialect].compile(schema) };
-        validators.set(name, validator);
+        });
+        validators.set(name, validate);
       }
       // Ajv coerces only values inside an object, so the header value is wrapped in one.
       // A header uses the `simple` style, so an array arrives as a comma-separated list.
@@ -277,14 +273,9 @@ function checkResponseHeadersFromDescription({
               .map((item) => item.trim())
           : value,
       };
-      if (!validator.validate(data)) {
-        headerErrors.push(
-          printAjvErrors(
-            validator.schema as JSONSchemaType<unknown>,
-            data,
-            validator.validate.errors
-          )
-        );
+      validate(data);
+      if (validate.errors) {
+        headerErrors.push(printAjvErrors(data, validate.errors));
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
