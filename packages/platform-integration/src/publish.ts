@@ -108,7 +108,7 @@ function checkCanPublish({ gitConnected, repositoryUrl, canPublishProd }: Projec
   }
   if (!canPublishProd) {
     throw new PlatformApiError(
-      'Publishing to production needs an organization owner, a project admin, or an API key with write access to the project.',
+      'Publishing to production needs an organization owner, a project admin, or a scoped API key with write access to the project.',
       403,
       { code: 'NOT_ALLOWED' }
     );
