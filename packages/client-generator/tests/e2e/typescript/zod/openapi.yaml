@@ -60,8 +60,8 @@ components:
           properties:
             name: { type: string }
             quantity: { type: integer, minimum: 1 }
-    # Schemas that refer to themselves, directly and through a union: the module
-    # must still pass strict tsc.
+    # Schemas that refer to themselves, directly, through a union, and with no object
+    # property in the cycle: the module must still pass strict tsc.
     Category:
       type: object
       required: [name]
@@ -88,3 +88,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Tree'
+    JsonValue:
+      oneOf:
+        - type: string
+        - type: array
+          items:
+            $ref: '#/components/schemas/JsonValue'

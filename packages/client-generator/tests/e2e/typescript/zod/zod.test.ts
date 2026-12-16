@@ -52,6 +52,7 @@ describe('generate-client zod generator', () => {
     const run = spawnSync('node', ['driver.js'], { cwd: dir, encoding: 'utf-8' });
     expect(run.status, run.stderr).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual([
+      'recursive:b:true:true',
       'request-rejected:request:calls=0',
       'union-rejected:card|iban',
       'response-off-passes',

@@ -1,5 +1,11 @@
-import { client, configure, use } from './client.js';
-import { operationSchemas, zodValidation, ZodValidationError } from './client.zod.js';
+import { client, configure, use, type Category, type Tree } from './client.js';
+import {
+  CategorySchema,
+  operationSchemas,
+  TreeSchema,
+  zodValidation,
+  ZodValidationError,
+} from './client.zod.js';
 
 const results: string[] = [];
 let fetchCalls = 0;
@@ -21,6 +27,19 @@ configure({
 async function main() {
   // Direct schema access: the map is importable on its own.
   operationSchemas.createOrder.request.parse({ name: 'direct', quantity: 2 });
+
+  // Schemas that refer to themselves keep their full types and validate nested values.
+  const category: Category = CategorySchema.parse({ name: 'a', subcategories: [{ name: 'b' }] });
+  const tree: Tree = TreeSchema.parse({ children: [{ value: 'leaf' }] });
+  const nestedRejected = !TreeSchema.safeParse({ children: [{ value: 1 }] }).success;
+  results.push(
+    'recursive:' +
+      category.subcategories?.[0]?.name +
+      ':' +
+      ('children' in tree) +
+      ':' +
+      nestedRejected
+  );
 
   use(zodValidation({ response: false }));
 

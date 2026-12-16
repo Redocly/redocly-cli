@@ -268,7 +268,7 @@ describe('renderZodModule', () => {
 describe('renderZodModule — schemas that refer to themselves', () => {
   const string: SchemaModel = { kind: 'scalar', scalar: 'string' };
 
-  it('annotates the ref of a schema to itself', () => {
+  it('reads the ref of a schema to itself in a property getter', () => {
     const out = renderZodModule(
       apiModel({
         schemas: [
@@ -290,11 +290,15 @@ describe('renderZodModule — schemas that refer to themselves', () => {
       })
     );
     expect(out).toContain(
-      'subcategories: z.array(z.lazy((): z.ZodType => CategorySchema)).optional()'
+      [
+        '    get subcategories() {',
+        '        return z.array(CategorySchema).optional();',
+        '    }',
+      ].join('\n')
     );
   });
 
-  it('annotates only the ref that closes a cycle through other schemas', () => {
+  it('declares a union after its members when the cycle goes through it', () => {
     const out = renderZodModule(
       apiModel({
         schemas: [
@@ -333,10 +337,36 @@ describe('renderZodModule — schemas that refer to themselves', () => {
       })
     );
     expect(out).toContain(
-      'export const TreeSchema = z.union([z.lazy(() => TreeLeafSchema), z.lazy(() => TreeNodeSchema)]);'
+      [
+        'export const TreeNodeSchema = z.object({',
+        '    get children() {',
+        '        return z.array(TreeSchema);',
+        '    },',
+        '    first: z.lazy(() => TreeLeafSchema).optional()',
+        '});',
+        '',
+        'export const TreeSchema = z.union([z.lazy(() => TreeLeafSchema), TreeNodeSchema]);',
+      ].join('\n')
     );
-    expect(out).toContain('children: z.array(z.lazy((): z.ZodType => TreeSchema))');
-    expect(out).toContain('first: z.lazy(() => TreeLeafSchema).optional()');
+  });
+
+  it('types the closing ref as z.ZodType when the cycle has no object property', () => {
+    const out = renderZodModule(
+      apiModel({
+        schemas: [
+          {
+            name: 'JsonValue',
+            schema: {
+              kind: 'union',
+              members: [string, { kind: 'array', items: { kind: 'ref', name: 'JsonValue' } }],
+            },
+          },
+        ],
+      })
+    );
+    expect(out).toContain(
+      'export const JsonValueSchema = z.union([z.string(), z.array(z.lazy((): z.ZodType => JsonValueSchema))]);'
+    );
   });
 
   it('renders a long chain of refs without a cycle', () => {

@@ -21,9 +21,15 @@ A standalone `<stem>.zod.ts`: one `export const <Name>Schema` per named IR schem
 - **Emits nothing** when the model has neither named schemas nor JSON operation bodies —
   an empty file is worse than no file.
 - **The module passes strict `tsc`, also for schemas that refer to themselves.** tsc cannot
-  infer the type of a const that refers to itself through `z.lazy`, so a ref that closes a
-  cycle is emitted as `z.lazy((): z.ZodType => <Name>Schema)`. Only that ref loses its
-  inferred type; validation is unchanged.
+  infer the type of a const that refers to itself through `z.lazy`, so the schemas of a
+  reference cycle refer to each other by the bare const. A property that holds such a ref
+  is a getter (`get children() { return z.array(TreeSchema); }`), and a schema that holds
+  one outside a property (a union or `allOf` member, array items) is declared after the
+  schema it refers to. So the schemas of a cycle can be declared in another order than in
+  the description, and `z.infer` gives their full recursive types.
+- **A cycle with no object property in it** has no place for a getter. Its closing ref is
+  emitted as `z.lazy((): z.ZodType => <Name>Schema)`: only that ref loses its inferred
+  type, validation is unchanged.
 - Validation is opt-in at runtime (`use(zodValidation())`), never automatic.
 - **Only ERASABLE TypeScript.** The module must run under `node --experimental-strip-types`
   with no build step, so nothing that needs a transform is emitted: no `enum`, no

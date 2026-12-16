@@ -6,8 +6,8 @@
 //
 // Only the `.min/.max/.int/.gt/.lt/.regex` refinements are emitted; format helpers
 // (`.email/.uuid/.url`) are deferred. Refs become `z.lazy(() => …Schema)`,
-// which sidesteps declaration ordering and recursion uniformly; a ref that closes
-// a cycle is typed as `z.ZodType`, because tsc cannot infer such a const.
+// which sidesteps declaration ordering; refs inside a reference cycle are emitted
+// differently (see `planCycles`), because tsc cannot infer a const through `z.lazy`.
 
 import {
   allOperations,
@@ -31,58 +31,63 @@ type SchemaByName = ReadonlyMap<string, SchemaModel>;
 
 const NO_SCHEMAS: SchemaByName = new Map();
 
-type SchemaNames = ReadonlySet<string>;
+/**
+ * How one schema declaration emits its refs to `names`, the schemas it shares a
+ * reference cycle with: as the bare const when `direct`, else typed as `z.ZodType`.
+ */
+type CycleRefs = { names: ReadonlySet<string>; direct: boolean };
 
-const NO_NAMES: SchemaNames = new Set();
+const NO_CYCLE: CycleRefs = { names: new Set(), direct: false };
 
 /**
  * Map an IR schema to the Zod expression (source text) that validates it.
- * A ref to a schema in `cycleRefs` is typed as a plain `z.ZodType`.
+ * `cycle` says how to emit the refs that are part of a reference cycle.
  */
 export function schemaToZodExpression(
   schema: SchemaModel,
   byName: SchemaByName = NO_SCHEMAS,
   indent = '',
-  cycleRefs: SchemaNames = NO_NAMES
+  cycle: CycleRefs = NO_CYCLE
 ): string {
-  return withRefinements(baseExpression(schema, byName, indent, cycleRefs), schema);
+  return withRefinements(baseExpression(schema, byName, indent, cycle), schema);
 }
 
 function baseExpression(
   schema: SchemaModel,
   byName: SchemaByName,
   indent: string,
-  cycleRefs: SchemaNames
+  cycle: CycleRefs
 ): string {
   switch (schema.kind) {
     case 'scalar':
       return scalarExpression(schema.scalar, schema.metadata);
     case 'object':
-      return objectExpression(schema.properties, byName, indent, cycleRefs);
+      return objectExpression(schema.properties, byName, indent, cycle);
     case 'array':
-      return `z.array(${schemaToZodExpression(schema.items, byName, indent, cycleRefs)})`;
+      return `z.array(${schemaToZodExpression(schema.items, byName, indent, cycle)})`;
     case 'record':
-      return `z.record(z.string(), ${schemaToZodExpression(schema.value, byName, indent, cycleRefs)})`;
+      return `z.record(z.string(), ${schemaToZodExpression(schema.value, byName, indent, cycle)})`;
     case 'ref':
-      return cycleRefs.has(schema.name)
-        ? `z.lazy((): z.ZodType => ${schemaConstName(schema.name)})`
-        : `z.lazy(() => ${schemaConstName(schema.name)})`;
+      if (!cycle.names.has(schema.name)) return `z.lazy(() => ${schemaConstName(schema.name)})`;
+      return cycle.direct
+        ? schemaConstName(schema.name)
+        : `z.lazy((): z.ZodType => ${schemaConstName(schema.name)})`;
     case 'literal':
       return `z.literal(${codeLiteral(schema.value)})`;
     case 'enum':
       return enumExpression(schema.values);
     case 'union':
-      return unionExpression(schema.members, byName, indent, cycleRefs);
+      return unionExpression(schema.members, byName, indent, cycle);
     case 'intersection':
       return schema.members
-        .map((member) => schemaToZodExpression(member, byName, indent, cycleRefs))
+        .map((member) => schemaToZodExpression(member, byName, indent, cycle))
         .reduce((acc, next) => `${acc}.and(${next})`);
     case 'null':
       return 'z.null()';
     case 'unknown':
       return 'z.unknown()';
     case 'omit':
-      return omitExpression(schema.base, schema.keys, byName, indent, cycleRefs);
+      return omitExpression(schema.base, schema.keys, byName, indent, cycle);
   }
 }
 
@@ -106,20 +111,33 @@ function propertyKeyText(name: string): string {
   return safeIdent(name) === name ? name : JSON.stringify(name);
 }
 
-/** `z.object({ <key>: <expr>(.optional() when !required), … })` — multiline when non-empty. */
+/**
+ * `z.object({ <key>: <expr>(.optional() when !required), … })` — multiline when non-empty.
+ * A property with a direct cycle ref is a getter, so the ref is read after all declarations.
+ */
 function objectExpression(
   properties: PropertyModel[],
   byName: SchemaByName,
   indent: string,
-  cycleRefs: SchemaNames
+  cycle: CycleRefs
 ): string {
   if (properties.length === 0) return 'z.object({})';
   const inner = indent + INDENT;
   const lines = properties.map((property, index) => {
-    const expr = schemaToZodExpression(property.schema, byName, inner, cycleRefs);
+    const getter =
+      cycle.direct && referencedNames(property.schema).some((name) => cycle.names.has(name));
+    const expr = schemaToZodExpression(
+      property.schema,
+      byName,
+      getter ? inner + INDENT : inner,
+      cycle
+    );
     const value = property.required ? expr : `${expr}.optional()`;
     const comma = index === properties.length - 1 ? '' : ',';
-    return `${inner}${propertyKeyText(property.name)}: ${value}${comma}`;
+    const key = propertyKeyText(property.name);
+    return getter
+      ? `${inner}get ${key}() {\n${inner}${INDENT}return ${value};\n${inner}}${comma}`
+      : `${inner}${key}: ${value}${comma}`;
   });
   return `z.object({\n${lines.join('\n')}\n${indent}})`;
 }
@@ -137,9 +155,9 @@ function unionExpression(
   members: SchemaModel[],
   byName: SchemaByName,
   indent: string,
-  cycleRefs: SchemaNames
+  cycle: CycleRefs
 ): string {
-  const exprs = members.map((member) => schemaToZodExpression(member, byName, indent, cycleRefs));
+  const exprs = members.map((member) => schemaToZodExpression(member, byName, indent, cycle));
   if (exprs.length === 1) return exprs[0];
   return `z.union([${exprs.join(', ')}])`;
 }
@@ -154,7 +172,7 @@ function omitExpression(
   keys: string[],
   byName: SchemaByName,
   indent: string,
-  cycleRefs: SchemaNames
+  cycle: CycleRefs
 ): string {
   const target = byName.get(base);
   if (target && target.kind !== 'object') {
@@ -162,7 +180,7 @@ function omitExpression(
       applyOmit(target, keys, byName, new Set([base])),
       byName,
       indent,
-      cycleRefs
+      cycle
     );
   }
   const mask = keys.map((key) => `${propertyKeyText(key)}: true`).join(', ');
@@ -207,59 +225,138 @@ function applyOmit(
   }
 }
 
-/** The named schemas that `schema` refers to. */
-function referencedNames(schema: SchemaModel): string[] {
+/** The named schemas that `schema` refers to; with `outsideProperties`, not those in an object property. */
+function referencedNames(schema: SchemaModel, outsideProperties = false): string[] {
   switch (schema.kind) {
     case 'ref':
       return [schema.name];
     case 'omit':
       return [schema.base];
     case 'array':
-      return referencedNames(schema.items);
+      return referencedNames(schema.items, outsideProperties);
     case 'record':
-      return referencedNames(schema.value);
+      return referencedNames(schema.value, outsideProperties);
     case 'object':
-      return schema.properties.flatMap((property) => referencedNames(property.schema));
+      return outsideProperties
+        ? []
+        : schema.properties.flatMap((property) => referencedNames(property.schema));
     case 'union':
     case 'intersection':
-      return schema.members.flatMap(referencedNames);
+      return schema.members.flatMap((member) => referencedNames(member, outsideProperties));
     default:
       return [];
   }
 }
 
+type Edges = ReadonlyMap<string, string[]>;
+
 /**
- * For each schema, the schemas it refers to with a ref that closes a reference cycle.
- * Typing those refs as `z.ZodType` breaks every cycle.
+ * Depth-first walk over `edges` from each root, with its own stack. Calls `closing` for
+ * an edge to a schema that is still open, and `done` when a schema and all it reaches
+ * are finished.
  */
-function cycleClosingRefs(schemas: ApiModel['schemas']): Map<string, Set<string>> {
-  const references = new Map(schemas.map((named) => [named.name, referencedNames(named.schema)]));
-  const closing = new Map<string, Set<string>>();
+function walk(
+  roots: Iterable<string>,
+  edges: Edges,
+  on: { closing?: (from: string, to: string) => void; done?: (name: string, root: string) => void }
+): void {
   const open = new Set<string>();
   const done = new Set<string>();
-  for (const root of schemas) {
-    if (done.has(root.name)) continue;
-    const path = [{ name: root.name, next: 0 }];
-    open.add(root.name);
+  for (const root of roots) {
+    if (done.has(root)) continue;
+    const path = [{ name: root, next: 0 }];
+    open.add(root);
     while (path.length > 0) {
       const frame = path[path.length - 1];
-      const targets = references.get(frame.name) ?? [];
+      const targets = edges.get(frame.name) ?? [];
       if (frame.next === targets.length) {
         open.delete(frame.name);
         done.add(frame.name);
         path.pop();
+        on.done?.(frame.name, root);
         continue;
       }
       const target = targets[frame.next++];
       if (open.has(target)) {
-        closing.set(frame.name, (closing.get(frame.name) ?? new Set<string>()).add(target));
-      } else if (!done.has(target) && references.has(target)) {
+        on.closing?.(frame.name, target);
+      } else if (!done.has(target) && edges.has(target)) {
         open.add(target);
         path.push({ name: target, next: 0 });
       }
     }
   }
+}
+
+/** For each schema, the schemas it refers to with an edge that closes a cycle. */
+function closingRefs(names: string[], edges: Edges): Map<string, Set<string>> {
+  const closing = new Map<string, Set<string>>();
+  walk(names, edges, {
+    closing: (from, to) => closing.set(from, (closing.get(from) ?? new Set<string>()).add(to)),
+  });
   return closing;
+}
+
+/** The groups of schemas that all reach each other (Kosaraju's algorithm). */
+function stronglyConnected(names: string[], edges: Edges): string[][] {
+  const finished: string[] = [];
+  walk(names, edges, { done: (name) => finished.push(name) });
+  const reversed = new Map<string, string[]>(names.map((name) => [name, []]));
+  for (const [from, targets] of edges) {
+    for (const target of targets) reversed.get(target)?.push(from);
+  }
+  const groups = new Map<string, string[]>();
+  walk(finished.reverse(), reversed, {
+    done: (name, root) => groups.set(root, [...(groups.get(root) ?? []), name]),
+  });
+  return [...groups.values()];
+}
+
+/**
+ * The declaration order of the named schemas and, for each schema in a reference cycle,
+ * how it emits the refs of that cycle.
+ *
+ * tsc infers the type of a cycle only when every ref in it is the bare const and each
+ * const is either read in a property getter or declared before the schema that reads it.
+ * A cycle that never passes through an object property has no place for a getter, so its
+ * closing refs are typed as `z.ZodType` instead.
+ */
+function planCycles(schemas: ApiModel['schemas']): {
+  order: string[];
+  cycles: Map<string, CycleRefs>;
+} {
+  const names = schemas.map((named) => named.name);
+  const known = new Set(names);
+  const edges = (outsideProperties: boolean): Edges =>
+    new Map(
+      schemas.map((named) => [
+        named.name,
+        referencedNames(named.schema, outsideProperties).filter((name) => known.has(name)),
+      ])
+    );
+  const references = edges(false);
+  const outside = edges(true);
+  const closing = closingRefs(names, references);
+  const closingOutside = closingRefs(names, outside);
+
+  const cycles = new Map<string, CycleRefs>();
+  const declaredBefore = new Map<string, string[]>(names.map((name) => [name, []]));
+  for (const group of stronglyConnected(names, references)) {
+    if (group.length === 1 && !references.get(group[0])?.includes(group[0])) continue;
+    const direct = !group.some((name) => closingOutside.has(name));
+    const inGroup = new Set(group);
+    for (const name of group) {
+      cycles.set(name, { names: direct ? inGroup : (closing.get(name) ?? new Set()), direct });
+      if (direct) {
+        declaredBefore.set(
+          name,
+          (outside.get(name) ?? []).filter((target) => inGroup.has(target))
+        );
+      }
+    }
+  }
+  const order: string[] = [];
+  walk(names, declaredBefore, { done: (name) => order.push(name) });
+  return { order, cycles };
 }
 
 /**
@@ -511,12 +608,12 @@ export function renderZodModule(model: ApiModel): string {
   const byName: SchemaByName = new Map(model.schemas.map((named) => [named.name, named.schema]));
   const entries = operationSchemaEntries(model, byName);
   if (model.schemas.length === 0 && entries.length === 0) return '';
-  const cycleRefs = cycleClosingRefs(model.schemas);
+  const { order, cycles } = planCycles(model.schemas);
   const blocks = [
     'import { z } from "zod/v4";',
-    ...model.schemas.map(
-      (named) =>
-        `export const ${schemaConstName(named.name)} = ${schemaToZodExpression(named.schema, byName, '', cycleRefs.get(named.name))};`
+    ...order.map(
+      (name) =>
+        `export const ${schemaConstName(name)} = ${schemaToZodExpression(byName.get(name) ?? { kind: 'unknown' }, byName, '', cycles.get(name))};`
     ),
   ];
   if (entries.length === 0) return blocks.join('\n\n');
