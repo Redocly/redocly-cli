@@ -25,12 +25,12 @@ import {
   isProjectClone,
   loginRequired,
   PublishFailure,
+  readGit,
   resolveInput,
   type ErrorCode,
   type OutputError,
   type ProjectField,
 } from './publish-common.js';
-import { runGit } from './utils.js';
 
 export type ProjectPublishArgv = {
   path?: string;
@@ -275,10 +275,13 @@ function isIgnored(gitignores: Gitignore[], relativePath: string, isDirectory: b
 }
 
 async function listNotIgnoredFiles(folder: string): Promise<Set<string>> {
-  const { output } = await runGit(
-    ['-C', folder, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-    { capture: true }
-  );
+  const { output } = await readGit(folder, [
+    'ls-files',
+    '-z',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+  ]);
 
   return new Set(output.split('\0').filter(Boolean));
 }

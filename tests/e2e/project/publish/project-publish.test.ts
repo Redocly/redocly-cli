@@ -1,11 +1,19 @@
 import { createAjv } from '@redocly/openapi-core';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { brotliDecompressSync } from 'node:zlib';
 import { outdent } from 'outdent';
@@ -220,6 +228,17 @@ function writeFiles(folder: string, files: Record<string, string>) {
 
 function git(folder: string, args: string[]) {
   execFileSync('git', ['-C', folder, ...args], { stdio: 'ignore' });
+}
+
+// A PATH whose `git` is a shell script with `script` as its body, or that has no `git` without `script`.
+function pathWithGit(script?: string) {
+  const bin = join(home, 'bin');
+  mkdirSync(bin);
+  symlinkSync(process.execPath, join(bin, 'node'));
+  if (!script) return bin;
+
+  writeFileSync(join(bin, 'git'), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  return `${bin}${delimiter}${process.env.PATH}`;
 }
 
 function requestsTo(method: string, path: string) {
@@ -590,6 +609,26 @@ describe('project publish', () => {
     expect(status).toBe(1);
     expect(output.error.code).toBe('GIT_CHECKOUT');
     expect(requests).toEqual([]);
+  });
+
+  test.each([
+    { name: 'git is not installed', script: undefined },
+    { name: 'git fails to read the origin', script: 'exit 128' },
+    // `$3` is the git command after `-C <folder>`; exit 2 means there is no origin remote.
+    { name: 'git fails to list the files', script: '[ "$3" = remote ] && exit 2; exit 128' },
+  ])('fails with GIT_FAILED when $name', async ({ script }) => {
+    mkdirSync(join(workspace, '.git'));
+
+    const { status, output } = await publishJson(['.', '--project', 'docs', '--prod'], {
+      PATH: pathWithGit(script),
+    });
+
+    expect(status).toBe(1);
+    expect(output.error).toEqual({
+      code: 'GIT_FAILED',
+      message: `Git could not read ${workspace}. Run \`git status\` there to see why.`,
+    });
+    expect(requestsTo('POST', PUBLISHES_PATH)).toEqual([]);
   });
 
   test('asks for a login when there are no credentials', async () => {
@@ -1098,6 +1137,17 @@ describe('project publish', () => {
 });
 
 describe('project status', () => {
+  test('fails with GIT_FAILED when git fails', async () => {
+    mkdirSync(join(workspace, '.git'));
+
+    const { status, output } = await statusJson(['.', '--project', 'docs'], {
+      PATH: pathWithGit('exit 128'),
+    });
+
+    expect(status).toBe(1);
+    expect(output.error.code).toBe('GIT_FAILED');
+  });
+
   test('reports the login, the project and the state of production', async () => {
     const { status, output } = await statusJson(['.', '--project', 'docs']);
 

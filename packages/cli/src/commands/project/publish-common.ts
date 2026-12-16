@@ -21,6 +21,7 @@ export type ErrorCode =
   | 'NOT_A_DOCS_FOLDER'
   | 'NOTHING_TO_PUBLISH'
   | 'GIT_CHECKOUT'
+  | 'GIT_FAILED'
   | 'BUNDLE_FAILED'
   | 'LOGIN_REQUIRED'
   | 'INVALID_API_KEY'
@@ -192,8 +193,25 @@ export async function isProjectClone(folder: string): Promise<boolean> {
     return false;
   }
 
-  const origin = await runGit(['-C', folder, 'remote', 'get-url', 'origin'], { capture: true });
+  // Git exits 2 when the repository has no `origin` remote.
+  const origin = await readGit(folder, ['remote', 'get-url', 'origin'], [0, 2]);
   return origin.code === 0 && Boolean(parseProjectGitUrl(origin.output));
+}
+
+// Throws GIT_FAILED when git is missing or exits with a code that is not in `expectedCodes`.
+export async function readGit(folder: string, args: string[], expectedCodes = [0]) {
+  const gitFailed = new PublishFailure(
+    'GIT_FAILED',
+    `Git could not read ${folder}. Run \`git status\` there to see why.`
+  );
+  const result = await runGit(['-C', folder, ...args], { capture: true }).catch(() => {
+    throw gitFailed;
+  });
+  if (!expectedCodes.includes(result.code)) {
+    throw gitFailed;
+  }
+
+  return result;
 }
 
 export function isInGitRepository(folder: string): boolean {
