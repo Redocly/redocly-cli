@@ -562,6 +562,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "metadata": {
         "type": "object",
       },
+      "mockServer": "MockServer",
       "oas2Decorators": "Decorators",
       "oas2Preprocessors": "Preprocessors",
       "oas2Rules": "Rules",
@@ -5548,9 +5549,17 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "categories": "rootRedoclyConfigSchema.aiAssistant.categories",
+      "defaultLayout": {
+        "enum": [
+          "floating",
+          "docked",
+        ],
+        "type": "string",
+      },
       "hide": {
         "type": "boolean",
       },
+      "layoutSwitcher": "rootRedoclyConfigSchema.aiAssistant.layoutSwitcher",
       "prompt": {
         "type": "string",
         "uiHint": "textarea",
@@ -5593,6 +5602,19 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "required": [
       "name",
     ],
+  },
+  "rootRedoclyConfigSchema.aiAssistant.layoutSwitcher": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
+      },
+    },
+    "required": undefined,
   },
   "rootRedoclyConfigSchema.aiAssistant.trigger": {
     "additionalProperties": undefined,
@@ -6005,6 +6027,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "metadata": {
         "type": "object",
       },
+      "mockServer": "MockServer",
       "oas2Decorators": {
         "type": "object",
       },
@@ -6458,6 +6481,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "expires": {
         "type": "number",
+      },
+      "includeInDevelopment": {
+        "type": "boolean",
       },
       "mode": {
         "enum": [
@@ -8237,9 +8263,17 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "categories": "rootRedoclyConfigSchema.env_additionalProperties.aiAssistant.categories",
+      "defaultLayout": {
+        "enum": [
+          "floating",
+          "docked",
+        ],
+        "type": "string",
+      },
       "hide": {
         "type": "boolean",
       },
+      "layoutSwitcher": "rootRedoclyConfigSchema.env_additionalProperties.aiAssistant.layoutSwitcher",
       "prompt": {
         "type": "string",
         "uiHint": "textarea",
@@ -8282,6 +8316,19 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "required": [
       "name",
     ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.aiAssistant.layoutSwitcher": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
+      },
+    },
+    "required": undefined,
   },
   "rootRedoclyConfigSchema.env_additionalProperties.aiAssistant.trigger": {
     "additionalProperties": undefined,
@@ -8694,6 +8741,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "metadata": {
         "type": "object",
       },
+      "mockServer": "MockServer",
       "oas2Decorators": {
         "type": "object",
       },
@@ -9147,6 +9195,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "expires": {
         "type": "number",
+      },
+      "includeInDevelopment": {
+        "type": "boolean",
       },
       "mode": {
         "enum": [
@@ -13254,6 +13305,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
@@ -13315,6 +13369,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "nonce": {
         "type": "string",
+      },
+      "productionOnly": {
+        "type": "boolean",
       },
       "referrerpolicy": {
         "type": "string",
@@ -13786,9 +13843,17 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "categories": "rootRedoclyConfigSchema.env_additionalProperties.theme.aiAssistant.categories",
+      "defaultLayout": {
+        "enum": [
+          "floating",
+          "docked",
+        ],
+        "type": "string",
+      },
       "hide": {
         "type": "boolean",
       },
+      "layoutSwitcher": "rootRedoclyConfigSchema.env_additionalProperties.theme.aiAssistant.layoutSwitcher",
       "prompt": {
         "type": "string",
         "uiHint": "textarea",
@@ -13831,6 +13896,19 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "required": [
       "name",
     ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.aiAssistant.layoutSwitcher": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
+      },
+    },
+    "required": undefined,
   },
   "rootRedoclyConfigSchema.env_additionalProperties.theme.aiAssistant.trigger": {
     "additionalProperties": undefined,
@@ -14322,6 +14400,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "expires": {
         "type": "number",
+      },
+      "includeInDevelopment": {
+        "type": "boolean",
       },
       "mode": {
         "enum": [
@@ -17681,6 +17762,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
@@ -17742,6 +17826,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "nonce": {
         "type": "string",
+      },
+      "productionOnly": {
+        "type": "boolean",
       },
       "referrerpolicy": {
         "type": "string",
@@ -20655,6 +20742,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
@@ -20716,6 +20806,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "nonce": {
         "type": "string",
+      },
+      "productionOnly": {
+        "type": "boolean",
       },
       "referrerpolicy": {
         "type": "string",

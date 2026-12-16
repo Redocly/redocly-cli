@@ -1,9 +1,7 @@
 import type { OnFailureObject, OnSuccessObject } from '../../typings/arazzo.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
-
-// The name in `$sourceDescriptions.<name>.<reference>` and in `{$sourceDescriptions.<name>.url}#/paths/...`
-const SOURCE_DESCRIPTION_REFERENCE = /\$sourceDescriptions\.([^.}#]+)/;
+import { SOURCE_DESCRIPTION_REFERENCE } from '../utils.js';
 
 // These fields must name the source description. A `workflowId` can also be a workflow of the same
 // document, and the `spec-step-operationId-resolved` rule checks `operationId`.

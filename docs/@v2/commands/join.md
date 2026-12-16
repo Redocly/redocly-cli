@@ -143,6 +143,9 @@ Conflict on paths => /tickets/{Id} : get in files: museum.yaml,exhibition.yaml
 Please fix conflicts before running join.
 </pre>
 
+The `join` command has no parameter that resolves conflicts on paths or operation IDs.
+To make them unique before the join, see the [Prefix paths and operation IDs before `join`](https://github.com/Redocly/redocly-cli/tree/main/cookbook/custom-plugin-decorators/prefix-paths-for-join) example in the cookbook.
+
 ### Prefix tags with specified `info` property
 
 If any of the input files contain the `tags` object, tags in the output file are prefixed by the selected property from the `info` object of the corresponding input file.

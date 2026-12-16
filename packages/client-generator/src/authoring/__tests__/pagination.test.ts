@@ -1,4 +1,4 @@
-import type { ApiModel, OperationModel } from '../../intermediate-representation/model.js';
+import type { ApiModel, OperationModel } from '../../intermediate-representation/index.js';
 import { paginationRuleFor } from '../pagination.js';
 
 function op(extra: Partial<OperationModel> = {}): OperationModel {

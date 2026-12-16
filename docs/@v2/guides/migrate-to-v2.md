@@ -1,3 +1,8 @@
+---
+seo:
+  description: Upgrade from Redocly CLI v1.x to v2.x with breaking changes for configuration, rules, ES Modules plugins, YAML parsing, build-docs, and bundle.
+---
+
 # Migrate to Redocly CLI v2.x from v1.x
 
 Redocly CLI v2 introduces improved architecture and removes deprecated features to make the tool easier to maintain and extend.
@@ -5,7 +10,7 @@ This guide covers the essential changes you need to make when upgrading from v1.
 
 ## Prerequisites
 
-**Node.js version**: Update to Node.js 22.13.0 or later.
+**Node.js version**: Update to a [supported Node.js version](../installation.md#requirements).
 
 ## Breaking changes
 
@@ -243,8 +248,11 @@ To control the names, see [Configure the component names strategy](../commands/b
 
 ### Platform changes
 
-- **Legacy Registry**: Support for the legacy Redocly API Registry has been removed in favor of [Redocly platform](https://app.cloud.redocly.com/).
+- **Legacy Registry**: Support for the legacy Redocly API Registry has been removed in favor of [Redocly Platform](https://app.cloud.redocly.com/).
 - **Commands**: The `preview-docs` command has been removed - use `preview` instead.
+  The `preview` command takes a project folder.
+  Run it in the folder that contains the API description.
+  To preview an API description from a URL, bundle it into a folder first: `redocly bundle https://raw.githubusercontent.com/Redocly/cafe-api/refs/heads/main/openapi/cafe.yaml --output tmp/openapi.yaml && redocly preview --project-dir tmp`.
 - **Labels**: The `labels` field in the `apis` section has been removed.
 
 ## New features
@@ -292,14 +300,18 @@ paths:
 
 ## Migration checklist
 
-1. **Update Node.js** to a supported version (22.13.0 or later).
+1. **Update Node.js** to a [supported version](../installation.md#requirements).
 1. **Rename configuration file name** to `redocly.yaml` (if it differs).
 1. **Replace `spec` rule** with `struct`.
 1. **Update configurable rules** to use `rule/` prefix instead of `assert/`.
 1. **Replace `undefined` assertions** with `defined: true`.
 1. **Revise `join` command usage** if your workflow relies on root-level `servers` in joined output.
 1. **Revise your YAML files** to comply with the latest YAML specification (v1.2).
-1. **Revise `build-docs` usage**: replace `--theme.openapi` with `--openapi`, remove `--disableGoogleFont`, review your Redoc options and custom templates for Redoc 3, or pin the CLI version to keep the Redoc 2 output.
+1. **Revise `build-docs` usage**:
+   - replace `--theme.openapi` with `--openapi`
+   - remove `--disableGoogleFont`
+   - review your Redoc options and custom templates for Redoc 3
+   - optionally, pin the CLI version to keep the Redoc 2 output.
 1. **Update configuration structure**:
    - Replace `apiDefinitions` with `apis`
    - Move `features.openapi.*` to `openapi.*`

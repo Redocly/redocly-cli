@@ -67,7 +67,7 @@ When the change needs a changeset and none exists, write one.
 It is a file of the change: when the user staged the files, ask them to stage it too, and otherwise step 5 stages it.
 
 1. Read the package names in `.changeset/config.json`, and read the top of the package `CHANGELOG.md` to match its wording.
-2. Write `.changeset/<three-random-words>.md`:
+2. Run `npx changeset --empty`, and fill in the file that it creates:
 
    ```md
    ---
@@ -79,9 +79,7 @@ It is a file of the change: when the user staged the files, ask them to stage it
 
 - List only the packages whose behavior changed for users.
   If the code is in another package, such as `@redocly/openapi-core`, but it changes CLI behavior, list `@redocly/cli` too.
-- Write one sentence in the past tense from the user's point of view: "Added …", "Fixed … so that …".
-  Add a short **Note** only when the user has to change something to keep an existing flow working, and say what.
-  A Note that repeats the sentence, such as "lint now reports …" after "Added the … rule", is noise.
+- Write it by the Changesets section of [`workflow.md`](../../rules/workflow.md), which also says when to edit a pending changeset instead.
 - A refactor and changes to docs, tests, CI, or AI instructions need no changeset.
   The PR then gets the `no changeset needed` label (step 7).
 
@@ -92,10 +90,7 @@ It is a file of the change: when the user staged the files, ask them to stage it
   Do not use `git add .`, `git add -A`, or a folder path.
   They also stage untracked drafts, and a draft stays in the public history even after you remove it.
 - Before you commit, compare `git diff --cached --name-only` with the files of the change from step 1.
-- Write one Conventional Commits sentence, such as `feat: add the skills command` or `fix(respect): keep cookies between steps`.
-  The types in use are `feat`, `fix`, `docs`, `chore`, and `test`.
-  The scope is optional.
-- Do not add AI co-author or "Generated with" lines.
+- Write the commit message by the Commits section of [`workflow.md`](../../rules/workflow.md).
 - The pre-commit hook lints and formats the staged files.
   If it fails, fix the cause, then stage the fixed file again when you staged it, and otherwise ask the user to review and stage it.
   Do not use `--no-verify`.

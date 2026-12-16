@@ -1,3 +1,9 @@
+---
+seo:
+  title: Ruleset templates (CLI v2)
+  description: Configure default ruleset templates for supported API description formats in Redocly CLI v2.
+---
+
 # Ruleset templates
 
 Redocly CLI includes some default rulesets to get you started quickly.
@@ -178,6 +184,9 @@ rules:
   spec-querystring-parameters: warn
   spec-reusableObject-reference-defined: warn
   spec-sourceDescriptions-defined: warn
+  spec-step-action-asyncapi: warn
+  spec-step-channelPath-asyncapi: warn
+  spec-step-correlationId-receive: warn
   spec-step-dependsOn-defined: warn
   spec-step-mutually-exclusive-fields: warn
   spec-step-operationId-resolved: warn
@@ -427,11 +436,15 @@ rules:
   spec-querystring-parameters: error
   spec-reusableObject-reference-defined: error
   spec-sourceDescriptions-defined: error
+  spec-step-action-asyncapi: error
+  spec-step-channelPath-asyncapi: error
+  spec-step-correlationId-receive: error
   spec-step-dependsOn-defined: error
   spec-step-mutually-exclusive-fields: error
   spec-step-operationId-resolved: error
   spec-step-parameters-in-required: error
   spec-step-workflowId-defined: error
+  step-dependsOn-unique: error
   step-onFailure-unique: warn
   step-onSuccess-unique: warn
   stepId-unique: error

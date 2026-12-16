@@ -217,7 +217,7 @@ describe('build-docs', () => {
       Found nested/redocly.yaml and using 'openapi' options
       Prerendering docs
 
-      🎉 bundled successfully in: nested/redoc-static.html (251 KiB) [⏱ <test>ms].
+      🎉 bundled successfully in: nested/redoc-static.html (262 KiB) [⏱ <test>ms].
 
       Exit code: 0"
     `);
@@ -254,7 +254,7 @@ describe('build-docs', () => {
 
         Prerendering docs
 
-        🎉 bundled successfully in: redoc-static.html (257 KiB) [⏱ <test>ms].
+        🎉 bundled successfully in: redoc-static.html (268 KiB) [⏱ <test>ms].
 
         Exit code: 0"
       `);
@@ -286,7 +286,7 @@ describe('build-docs', () => {
         Found config.yaml and using 'openapi' options
         Prerendering docs
 
-        🎉 bundled successfully in: redoc-static.html (257 KiB) [⏱ <test>ms].
+        🎉 bundled successfully in: redoc-static.html (268 KiB) [⏱ <test>ms].
 
         Exit code: 0"
       `);
@@ -317,7 +317,7 @@ describe('build-docs', () => {
         Found config-with-alias.yaml and using 'openapi' options
         Prerendering docs
 
-        🎉 bundled successfully in: redoc-static.html (257 KiB) [⏱ <test>ms].
+        🎉 bundled successfully in: redoc-static.html (268 KiB) [⏱ <test>ms].
 
         Exit code: 0"
       `);
@@ -348,7 +348,7 @@ describe('build-docs', () => {
         Found config-with-alias.yaml and using 'openapi' options
         Prerendering docs
 
-        🎉 bundled successfully in: redoc-static.html (257 KiB) [⏱ <test>ms].
+        🎉 bundled successfully in: redoc-static.html (268 KiB) [⏱ <test>ms].
 
         Exit code: 0"
       `);
@@ -379,7 +379,7 @@ describe('build-docs', () => {
         Found config-with-apis-and-root-option.yaml and using 'openapi' options
         Prerendering docs
 
-        🎉 bundled successfully in: redoc-static.html (257 KiB) [⏱ <test>ms].
+        🎉 bundled successfully in: redoc-static.html (268 KiB) [⏱ <test>ms].
 
         Exit code: 0"
       `);

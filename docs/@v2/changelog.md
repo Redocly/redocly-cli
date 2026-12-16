@@ -1,11 +1,163 @@
 ---
 toc:
   maxDepth: 2
+seo:
+  title: Redocly CLI v2 changelog
+  description: See release notes, new features, and bug fixes for Redocly CLI v2 releases.
 ---
 
 # Redocly CLI changelog
 
 <!-- do-not-remove -->
+
+## 2.94.0 (2026-12-15)
+
+### Patch Changes
+
+- Fixed an issue where two processes that refreshed the same login at once could both end the session, so the user had to log in again.
+  Processes that share the credentials file refresh the token one at a time.
+- Fixed an issue where a session check that could not reach Redocly still refreshed the access token.
+  The token is refreshed only when Redocly rejects it.
+- Fixed an issue where the `struct` rule did not check the `x-tagGroups` extension in OpenAPI 3.1 and 3.2 descriptions.
+- Fixed an issue where the `drift` and `proxy` commands skipped the `schema-consistency` rule with the `compare is not a function` warning when a schema used `formatMinimum` or another format comparison keyword.
+  These keywords are ignored because they are not part of JSON Schema.
+- Fixed an issue where the `drift` and `proxy` commands reported `Schema compilation failed` for an OpenAPI 3.0 description that used a boolean `exclusiveMinimum` or `exclusiveMaximum`.
+  The commands check the schemas of an OpenAPI 3.0 description as JSON Schema draft 4, as the lint rules and Respect do.
+  An OpenAPI 3.0 description that uses the numeric `exclusiveMinimum` or `exclusiveMaximum` of OpenAPI 3.1 fails the schema check: use the boolean form, or change the description to OpenAPI 3.1.
+- Fixed an issue where the `drift` and `proxy` commands reported `Schema compilation failed` instead of checking the value when a schema had a mistake in a keyword that the check does not use, such as `examples` written as a map.
+- Fixed an issue where the `drift` and `proxy` commands printed an `unknown format ... ignored in schema` line for every schema with a format that the schema check does not know, such as `ulid`.
+- Fixed an issue where the `drift` and `proxy` commands reported a URL on `localhost` or a private host as not matching the `url` format.
+  The format accepts any URL with a host, as the lint rules and Respect do.
+- Fixed an issue where `getPlatformUrl`, and with it the `login`, `project`, and `scorecard-classic` commands, ignored `scorecardClassic.fromProjectUrl`, so a project outside the US region resolved to the US platform.
+  `scorecard-classic` also logs in to the platform of the `--project-url` project when no `residency` is configured.
+- Fixed an issue where fetching a remote scorecard or its plugins could wait without limit when Redocly did not answer.
+  A plugins download that does not finish in 30 seconds is skipped, and the scorecard runs without the plugins.
+- Updated @redocly/openapi-core to v2.94.0.
+- Updated @redocly/platform-integration to v2.94.0.
+
+## 2.93.0 (2026-12-15)
+
+### Minor Changes
+
+- Added the `--allow-additional-properties` option to the `respect` command, and the `allowAdditionalProperties` option to the `run` function of `@redocly/respect-core`.
+  With the option, the schema check accepts response properties that the schema doesn't describe.
+
+### Patch Changes
+
+- Fixed an issue where the `stats` command counted an API description with a `$ref` that didn't resolve, leaving out the target of that `$ref`.
+  The command fails with an error that shows each such `$ref`.
+- Changed the order in which the `generate-client` command lists the operations of one path.
+  The operations follow the order of the Path Item fields: `get`, `put`, `post`, `delete`, `options`, `head`, `patch`.
+- Fixed an issue where `lint` and `bundle` followed the `$ref`s inside an `example` or `externalValue` file, and could send requests to an API without end.
+- Fixed an issue where the `login` and `scorecard-classic` commands with the `--verbose` option printed `undefined` instead of the reason why the login failed.
+- Fixed an issue where the `generate-client` command did not follow a `$ref` to a response, a parameter, or a request body in `components` that itself was a `$ref` to another one.
+- Fixed an issue where the rules that check examples and the `schema` assertion failed with `compare is not a function` on keywords such as `formatMinimum`.
+  The rules and the assertion ignore these keywords, as Respect does.
+- Fixed an issue where the rules that check examples and the `schema` assertion reported a `url` value on `localhost` or a private host as invalid.
+- Fixed an issue where the `generate-client` command generated a type that does not exist for a `$ref` to a part of a schema, such as `#/components/schemas/Order/properties/customerName`.
+- Fixed an issue where the `generate-client` command left out a `trace` operation, a `query` operation, or an operation in `additionalOperations` without a warning.
+- Fixed an issue where the `push` and `push-status` commands sometimes failed with a `fetch failed` network error.
+- Fixed an issue where the `generate-client` command failed when a `const` or an `enum` held an object or an array.
+- Fixed an issue where the Respect response schema check failed with `Ajv error` for OpenAPI 3.0 descriptions that used a boolean `exclusiveMinimum` or `exclusiveMaximum`.
+  If an OpenAPI 3.0 description uses the numeric form of these keywords, use the boolean form or update the description to OpenAPI 3.1.
+- Fixed an issue where the `generate-client` command failed with the `Cannot resolve $ref` error on a percent-encoded `$ref`.
+- Fixed an issue where the `generate-client` command failed on a schema with `const: null`.
+  The generated client uses the `null` type for such a schema.
+- Updated @redocly/client-generator to v0.12.3.
+- Updated @redocly/openapi-core to v2.93.0.
+- Updated @redocly/platform-integration to v2.93.0.
+- Updated @redocly/respect-core to v2.93.0.
+- Added a warning to the `generate-client` command for a schema outside `components.schemas` that contains itself.
+
+## 2.92.0 (2026-12-14)
+
+### Minor Changes
+
+- Added authentication of the `push` and `push-status` commands in GitHub Actions without an API key, using the GitHub OIDC token of the workflow.
+- Added support for a `redocly login` session in the `push` and `push-status` commands.
+
+### Patch Changes
+
+- Fixed an issue where Respect left `multipart/form-data` request bodies out of its HAR output.
+  `drift` reported "Missing required request body" for multipart uploads.
+  The HAR records the form fields as `postData.params`, a file by its name and type, and `drift` reads them as the request body.
+- Fixed the `semantic-line-breaks` assertion in `recheck` rules so that it skips front matter: it no longer reports a front matter value with two sentences, and `--fix` no longer splits the value into lines that are not valid YAML.
+- Fixed an issue where the response schema check in Respect failed with `type must be string` for a binary response body.
+  For example, the check failed on an `image/png` image described with `type: string` and `format: binary`.
+- Fixed an issue where Respect did not mask a secret in the request URL when the secret contained `*`, or a space together with `!`, `'`, `(`, or `)`.
+- Fixed the encoding of parameter values in Respect.
+  Path parameter values are percent-encoded, and `allowReserved` from the OpenAPI description applies to the values that a step sets.
+  `x-allowReserved` of a reusable parameter is no longer ignored.
+- Updated @redocly/openapi-core to v2.92.0.
+- Updated @redocly/platform-integration to v2.92.0.
+- Updated @redocly/recheck to v2.92.0.
+- Updated @redocly/respect-core to v2.92.0.
+
+## 2.91.0 (2026-12-11)
+
+### Minor Changes
+
+- Added a check to the `spec-step-action-asyncapi` rule: it reports a step of an Arazzo 1.1 description that calls an AsyncAPI operation by `operationId` and has no `action` field.
+- Updated the `spec-step-correlationId-receive` rule to report a `correlationId` in an Arazzo 1.1 step that calls an OpenAPI operation or runs a workflow.
+- Added the `spec-step-action-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports the `action` field of a step that calls an OpenAPI operation or runs a workflow, because the field applies only to AsyncAPI steps.
+- Added the `spec-step-channelPath-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step whose `channelPath` references a source description that is not an AsyncAPI description.
+- Added the `step-dependsOn-unique` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step whose `dependsOn` list has the same value more than once.
+- Added an experimental `--coverage` option to the `respect` command, which displays how much of each OpenAPI source description the executed steps covered.
+  Use it with `--verbose` to list what no step covered, or with `--json-output` to save the coverage in the JSON logs.
+- Added `format` validation to the workflow inputs check in Respect.
+  An input that does not match its `format`, such as `format: date`, produces a warning, and the workflow still runs.
+
+### Patch Changes
+
+- Fixed an issue where the `spec-step-correlationId-receive` rule reported a `correlationId` in an Arazzo 1.0 step that the `struct` rule already reported.
+- Fixed an issue where the `struct` rule did not report a step of an Arazzo 1.1 description that had an empty `dependsOn` list.
+- Fixed an issue where the `drift` command failed with `--coverage` when the schemas of the API description referenced each other.
+- Fixed an issue where an empty pattern in a rule's `appliesTo`, `excludes`, or `exceptions` stopped the `recheck` command or turned the rule off instead of giving a configuration error.
+- Fixed an issue where the `recheck` command accepted an invalid value in a rule under `recheck.apiDescriptions.rules` instead of giving a configuration error.
+- Made the `recheck` command faster on projects with many Markdown files.
+- Fixed an issue where the response schema check in Respect failed with the `compare is not a function` error when the schema used `formatMinimum` or another format comparison keyword.
+  Respect ignores these keywords because they are not part of JSON Schema.
+- Fixed an issue where the `respect` command failed with `Invalid count value: -Infinity` when you ran it without a file.
+- Fixed an issue where Respect cut off `--input` and `--server` values, and values in a `Cookie` header parameter, at the second `=` character, such as the padding of a base64 token.
+- Updated @redocly/openapi-core to v2.91.0.
+- Updated @redocly/platform-integration to v2.91.0.
+- Updated @redocly/recheck to v2.91.0.
+- Updated @redocly/respect-core to v2.91.0.
+
+## 2.90.0 (2026-12-10)
+
+### Minor Changes
+
+- Added the `spec-step-correlationId-receive` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step that has a `correlationId` without `action: receive`.
+- Added the `ignoreCase` and `ignoreSeparators` options to the `component-name-unique` rule.
+  **Warning:** By default, the rule reports names that differ only in the `-`, `_`, and `.` characters, such as `menu-item` and `menu_item`, so descriptions that passed before may fail. To compare the names exactly, set `ignoreSeparators` to `[]`.
+- Added the `no-message-expression-without-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a `$message` runtime expression in a step that calls an OpenAPI operation or a workflow.
+  Only a step that calls an AsyncAPI operation receives a message.
+  The `recommended` ruleset reports it as an error.
+- Added the `request-contains-parameter` rule, which requires OpenAPI operations to define the specified parameters.
+- Changed the `zod` generator of the `generate-client` command to generate zod 4 schemas only.
+
+  **Note:** Update zod to version 4.6.6 or later.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report a `$self` field of an Arazzo 1.1 description that contained a fragment identifier.
+- Fixed an issue where the `spec-sourceDescriptions-defined` rule did not report an `operationPath` or a `channelPath` of an Arazzo step that didn't reference a source description.
+  For example, `channelPath: orderReady`.
+- Fixed an issue where the experimental `score` command scored an API description with a `$ref` that didn't resolve, leaving out the target of that `$ref`.
+  The command now fails with an error that names each such `$ref`.
+- Fixed an issue where the `recheck` command did not lint a `description` next to a `$ref`.
+- Fixed an issue where the `component-name-unique` rule reported schemas as not unique when a `$ref` in the root document pointed to them, such as schemas under `$defs` and `definitions`.
+- Fixed an issue where the experimental `score` command ignored the keys next to a `$ref` in OpenAPI 3.0 descriptions.
+- Fixed an issue where the `struct` rule did not report a `$self` field of an OpenAPI 3.2 description that contained a fragment identifier.
+- Updated @redocly/client-generator to v0.12.0.
+- Updated @redocly/openapi-core to v2.90.0.
+- Updated @redocly/platform-integration to v2.90.0.
 
 ## 2.89.0 (2026-12-09)
 

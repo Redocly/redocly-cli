@@ -7,6 +7,9 @@ on:
   # On a pull request, the binaries are built and smoke-tested but not published.
   pull_request:
     types: [opened, synchronize, reopened]
+    paths-ignore:
+      - 'docs/**'
+      - 'cookbook/**'
   # The release workflow calls this after it publishes to npm.
   workflow_call:
     inputs:
