@@ -183,10 +183,6 @@ describe('build-docs', () => {
           'third_party/shop/v1/money.proto',
         ].map((path) => [`/${path}`, readFileSync(join(folderPath, 'grpc-build-docs', path))])
       );
-      const statuses = new Map([
-        ['private', 401],
-        ['broken', 500],
-      ]);
       server = createServer((request, response) => {
         requests.push(request.url ?? '');
         const { pathname } = new URL(request.url ?? '', 'http://127.0.0.1');
@@ -194,7 +190,7 @@ describe('build-docs', () => {
         if (file) {
           response.end(file);
         } else {
-          response.writeHead(statuses.get(pathname.split('/')[1]) ?? 404).end();
+          response.writeHead(pathname.startsWith('/private/') ? 403 : 404).end();
         }
       });
       server.listen(0, '127.0.0.1');
@@ -231,19 +227,30 @@ describe('build-docs', () => {
       const args = getParams(indexEntryPoint, ['build-docs', privateUrl]);
       const result = await runCommandAsync('node', args, { testPath });
 
-      expect(result).toContain(`Failed to load ${privateUrl}: 401 Unauthorized`);
+      expect(result).toContain(`Failed to load ${privateUrl}: 403 Forbidden`);
     });
 
-    test('reports why an import did not load', async () => {
+    test('continues the import search after a load error', async () => {
       const args = getParams(indexEntryPoint, [
         'build-docs',
         entryUrl,
-        '--grpc.importPaths=../../../broken',
+        '--grpc={"importPaths":["../../../private","../../../third_party"]}',
+      ]);
+      const result = await runCommandAsync('node', args, { testPath });
+
+      expect(result).toContain('bundled successfully');
+    });
+
+    test('reports why an import did not load when no import path has it', async () => {
+      const args = getParams(indexEntryPoint, [
+        'build-docs',
+        entryUrl,
+        '--grpc.importPaths=../../../private',
       ]);
       const result = await runCommandAsync('node', args, { testPath });
 
       expect(result).toContain(
-        `Failed to load ${new URL('/broken/cafe/v1/menu.proto', entryUrl).href}: 500 Internal Server Error`
+        `Failed to load ${new URL('/private/shop/v1/money.proto', entryUrl).href}: 403 Forbidden`
       );
     });
   });

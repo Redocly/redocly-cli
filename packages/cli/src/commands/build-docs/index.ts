@@ -147,6 +147,7 @@ async function loadProtoDefinition(
   const layout = protoLayout(apiRef, folders, config.configPath);
   const resolver = new BaseResolver(config.resolve);
   const missing: string[] = [];
+  const loadErrors = new Map<string, string>();
   const definition = await parseProto({
     entry: layout.entry,
     importPaths: [...layout.importPaths, ''],
@@ -162,12 +163,17 @@ async function loadProtoDefinition(
       return resolver.loadExternalRef(ref).then(
         (source) => source.body,
         (error: ResolveError) => {
-          if (isMissingFile(error.originalError, ref)) return undefined;
-          throw error;
+          if ((error.originalError as NodeJS.ErrnoException).code !== 'ENOENT') {
+            loadErrors.set(file, error.message);
+          }
+          return undefined;
         }
       );
     },
-    onMissingImport: ({ message }) => missing.push(message),
+    onMissingImport: ({ message, searched }) =>
+      missing.push(
+        [message, ...searched.flatMap((file) => loadErrors.get(file) ?? [])].join('\n    - ')
+      ),
     onAmbiguousImport: ({ message }) => logger.warn(`${message}\n`),
   }).catch((error: Error) => {
     throw error instanceof ResolveError
@@ -217,8 +223,4 @@ function isOutside(paths: typeof path, folder: string, target: string): boolean 
   return (
     fromFolder === '..' || fromFolder.startsWith(`..${paths.sep}`) || paths.isAbsolute(fromFolder)
   );
-}
-
-function isMissingFile(error: NodeJS.ErrnoException, ref: string): boolean {
-  return error.code === 'ENOENT' || error.message.startsWith(`Failed to load ${ref}: 404 `);
 }
