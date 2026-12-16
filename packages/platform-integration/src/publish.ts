@@ -143,7 +143,7 @@ export async function waitForPublish({
   let delayMs = POLL_INTERVAL_MS;
 
   while (publish.status === 'building' && Date.now() - startedAt < WAIT_TIMEOUT_MS) {
-    await pause(delayMs);
+    await pause(Math.min(delayMs, startedAt + WAIT_TIMEOUT_MS - Date.now()));
     try {
       publish = await publishes.get(organization, project, publish.id);
       delayMs = POLL_INTERVAL_MS;

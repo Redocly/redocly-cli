@@ -897,7 +897,10 @@ describe('project publish', () => {
 
     expect(status).toBe(1);
     expect(output).toMatchObject({
-      error: { code: 'WAIT_TIMEOUT' },
+      error: {
+        code: 'WAIT_TIMEOUT',
+        message: expect.stringContaining('`redocly project status --project docs`'),
+      },
       publishId: PUBLISH_ID,
       commitSha: COMMIT_SHA,
       publishState: 'building',
@@ -1062,14 +1065,8 @@ describe('project publish', () => {
     expect(output.error.code).toBe('LOGIN_REQUIRED');
   });
 
-  test.each([
-    { name: 'keeps the line', refs: false, line: 14 },
-    { name: 'drops the line of an input with external $refs', refs: true, line: null },
-  ])('gives build errors of index.yaml the input path and $name', async ({ refs, line }) => {
-    writeFiles(workspace, {
-      'api/openapi.yaml': `${CAFE_API}\npaths:${refs ? '\n  $ref: ./paths.yaml' : ' {}'}`,
-      'api/paths.yaml': '{}\n',
-    });
+  test('gives build errors of index.yaml the input path and no line', async () => {
+    writeFiles(workspace, { 'api/openapi.yaml': `${CAFE_API}\npaths: {}` });
     const buildErrors = [
       { file: 'index.yaml', line: 14, message: 'Unknown key.', code: 'ERROR' },
       { file: null, line: null, message: 'The build stopped.', code: 'ERROR' },
@@ -1094,7 +1091,7 @@ describe('project publish', () => {
 
     expect(output.error.code).toBe('BUILD_FAILED');
     expect(output.buildErrors).toEqual([
-      { file: 'api/openapi.yaml', line, message: 'Unknown key.', code: 'ERROR' },
+      { file: 'api/openapi.yaml', line: null, message: 'Unknown key.', code: 'ERROR' },
       buildErrors[1],
     ]);
   });

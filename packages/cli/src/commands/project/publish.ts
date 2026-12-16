@@ -144,18 +144,15 @@ async function publish(
       linkedBy: 'flag',
     };
 
-    let snapshot: { files: PublishFile[]; hasExternalRefs: boolean };
+    let files: PublishFile[];
     if (input.api) {
-      snapshot = await bundleApi(input.api, config);
+      files = await bundleApi(input.api, config);
       fields.skipped = { count: 0, files: [] };
     } else {
-      snapshot = { files: await readFolder(input.folder, fields), hasExternalRefs: false };
+      files = await readFolder(input.folder, fields);
     }
-    const { files, hasExternalRefs } = snapshot;
     const toFields = (result: PublishResponse) =>
-      input.api
-        ? mapBuildErrors(publishFields(result), input.api, hasExternalRefs)
-        : publishFields(result);
+      input.api ? mapBuildErrors(publishFields(result), input.api) : publishFields(result);
 
     logger.info(`Publishing ${files.length} files to ${project.projectSlug}.\n`);
     let result = await createPublish({ ...options, ...project, files });
@@ -165,7 +162,7 @@ async function publish(
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
       result = await waitForPublish({ ...options, ...project, publish: result });
       Object.assign(fields, toFields(result));
-      checkOutcome(result);
+      checkOutcome(result, project.projectSlug);
     }
   } catch (error) {
     if (error instanceof PublishFailure) throw error;
@@ -212,11 +209,10 @@ async function bundleApi(api: Entrypoint, config: Config) {
       `${formatPath(api.path)} does not bundle: ${errors.map((problem) => problem.message).join(' ')}`
     );
   }
-  const hasExternalRefs = result.fileDependencies.size > 1;
   // `sortTopLevelKeys` takes every kind of API description; the cast only satisfies its parameter type.
   const content = dumpBundle(sortTopLevelKeys(result.bundle.parsed as Oas3Definition), 'yaml');
 
-  return { files: [{ path: BUNDLED_API_FILE, content: Buffer.from(content) }], hasExternalRefs };
+  return [{ path: BUNDLED_API_FILE, content: Buffer.from(content) }];
 }
 
 // In a Git repository, Git decides which files its ignore rules exclude.
@@ -301,38 +297,31 @@ function publishFields(publish: PublishResponse) {
   };
 }
 
-// The build reports `index.yaml`, the bundle. A line of the bundle is not a line of the input when the
-// bundle has the content of other files.
-function mapBuildErrors(
-  resultFields: ReturnType<typeof publishFields>,
-  api: Entrypoint,
-  hasExternalRefs: boolean
-) {
+// The build reports `index.yaml`, the bundle. A line of the bundle is not a line of the input, because
+// bundling reorders the keys, drops the comments and writes the YAML again.
+function mapBuildErrors(resultFields: ReturnType<typeof publishFields>, api: Entrypoint) {
   return {
     ...resultFields,
     buildErrors: resultFields.buildErrors?.map((buildError) =>
       buildError.file === BUNDLED_API_FILE
-        ? {
-            ...buildError,
-            file: formatPath(api.path),
-            line: hasExternalRefs ? null : buildError.line,
-          }
+        ? { ...buildError, file: formatPath(api.path), line: null }
         : buildError
     ),
   };
 }
 
-function checkOutcome(publish: PublishResponse) {
+function checkOutcome(publish: PublishResponse, projectSlug: string) {
+  const statusCommand = `redocly project status --project ${projectSlug}`;
   if (publish.status === 'building') {
     throw new PublishFailure(
       'WAIT_TIMEOUT',
-      `The build of commit ${publish.commitSha} did not finish in 10 minutes. Run \`redocly project status\` and compare the commitSha.`
+      `The build of commit ${publish.commitSha} did not finish in 10 minutes. Run \`${statusCommand}\` and compare the commitSha.`
     );
   }
   if (publish.status === 'superseded') {
     throw new PublishFailure(
       'PUBLISH_SUPERSEDED',
-      'A newer commit replaced this one before it went live. Run `redocly project status`.'
+      `A newer commit replaced this one before it went live. Run \`${statusCommand}\`.`
     );
   }
   if (publish.status === 'failed') {
