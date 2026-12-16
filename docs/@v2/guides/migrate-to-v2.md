@@ -255,6 +255,9 @@ Redocly CLI v2 treats `$ref` file paths as [case-sensitive on every operating sy
 
 - **Legacy Registry**: Support for the legacy Redocly API Registry has been removed in favor of [Redocly Platform](https://app.cloud.redocly.com/).
 - **Commands**: The `preview-docs` command has been removed - use `preview` instead.
+  The `preview` command takes a project folder.
+  Run it in the folder that contains the API description.
+  To preview an API description from a URL, bundle it into a folder first: `redocly bundle https://raw.githubusercontent.com/Redocly/cafe-api/refs/heads/main/openapi/cafe.yaml --output tmp/openapi.yaml && redocly preview --project-dir tmp`.
 - **Labels**: The `labels` field in the `apis` section has been removed.
 
 ## New features
@@ -309,7 +312,11 @@ paths:
 1. **Replace `undefined` assertions** with `defined: true`.
 1. **Revise `join` command usage** if your workflow relies on root-level `servers` in joined output.
 1. **Revise your YAML files** to comply with the latest YAML specification (v1.2).
-1. **Revise `build-docs` usage**: replace `--theme.openapi` with `--openapi`, remove `--disableGoogleFont`, review your Redoc options and custom templates for Redoc 3, or pin the CLI version to keep the Redoc 2 output.
+1. **Revise `build-docs` usage**:
+   - replace `--theme.openapi` with `--openapi`
+   - remove `--disableGoogleFont`
+   - review your Redoc options and custom templates for Redoc 3
+   - optionally, pin the CLI version to keep the Redoc 2 output.
 1. **Update configuration structure**:
    - Replace `apiDefinitions` with `apis`
    - Move `features.openapi.*` to `openapi.*`

@@ -6,6 +6,9 @@ permissions:
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths-ignore:
+      - 'docs/**'
+      - 'cookbook/**'
 
 env:
   CI: true
