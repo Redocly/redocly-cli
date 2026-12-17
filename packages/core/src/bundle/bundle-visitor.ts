@@ -338,11 +338,15 @@ export function makeBundleVisitor({
     if (components.securitySchemes?.[name] !== undefined) return name;
     if (keepUrlRefs && isAbsoluteUrl(name) && !isFileUrl(name)) return name;
 
+    if (ctx.specVersion !== 'oas3_2' || !isMappingRef(name)) return name;
+
+    // a URI to a scheme in the root components is the name of the scheme, also when the scheme is not valid
+    const { location } = ctx.resolve({ $ref: name });
+    const rootName = location && rootSecuritySchemeNames.get(location.absolutePointer);
+    if (rootName !== undefined) return rootName;
+
     const scheme = resolveSecuritySchemeUri(name, ctx);
     if (!scheme) return name;
-
-    const rootName = rootSecuritySchemeNames.get(scheme.location.absolutePointer);
-    if (rootName !== undefined) return rootName;
     // the references inside the scheme are relative to its file and are not bundled with it
     if (containsRefOrCycle(scheme.node)) {
       ctx.report({

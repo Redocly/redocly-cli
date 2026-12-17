@@ -15,6 +15,7 @@ paths:
         - 'security-schemes.yaml#/partnerOAuth':
             - menu:read
         - 'security-schemes.yaml#/auditKey': []
+        - '#/components/securitySchemes/kioskKey': []
       responses:
         '200':
           description: Successful operation.
@@ -38,3 +39,7 @@ components:
     basicAuth:
       type: http
       scheme: basic
+    kioskKey:
+      type: apikey
+      in: header
+      name: X-Kiosk-Key
