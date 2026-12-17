@@ -37,8 +37,8 @@ const CLIENT_TYPES = 'Sdk';
 /**
  * A ref to the named schema `name`, typed with the client's type of that schema
  * (`Sdk.<name>`). tsc then never infers the type of a ref, so the module passes tsc whatever
- * the cycles and the depth of the schemas. The cast skips the check of the schema against the
- * client's type, which fails under `exactOptionalPropertyTypes` and `--date-type Date`.
+ * the cycles and the length of the ref chains. The cast skips the check of the schema against
+ * the client's type, which fails under `exactOptionalPropertyTypes` and `--date-type Date`.
  */
 function refExpression(name: string): string {
   return `z.lazy((): z.ZodType<${CLIENT_TYPES}.${name}, any> => ${schemaConstName(name)} as z.ZodType<any, any>)`;

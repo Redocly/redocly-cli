@@ -18,7 +18,8 @@ A `<stem>.zod.ts`: one `export const <Name>Schema` per named IR schema, the
 
 - **The client stays dependency-free.** zod is the CONSUMER's peer dependency; the
   generated client never imports this module, and this module imports only the client's
-  types (`import type * as Sdk from "./<stem>.js"`), so the `typescript` generator must run.
+  types (`import type * as Sdk from "./<stem>.<importExt>"`), so the `typescript` generator
+  must run.
 - **zod 4 only.** The module imports `zod/v4`, the permanent path of the zod 4 API, and
   uses nothing from the zod 3 API.
 - **Output-mode-agnostic:** one module beside the client whatever the sdk's layout.
@@ -27,11 +28,12 @@ A `<stem>.zod.ts`: one `export const <Name>Schema` per named IR schema, the
 - **Every ref has the type of the client.** A ref is
   `z.lazy((): z.ZodType<Sdk.<Name>, any> => <Name>Schema as z.ZodType<any, any>)`. tsc
   never infers the type of a ref, so the module passes strict `tsc` whatever the cycles
-  and the depth of the schemas, and `z.infer` names the client's types. The cast skips the
-  check of the schema against the client's type, which fails under
+  and the length of the ref chains, and `z.infer` names the client's types. The cast skips
+  the check of the schema against the client's type, which fails under
   `exactOptionalPropertyTypes` (zod outputs `T | undefined`) and with `--date-type Date`.
   With `--date-type Date` a ref's `z.infer` is the client's `Date` type while zod returns
-  the string. The module compiles only when the client does.
+  the string. The module compiles only when the client does. A schema with 14 or more
+  levels of nested inline objects still fails with TS2589: it has no ref to type.
 - Validation is opt-in at runtime (`use(zodValidation())`), never automatic.
 - **Only ERASABLE TypeScript.** The module must run under `node --experimental-strip-types`
   with no build step, so nothing that needs a transform is emitted: no `enum`, no
