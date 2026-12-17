@@ -1,4 +1,5 @@
 import type { ReadStream } from 'node:fs';
+import { STATUS_CODES } from 'node:http';
 import type { Readable } from 'node:stream';
 import { FormData } from 'undici';
 
@@ -8,6 +9,7 @@ import { getRedoclyEnvironment } from '../utils/redocly-environment.js';
 import { createAuthHeaders, type PlatformCredentials } from './auth-headers.js';
 import type {
   CreatePullRequestPayload,
+  OidcCredentialResponse,
   OrganizationResponse,
   ProjectBuildResponse,
   ProjectResponse,
@@ -25,6 +27,8 @@ type CommandOption = 'push' | 'push-status' | 'project clone';
 export type SunsetWarning = { sunsetDate: Date; isSunsetExpired: boolean };
 export type SunsetWarningsBuffer = SunsetWarning[];
 
+const RETRIED_ERROR_CODES = new Set(['UND_ERR_SOCKET', 'ECONNRESET']);
+
 export class PlatformApiError extends Error {
   constructor(
     message: string,
@@ -39,7 +43,8 @@ export class PlatformApiClient implements BaseApiClient {
 
   constructor(
     protected command: string,
-    protected version: string = DEFAULT_CLI_VERSION
+    protected version: string = DEFAULT_CLI_VERSION,
+    private readonly fetch?: typeof globalThis.fetch
   ) {}
 
   public async request(url: string, options: FetchWithTimeoutOptions) {
@@ -49,24 +54,34 @@ export class PlatformApiClient implements BaseApiClient {
       'user-agent': `redocly-cli/${this.version} ${this.command}${environment ? ` ${environment}` : ''}`,
     };
 
-    try {
-      const response = await fetchWithTimeout(url, {
-        ...options,
-        headers,
-      });
+    // A GET request has no side effects. The client sends it again when the connection closes.
+    // The client does not retry a timeout. The command must fail within the fetch timeout.
+    const attempts = options.method === 'GET' ? 3 : 1;
 
-      this.collectSunsetWarning(response);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await fetchWithTimeout(url, {
+          ...options,
+          headers,
+          fetch: this.fetch,
+        });
 
-      return response;
-    } catch (err) {
-      const reason = err.cause ?? err;
-      let errorMessage = `Failed to fetch. Caused by ${reason.message || reason.name}.`;
+        this.collectSunsetWarning(response);
 
-      if (typeof reason.code === 'string') {
-        errorMessage += ` Code: ${reason.code}`;
+        return response;
+      } catch (err) {
+        const reason = err.cause ?? err;
+
+        if (attempt < attempts && RETRIED_ERROR_CODES.has(reason.code)) continue;
+
+        let errorMessage = `Failed to fetch. Caused by ${reason.message || reason.name}.`;
+
+        if (typeof reason.code === 'string') {
+          errorMessage += ` Code: ${reason.code}`;
+        }
+
+        throw new Error(errorMessage);
       }
-
-      throw new Error(errorMessage);
     }
   }
 
@@ -149,9 +164,30 @@ abstract class ResourceApi {
       return responseBody as T;
     }
 
-    throw new PlatformApiError(
-      `${responseBody.title || response.statusText || 'Unknown error'}.`,
-      response.status
+    const message = `${responseBody.title || response.statusText || 'Unknown error'}.`;
+    // The platform puts the status text in `detail` when the error has nothing more to say.
+    const detail = responseBody.detail !== STATUS_CODES[response.status] && responseBody.detail;
+
+    throw new PlatformApiError(detail ? `${message} ${detail}` : message, response.status);
+  }
+}
+
+export class OidcCredentialsApi extends ResourceApi {
+  // Needs no auth headers: the GitHub Actions OIDC token in the body is the credential.
+  exchange(
+    organization: string,
+    project: string,
+    idToken: string
+  ): Promise<OidcCredentialResponse> {
+    return this.fetchJson(
+      `${this.projectUrl(organization, project)}/oidc-credentials`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ idToken }),
+        timeout: DEFAULT_FETCH_TIMEOUT,
+        redirect: 'error',
+      },
+      'Failed to exchange the GitHub OIDC token for an API key'
     );
   }
 }

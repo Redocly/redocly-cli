@@ -1,4 +1,4 @@
-import type { NamedSchemaModel, SchemaModel } from '../../../intermediate-representation/model.js';
+import type { NamedSchemaModel, SchemaModel } from '../../../intermediate-representation/index.js';
 import { numericRange, sampleValue, SampleExpression } from '../sample.js';
 
 describe('sampleValue', () => {

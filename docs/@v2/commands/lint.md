@@ -55,7 +55,7 @@ The `lint` command behaves differently depending on how you pass the API(s) to i
 redocly lint openapi/openapi.yaml
 ```
 
-In this case, `lint` validates the API, Arazzo, or Open-RPC description(s) passed to the command.
+In this case, `lint` validates the files passed to the command.
 If you have no configuration file defined, the [recommended ruleset](../rules/recommended.md) is used.
 If you have `extends` or `rules` defined in `redocly.yaml`, those are used when linting.
 

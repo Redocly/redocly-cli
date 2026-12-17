@@ -183,9 +183,8 @@ export function createSchemaMetricVisitor(state: SchemaWalkState): Oas3Visitor {
               place = places.get(name) ?? {};
               booleanPropertyPlaces.set(schema.properties, places.set(name, place));
             }
-            // From OpenAPI 3.1, the keywords next to a schema `$ref` apply too.
-            const siblings: Record<string, unknown> =
-              ctx.specVersion !== 'oas3_0' && isRefWithSiblings(prop) ? prop : {};
+            // The keywords next to a schema `$ref` apply too.
+            const siblings: Record<string, unknown> = isRefWithSiblings(prop) ? prop : {};
             if (siblings.description || res?.description) {
               state.schemaPropertiesWithDescription++;
             } else {
@@ -458,8 +457,7 @@ export function createScoreVisitor(accumulator: ScoreAccumulator): Oas3Visitor {
             const merged = mergeParameters(
               accumulator.pathLevelParams,
               operation.parameters ?? [],
-              ctx.resolve,
-              ctx.specVersion
+              ctx.resolve
             );
             for (const { param, place } of merged.values()) {
               current.parameterCount++;
@@ -540,16 +538,12 @@ export function getDocumentMetrics(accumulator: ScoreAccumulator): DocumentMetri
 /** The parameter as it applies, and the node to edit for its description. */
 type ResolvedParam = { param: Param; place: object };
 
-function resolveParam(
-  raw: Referenced<Param>,
-  resolve: ResolveFn,
-  specVersion: UserContext['specVersion']
-): ResolvedParam | undefined {
+function resolveParam(raw: Referenced<Param>, resolve: ResolveFn): ResolvedParam | undefined {
   const param = resolve<Param>(raw).node;
   if (!param) return undefined;
-  // From OpenAPI 3.1, a description next to `$ref` overrides the description of the component,
+  // A description next to `$ref` overrides the description of the component,
   // so that `$ref` is the place to edit.
-  if (specVersion !== 'oas3_0' && isRefWithSiblings(raw) && typeof raw.description === 'string') {
+  if (isRefWithSiblings(raw) && typeof raw.description === 'string') {
     return { param: { ...param, description: raw.description }, place: raw };
   }
   return { param, place: param };
@@ -558,12 +552,11 @@ function resolveParam(
 function mergeParameters(
   pathLevel: Array<Referenced<Param>>,
   opLevel: Array<Referenced<Param>>,
-  resolve: ResolveFn,
-  specVersion: UserContext['specVersion']
+  resolve: ResolveFn
 ): Map<string, ResolvedParam> {
   const merged = new Map<string, ResolvedParam>();
   for (const raw of [...pathLevel, ...opLevel]) {
-    const resolved = resolveParam(raw, resolve, specVersion);
+    const resolved = resolveParam(raw, resolve);
     if (resolved?.param.name && resolved.param.in) {
       merged.set(`${resolved.param.in}:${resolved.param.name}`, resolved);
     }

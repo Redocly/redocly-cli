@@ -1,3 +1,8 @@
+---
+seo:
+  description: Validate Arazzo runtime expression syntax in outputs, contexts, reusable object references, and step paths with spec-no-invalid-runtime-expressions.
+---
+
 # spec-no-invalid-runtime-expressions
 
 Requires the fields that the Arazzo specification defines as a runtime expression to follow the runtime expression syntax.
@@ -32,6 +37,7 @@ It also defines the form of the other expressions, so `$steps.create-order.order
 
 The rule does not check the `value` of a parameter or a payload replacement, the `payload` of a request body, or the `condition` of a criterion.
 The specification allows a constant in those fields.
+To check the JSONPath expression in the `condition` of a `jsonpath` criterion, use the [spec-no-invalid-jsonpath-expressions](./spec-no-invalid-jsonpath-expressions.md) rule.
 To check that a `$steps` or a `$workflows` expression references an existing output, use the [outputs-defined](./outputs-defined.md) rule.
 
 ## Configuration
@@ -95,6 +101,7 @@ workflows:
 ## Related rules
 
 - [outputs-defined](./outputs-defined.md)
+- [spec-no-invalid-jsonpath-expressions](./spec-no-invalid-jsonpath-expressions.md)
 - [spec-outputs-invalid-map-name](./spec-outputs-invalid-map-name.md)
 - [spec-sourceDescriptions-defined](./spec-sourceDescriptions-defined.md)
 

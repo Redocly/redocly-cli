@@ -1,6 +1,8 @@
 import type {
   Config,
   CollectSpecData,
+  CoverageItem,
+  CoverageTotals,
   RuleSeverity,
   LoggerInterface,
   BaseResolver,
@@ -145,6 +147,7 @@ export type AppOptions = {
   externalRefResolver?: BaseResolver;
   skipLint?: boolean;
   noSecretsMasking?: boolean;
+  allowAdditionalProperties?: boolean;
 };
 export type RegexpSuccessCriteria = {
   condition: string;
@@ -271,6 +274,7 @@ export type RunFileResult = {
   totalRequests: number;
   globalTimeoutError: boolean;
   secretValues?: string[];
+  coverage?: SourceDescriptionCoverage[];
 };
 
 export interface WorkflowExecutionResult {
@@ -356,10 +360,29 @@ export type JsonLogs = {
       totalTimeMs: number;
       globalTimeoutError: boolean;
       secretValues?: string[];
+      coverage?: SourceDescriptionCoverage[];
     }
   >;
   status: string;
   totalTime: number;
+};
+
+export type OperationCoverage = {
+  method: string;
+  path: string;
+  operationId?: string;
+  covered: CoverageItem[];
+  missing: CoverageItem[];
+  // for an operation that no step called: the number of its properties, which `missing` does not list
+  missingProperties?: number;
+};
+
+export type SourceDescriptionCoverage = {
+  name: string;
+  // the URL of the API description, or its path from the working directory
+  url: string;
+  totals: CoverageTotals;
+  operations: OperationCoverage[];
 };
 
 export type DescriptionChecks = {

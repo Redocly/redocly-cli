@@ -18,7 +18,7 @@ import { tokenizeSelector, wholeDocumentKeywordProblems } from '../scopes/select
 import { validateScopeSelector } from '../scopes/vocabulary.js';
 import type { RecheckRules, NormalizedRule, ValidationError, BaseRule } from '../types/index.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
-import { RECHECK_CONFIG_SCHEMA, MARKDOC_TAG_SCHEMA } from './schema.js';
+import { RECHECK_CONFIG_SCHEMA, MARKDOC_TAG_SCHEMA, RULE_OVERRIDE_SCHEMA } from './schema.js';
 
 const ajv = new (Ajv as any)({
   // mismatching AJV typing due to fork
@@ -29,6 +29,19 @@ const ajv = new (Ajv as any)({
 ajv.addSchema(RECHECK_CONFIG_SCHEMA, 'recheck-config');
 // Compiled once, to check the tags read from `markdoc.extend.tagsFile`.
 const validateMarkdocTagShape = ajv.compile(MARKDOC_TAG_SCHEMA);
+const validateRuleOverrideShape = ajv.compile(RULE_OVERRIDE_SCHEMA);
+
+function toValidationError(error: any): ValidationError {
+  // AJV does not name the unknown key in its message, so add it.
+  const extra =
+    error.keyword === 'additionalProperties' && error.params?.additionalProperty
+      ? ` (unknown property "${error.params.additionalProperty}")`
+      : '';
+  return {
+    message: `${error.message}${extra}`,
+    path: error.instancePath,
+  };
+}
 
 /**
  * Validates configuration structure using JSON Schema
@@ -42,17 +55,21 @@ function validateStructure(config: any): ValidationError[] {
   const valid = validate(config) as boolean;
 
   if (!valid && validate.errors) {
-    return validate.errors.map((error: any) => {
-      // AJV does not name the unknown key in its message, so add it.
-      const extra =
-        error.keyword === 'additionalProperties' && error.params?.additionalProperty
-          ? ` (unknown property "${error.params.additionalProperty}")`
-          : '';
-      return {
-        message: `${error.message}${extra}`,
-        path: error.instancePath,
-      };
-    });
+    return validate.errors.map(toValidationError);
+  }
+
+  return [];
+}
+
+/**
+ * Validates the fields of one `apiDescriptions.rules` override using JSON Schema
+ */
+export function validateRuleOverride(override: Record<string, unknown>): ValidationError[] {
+  // AJV writes the schema defaults into the object that it checks, so it checks a copy.
+  const valid = validateRuleOverrideShape(structuredClone(override)) as boolean;
+
+  if (!valid && validateRuleOverrideShape.errors) {
+    return validateRuleOverrideShape.errors.map(toValidationError);
   }
 
   return [];

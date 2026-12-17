@@ -2,7 +2,7 @@ import type { Arazzo1Rule } from '../../visitors.js';
 
 export const SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID = 'spec-step-operationId-resolved';
 
-// `lintDocument` loads the OpenAPI source descriptions and stores their operation ids by `url`
+// `lintDocument` loads the OpenAPI and AsyncAPI source descriptions and stores their operation ids by `url`
 export type SpecStepOperationIdResolvedData = {
   operationIdsBySourceUrl?: Map<string, Set<string>>;
 };
@@ -23,7 +23,7 @@ export const SpecStepOperationIdResolved: Arazzo1Rule = () => {
 
         if (sourceDescription.type !== 'arazzo') operationSourceNames.push(sourceDescription.name);
 
-        if (sourceDescription.type === 'openapi') {
+        if (sourceDescription.type === 'openapi' || sourceDescription.type === 'asyncapi') {
           operationIdsBySourceName.set(
             sourceDescription.name,
             operationIdsBySourceUrl?.get(sourceDescription.url)

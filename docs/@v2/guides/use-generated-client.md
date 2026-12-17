@@ -20,7 +20,7 @@ If the selected generators are not compatible, the command stops and tells you w
 | Generator        | Emits                                                                                                                                                                                                                                                     | App peer dependency                                      |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | `typescript`     | The typed client (default).                                                                                                                                                                                                                               | none                                                     |
-| `zod`            | `<output>.zod.ts`: [Zod](https://zod.dev) schemas and [validation middleware](#runtime-validation).                                                                                                                                                       | `zod` `^3.23 \|\| ^4`                                    |
+| `zod`            | `<output>.zod.ts`: [Zod](https://zod.dev) schemas and [validation middleware](#runtime-validation).                                                                                                                                                       | `zod` `^4.6.6`                                           |
 | `tanstack-query` | `<output>.tanstack.ts`: [TanStack Query](https://tanstack.com/query) v5 [factories](#tanstack-query-factories), with `<op>InfiniteOptions` for paginated operations. React by default; `tanstack-query-vue`/`-svelte`/`-solid` change the adapter import. | `@tanstack/<framework>-query` `^5`                       |
 | `swr`            | `<output>.swr.ts`: [SWR](https://swr.vercel.app) hooks.                                                                                                                                                                                                   | `swr` `^2`                                               |
 | `mock`           | `<output>.mocks.ts`: [MSW](https://mswjs.io) v2 handlers and `create<Schema>` factories.                                                                                                                                                                  | `msw` `^2` (+ `@faker-js/faker` for `--mock-data faker`) |
@@ -1053,6 +1053,12 @@ export function isBeverage(value: MenuItem): value is Beverage { … }
 
 The generator also emits guards for unions nested inside another schema (array items, property values), if every member is a named schema.
 A union without a usable discriminator gets no guard.
+
+If a union has a `discriminator` whose mapping lists every member, the `zod` generator emits `z.discriminatedUnion` for it.
+Each member must be a named schema that requires the discriminator property and sets it with `const` or `enum` to exactly its mapped values.
+The `required` entry must be in the same schema object as the `const` or `enum`, not only in an `allOf` base.
+A [validation](#runtime-validation) error names the failing field of the matching member, not the fields of every member.
+Any other union stays `z.union`.
 
 ## Server-Sent Events
 

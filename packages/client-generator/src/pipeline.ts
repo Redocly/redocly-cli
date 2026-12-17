@@ -27,14 +27,14 @@ import type {
   GeneratorDescriptor,
   OutputMode,
 } from './generators/types.js';
-import { buildApiModel } from './intermediate-representation/build.js';
 import {
   allOperations,
   type ApiModel,
+  buildApiModel,
   getOperationId,
-} from './intermediate-representation/model.js';
-import { normalizeSwagger2 } from './intermediate-representation/normalize-swagger2.js';
+} from './intermediate-representation/index.js';
 import { loadSpec } from './loader.js';
+import { normalizeSwagger2 } from './normalize-swagger2.js';
 import { resolveModelPagination, type ModelPagination } from './pagination.js';
 import type { GenerateClientOptions, GenerateClientResult } from './types.js';
 
@@ -253,13 +253,9 @@ async function generate(options: GenerateClientOptions): Promise<GenerateClientR
     options.config,
     options.collectSpecData
   );
-  const normalized =
-    version === 'oas2'
-      ? // loadSpec types the parsed document as OAS3 for the common path; a detected
-        // swagger-2 document is re-viewed as raw data for normalization.
-        normalizeSwagger2(document as unknown as Record<string, unknown>)
-      : document;
-  const model = buildApiModel(normalized);
+  const model = await buildApiModel(
+    version === 'oas2' ? { ...document, parsed: normalizeSwagger2(document.parsed) } : document
+  );
   warnRepeatedParamNames(model);
 
   // A publisher `--setup` module is read, validated, and transformed into the neutral setup
@@ -322,7 +318,9 @@ async function generate(options: GenerateClientOptions): Promise<GenerateClientR
 
   if (options.codeSamples === true) {
     const overlay = codeSamplesOverlay(
-      document,
+      // The `struct` check in `loadSpec` has validated the document, and the overlay reads
+      // only its `paths`, which Swagger 2 shapes the same way.
+      document.parsed as Oas3Definition,
       model,
       emit,
       selected,

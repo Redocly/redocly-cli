@@ -1,4 +1,5 @@
 import { isPlainObject } from '@redocly/openapi-core';
+import { red } from 'colorette';
 
 import type {
   ReusableObject,
@@ -7,7 +8,6 @@ import type {
   OnFailureObject,
   Parameter,
 } from '../../types.js';
-import { getValueFromContext } from './get-value-from-context.js';
 
 type ComponentType<T extends ReusableObject> =
   T['reference'] extends `$components.successActions${string}`
@@ -18,21 +18,40 @@ type ComponentType<T extends ReusableObject> =
         ? Parameter
         : never;
 
-const VALID_COMPONENTS = ['parameters', 'failureActions', 'successActions'];
+// A component name can contain dots, so everything after the component type is the name.
+const COMPONENT_REFERENCE = /^\$components\.(parameters|failureActions|successActions)\.(.+)$/;
 
 export function resolveReusableObjectReference<T extends ReusableObject>(
   reusableObject: T,
   ctx: TestContext
 ): ComponentType<T> {
   const { reference, value: valueOverride } = reusableObject;
+  const componentReference = reference.match(COMPONENT_REFERENCE);
 
-  if (!VALID_COMPONENTS.some((component) => reference.includes(`$components.${component}`))) {
+  if (!componentReference) {
     throw new Error(
       'Invalid reference: available components are $components.parameters, $components.failureActions, or $components.successActions'
     );
   }
 
-  const component = getValueFromContext({ value: reference, ctx, logger: ctx.options.logger });
+  const [, componentType, componentName] = componentReference;
+  const components = ctx.$components?.[componentType];
+
+  if (
+    !isPlainObject(components) ||
+    !Object.prototype.hasOwnProperty.call(components, componentName)
+  ) {
+    const availableComponents = isPlainObject(components) ? Object.keys(components) : [];
+    throw new Error(
+      `Can't resolve ${red(reference)}: ${red(componentName)} is not defined in \`components.${componentType}\`.${
+        availableComponents.length
+          ? ` Available ${componentType}: ${availableComponents.join(', ')}.`
+          : ''
+      }`
+    );
+  }
+
+  const component = components[componentName];
 
   if (isPlainObject(component) && 'value' in component && valueOverride) {
     return {

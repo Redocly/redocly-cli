@@ -1,3 +1,7 @@
+import type { OutputFormat } from '@redocly/openapi-core';
+
+export type ScoreFormat = Extract<OutputFormat, 'stylish' | 'json'> | 'ndjson';
+
 export interface OperationMetrics {
   path: string;
   method: string;

@@ -1,4 +1,4 @@
-import type { SchemaModel } from '../../../intermediate-representation/model.js';
+import type { SchemaModel } from '../../../intermediate-representation/index.js';
 import { sortAliases } from '../models.js';
 
 describe('sortAliases', () => {
