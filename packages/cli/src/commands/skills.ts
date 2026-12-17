@@ -129,7 +129,8 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
 }
 
 function installSkill(skill: Skill, skillDir: string, shownSkillDir: string): number {
-  let changed = 0;
+  // Remove first: on a case-insensitive file system, a stale `Guide.md` is a new `guide.md`.
+  let changed = removeStaleFiles(skill, skillDir, shownSkillDir);
   for (const [filePath, content] of skill.files) {
     const targetFile = join(skillDir, filePath);
 
@@ -151,7 +152,15 @@ function installSkill(skill: Skill, skillDir: string, shownSkillDir: string): nu
     }
     logger.output(`${color(status.padEnd(10))}${join(shownSkillDir, filePath)}\n`);
   }
-  return changed + removeStaleFiles(skill, skillDir, shownSkillDir);
+
+  const listPath = join(skillDir, INSTALLED_FILES_LIST);
+  const extraFiles = [...skill.files.keys()].filter((filePath) => filePath !== 'SKILL.md');
+  if (extraFiles.length > 0) {
+    writeFileSync(listPath, `${extraFiles.join('\n')}\n`, { mode: 0o644 });
+  } else {
+    rmSync(listPath, { force: true });
+  }
+  return changed;
 }
 
 function removeStaleFiles(skill: Skill, skillDir: string, shownSkillDir: string): number {
@@ -178,13 +187,6 @@ function removeStaleFiles(skill: Skill, skillDir: string, shownSkillDir: string)
     }
     removed++;
     logger.output(`${red('removed'.padEnd(10))}${join(shownSkillDir, filePath)}\n`);
-  }
-
-  const extraFiles = [...skill.files.keys()].filter((filePath) => filePath !== 'SKILL.md');
-  if (extraFiles.length > 0) {
-    writeFileSync(listPath, `${extraFiles.join('\n')}\n`, { mode: 0o644 });
-  } else {
-    rmSync(listPath, { force: true });
   }
   return removed;
 }

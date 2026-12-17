@@ -309,6 +309,31 @@ describe('handleSkills', () => {
       expect(readFileSync(userFile, 'utf-8')).toBe('mine');
     });
 
+    it('keeps a file that a newer version of the skill renames only by case', async () => {
+      const install = async (archive: Buffer) => {
+        serveSkills([archiveEntry('archive-skill', archive)], {
+          [`${SITE}/archive-skill.tar.gz`]: archive,
+        });
+        await runSkills({});
+      };
+      await install(
+        createArchive([
+          { path: 'SKILL.md', content: SKILL },
+          { path: 'references/Guide.md', content: 'old' },
+        ])
+      );
+      await install(
+        createArchive([
+          { path: 'SKILL.md', content: SKILL },
+          { path: 'references/guide.md', content: 'new' },
+        ])
+      );
+
+      const referencesDir = join(project, '.agents/skills/archive-skill/references');
+      expect(readdirSync(referencesDir)).toEqual(['guide.md']);
+      expect(readFileSync(join(referencesDir, 'guide.md'), 'utf-8')).toBe('new');
+    });
+
     it('removes only regular files inside the skill folder that the list file names', async () => {
       const outsideFile = join(project, 'outside.md');
       writeFileSync(outsideFile, 'mine');
