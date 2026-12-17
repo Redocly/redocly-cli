@@ -3,4 +3,4 @@
 '@redocly/cli': minor
 ---
 
-Updated the `zod` client generator to emit `z.discriminatedUnion` for unions with a discriminator whose mapping covers every member, when each member declares the discriminator as a required literal or enum with exactly its mapped values. Validation errors now name the failing field of the selected branch.
+Improved the `zod` generator of the `generate-client` command to report only the failing fields of the matching member when a discriminated union fails validation.
