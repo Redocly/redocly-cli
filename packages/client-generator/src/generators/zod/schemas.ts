@@ -5,10 +5,8 @@
 // `operationSchemas` map, which powers the `zodValidation` client middleware.
 //
 // Only the `.min/.max/.int/.gt/.lt/.regex` refinements are emitted; format helpers
-// (`.email/.uuid/.url`) are deferred. Refs become `z.lazy(() => …Schema)`,
-// which sidesteps declaration ordering; some refs are emitted differently (see
-// `planRefs`), because tsc cannot infer a const through `z.lazy` and expands the
-// inferred type of every other ref in place.
+// (`.email/.uuid/.url`) are deferred. A ref is typed with the client's type of its schema
+// (see `refExpression`).
 
 import {
   allOperations,
@@ -33,60 +31,56 @@ type SchemaByName = ReadonlyMap<string, SchemaModel>;
 
 const NO_SCHEMAS: SchemaByName = new Map();
 
-/**
- * How one expression emits its refs: a ref to `self` as the bare const, read in a getter;
- * a ref to a schema in `typed` typed as `z.ZodType`; any other ref with its inferred type.
- */
-type RefEmission = { typed: ReadonlySet<string>; self?: string };
+/** The namespace the module imports the client's types under. */
+const CLIENT_TYPES = 'Sdk';
 
-const INFERRED_REFS: RefEmission = { typed: new Set() };
+/**
+ * A ref to the named schema `name`, typed with the client's type of that schema
+ * (`Sdk.<name>`). tsc then never infers the type of a ref, so the module passes tsc whatever
+ * the cycles and the depth of the schemas. The cast skips the check of the schema against the
+ * client's type, which fails under `exactOptionalPropertyTypes` and `--date-type Date`.
+ */
+function refExpression(name: string): string {
+  return `z.lazy((): z.ZodType<${CLIENT_TYPES}.${name}, any> => ${schemaConstName(name)} as z.ZodType<any, any>)`;
+}
 
 /** Map an IR schema to the Zod expression (source text) that validates it. */
 export function schemaToZodExpression(
   schema: SchemaModel,
   byName: SchemaByName = NO_SCHEMAS,
-  indent = '',
-  refs: RefEmission = INFERRED_REFS
+  indent = ''
 ): string {
-  return withRefinements(baseExpression(schema, byName, indent, refs), schema);
+  return withRefinements(baseExpression(schema, byName, indent), schema);
 }
 
-function baseExpression(
-  schema: SchemaModel,
-  byName: SchemaByName,
-  indent: string,
-  refs: RefEmission
-): string {
+function baseExpression(schema: SchemaModel, byName: SchemaByName, indent: string): string {
   switch (schema.kind) {
     case 'scalar':
       return scalarExpression(schema.scalar, schema.metadata);
     case 'object':
-      return objectExpression(schema.properties, byName, indent, refs);
+      return objectExpression(schema.properties, byName, indent);
     case 'array':
-      return `z.array(${schemaToZodExpression(schema.items, byName, indent, refs)})`;
+      return `z.array(${schemaToZodExpression(schema.items, byName, indent)})`;
     case 'record':
-      return `z.record(z.string(), ${schemaToZodExpression(schema.value, byName, indent, refs)})`;
+      return `z.record(z.string(), ${schemaToZodExpression(schema.value, byName, indent)})`;
     case 'ref':
-      if (schema.name === refs.self) return schemaConstName(schema.name);
-      return refs.typed.has(schema.name)
-        ? `z.lazy((): z.ZodType => ${schemaConstName(schema.name)})`
-        : `z.lazy(() => ${schemaConstName(schema.name)})`;
+      return refExpression(schema.name);
     case 'literal':
       return `z.literal(${codeLiteral(schema.value)})`;
     case 'enum':
       return enumExpression(schema.values);
     case 'union':
-      return unionExpression(schema.members, schema.discriminator, byName, indent, refs);
+      return unionExpression(schema.members, schema.discriminator, byName, indent);
     case 'intersection':
       return schema.members
-        .map((member) => schemaToZodExpression(member, byName, indent, refs))
+        .map((member) => schemaToZodExpression(member, byName, indent))
         .reduce((acc, next) => `${acc}.and(${next})`);
     case 'null':
       return 'z.null()';
     case 'unknown':
       return 'z.unknown()';
     case 'omit':
-      return omitExpression(schema.base, schema.keys, byName, indent, refs);
+      return omitExpression(schema.base, schema.keys, byName, indent);
   }
 }
 
@@ -110,32 +104,19 @@ function propertyKeyText(name: string): string {
   return safeIdent(name) === name ? name : JSON.stringify(name);
 }
 
-/**
- * `z.object({ <key>: <expr>(.optional() when !required), … })` — multiline when non-empty.
- * A property with a ref to `refs.self` is a getter, so the ref is read after the declaration.
- */
+/** `z.object({ <key>: <expr>(.optional() when !required), … })` — multiline when non-empty. */
 function objectExpression(
   properties: PropertyModel[],
   byName: SchemaByName,
-  indent: string,
-  refs: RefEmission
+  indent: string
 ): string {
   if (properties.length === 0) return 'z.object({})';
   const inner = indent + INDENT;
   const lines = properties.map((property, index) => {
-    const getter = refs.self !== undefined && referencedNames(property.schema).includes(refs.self);
-    const expr = schemaToZodExpression(
-      property.schema,
-      byName,
-      getter ? inner + INDENT : inner,
-      refs
-    );
+    const expr = schemaToZodExpression(property.schema, byName, inner);
     const value = property.required ? expr : `${expr}.optional()`;
     const comma = index === properties.length - 1 ? '' : ',';
-    const key = propertyKeyText(property.name);
-    return getter
-      ? `${inner}get ${key}() {\n${inner}${INDENT}return ${value};\n${inner}}${comma}`
-      : `${inner}${key}: ${value}${comma}`;
+    return `${inner}${propertyKeyText(property.name)}: ${value}${comma}`;
   });
   return `z.object({\n${lines.join('\n')}\n${indent}})`;
 }
@@ -153,14 +134,12 @@ function unionExpression(
   members: SchemaModel[],
   discriminator: DiscriminatorModel | undefined,
   byName: SchemaByName,
-  indent: string,
-  refs: RefEmission
+  indent: string
 ): string {
-  const exprs = members.map((member) => schemaToZodExpression(member, byName, indent, refs));
+  const exprs = members.map((member) => schemaToZodExpression(member, byName, indent));
   if (exprs.length === 1) return exprs[0];
   return (
-    discriminatedUnionExpression(members, discriminator, byName, refs) ??
-    `z.union([${exprs.join(', ')}])`
+    discriminatedUnionExpression(members, discriminator, byName) ?? `z.union([${exprs.join(', ')}])`
   );
 }
 
@@ -169,15 +148,13 @@ function unionExpression(
  * every member pins the discriminator as a required literal or enum with exactly its
  * mapped values. Otherwise `undefined`, and the union stays `z.union`.
  * zod cannot read the discriminant through an `allOf` intersection, so each option pipes
- * a loose object with the literal values into the member schema. `.pipe()` compiles only
- * when the member accepts the same values, so a member whose ref closes a cycle or is in
- * `refs.typed` is typed with an `any` input.
+ * a loose object with the literal values into the ref to the member schema, whose `any`
+ * input lets `.pipe()` compile.
  */
 function discriminatedUnionExpression(
   members: SchemaModel[],
   discriminator: DiscriminatorModel | undefined,
-  byName: SchemaByName,
-  refs: RefEmission
+  byName: SchemaByName
 ): string | undefined {
   if (!discriminator?.mapping.length) return undefined;
   const valuesByMember = new Map<string, string[]>();
@@ -208,9 +185,7 @@ function discriminatedUnionExpression(
       values.length === 1
         ? codeLiteral(values[0])
         : `[${values.map((value) => codeLiteral(value)).join(', ')}]`;
-    const typed = refs.typed.has(name) || name === refs.self;
-    const returnType = typed ? ': z.ZodType<unknown, any>' : '';
-    return `z.looseObject({ ${key}: z.literal(${literal}) }).pipe(z.lazy(()${returnType} => ${schemaConstName(name)}))`;
+    return `z.looseObject({ ${key}: z.literal(${literal}) }).pipe(${refExpression(name)})`;
   });
   return `z.discriminatedUnion(${codeLiteral(discriminator.propertyName)}, [${options.join(', ')}])`;
 }
@@ -248,17 +223,11 @@ function omitExpression(
   base: string,
   keys: string[],
   byName: SchemaByName,
-  indent: string,
-  refs: RefEmission
+  indent: string
 ): string {
   const target = byName.get(base);
   if (target && target.kind !== 'object') {
-    return schemaToZodExpression(
-      applyOmit(target, keys, byName, new Set([base])),
-      byName,
-      indent,
-      refs
-    );
+    return schemaToZodExpression(applyOmit(target, keys, byName, new Set([base])), byName, indent);
   }
   const mask = keys.map((key) => `${propertyKeyText(key)}: true`).join(', ');
   return `${schemaConstName(base)}.omit({ ${mask} })`;
@@ -302,281 +271,6 @@ function applyOmit(
   }
 }
 
-/** The named schemas that `schema` refers to; with `outsideProperties`, not those in an object property. */
-function referencedNames(schema: SchemaModel, outsideProperties = false): string[] {
-  switch (schema.kind) {
-    case 'ref':
-      return [schema.name];
-    case 'omit':
-      return [schema.base];
-    case 'array':
-      return referencedNames(schema.items, outsideProperties);
-    case 'record':
-      return referencedNames(schema.value, outsideProperties);
-    case 'object':
-      return outsideProperties
-        ? []
-        : schema.properties.flatMap((property) => referencedNames(property.schema));
-    case 'union':
-    case 'intersection':
-      return schema.members.flatMap((member) => referencedNames(member, outsideProperties));
-    default:
-      return [];
-  }
-}
-
-type Edges = ReadonlyMap<string, string[]>;
-
-/**
- * Depth-first walk over `edges` from each root, with its own stack. Calls `closing` for
- * an edge to a schema that is still open, and `done` when a schema and all it reaches
- * are finished.
- */
-function walk(
-  roots: Iterable<string>,
-  edges: Edges,
-  on: { closing?: (from: string, to: string) => void; done?: (name: string, root: string) => void }
-): void {
-  const open = new Set<string>();
-  const done = new Set<string>();
-  for (const root of roots) {
-    if (done.has(root)) continue;
-    const path = [{ name: root, next: 0 }];
-    open.add(root);
-    while (path.length > 0) {
-      const frame = path[path.length - 1];
-      const targets = edges.get(frame.name) ?? [];
-      if (frame.next === targets.length) {
-        open.delete(frame.name);
-        done.add(frame.name);
-        path.pop();
-        on.done?.(frame.name, root);
-        continue;
-      }
-      const target = targets[frame.next++];
-      if (open.has(target)) {
-        on.closing?.(frame.name, target);
-      } else if (!done.has(target) && edges.has(target)) {
-        open.add(target);
-        path.push({ name: target, next: 0 });
-      }
-    }
-  }
-}
-
-/** The groups of schemas that all reach each other (Kosaraju's algorithm). */
-function stronglyConnected(names: string[], edges: Edges): string[][] {
-  const finished: string[] = [];
-  walk(names, edges, { done: (name) => finished.push(name) });
-  const reversed = new Map<string, string[]>(names.map((name) => [name, []]));
-  for (const [from, targets] of edges) {
-    for (const target of targets) reversed.get(target)?.push(from);
-  }
-  const groups = new Map<string, string[]>();
-  walk(finished.reverse(), reversed, {
-    done: (name, root) => {
-      const group = groups.get(root) ?? [];
-      group.push(name);
-      groups.set(root, group);
-    },
-  });
-  return [...groups.values()];
-}
-
-// tsc expands some steps of an inferred type in one go: a ref read through an object
-// property, an optional property, the objects and containers inside an optional one, and
-// the objects in a container at the top of a schema.
-// A required object, a required container and a container that holds a ref directly end
-// such a run. tsc fails (TS2589, and TS7056 under `declaration`) once a run is too deep or
-// a type expands too many schema nodes. These limits keep every inferred type well below that.
-const STEP_DEPTH = {
-  ref: 6,
-  optional: 3,
-  object: 5,
-  array: 4,
-  record: 5,
-  union: 2,
-  intersection: 2,
-} as const;
-const MAX_DEPTH = 64;
-const MAX_EXPANDED_NODES = 8000;
-
-/**
- * The size of an inferred type: the depth, in `STEP_DEPTH` units, of the run that tsc
- * expands in one go from its top, and its nodes.
- */
-type Expansion = { depth: number; nodes: number };
-
-type RefPlanner = {
-  /** How the declaration of the named schema emits its refs. */
-  declaration(name: string): RefEmission;
-  /** How an inline schema, such as an operation body, emits its refs. */
-  inline(schema: SchemaModel): RefEmission;
-};
-
-/**
- * Plans how every expression emits its refs, so that the module passes strict tsc.
- *
- * A schema whose only cycle is a ref to itself in an object property reads that ref as
- * the bare const in a getter, and tsc infers its full type. Every other ref that closes a
- * cycle is typed as `z.ZodType`, and so is each ref that would take a run past `MAX_DEPTH`
- * or an inferred type past `MAX_EXPANDED_NODES`.
- */
-function planRefs(schemas: ApiModel['schemas']): RefPlanner {
-  const byName = new Map(schemas.map((named) => [named.name, named.schema]));
-  const names = [...byName.keys()];
-  const references: Edges = new Map(
-    schemas.map((named) => [named.name, referencedNames(named.schema)])
-  );
-  const selfOnly = new Set(
-    stronglyConnected(names, references)
-      .filter(([name, ...others]) => others.length === 0 && references.get(name)?.includes(name))
-      .map(([name]) => name)
-      .filter((name) => !referencedNames(byName.get(name)!, true).includes(name))
-  );
-  const declarations = new Map<string, { typed: Set<string>; self?: string }>(
-    names.map((name) => [name, { typed: new Set(), self: selfOnly.has(name) ? name : undefined }])
-  );
-  const expansions = new Map<string, Expansion>();
-  walk(names, references, {
-    closing: (from, to) => {
-      const refs = declarations.get(from)!;
-      if (to !== refs.self) refs.typed.add(to);
-    },
-    done: (name) => {
-      expansions.set(name, expansion(byName.get(name)!, declarations.get(name)!, expansions));
-    },
-  });
-  return {
-    declaration: (name) => declarations.get(name) ?? INFERRED_REFS,
-    inline: (schema) => {
-      const refs = { typed: new Set<string>() };
-      expansion(schema, refs, expansions);
-      return refs;
-    },
-  };
-}
-
-/**
- * The expansion of the inferred type of `schema`. Adds to `refs.typed` each ref that would
- * push it past the limits. tsc expands a getter again at every level, so the depth at which
- * the run reaches `refs.self` adds to the depth of the schema.
- */
-function expansion(
-  schema: SchemaModel,
-  refs: { typed: Set<string>; self?: string },
-  expansions: ReadonlyMap<string, Expansion>
-): Expansion {
-  let selfDepth = 0;
-  if (refs.self) {
-    walkRuns(schema, refs.self, (name, depth, ownRun) => {
-      if (name === refs.self && !ownRun) selfDepth = Math.max(selfDepth, depth);
-      return depth;
-    });
-  }
-  const maxDepth = MAX_DEPTH - selfDepth;
-  let nodes = 0;
-  const depth = walkRuns(
-    schema,
-    refs.self,
-    (name, depth, _ownRun, typable) => {
-      if (name === refs.self) return 0;
-      const target = expansions.get(name);
-      if (!target || refs.typed.has(name)) return depth;
-      const tooLarge = depth + target.depth > maxDepth || nodes + target.nodes > MAX_EXPANDED_NODES;
-      if (typable && tooLarge) {
-        refs.typed.add(name);
-        return depth;
-      }
-      nodes += target.nodes;
-      return depth + target.depth;
-    },
-    () => (nodes += 1)
-  );
-  return { depth: depth + selfDepth, nodes };
-}
-
-/** Where a node sits, which decides whether and how deep tsc expands it in a run. */
-type Place = 'top' | 'required' | 'optional' | 'element' | 'optionalElement' | 'member';
-
-/**
- * Walks the runs that tsc expands in one go in the inferred type of `schema`, calling
- * `visit` once per node. `reach` gets each ref with the depth its run reaches it at, and
- * `ownRun` set when the run does not start at the top of `schema`; it returns the depth
- * after the ref. Returns the depth of the deepest point of the run from the top.
- */
-function walkRuns(
-  schema: SchemaModel,
-  self: string | undefined,
-  reach: (name: string, depth: number, ownRun: boolean, typable: boolean) => number,
-  visit: () => void = () => {}
-): number {
-  const step = (node: SchemaModel, depth: number, place: Place, ownRun: boolean): number => {
-    visit();
-    if (place === 'required' && node.kind !== 'ref' && node.kind !== 'omit') {
-      expand(node, 0, 'top', true);
-      return depth;
-    }
-    return expand(node, depth, place, ownRun);
-  };
-  const expand = (node: SchemaModel, depth: number, place: Place, ownRun: boolean): number => {
-    switch (node.kind) {
-      case 'ref':
-      case 'omit': {
-        const name = node.kind === 'ref' ? node.name : node.base;
-        const typable = node.kind === 'ref';
-        if ((place === 'element' || place === 'optionalElement') && name !== self) {
-          reach(name, STEP_DEPTH.ref, true, typable);
-          return depth;
-        }
-        const read = place === 'top' || place === 'member' ? 0 : STEP_DEPTH.ref;
-        return reach(name, depth + read, ownRun, typable);
-      }
-      case 'object': {
-        const optional = place === 'optional' || place === 'optionalElement';
-        const start = optional ? depth + STEP_DEPTH.object : depth;
-        let deepest = start;
-        for (const property of node.properties) {
-          deepest = Math.max(
-            deepest,
-            property.required
-              ? step(property.schema, start, 'required', ownRun)
-              : step(property.schema, start + STEP_DEPTH.optional, 'optional', ownRun)
-          );
-        }
-        return deepest;
-      }
-      case 'array':
-        return step(node.items, depth + STEP_DEPTH.array, elementPlace(place), ownRun);
-      case 'record':
-        return step(node.value, depth + STEP_DEPTH.record, elementPlace(place), ownRun);
-      case 'union':
-        return Math.max(
-          depth,
-          ...node.members.map((member) =>
-            step(member, depth + STEP_DEPTH.union, elementPlace(place), ownRun)
-          )
-        );
-      case 'intersection':
-        return Math.max(
-          depth,
-          ...node.members.map((member) =>
-            step(member, depth + STEP_DEPTH.intersection, 'member', ownRun)
-          )
-        );
-      default:
-        return depth;
-    }
-  };
-  return step(schema, 0, 'top', false);
-}
-
-function elementPlace(container: Place): Place {
-  return container === 'optional' || container === 'optionalElement'
-    ? 'optionalElement'
-    : 'element';
-}
-
 /**
  * Chain the metadata refinements onto `expr`. Order: numeric/length
  * bounds, then `.regex` (the `.int()` for integers is already on the base).
@@ -613,24 +307,20 @@ function withRefinements(expr: string, schema: SchemaModel): string {
  */
 type OperationSchemaEntry = { name: string; request?: string; response?: string };
 
-function operationSchemaEntries(
-  model: ApiModel,
-  byName: SchemaByName,
-  refs: RefPlanner
-): OperationSchemaEntry[] {
+function operationSchemaEntries(model: ApiModel, byName: SchemaByName): OperationSchemaEntry[] {
   const entries: OperationSchemaEntry[] = [];
   for (const op of allOperations(model.services)) {
     if (op.sse !== undefined) continue;
     const requestBody = op.requestBody;
     const request =
       requestBody && requestBody.contentType.toLowerCase().includes('json')
-        ? schemaToZodExpression(requestBody.schema, byName, INDENT, refs.inline(requestBody.schema))
+        ? schemaToZodExpression(requestBody.schema, byName, INDENT)
         : undefined;
     const jsonResponse = op.successResponses.find((response) =>
       response.contentType.toLowerCase().includes('json')
     );
     const response = jsonResponse
-      ? schemaToZodExpression(jsonResponse.schema, byName, INDENT, refs.inline(jsonResponse.schema))
+      ? schemaToZodExpression(jsonResponse.schema, byName, INDENT)
       : undefined;
     if (!request && !response) continue;
     // The SPEC operationId — the middleware looks entries up by `ctx.operation.id`,
@@ -824,21 +514,25 @@ export function zodValidation(options: ZodValidationOptions = {}) {
 /**
  * Render the full zod module source: the component schemas, then — when any operation
  * has a JSON body — the `operationSchemas` map and the `zodValidation` middleware.
+ * The module imports the client's types from `sdkModule` (type-only) when it has a ref.
  * `''` when there is nothing to emit.
  */
-export function renderZodModule(model: ApiModel): string {
+export function renderZodModule(model: ApiModel, options: { sdkModule: string }): string {
   const byName: SchemaByName = new Map(model.schemas.map((named) => [named.name, named.schema]));
-  const refs = planRefs(model.schemas);
-  const entries = operationSchemaEntries(model, byName, refs);
+  const entries = operationSchemaEntries(model, byName);
   if (model.schemas.length === 0 && entries.length === 0) return '';
-  const blocks = [
+  const declarations = model.schemas.map(
+    (named) =>
+      `export const ${schemaConstName(named.name)} = ${schemaToZodExpression(named.schema, byName)};`
+  );
+  const blocks = [...declarations, ...(entries.length > 0 ? [operationSchemasBlock(entries)] : [])];
+  const usesClientTypes = blocks.some((block) => block.includes(`z.ZodType<${CLIENT_TYPES}.`));
+  const imports = [
     'import { z } from "zod/v4";',
-    ...model.schemas.map(
-      (named) =>
-        `export const ${schemaConstName(named.name)} = ${schemaToZodExpression(named.schema, byName, '', refs.declaration(named.name))};`
-    ),
-  ];
-  if (entries.length === 0) return blocks.join('\n\n');
-  blocks.push(operationSchemasBlock(entries));
-  return `${blocks.join('\n\n')}\n${VALIDATION_SUPPORT}\n`;
+    ...(usesClientTypes
+      ? [`import type * as ${CLIENT_TYPES} from ${JSON.stringify(options.sdkModule)};`]
+      : []),
+  ].join('\n');
+  const source = [imports, ...blocks].join('\n\n');
+  return entries.length === 0 ? source : `${source}\n${VALIDATION_SUPPORT}\n`;
 }
