@@ -252,25 +252,26 @@ export function pickSchemaByMime(
   contentMap: Record<string, unknown>,
   contentType: string | undefined
 ): unknown | undefined {
+  const mediaTypes = Object.keys(contentMap);
+  // A content key can have parameters, such as `application/json; charset=utf-8`,
+  // so after the exact key, a key matches by its media type alone.
+  const findByMediaType = (mediaType: string) =>
+    mediaTypes.find((key) => normalizeContentType(key) === mediaType);
   const requestedMime = normalizeContentType(contentType);
 
   if (!requestedMime) {
-    return contentMap['application/json'] ?? contentMap['*/*'];
-  }
-
-  if (contentMap[requestedMime] !== undefined) {
-    return contentMap[requestedMime];
+    const key = findByMediaType('application/json') ?? findByMediaType('*/*');
+    return key === undefined ? undefined : contentMap[key];
   }
 
   const [type, subtype] = requestedMime.split('/');
-  if (type && subtype) {
-    const wildcardSubtype = `${type}/*`;
-    if (contentMap[wildcardSubtype] !== undefined) {
-      return contentMap[wildcardSubtype];
-    }
-  }
+  const key =
+    mediaTypes.find((mediaType) => mediaType === contentType?.toLowerCase()) ??
+    findByMediaType(requestedMime) ??
+    (type && subtype ? findByMediaType(`${type}/*`) : undefined) ??
+    findByMediaType('*/*');
 
-  return contentMap['*/*'];
+  return key === undefined ? undefined : contentMap[key];
 }
 
 export interface HeaderIgnoreList {

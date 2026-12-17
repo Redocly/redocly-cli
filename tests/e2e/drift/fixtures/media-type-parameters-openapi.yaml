@@ -1,0 +1,35 @@
+openapi: 3.1.0
+info:
+  title: Redocly Cafe with media type parameters
+  description: Part of the Redocly Cafe API description with media types that have a charset parameter.
+  version: 1.0.0
+servers:
+  - url: https://api.cafe.redocly.com
+paths:
+  /orders:
+    post:
+      summary: Create order
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json; charset=utf-8:
+            schema:
+              type: object
+              properties:
+                customerName:
+                  type: string
+      responses:
+        '201':
+          description: Order placed successfully.
+          content:
+            application/json; charset=utf-8:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  customerName:
+                    type: string
+                  totalPrice:
+                    type: integer
