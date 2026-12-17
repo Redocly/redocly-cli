@@ -1350,6 +1350,11 @@ cli
             type: 'string',
             requiresArg: true,
           },
+          'lint-config': {
+            description: 'Severity level for config file linting.',
+            choices: ['warn', 'error', 'off'] as ReadonlyArray<RuleSeverity>,
+            default: 'warn' as RuleSeverity,
+          },
           report: {
             describe:
               'Path of a JSON file to write with the warnings of the run and the operations of each API.',

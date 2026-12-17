@@ -859,6 +859,24 @@ describe('generate-client redocly.yaml config', () => {
     expect(result.status).toBe(1);
   });
 
+  it('stops on a wrong value of redocly.yaml with --lint-config error', () => {
+    const result = generate({
+      config: outdent`
+        apis:
+          cafe:
+            root: ./openapi.yaml
+            clientOutput: ./out.ts
+            client:
+              serverUrl: 123
+      `,
+      args: ['--lint-config', 'error'],
+    });
+
+    expect(result.stderr).toContain('Your config has 1 error');
+    expect(result.status).toBe(2);
+    expect(existsSync(join(dir, 'out.ts'))).toBe(false);
+  });
+
   it('resolves the paths of redocly.yaml against its folder (via --config)', () => {
     copyFileSync(fixture, join(dir, 'openapi.yaml'));
     copyFileSync(join(__dirname, 'client-setup/setup.ts'), join(dir, 'setup.ts'));
