@@ -8,12 +8,11 @@ export const SpecNoUndefinedSecuritySchemes: Oas3Rule = () => {
 
   return {
     Root: {
-      enter: undefinedSecuritySchemes.Root.enter,
       leave(_root, ctx) {
         undefinedSecuritySchemes.report(ctx);
       },
     },
-    SecurityScheme: undefinedSecuritySchemes.SecurityScheme,
+    NamedSecuritySchemes: undefinedSecuritySchemes.NamedSecuritySchemes,
     SecurityRequirement: undefinedSecuritySchemes.SecurityRequirement,
   };
 };

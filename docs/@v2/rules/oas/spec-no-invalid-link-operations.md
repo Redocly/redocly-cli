@@ -15,21 +15,21 @@ Checks that each Link Object identifies one valid operation.
 
 The OpenAPI Specification says: “A linked operation MUST be identified using either an `operationRef` or `operationId`.”
 The fields are mutually exclusive.
-An `operationId` must match an operation in the API description, and an `operationRef` must point to an Operation Object.
+An `operationId` must match an operation in the API description.
 
 This rule checks Links in responses and `components.links`.
 It recognizes operations in paths, callbacks, webhooks, and referenced documents.
 In OpenAPI 3.2, it also recognizes `query` and `additionalOperations` operations.
 
-The rule resolves same-document and relative `operationRef` values.
+Redocly CLI resolves same-document and relative `operationRef` values, and [no-unresolved-refs](../common/no-unresolved-refs.md) reports a value that cannot be resolved.
+This rule does not check what the `operationRef` points to.
 An absolute URL is not fetched or checked, so linting does not make a network request for it.
-[no-unresolved-refs](../common/no-unresolved-refs.md) reports unresolved same-document and relative references.
 
 Relative references resolve from the source file location.
 The rule does not adjust resolution for an OpenAPI 3.2 `$self` URI that differs from that location.
 
-The default setting in the `spec` and `recommended` rulesets is `error`.
-The `minimal` ruleset sets the severity to `warn`.
+The default setting in the `spec` ruleset is `error`.
+The `recommended` and `minimal` rulesets set the severity to `warn`.
 
 ## Examples
 

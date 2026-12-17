@@ -28,7 +28,6 @@ export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
 
   return {
     Root: {
-      enter: undefinedSecuritySchemes.Root.enter,
       leave(root: Oas2Definition | AnyOas3Definition, { report, specVersion }: UserContext) {
         for (const [name, scheme] of referencedSchemes.entries()) {
           if (scheme.defined) continue;

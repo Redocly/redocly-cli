@@ -252,7 +252,7 @@ rules:
   spec-no-invalid-additionalOperations: error
   spec-no-invalid-encoding-combinations: error
   spec-no-invalid-parameter-combinations: warn
-  spec-no-invalid-link-operations: error
+  spec-no-invalid-link-operations: warn
   spec-no-invalid-tag-parents: error
   spec-no-invalid-xml-combinations: error
   spec-ref-siblings: warn
@@ -303,7 +303,7 @@ rules:
   spec-components-invalid-map-name: error
   spec-example-values: error
   spec-no-invalid-parameter-combinations: warn
-  spec-no-invalid-link-operations: error
+  spec-no-invalid-link-operations: warn
   spec-ref-siblings: warn
   struct: error
   tag-description: warn
@@ -352,7 +352,7 @@ rules:
   spec-components-invalid-map-name: error
   spec-example-values: error
   spec-no-invalid-parameter-combinations: warn
-  spec-no-invalid-link-operations: error
+  spec-no-invalid-link-operations: warn
   spec-ref-siblings: warn
   struct: error
   tag-description: warn
