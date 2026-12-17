@@ -57,14 +57,12 @@ export class RedoclyOAuthClient {
     this.iv = crypto.createHash('md5').update(this.credentialsFolderPath).digest();
   }
 
-  // `anonymousId` is sent as `x-redocly-anonymous-id` for attribution.
   public async login(
     baseUrl: string,
     onDeviceCode?: (code: DeviceCode) => void,
-    openBrowser?: OpenBrowser,
-    anonymousId?: string
+    openBrowser?: OpenBrowser
   ): Promise<void> {
-    const deviceFlow = new RedoclyOAuthDeviceFlow(baseUrl, this.version, this.fetch, anonymousId);
+    const deviceFlow = new RedoclyOAuthDeviceFlow(baseUrl, this.version, this.fetch);
 
     const credentials = await deviceFlow.run(onDeviceCode, openBrowser);
     if (!credentials) {

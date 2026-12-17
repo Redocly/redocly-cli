@@ -1,20 +1,24 @@
-import { logger, type Config } from '@redocly/openapi-core';
+import { AbortFlowError, logger, type Config } from '@redocly/openapi-core';
 import {
   getPlatformCredentials,
   getPlatformUrl,
   getProjectStatus,
   PlatformApiError,
+  PlatformConnectionError,
   type BuildErrorResponse,
   type ProjectStatusResponse,
 } from '@redocly/platform-integration';
 
-import { CommandExitError, type CommandArgs } from '../../wrapper.js';
+import type { CommandArgs } from '../../wrapper.js';
 import {
   apiFailure,
-  findProject,
+  failure,
   formatBuildError,
-  isProjectClone,
-  PublishFailure,
+  gitFailed,
+  invalidProject,
+  parseProject,
+  projectField,
+  readMode,
   resolveInput,
   type OutputError,
   type ProjectField,
@@ -24,10 +28,12 @@ import {
 export type ProjectStatusArgv = {
   path?: string;
   project?: string;
-  json?: boolean;
+  format: 'stylish' | 'json';
 };
 
-type StatusFields = {
+type StatusOutput = {
+  ok: boolean;
+  error?: OutputError;
   login?: {
     loggedIn: boolean;
     method?: 'session' | 'api-key';
@@ -47,107 +53,104 @@ type StatusFields = {
   buildErrorCount?: number;
 };
 
-type StatusOutput = StatusFields & {
-  ok: boolean;
-  error?: OutputError;
-};
-
-// Reports the login, the project and the state of production. It never asks a person for anything,
-// so the exit code is 0 for `ok: true` and 1 otherwise, never 2.
+// Reports the login, the project and the state of production. Exits 0 for `ok: true` and 1 otherwise.
 export async function handleProjectStatus({
   argv,
   config,
   version,
 }: CommandArgs<ProjectStatusArgv>) {
-  const fields: StatusFields = {};
-  let output: StatusOutput;
+  const output = await readStatus(argv, config, version);
 
-  try {
-    await readStatus(argv, config, version, fields);
-    output = { ok: true, ...fields };
-  } catch (error) {
-    if (!(error instanceof PublishFailure)) throw error;
-    output = { ok: false, error: error.outputError };
-  }
-
-  printOutput(output, argv.json);
+  printOutput(output, argv.format);
 
   if (!output.ok) {
-    throw new CommandExitError(1);
+    throw new AbortFlowError();
   }
 }
 
 async function readStatus(
   argv: ProjectStatusArgv,
   config: Config,
-  version: string,
-  fields: StatusFields
-) {
+  version: string
+): Promise<StatusOutput> {
+  const projectRef = argv.project === undefined ? undefined : parseProject(argv.project);
+  if (argv.project !== undefined && !projectRef) {
+    return invalidProject(argv.project);
+  }
   const inputPath = argv.path ?? '.';
   const input = resolveInput(inputPath, config);
+  if (!input) {
+    return failure('INVALID_ARGUMENTS', `${inputPath} does not exist.`);
+  }
+  const mode = await readMode(input.folder);
+  if (!mode) {
+    return gitFailed(input.folder);
+  }
+
   const platformUrl = getPlatformUrl(config);
   const credentials = await getPlatformCredentials(platformUrl, version);
-
-  fields.login = credentials
+  const login: StatusOutput['login'] = credentials
     ? {
         loggedIn: true,
         method: 'apiKey' in credentials ? 'api-key' : 'session',
         residency: platformUrl,
       }
     : { loggedIn: false };
-  fields.mode = (await isProjectClone(input.folder)) ? 'git' : 'folder';
-  fields.input = { path: inputPath, kind: input.kind };
-  fields.project = null;
-  fields.canPublishProd = false;
+  const localStatus = {
+    ok: true,
+    login,
+    mode,
+    input: { path: inputPath, kind: input.kind },
+    project: null,
+    canPublishProd: false,
+  };
 
-  if (fields.mode === 'git' || !argv.project) {
-    fields.publishState = 'unpublished';
-    return;
+  if (mode === 'git' || !projectRef) {
+    return { ...localStatus, publishState: 'unpublished' };
   }
   if (!credentials) {
-    return;
+    return localStatus;
   }
 
-  const options = { platformUrl, version, ...credentials };
   try {
-    const project = await findProject(argv.project, options);
-    const status = await getProjectStatus({ ...options, ...project });
+    const status = await getProjectStatus({
+      platformUrl,
+      version,
+      ...credentials,
+      ...projectRef,
+      command: 'project status',
+    });
 
-    fields.login = {
-      ...fields.login,
-      organizationId: status.organizationId,
-      organizationSlug: status.organizationSlug,
+    return {
+      ...localStatus,
+      login: {
+        ...login,
+        organizationId: status.organizationId,
+        organizationSlug: status.organizationSlug,
+      },
+      project: projectField(status, platformUrl),
+      canPublishProd: status.canPublishProd,
+      publishState: status.publishState,
+      siteUrl: status.siteUrl,
+      commitSha: status.commitSha,
+      buildUrl: status.buildUrl,
+      buildErrors: status.buildErrors,
+      buildErrorCount: status.buildErrorCount,
     };
-    fields.project = {
-      id: status.projectId,
-      slug: status.projectSlug,
-      organizationId: status.organizationId,
-      organizationSlug: status.organizationSlug,
-      ref: `${status.organizationSlug}/${status.projectSlug}`,
-      residency: platformUrl,
-      linkedBy: 'flag',
-      gitConnected: status.gitConnected,
-      repositoryUrl: status.repositoryUrl,
-    };
-    fields.canPublishProd = status.canPublishProd;
-    fields.publishState = status.publishState;
-    fields.siteUrl = status.siteUrl;
-    fields.commitSha = status.commitSha;
-    fields.buildUrl = status.buildUrl;
-    fields.buildErrors = status.buildErrors;
-    fields.buildErrorCount = status.buildErrorCount;
   } catch (error) {
     // An expired session is a state, not an error.
     if (error instanceof PlatformApiError && error.status === 401 && !('apiKey' in credentials)) {
-      fields.login = { loggedIn: false };
-      return;
+      return { ...localStatus, login: { loggedIn: false } };
     }
-    throw apiFailure(error, credentials, platformUrl);
+    if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
+      throw error;
+    }
+    return apiFailure(error, credentials, platformUrl);
   }
 }
 
-function printOutput(output: StatusOutput, json: boolean | undefined) {
-  if (json) {
+function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) {
+  if (format === 'json') {
     logger.output(`${JSON.stringify(output)}\n`);
     return;
   }
@@ -160,9 +163,6 @@ function printOutput(output: StatusOutput, json: boolean | undefined) {
   const { login, project, publishState, siteUrl } = output;
   logger.output(`Logged in: ${login?.loggedIn ? `yes, with ${login.method}` : 'no'}\n`);
   logger.output(`Project: ${project?.slug ?? 'none'}\n`);
-  if (project) {
-    logger.output(`For CI: --project ${project.ref}\n`);
-  }
   logger.output(`State: ${publishState ?? 'unknown. Run `redocly login` to read it.'}\n`);
   if (siteUrl) {
     logger.output(`Site: ${siteUrl}\n`);

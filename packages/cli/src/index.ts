@@ -826,17 +826,17 @@ cli
                 type: 'boolean',
               },
               project: {
-                description:
-                  'Project to publish to, as <organization>/<project> slugs. After `redocly login`, the project slug alone is enough.',
+                description: 'Project to publish to, as `<organization>/<project>`.',
                 type: 'string',
               },
               wait: {
                 description: 'Wait until the site is live or the build fails.',
                 type: 'boolean',
               },
-              json: {
-                description: 'Print the result as one JSON object.',
-                type: 'boolean',
+              format: {
+                description: 'Use a specific output format.',
+                choices: ['stylish', 'json'] as const,
+                default: 'stylish' as const,
               },
             }),
         async (argv) => {
@@ -856,13 +856,13 @@ cli
             })
             .options({
               project: {
-                description:
-                  'Project, as <organization>/<project> slugs. After `redocly login`, the project slug alone is enough.',
+                description: 'Project, as `<organization>/<project>`.',
                 type: 'string',
               },
-              json: {
-                description: 'Print the result as one JSON object.',
-                type: 'boolean',
+              format: {
+                description: 'Use a specific output format.',
+                choices: ['stylish', 'json'] as const,
+                default: 'stylish' as const,
               },
             }),
         async (argv) => {

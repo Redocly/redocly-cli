@@ -106,7 +106,11 @@ export async function sendTelemetry({
     const oauthClient = new RedoclyOAuthClient(version);
     const platformUrl = getPlatformUrl(config, args.residency);
     const logged_in = await oauthClient.isAuthorized(platformUrl);
-    const anonymous_id = getAnonymousId();
+    let anonymous_id = getCachedAnonymousId();
+    if (!anonymous_id) {
+      anonymous_id = `ann_${ulid()}`;
+      cacheAnonymousId(anonymous_id);
+    }
 
     const majorSpecVersion = getMajorSpecVersion(spec_version as SpecVersion);
     const apiArguments = args.apis ?? (args.api === undefined ? [] : [args.api]);
@@ -535,17 +539,6 @@ function getNpmVersion(): string {
   } catch {
     return 'unknown';
   }
-}
-
-// The anonymous ID of this installation, kept in `~/.redocly/`; created on the first call.
-export function getAnonymousId(): string {
-  let anonymousId = getCachedAnonymousId();
-  if (!anonymousId) {
-    anonymousId = `ann_${ulid()}`;
-    cacheAnonymousId(anonymousId);
-  }
-
-  return anonymousId;
 }
 
 export const cacheAnonymousId = (anonymousId: string): void => {

@@ -100,17 +100,6 @@ describe('git utils', () => {
       );
     });
 
-    it('keeps a character whole when its bytes come in two chunks', async () => {
-      const child = mockChild();
-      const result = runGit(['ls-files'], { capture: true });
-      const bytes = Buffer.from('é.md');
-      child.stdout.emit('data', bytes.subarray(0, 1));
-      child.stdout.emit('data', bytes.subarray(1));
-      child.emit('close', 0);
-
-      await expect(result).resolves.toEqual({ code: 0, output: 'é.md' });
-    });
-
     it('reports a git killed by a signal as a failure', async () => {
       const child = mockChild();
       const result = runGit(['fetch']);

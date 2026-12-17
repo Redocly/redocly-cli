@@ -1,17 +1,13 @@
-import { isPlainObject, parseYaml, type Config } from '@redocly/openapi-core';
+import type { Config } from '@redocly/openapi-core';
 import {
-  findProjectBySlug,
-  findProjectInOrganization,
   parseProjectGitUrl,
   PlatformApiError,
-  PlatformConnectionError,
   type BuildErrorResponse,
+  type PlatformConnectionError,
   type PlatformCredentials,
-  type PublishClientOptions,
-  type ResolvedHostedProject,
+  type ProjectStatusResponse,
 } from '@redocly/platform-integration';
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, realpathSync, statSync } from 'node:fs';
 import * as path from 'node:path';
 
 import type { Entrypoint } from '../../types.js';
@@ -29,7 +25,6 @@ export type ErrorCode =
   | 'BUNDLE_FAILED'
   | 'LOGIN_REQUIRED'
   | 'INVALID_API_KEY'
-  | 'ORGANIZATION_REQUIRED'
   | 'NOT_ALLOWED'
   | 'PROJECT_NOT_FOUND'
   | 'GIT_CONNECTED'
@@ -48,16 +43,19 @@ type OutputErrorCode = ErrorCode | (string & {});
 
 export type OutputError = { code: OutputErrorCode; message: string; retryAfterSeconds?: number };
 
+type HumanAction = { type: 'confirm'; message: string };
+
+// The output of a command that failed. `humanAction` is set when only a person can fix the cause.
+export type Failure = { ok: false; error: OutputError; humanAction?: HumanAction };
+
 export type ProjectField = {
   id: string;
   slug: string;
   organizationId: string;
   organizationSlug: string;
   residency: string;
-  // `<organizationSlug>/<slug>`: the `--project` value that also works with an API key.
-  ref: string;
   linkedBy: 'flag';
-  gitConnected?: boolean;
+  gitConnected: boolean;
   repositoryUrl?: string;
 };
 
@@ -66,42 +64,6 @@ export type PublishInput = {
   folder: string;
   api?: Entrypoint;
 };
-
-type HumanAction = { type: 'confirm'; message: string };
-
-const LOGIN_REQUIRED_ACTION: HumanAction = {
-  type: 'confirm',
-  message: 'Ask the person to run `redocly login` in a terminal, then run this command again.',
-};
-
-export class PublishFailure extends Error {
-  constructor(
-    public code: OutputErrorCode,
-    message: string,
-    public details: {
-      humanAction?: HumanAction;
-      retryAfterSeconds?: number;
-      repositoryUrl?: string;
-    } = {}
-  ) {
-    super(message);
-  }
-
-  get outputError(): OutputError {
-    return {
-      code: this.code,
-      message: this.message,
-      retryAfterSeconds: this.details.retryAfterSeconds,
-    };
-  }
-}
-
-const CODE_MANIFESTS = ['package.json', 'go.mod', 'pom.xml', 'Cargo.toml', 'pyproject.toml'];
-const API_DESCRIPTION_KEYS = ['openapi', 'swagger', 'asyncapi', 'arazzo'];
-
-// Never uploaded, whatever the `.gitignore` files say. A matching folder is skipped as a whole.
-export const DENIED_NAME =
-  /^(\.git|node_modules|\.redocly|\.env|\.env\..*|.*\.pem|.*\.key|\.DS_Store|\.npmrc|\.netrc|\.pypirc|id_rsa.*|id_ed25519.*|.*\.p12|.*\.pfx|credentials\.json|.*\.kdbx)$/;
 
 const STATUS_CODES: Partial<Record<number, ErrorCode>> = {
   400: 'INVALID_ARGUMENTS',
@@ -112,13 +74,35 @@ const STATUS_CODES: Partial<Record<number, ErrorCode>> = {
   503: 'SERVICE_UNAVAILABLE',
 };
 
-export function resolveInput(inputPath: string, config: Config): PublishInput {
+export function failure(code: ErrorCode, message: string, humanAction?: HumanAction): Failure {
+  return { ok: false, error: { code, message }, humanAction };
+}
+
+// `<organization>/<project>`, as `project clone` takes it; undefined for any other value.
+export function parseProject(value: string) {
+  const [organization, project, ...rest] = value.split('/');
+  if (!organization || !project || rest.length > 0) {
+    return undefined;
+  }
+
+  return { organization, project };
+}
+
+export function invalidProject(value: string): Failure {
+  return failure(
+    'INVALID_ARGUMENTS',
+    `Specify the project as \`<organization>/<project>\`, for example \`acme/developer-portal\`. Got: \`${value}\`.`
+  );
+}
+
+// Undefined when the path does not exist.
+export function resolveInput(inputPath: string, config: Config): PublishInput | undefined {
   if (config.resolvedConfig.apis?.[inputPath]) {
     const api = getAliasOrPath(config, inputPath);
     return { kind: 'alias', folder: path.dirname(api.path), api };
   }
   if (!existsSync(inputPath)) {
-    throw new PublishFailure('INVALID_ARGUMENTS', `${inputPath} does not exist.`);
+    return undefined;
   }
   if (statSync(inputPath).isFile()) {
     return {
@@ -128,170 +112,87 @@ export function resolveInput(inputPath: string, config: Config): PublishInput {
     };
   }
 
-  const folder = realpathSync(inputPath);
-  checkDocsFolder(folder, inputPath);
-  return { kind: 'folder', folder };
+  return { kind: 'folder', folder: realpathSync(inputPath) };
 }
 
-function checkDocsFolder(folder: string, inputPath: string) {
-  if (folder === realpathSync(homedir()) || folder === path.parse(folder).root) {
-    throw new PublishFailure(
-      'NOT_A_DOCS_FOLDER',
-      `${inputPath} is your home folder or the root of the file system, which is never published. Give the path of a docs folder.`
-    );
+// `git` for a clone of a Redocly project; undefined when Git is missing or cannot read the folder.
+export async function readMode(folder: string): Promise<'git' | 'folder' | undefined> {
+  if (!findRepositoryRoot(folder)) {
+    return 'folder';
   }
 
-  const reason = whyNotDocsFolder(folder);
-  if (reason) {
-    const found = findDocs(folder);
-    const suggestion = found
-      ? ` Did you mean \`${path.relative(process.cwd(), path.join(folder, found))}\`?`
-      : '';
-    throw new PublishFailure(
-      'NOT_A_DOCS_FOLDER',
-      `${inputPath} is not a docs folder: ${reason}.${suggestion}`
-    );
-  }
-}
-
-function whyNotDocsFolder(folder: string): string | undefined {
-  const names = readdirSync(folder);
-  if (names.includes('redocly.yaml')) {
-    return undefined;
-  }
-
-  const manifest = names.find((name) => CODE_MANIFESTS.includes(name));
-  if (manifest) {
-    return `it has ${manifest} and no redocly.yaml`;
-  }
-
-  if (names.some((name) => name.endsWith('.md') || isApiDescription(path.join(folder, name)))) {
-    return undefined;
-  }
-
-  return 'it has no redocly.yaml, Markdown file or API description';
-}
-
-function findDocs(folder: string): string | undefined {
-  const entries = readdirSync(folder, { withFileTypes: true }).filter(
-    (entry) => !DENIED_NAME.test(entry.name)
-  );
-
-  return (
-    entries.find(
-      (entry) => entry.isDirectory() && !whyNotDocsFolder(path.join(folder, entry.name))
-    ) ?? entries.find((entry) => entry.isFile() && isApiDescription(path.join(folder, entry.name)))
-  )?.name;
-}
-
-function isApiDescription(file: string): boolean {
-  if (!/\.(ya?ml|json)$/.test(file) || !statSync(file).isFile()) {
-    return false;
-  }
-
-  try {
-    const document = parseYaml(readFileSync(file, 'utf8'));
-    return isPlainObject(document) && API_DESCRIPTION_KEYS.some((key) => key in document);
-  } catch {
-    return false;
-  }
-}
-
-export async function isProjectClone(folder: string): Promise<boolean> {
-  if (!isInGitRepository(folder)) {
-    return false;
-  }
-
+  const origin = await runGit(['-C', folder, 'remote', 'get-url', 'origin'], {
+    capture: true,
+  }).catch(() => undefined);
   // Git exits 2 when the repository has no `origin` remote.
-  const origin = await readGit(folder, ['remote', 'get-url', 'origin'], [0, 2]);
-  return origin.code === 0 && Boolean(parseProjectGitUrl(origin.output));
+  if (!origin || ![0, 2].includes(origin.code)) {
+    return undefined;
+  }
+
+  return origin.code === 0 && parseProjectGitUrl(origin.output) ? 'git' : 'folder';
 }
 
-// Throws GIT_FAILED when git is missing or exits with a code that is not in `expectedCodes`.
-export async function readGit(folder: string, args: string[], expectedCodes = [0]) {
-  const gitFailed = new PublishFailure(
+export function gitFailed(folder: string): Failure {
+  return failure(
     'GIT_FAILED',
     `Git could not read ${folder}. Run \`git status\` there to see why.`
   );
-  const result = await runGit(['-C', folder, ...args], { capture: true }).catch(() => {
-    throw gitFailed;
-  });
-  if (!expectedCodes.includes(result.code)) {
-    throw gitFailed;
-  }
-
-  return result;
 }
 
-export function isInGitRepository(folder: string): boolean {
+export function findRepositoryRoot(folder: string): string | undefined {
   for (let current = folder; ; current = path.dirname(current)) {
     if (existsSync(path.join(current, '.git'))) {
-      return true;
+      return current;
     }
     if (current === path.dirname(current)) {
-      return false;
+      return undefined;
     }
   }
 }
 
 export function apiFailure(
-  error: unknown,
+  error: PlatformApiError | PlatformConnectionError,
   credentials: PlatformCredentials,
   platformUrl: string
-): PublishFailure {
-  if (error instanceof PlatformConnectionError) {
-    return new PublishFailure('SERVICE_UNAVAILABLE', error.message);
-  }
+): Failure {
   if (!(error instanceof PlatformApiError)) {
-    throw error;
+    return failure('SERVICE_UNAVAILABLE', error.message);
   }
   if (error.status === 401) {
     return 'apiKey' in credentials
-      ? new PublishFailure('INVALID_API_KEY', 'The API key in REDOCLY_AUTHORIZATION was refused.')
+      ? failure('INVALID_API_KEY', 'The API key in REDOCLY_AUTHORIZATION was refused.')
       : loginRequired(platformUrl);
   }
 
-  const { code, repositoryUrl, retryAfterSeconds } = error.details;
-  return new PublishFailure(code ?? STATUS_CODES[error.status] ?? 'SERVER_ERROR', error.message, {
-    retryAfterSeconds,
-    repositoryUrl,
+  const { code, retryAfterSeconds } = error.details;
+  return {
+    ok: false,
+    error: {
+      code: code ?? STATUS_CODES[error.status] ?? 'SERVER_ERROR',
+      message: error.message,
+      retryAfterSeconds,
+    },
+  };
+}
+
+export function loginRequired(platformUrl: string): Failure {
+  return failure('LOGIN_REQUIRED', notLoggedInMessage(platformUrl), {
+    type: 'confirm',
+    message: 'Ask the person to run `redocly login` in a terminal, then run this command again.',
   });
 }
 
-// `--project <organization>/<project>` needs no organization list. A bare project slug is looked up
-// in the organizations of the session; an API key cannot list them.
-export async function findProject(
-  projectOption: string,
-  options: PublishClientOptions
-): Promise<ResolvedHostedProject> {
-  const slashIndex = projectOption.indexOf('/');
-  if (slashIndex !== -1) {
-    return findProjectInOrganization({
-      ...options,
-      organizationSlug: projectOption.slice(0, slashIndex),
-      projectSlug: projectOption.slice(slashIndex + 1),
-    });
-  }
-  if ('apiKey' in options) {
-    throw new PublishFailure(
-      'ORGANIZATION_REQUIRED',
-      `With an API key, name the organization of the project: \`--project <organization>/${projectOption}\`. To see the value, run \`redocly project status --project ${projectOption}\` after \`redocly login\`, with no REDOCLY_AUTHORIZATION.`,
-      {
-        humanAction: {
-          type: 'confirm',
-          message: `Ask the person for the organization of project ${projectOption}, then run this command again with \`--project <organization>/${projectOption}\`.`,
-        },
-      }
-    );
-  }
-
-  return findProjectBySlug({ ...options, slug: projectOption });
-}
-
-export function loginRequired(platformUrl: string): PublishFailure {
-  return new PublishFailure('LOGIN_REQUIRED', notLoggedInMessage(platformUrl), {
-    humanAction: LOGIN_REQUIRED_ACTION,
-  });
+export function projectField(status: ProjectStatusResponse, platformUrl: string): ProjectField {
+  return {
+    id: status.projectId,
+    slug: status.projectSlug,
+    organizationId: status.organizationId,
+    organizationSlug: status.organizationSlug,
+    residency: platformUrl,
+    linkedBy: 'flag',
+    gitConnected: status.gitConnected,
+    repositoryUrl: status.repositoryUrl,
+  };
 }
 
 export function formatBuildError(buildError: BuildErrorResponse): string {

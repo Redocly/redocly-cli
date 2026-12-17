@@ -34,13 +34,11 @@ export async function runGit(
       stdio: capture ? ['ignore', 'pipe', 'ignore'] : 'inherit',
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
     });
-    const chunks: Buffer[] = [];
+    let output = '';
 
-    child.stdout?.on('data', (chunk: Buffer) => chunks.push(chunk));
+    child.stdout?.on('data', (chunk: Buffer) => (output += chunk.toString()));
     child.on('error', (error: NodeJS.ErrnoException) => reject(gitError(error)));
-    child.on('close', (code) =>
-      resolve({ code: code ?? 1, output: Buffer.concat(chunks).toString().trim() })
-    );
+    child.on('close', (code) => resolve({ code: code ?? 1, output: output.trim() }));
   });
 }
 

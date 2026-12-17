@@ -171,6 +171,4 @@ export type ProjectStatusResponse = {
   buildUrl?: string;
   buildErrors?: BuildErrorResponse[];
   buildErrorCount?: number;
-  // `maxBytes` is the largest upload body; `maxFiles` is null for no limit.
-  limits: { maxBytes: number; maxFiles: number | null };
 };

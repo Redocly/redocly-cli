@@ -4,7 +4,6 @@ export {
   PlatformApiClient,
   PlatformApiError,
   PlatformConnectionError,
-  type PlatformApiErrorDetails,
   type PushPayload,
   type SunsetWarning,
 } from './api/api-client.js';
@@ -62,15 +61,7 @@ export {
   type PushOptions,
   type PushResult,
 } from './push.js';
-export {
-  createPublish,
-  findProjectBySlug,
-  findProjectInOrganization,
-  getProjectStatus,
-  waitForPublish,
-  type PublishClientOptions,
-  type PublishFile,
-} from './publish.js';
+export { createPublish, getProjectStatus, waitForPublish, type PublishFile } from './publish.js';
 export {
   resolveProjectRef,
   type ProjectRef,

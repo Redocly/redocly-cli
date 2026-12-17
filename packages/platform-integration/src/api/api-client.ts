@@ -34,8 +34,6 @@ const RETRIED_ERROR_CODES = new Set(['UND_ERR_SOCKET', 'ECONNRESET']);
 export type PlatformApiErrorDetails = {
   // The `code` of the problem, for the problems a client branches on.
   code?: string;
-  // Set with the `GIT_CONNECTED` problem.
-  repositoryUrl?: string;
   // From the `Retry-After` header.
   retryAfterSeconds?: number;
 };
@@ -59,9 +57,7 @@ export class PlatformApiClient implements BaseApiClient {
   constructor(
     protected command: string,
     protected version: string = DEFAULT_CLI_VERSION,
-    private readonly fetch?: typeof globalThis.fetch,
-    // The anonymous ID of the CLI installation, sent for attribution only.
-    protected anonymousId?: string
+    private readonly fetch?: typeof globalThis.fetch
   ) {}
 
   public async request(url: string, options: FetchWithTimeoutOptions) {
@@ -69,10 +65,6 @@ export class PlatformApiClient implements BaseApiClient {
     const headers = {
       ...options.headers,
       'user-agent': `redocly-cli/${this.version} ${this.command}${environment ? ` ${environment}` : ''}`,
-      ...(this.anonymousId && {
-        'x-redocly-client': `redocly-cli/${this.version}`,
-        'x-redocly-anonymous-id': this.anonymousId,
-      }),
     };
 
     // A GET request has no side effects. The client sends it again when the connection closes.
@@ -200,7 +192,6 @@ abstract class ResourceApi {
 
     throw new PlatformApiError(detail ? `${message} ${detail}` : message, response.status, {
       code: responseBody.code,
-      repositoryUrl: responseBody.repositoryUrl,
       retryAfterSeconds,
     });
   }
@@ -235,26 +226,6 @@ export class OrganizationsApi extends ResourceApi {
       'Failed to get the organization'
     );
   }
-
-  // All organizations of the caller.
-  async list(): Promise<OrganizationResponse[]> {
-    const organizations: OrganizationResponse[] = [];
-    // Relative to the API server URL; null after the last page.
-    let pagePath: string | null = '/orgs?limit=100';
-
-    while (pagePath) {
-      const response: { data: OrganizationResponse[]; page: { nextPage: string | null } } =
-        await this.fetchJson(
-          `${this.domain}/api${pagePath}`,
-          { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
-          'Failed to list the organizations'
-        );
-      organizations.push(...response.data);
-      pagePath = response.page.nextPage;
-    }
-
-    return organizations;
-  }
 }
 
 export class ProjectsApi extends ResourceApi {
@@ -287,17 +258,6 @@ export class ProjectsApi extends ResourceApi {
 
       throw new Error(message);
     }
-  }
-
-  async findBySlug(organization: string, slug: string): Promise<ProjectResponse | undefined> {
-    const query = new URLSearchParams({ filter: `slug:${slug}`, limit: '1' });
-    const { data } = await this.fetchJson<{ data: ProjectResponse[] }>(
-      `${this.domain}/api/orgs/${encodeURIComponent(organization)}/projects?${query}`,
-      { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
-      'Failed to find the project'
-    );
-
-    return data[0];
   }
 }
 

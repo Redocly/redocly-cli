@@ -1,33 +1,44 @@
-import { bundle, logger, type Config, type Oas3Definition } from '@redocly/openapi-core';
+import {
+  AbortFlowError,
+  bundle,
+  logger,
+  type Config,
+  type Oas3Definition,
+} from '@redocly/openapi-core';
 import {
   createPublish,
   getPlatformCredentials,
   getPlatformUrl,
+  getProjectStatus,
+  PlatformApiError,
+  PlatformConnectionError,
   waitForPublish,
   type ProjectStatusResponse,
   type PublishFile,
   type PublishResponse,
 } from '@redocly/platform-integration';
 import ignore, { type Ignore } from 'ignore';
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
 import * as path from 'node:path';
 
 import type { Entrypoint } from '../../types.js';
 import { dumpBundle, formatPath, sortTopLevelKeys } from '../../utils/miscellaneous.js';
-import { getAnonymousId } from '../../utils/telemetry.js';
-import { CommandExitError, type CommandArgs } from '../../wrapper.js';
+import type { CommandArgs } from '../../wrapper.js';
 import {
   apiFailure,
-  DENIED_NAME,
-  findProject,
+  failure,
+  findRepositoryRoot,
   formatBuildError,
-  isInGitRepository,
-  isProjectClone,
+  gitFailed,
+  invalidProject,
   loginRequired,
-  PublishFailure,
-  readGit,
+  parseProject,
+  projectField,
+  readMode,
   resolveInput,
   type ErrorCode,
+  type Failure,
   type OutputError,
   type ProjectField,
 } from './publish-common.js';
@@ -37,10 +48,31 @@ export type ProjectPublishArgv = {
   prod?: boolean;
   project?: string;
   wait?: boolean;
-  json?: boolean;
+  format: 'stylish' | 'json';
 };
 
 const MAX_LISTED_FILES = 100;
+
+// Never published, whatever the `.gitignore` files say. A matching folder is skipped as a whole.
+const NEVER_PUBLISHED = [
+  '.git',
+  'node_modules',
+  '.redocly',
+  '.env',
+  '.env.*',
+  '*.pem',
+  '*.key',
+  '.DS_Store',
+  '.npmrc',
+  '.netrc',
+  '.pypirc',
+  'id_rsa*',
+  'id_ed25519*',
+  '*.p12',
+  '*.pfx',
+  'credentials.json',
+  '*.kdbx',
+];
 
 const PUBLISH_STATES: Partial<
   Record<PublishResponse['status'], ProjectStatusResponse['publishState']>
@@ -58,69 +90,73 @@ const FAILURE_CODES: Record<NonNullable<PublishResponse['failure']>['reason'], E
 
 const BUNDLED_API_FILE = 'index.yaml';
 
-type PublishFields = Partial<ReturnType<typeof publishFields>> & {
-  skipped?: { count: number; files: string[] };
-  project?: ProjectField;
-};
+type Upload = { files: PublishFile[]; skipped: string[] };
 
-type PublishOutput = PublishFields & {
+type PublishOutput = Partial<ReturnType<typeof publishFields>> & {
   ok: boolean;
   error?: OutputError;
-  humanAction?: PublishFailure['details']['humanAction'];
+  humanAction?: Failure['humanAction'];
+  project?: ProjectField;
+  skipped?: { count: number; files: string[] };
 };
 
-// Exits 0 for `ok: true`, 2 when a person must act, and 1 otherwise.
+// Exits 0 for `ok: true` and 1 otherwise.
 export async function handleProjectPublish({
   argv,
   config,
   version,
 }: CommandArgs<ProjectPublishArgv>) {
-  const fields: PublishFields = {};
-  let output: PublishOutput;
+  const output = await publish(argv, config, version);
 
-  try {
-    await publish(argv, config, version, fields);
-    output = { ok: true, ...fields };
-  } catch (error) {
-    if (!(error instanceof PublishFailure)) throw error;
-    output = {
-      ok: false,
-      error: error.outputError,
-      humanAction: error.details.humanAction,
-      ...fields,
-    };
-  }
+  printOutput(output, argv.format);
 
-  printOutput(output, argv.json);
-
-  const exitCode = output.ok ? 0 : output.humanAction ? 2 : 1;
-  if (exitCode !== 0) {
-    throw new CommandExitError(exitCode);
+  if (!output.ok) {
+    throw new AbortFlowError();
   }
 }
 
 async function publish(
   argv: ProjectPublishArgv,
   config: Config,
-  version: string,
-  fields: PublishFields
-) {
+  version: string
+): Promise<PublishOutput> {
   if (!argv.prod) {
-    throw new PublishFailure(
+    return failure(
       'PREVIEW_NOT_AVAILABLE',
       'Previews are not available yet. Run the command with `--prod` to publish to production.'
     );
   }
   if (!argv.project) {
-    throw new PublishFailure(
+    return failure(
       'PROJECT_REQUIRED',
       'Name the project to publish to with `--project <organization>/<project>`.'
     );
   }
+  const projectRef = parseProject(argv.project);
+  if (!projectRef) {
+    return invalidProject(argv.project);
+  }
 
-  const input = resolveInput(argv.path ?? '.', config);
-  if (await isProjectClone(input.folder)) {
-    throw new PublishFailure(
+  const inputPath = argv.path ?? '.';
+  const input = resolveInput(inputPath, config);
+  if (!input) {
+    return failure('INVALID_ARGUMENTS', `${inputPath} does not exist.`);
+  }
+  if (
+    input.kind === 'folder' &&
+    (input.folder === realpathSync(homedir()) || input.folder === path.parse(input.folder).root)
+  ) {
+    return failure(
+      'NOT_A_DOCS_FOLDER',
+      `${inputPath} is your home folder or the root of the file system, which is never published. Give the path of a docs folder.`
+    );
+  }
+  const mode = await readMode(input.folder);
+  if (!mode) {
+    return gitFailed(input.folder);
+  }
+  if (mode === 'git') {
+    return failure(
       'GIT_CHECKOUT',
       'This folder is a clone of a Redocly project. Use `git push` and `redocly project pr create` instead.'
     );
@@ -129,166 +165,144 @@ async function publish(
   const platformUrl = getPlatformUrl(config);
   const credentials = await getPlatformCredentials(platformUrl, version);
   if (!credentials) {
-    throw loginRequired(platformUrl);
+    return loginRequired(platformUrl);
   }
-  const options = { platformUrl, version, anonymousId: getAnonymousId(), ...credentials };
 
+  const upload = input.api ? await bundleApi(input.api, config) : readFolder(input.folder);
+  if (!('files' in upload)) {
+    return upload;
+  }
+  if (upload.files.length === 0) {
+    return failure(
+      'NOTHING_TO_PUBLISH',
+      'The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them.'
+    );
+  }
+
+  const options = { platformUrl, version, ...credentials };
   try {
-    const project = await findProject(argv.project, options);
-    const ref = `${project.organizationSlug}/${project.projectSlug}`;
-    fields.project = {
-      id: project.project,
-      slug: project.projectSlug,
-      organizationId: project.organization,
-      organizationSlug: project.organizationSlug,
-      ref,
-      residency: platformUrl,
-      linkedBy: 'flag',
-    };
+    const status = await getProjectStatus({
+      ...options,
+      ...projectRef,
+      command: 'project publish',
+    });
+    const ids = { organization: status.organizationId, project: status.projectId };
 
-    let files: PublishFile[];
-    if (input.api) {
-      files = await bundleApi(input.api, config);
-      fields.skipped = { count: 0, files: [] };
-    } else {
-      files = await readFolder(input.folder, fields);
-    }
-    const toFields = (result: PublishResponse) =>
-      input.api ? mapBuildErrors(publishFields(result), input.api) : publishFields(result);
-
-    logger.info(`Publishing ${files.length} files to ${project.projectSlug}.\n`);
-    let result = await createPublish({ ...options, ...project, files });
-    Object.assign(fields, toFields(result));
-
+    logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
+    let result = await createPublish({ ...options, ...ids, files: upload.files });
     if (argv.wait) {
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
-      result = await waitForPublish({ ...options, ...project, publish: result });
-      Object.assign(fields, toFields(result));
-      checkOutcome(result, ref);
+      result = await waitForPublish({ ...options, ...ids, publish: result });
     }
+    const error = argv.wait ? outcomeError(result, argv.project) : undefined;
+
+    return {
+      ok: !error,
+      error,
+      ...publishFields(result, input.api),
+      project: projectField(status, platformUrl),
+      skipped: {
+        count: upload.skipped.length,
+        files: upload.skipped.slice(0, MAX_LISTED_FILES),
+      },
+    };
   } catch (error) {
-    if (error instanceof PublishFailure) throw error;
-    const failure = apiFailure(error, credentials, platformUrl);
-    const { repositoryUrl } = failure.details;
-    if (repositoryUrl && fields.project) {
-      fields.project = { ...fields.project, gitConnected: true, repositoryUrl };
+    if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
+      throw error;
     }
-    throw failure;
+    return apiFailure(error, credentials, platformUrl);
   }
 }
 
-async function readFolder(folder: string, fields: PublishFields): Promise<PublishFile[]> {
-  const isInRepository = isInGitRepository(folder);
-  const { files, skipped } = await collectFiles(folder, isInRepository);
-  fields.skipped = { count: skipped.length, files: skipped.slice(0, MAX_LISTED_FILES) };
-  if (skipped.length > 0) {
-    logger.info(`Skipped ${skipped.length} files: ${skipped.slice(0, 10).join(', ')}\n`);
-  }
-  if (files.length === 0) {
-    const rules = isInRepository ? 'the ignore rules of Git' : 'its .gitignore files';
-    throw new PublishFailure(
-      'NOTHING_TO_PUBLISH',
-      `The folder has no file to publish: ${rules} and the files that are never published exclude all of them.`
-    );
-  }
-
-  return files.map((file) => ({ path: file, content: readFileSync(path.join(folder, file)) }));
-}
-
-async function bundleApi(api: Entrypoint, config: Config) {
+async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Failure> {
+  const bundleFailure = (message: string) =>
+    failure('BUNDLE_FAILED', `${formatPath(api.path)} does not bundle: ${message}`);
   const result = await bundle({ ref: api.path, config: config.forAlias(api.alias) }).catch(
-    (error: Error) => {
-      throw new PublishFailure(
-        'BUNDLE_FAILED',
-        `${formatPath(api.path)} does not bundle: ${error.message}`
-      );
-    }
+    (error: Error) => error
   );
+  if (result instanceof Error) {
+    return bundleFailure(result.message);
+  }
   const errors = result.problems.filter((problem) => problem.severity === 'error');
   if (errors.length > 0) {
-    throw new PublishFailure(
-      'BUNDLE_FAILED',
-      `${formatPath(api.path)} does not bundle: ${errors.map((problem) => problem.message).join(' ')}`
-    );
+    return bundleFailure(errors.map((problem) => problem.message).join(' '));
   }
   // `sortTopLevelKeys` takes every kind of API description; the cast only satisfies its parameter type.
   const content = dumpBundle(sortTopLevelKeys(result.bundle.parsed as Oas3Definition), 'yaml');
 
-  return [{ path: BUNDLED_API_FILE, content: Buffer.from(content) }];
+  return { files: [{ path: BUNDLED_API_FILE, content: Buffer.from(content) }], skipped: [] };
 }
 
-// In a Git repository, Git decides which files its ignore rules exclude.
-async function collectFiles(folder: string, isInRepository: boolean) {
-  const notIgnored = isInRepository ? await listNotIgnoredFiles(folder) : undefined;
+// Leaves out what the `.gitignore` files exclude, from the repository root down, and NEVER_PUBLISHED.
+function readFolder(folder: string): Upload {
+  const root = findRepositoryRoot(folder) ?? folder;
+  const rules = ignore().add(NEVER_PUBLISHED);
   const files: string[] = [];
   const skipped: string[] = [];
 
-  const visit = (relativeFolder: string, gitignores: Gitignore[]) => {
-    const absoluteFolder = path.join(folder, relativeFolder);
-    const applied = notIgnored
-      ? gitignores
-      : [...gitignores, ...readGitignore(absoluteFolder, relativeFolder)];
+  const visit = (rootRelative: string, folderRelative: string) => {
+    addGitignore(rules, root, rootRelative);
+    for (const entry of readdirSync(path.join(root, rootRelative), { withFileTypes: true })) {
+      const filePath = path.posix.join(folderRelative, entry.name);
+      const rulePath = path.posix.join(rootRelative, entry.name);
+      const isIgnored = rules.ignores(entry.isDirectory() ? `${rulePath}/` : rulePath);
 
-    for (const entry of readdirSync(absoluteFolder, { withFileTypes: true })) {
-      const relativePath = path.posix.join(relativeFolder, entry.name);
-      const isExcluded =
-        DENIED_NAME.test(entry.name) ||
-        (notIgnored
-          ? entry.isFile() && !notIgnored.has(relativePath)
-          : isIgnored(applied, relativePath, entry.isDirectory()));
-
-      if (entry.isDirectory() && !isExcluded) {
-        visit(relativePath, applied);
-      } else if (entry.isFile() && !isExcluded) {
-        files.push(relativePath);
+      if (entry.isDirectory() && !isIgnored) {
+        visit(rulePath, filePath);
+      } else if (entry.isFile() && !isIgnored) {
+        files.push(filePath);
       } else {
-        skipped.push(entry.isDirectory() ? `${relativePath}/` : relativePath);
+        skipped.push(entry.isDirectory() ? `${filePath}/` : filePath);
       }
     }
   };
-  visit('', []);
+  // The `.gitignore` files above the folder apply too.
+  let rootRelative = '';
+  for (const segment of path.relative(root, folder).split(path.sep).filter(Boolean)) {
+    addGitignore(rules, root, rootRelative);
+    rootRelative = path.posix.join(rootRelative, segment);
+  }
+  visit(rootRelative, '');
 
-  return { files, skipped };
+  if (skipped.length > 0) {
+    logger.info(`Skipped ${skipped.length} files: ${skipped.slice(0, 10).join(', ')}\n`);
+  }
+
+  return {
+    files: files.map((file) => ({ path: file, content: readFileSync(path.join(folder, file)) })),
+    skipped,
+  };
 }
 
-type Gitignore = { base: string; rules: Ignore };
-
-function readGitignore(absoluteFolder: string, relativeFolder: string): Gitignore[] {
-  const file = path.join(absoluteFolder, '.gitignore');
+function addGitignore(rules: Ignore, root: string, rootRelative: string) {
+  const file = path.join(root, rootRelative, '.gitignore');
   if (!existsSync(file)) {
-    return [];
+    return;
   }
 
-  return [{ base: relativeFolder, rules: ignore().add(readFileSync(file, 'utf8')) }];
+  // NEVER_PUBLISHED comes again after each `.gitignore`, so that no negation in it applies.
+  rules.add(scopePatterns(readFileSync(file, 'utf8'), rootRelative)).add(NEVER_PUBLISHED);
 }
 
-// The deepest `.gitignore` with a matching pattern decides, as in Git.
-function isIgnored(gitignores: Gitignore[], relativePath: string, isDirectory: boolean): boolean {
-  for (const { base, rules } of gitignores.toReversed()) {
-    const { ignored, unignored } = rules.test(
-      path.posix.relative(base, relativePath) + (isDirectory ? '/' : '')
-    );
-    if (ignored || unignored) {
-      return ignored;
+// The patterns of the `.gitignore` in `base`, made relative to the root of the rules.
+function scopePatterns(content: string, base: string): string[] {
+  return content.split(/\r?\n/).map((line) => {
+    if (!base || !line.trim() || line.startsWith('#')) {
+      return line;
     }
-  }
-
-  return false;
+    const negation = line.startsWith('!') ? '!' : '';
+    const pattern = line.slice(negation.length);
+    // As in Git, a pattern with a slash before its end is relative to its `.gitignore`, and any
+    // other pattern matches at any depth below it.
+    return pattern.slice(0, -1).includes('/')
+      ? `${negation}${base}/${pattern.startsWith('/') ? pattern.slice(1) : pattern}`
+      : `${negation}${base}/**/${pattern}`;
+  });
 }
 
-async function listNotIgnoredFiles(folder: string): Promise<Set<string>> {
-  const { output } = await readGit(folder, [
-    'ls-files',
-    '-z',
-    '--cached',
-    '--others',
-    '--exclude-standard',
-  ]);
-
-  return new Set(output.split('\0').filter(Boolean));
-}
-
-function publishFields(publish: PublishResponse) {
+// The build reports `index.yaml`, the bundle. A line of the bundle is not a line of the input, because
+// bundling reorders the keys, drops the comments and writes the YAML again.
+function publishFields(publish: PublishResponse, api: Entrypoint | undefined) {
   return {
     publishId: publish.id,
     target: publish.target,
@@ -297,48 +311,40 @@ function publishFields(publish: PublishResponse) {
     commitSha: publish.commitSha,
     hasChanges: publish.hasChanges,
     buildUrl: publish.buildUrl ?? undefined,
-    buildErrors: publish.buildErrors,
+    buildErrors: publish.buildErrors?.map((buildError) =>
+      api && buildError.file === BUNDLED_API_FILE
+        ? { ...buildError, file: formatPath(api.path), line: null }
+        : buildError
+    ),
     buildErrorCount: publish.buildErrorCount,
   };
 }
 
-// The build reports `index.yaml`, the bundle. A line of the bundle is not a line of the input, because
-// bundling reorders the keys, drops the comments and writes the YAML again.
-function mapBuildErrors(resultFields: ReturnType<typeof publishFields>, api: Entrypoint) {
-  return {
-    ...resultFields,
-    buildErrors: resultFields.buildErrors?.map((buildError) =>
-      buildError.file === BUNDLED_API_FILE
-        ? { ...buildError, file: formatPath(api.path), line: null }
-        : buildError
-    ),
-  };
-}
-
-function checkOutcome(publish: PublishResponse, projectRef: string) {
-  const statusCommand = `redocly project status --project ${projectRef}`;
+function outcomeError(publish: PublishResponse, project: string): OutputError | undefined {
+  const statusCommand = `redocly project status --project ${project}`;
   if (publish.status === 'building') {
-    throw new PublishFailure(
-      'WAIT_TIMEOUT',
-      `The build of commit ${publish.commitSha} did not finish in 10 minutes. Run \`${statusCommand}\` and compare the commitSha.`
-    );
+    return {
+      code: 'WAIT_TIMEOUT',
+      message: `The build of commit ${publish.commitSha} did not finish in 10 minutes. Run \`${statusCommand}\` and compare the commitSha.`,
+    };
   }
   if (publish.status === 'superseded') {
-    throw new PublishFailure(
-      'PUBLISH_SUPERSEDED',
-      `A newer commit replaced this one before it went live. Run \`${statusCommand}\`.`
-    );
+    return {
+      code: 'PUBLISH_SUPERSEDED',
+      message: `A newer commit replaced this one before it went live. Run \`${statusCommand}\`.`,
+    };
   }
   if (publish.status === 'failed') {
-    throw new PublishFailure(
-      (publish.failure && FAILURE_CODES[publish.failure.reason]) ?? 'BUILD_FAILED',
-      publish.failure?.message ?? 'The publish failed.'
-    );
+    return {
+      code: (publish.failure && FAILURE_CODES[publish.failure.reason]) ?? 'BUILD_FAILED',
+      message: publish.failure?.message ?? 'The publish failed.',
+    };
   }
+  return undefined;
 }
 
-function printOutput(output: PublishOutput, json: boolean | undefined) {
-  if (json) {
+function printOutput(output: PublishOutput, format: ProjectPublishArgv['format']) {
+  if (format === 'json') {
     logger.output(`${JSON.stringify(output)}\n`);
     return;
   }
@@ -356,5 +362,4 @@ function printOutput(output: PublishOutput, json: boolean | undefined) {
       ? `Published to ${output.siteUrl}\n`
       : `Publish started. The site at ${output.siteUrl} updates when the build ends.\n`
   );
-  logger.output(`For CI: --project ${output.project?.ref}\n`);
 }

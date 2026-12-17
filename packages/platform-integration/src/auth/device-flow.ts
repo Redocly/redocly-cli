@@ -26,10 +26,9 @@ export class RedoclyOAuthDeviceFlow {
   constructor(
     private baseUrl: string,
     version?: string,
-    fetch?: typeof globalThis.fetch,
-    anonymousId?: string
+    fetch?: typeof globalThis.fetch
   ) {
-    this.apiClient = new PlatformApiClient('login', version, fetch, anonymousId);
+    this.apiClient = new PlatformApiClient('login', version, fetch);
   }
 
   // `onDeviceCode` gets the URL and code to show the user before the browser opens and polling starts.

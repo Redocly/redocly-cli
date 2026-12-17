@@ -44,13 +44,6 @@ export type CommandArgs<T extends CommandArgv> = {
   collectResults?: CollectResults;
 };
 
-// Ends a command that has printed its result, with this exit code.
-export class CommandExitError extends AbortFlowError {
-  constructor(public exitCode: ExitCode) {
-    super();
-  }
-}
-
 export function commandWrapper<T extends CommandArgv>(
   commandHandler?: (wrapperArgs: CommandArgs<T>) => Promise<unknown>,
   options: { plugins?: Plugin[] } = {}
@@ -139,9 +132,7 @@ export function commandWrapper<T extends CommandArgv>(
       }
       code = 0;
     } catch (err) {
-      if (err instanceof CommandExitError) {
-        code = err.exitCode;
-      } else if (err instanceof AbortFlowError) {
+      if (err instanceof AbortFlowError) {
         // do nothing
       } else if (err instanceof HandledError) {
         logger.error(err.message + '\n\n');
