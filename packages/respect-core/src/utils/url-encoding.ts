@@ -1,3 +1,18 @@
+import { isPlainObject } from '@redocly/openapi-core';
+
+// Without an Encoding Object, OpenAPI repeats the name of an array property for each item,
+// and serializes an object, or an array inside an array, as JSON.
+export function encodeFormFields(fields: Record<string, unknown>): string {
+  return new URLSearchParams(
+    Object.entries(fields).flatMap(([name, value]) =>
+      (Array.isArray(value) ? value : [value]).map((item) => [
+        name,
+        isPlainObject(item) || Array.isArray(item) ? JSON.stringify(item) : String(item),
+      ])
+    )
+  ).toString();
+}
+
 const RESERVED_CHARS = ":/?#[]@!$&'()*+,;=";
 const EXPLICITLY_ENCODED_CHARS = new Set(['!', "'", '(', ')', '*']);
 
