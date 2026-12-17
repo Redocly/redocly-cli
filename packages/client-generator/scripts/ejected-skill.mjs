@@ -6,7 +6,9 @@
 // folder at generators/<name>/, and their loop is edit → regenerate → diff. The design bullets in between ship
 // unchanged, and both anchors are structural (the first `## ` heading and the final
 // `## The modify loop` section), so skills can grow without touching this transform.
-export function ejectedSkill(source, name) {
+export function ejectedSkill(crlfOrLfSource, name) {
+  // A Windows checkout with `core.autocrlf=true` has CRLF; the anchors below are LF.
+  const source = crlfOrLfSource.replace(/\r\n/g, '\n');
   const copy = `generators/${name}/`;
   const frontmatter = [
     '---',
