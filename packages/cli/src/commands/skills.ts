@@ -49,6 +49,9 @@ const MAX_SKILL_FILES = 100;
 const MAX_SKILL_BYTES = 2 * 1024 * 1024;
 const EXTRA_FILE_EXTENSIONS = ['.md', '.png', '.jpg', '.jpeg', '.gif', '.webp'];
 const TAR_BLOCK_SIZE = 512;
+// Control, format, private-use and unassigned characters, separators other than the ASCII space,
+// backslashes and backticks.
+const NOT_ALLOWED_PATH_CHARACTER = /[\p{C}\\`]|(?! )\p{Z}/u;
 // Lists the extra files that the command installed, so that it can remove them when a newer
 // version of the skill does not have them.
 const INSTALLED_FILES_LIST = '.redocly-skill-files';
@@ -110,7 +113,13 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
     }
 
     for (const skill of skills) {
-      changed += installSkill(skill, join(targetDir, skill.name), join(shownDir, skill.name));
+      try {
+        changed += installSkill(skill, join(targetDir, skill.name), join(shownDir, skill.name));
+      } catch (error) {
+        logger.warn(
+          `Could not install the ${skill.name} skill in ${shownDir}: ${getErrorReason(error)}\n`
+        );
+      }
     }
   }
 
@@ -131,6 +140,15 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
 function installSkill(skill: Skill, skillDir: string, shownSkillDir: string): number {
   // Remove first: on a case-insensitive file system, a stale `Guide.md` is a new `guide.md`.
   let changed = removeStaleFiles(skill, skillDir, shownSkillDir);
+  // The list comes before the files, so that a later run can remove what a failed run wrote.
+  const listPath = join(skillDir, INSTALLED_FILES_LIST);
+  const extraFiles = [...skill.files.keys()].filter((filePath) => filePath !== 'SKILL.md');
+  if (extraFiles.length > 0) {
+    mkdirSync(skillDir, { recursive: true });
+    writeFileSync(listPath, `${extraFiles.join('\n')}\n`, { mode: 0o644 });
+  } else {
+    rmSync(listPath, { force: true });
+  }
   for (const [filePath, content] of skill.files) {
     const targetFile = join(skillDir, filePath);
 
@@ -151,14 +169,6 @@ function installSkill(skill: Skill, skillDir: string, shownSkillDir: string): nu
       changed++;
     }
     logger.output(`${color(status.padEnd(10))}${join(shownSkillDir, filePath)}\n`);
-  }
-
-  const listPath = join(skillDir, INSTALLED_FILES_LIST);
-  const extraFiles = [...skill.files.keys()].filter((filePath) => filePath !== 'SKILL.md');
-  if (extraFiles.length > 0) {
-    writeFileSync(listPath, `${extraFiles.join('\n')}\n`, { mode: 0o644 });
-  } else {
-    rmSync(listPath, { force: true });
   }
   return changed;
 }
@@ -341,7 +351,7 @@ function readSkillArchive(archive: Buffer): Map<string, Buffer> {
     if (!EXTRA_FILE_EXTENSIONS.includes(extname(filePath).toLowerCase())) {
       throw new Error(`the archive has a file with an extension that is not allowed: ${filePath}.`);
     }
-    if ([...files.keys()].some((otherPath) => otherPath.toLowerCase() === filePath.toLowerCase())) {
+    if (files.has(filePath)) {
       throw new Error(`the archive has more than one file with the path ${filePath}.`);
     }
     files.set(filePath, tar.subarray(start, start + size));
@@ -357,13 +367,26 @@ function readSkillArchive(archive: Buffer): Map<string, Buffer> {
   if (!files.has('SKILL.md')) {
     throw new Error('the archive has no SKILL.md at its root.');
   }
-  for (const filePath of files.keys()) {
-    const folderPath = `${filePath.toLowerCase()}/`;
-    if ([...files.keys()].some((otherPath) => otherPath.toLowerCase().startsWith(folderPath))) {
-      throw new Error(`the archive has a file and a folder with the same path: ${filePath}.`);
+  checkPathConflicts([...files.keys()]);
+  return files;
+}
+
+function checkPathConflicts(filePaths: string[]) {
+  const spellings = new Map<string, string>();
+  for (const filePath of filePaths) {
+    const segments = filePath.split('/');
+    for (let index = 1; index <= segments.length; index++) {
+      const path = segments.slice(0, index).join('/');
+      if (index < segments.length && filePaths.includes(path)) {
+        throw new Error(`the archive has a file and a folder with the same path: ${path}.`);
+      }
+      const spelling = spellings.get(path.toLowerCase()) ?? path;
+      if (spelling !== path) {
+        throw new Error(`the archive has paths that differ only by case: ${spelling} and ${path}.`);
+      }
+      spellings.set(path.toLowerCase(), path);
     }
   }
-  return files;
 }
 
 function readTarField(header: Buffer, start: number, length: number): string {
@@ -374,7 +397,7 @@ function readTarField(header: Buffer, start: number, length: number): string {
 
 function isSafeSkillPath(filePath: string): boolean {
   return (
-    !filePath.includes('\\') &&
+    !NOT_ALLOWED_PATH_CHARACTER.test(filePath) &&
     !win32.isAbsolute(filePath) &&
     filePath.split('/').every((segment) => segment !== '' && !segment.startsWith('.'))
   );

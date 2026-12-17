@@ -9,6 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import type * as fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +25,11 @@ vi.mock('undici', async (importOriginal) => ({
   ...(await importOriginal<typeof undici>()),
   fetch: vi.fn(),
 }));
+
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof fs>();
+  return { ...actual, writeFileSync: vi.fn(actual.writeFileSync) };
+});
 
 vi.mock('node:url', async (importOriginal) => {
   const actual = await importOriginal<typeof url>();
@@ -241,6 +247,26 @@ describe('handleSkills', () => {
     }
   });
 
+  it('warns and installs the other skills when it cannot write the files of one skill', async () => {
+    const actual = await vi.importActual<typeof fs>('node:fs');
+    vi.mocked(writeFileSync).mockImplementation((file, ...rest) => {
+      if (String(file).includes('website-skill')) {
+        throw new Error('EINVAL: invalid argument');
+      }
+      actual.writeFileSync(file, ...rest);
+    });
+    const warn = vi.spyOn(logger, 'warn');
+    await runSkills({});
+
+    expect(warn).toHaveBeenCalledWith(
+      'Could not install the website-skill skill in .agents/skills: EINVAL: invalid argument\n'
+    );
+    for (const skill of BUNDLED_SKILLS) {
+      expect(existsSync(join(project, '.agents/skills', skill, 'SKILL.md'))).toBe(true);
+    }
+    expect(existsSync(join(project, '.agents/skills/website-skill/SKILL.md'))).toBe(false);
+  });
+
   describe('archive skills', () => {
     const SKILL = '---\nname: archive-skill\ndescription: A skill folder.\n---\n';
 
@@ -248,7 +274,10 @@ describe('handleSkills', () => {
       const archive = createArchive([
         { path: 'SKILL.md', content: SKILL },
         { path: 'images/diagram.PNG', content: 'png' },
+        { path: 'images/Zoë-diagram.png', content: 'png' },
         { path: 'references/guide.md', content: 'guide' },
+        { path: 'references/with space.md', content: 'space' },
+        { path: 'references/指南.md', content: 'guide' },
       ]);
       serveSkills([archiveEntry('archive-skill', archive)], {
         [`${SITE}/archive-skill.tar.gz`]: archive,
@@ -262,6 +291,13 @@ describe('handleSkills', () => {
         expect(readFileSync(join(skillDir, 'SKILL.md'), 'utf-8')).toBe(SKILL);
         expect(readFileSync(join(skillDir, 'images/diagram.PNG'), 'utf-8')).toBe('png');
         expect(readFileSync(join(skillDir, 'references/guide.md'), 'utf-8')).toBe('guide');
+        for (const filePath of [
+          'images/Zoë-diagram.png',
+          'references/with space.md',
+          'references/指南.md',
+        ]) {
+          expect(existsSync(join(skillDir, filePath))).toBe(true);
+        }
       }
       expect(process.stdout.write).toHaveBeenCalledWith(
         expect.stringContaining('.agents/skills/archive-skill/references/guide.md')
@@ -334,6 +370,35 @@ describe('handleSkills', () => {
       expect(readFileSync(join(referencesDir, 'guide.md'), 'utf-8')).toBe('new');
     });
 
+    it('removes on a later run the files that a failed install wrote', async () => {
+      const actual = await vi.importActual<typeof fs>('node:fs');
+      vi.mocked(writeFileSync).mockImplementation((file, ...rest) => {
+        if (String(file).endsWith('b.md')) {
+          throw new Error('EINVAL: invalid argument');
+        }
+        actual.writeFileSync(file, ...rest);
+      });
+      const first = createArchive([
+        { path: 'SKILL.md', content: SKILL },
+        { path: 'references/a.md', content: 'a' },
+        { path: 'references/b.md', content: 'b' },
+      ]);
+      serveSkills([archiveEntry('archive-skill', first)], {
+        [`${SITE}/archive-skill.tar.gz`]: first,
+      });
+      await runSkills({});
+      const skillDir = join(project, '.agents/skills/archive-skill');
+      expect(existsSync(join(skillDir, 'references/a.md'))).toBe(true);
+
+      const second = createArchive([{ path: 'SKILL.md', content: SKILL }]);
+      serveSkills([archiveEntry('archive-skill', second)], {
+        [`${SITE}/archive-skill.tar.gz`]: second,
+      });
+      await runSkills({});
+
+      expect(readdirSync(skillDir)).toEqual(['SKILL.md']);
+    });
+
     it('removes only regular files inside the skill folder that the list file names', async () => {
       const outsideFile = join(project, 'outside.md');
       writeFileSync(outsideFile, 'mine');
@@ -347,14 +412,23 @@ describe('handleSkills', () => {
       await runSkills({});
       const skillDir = join(project, '.agents/skills/archive-skill');
       mkdirSync(join(skillDir, 'folder.md'));
+      writeFileSync(join(skillDir, 'no\u00a0break.md'), 'mine');
       writeFileSync(
         join(skillDir, '.redocly-skill-files'),
-        ['references/a.md', '../../../outside.md', outsideFile, 'folder.md', ''].join('\n')
+        [
+          'references/a.md',
+          '../../../outside.md',
+          outsideFile,
+          'folder.md',
+          'no\u00a0break.md',
+          '',
+        ].join('\n')
       );
       await runSkills({});
 
       expect(readFileSync(outsideFile, 'utf-8')).toBe('mine');
       expect(existsSync(join(skillDir, 'folder.md'))).toBe(true);
+      expect(existsSync(join(skillDir, 'no\u00a0break.md'))).toBe(true);
       expect(existsSync(join(skillDir, 'references/a.md'))).toBe(true);
     });
 
@@ -371,6 +445,21 @@ describe('handleSkills', () => {
         problem: 'an absolute path',
         archive: createArchive([{ path: 'SKILL.md', content: SKILL }, { path: '/tmp/evil.md' }]),
         reason: 'the archive has a file with a path that is not allowed: /tmp/evil.md.',
+      },
+      {
+        problem: 'a tab',
+        archive: createArchive([{ path: 'SKILL.md', content: SKILL }, { path: 'a\tb.md' }]),
+        reason: 'the archive has a file with a path that is not allowed: a\tb.md.',
+      },
+      {
+        problem: 'a no-break space',
+        archive: createArchive([{ path: 'SKILL.md', content: SKILL }, { path: 'a\u00a0b.md' }]),
+        reason: 'the archive has a file with a path that is not allowed: a\u00a0b.md.',
+      },
+      {
+        problem: 'a backtick',
+        archive: createArchive([{ path: 'SKILL.md', content: SKILL }, { path: 'a`b.md' }]),
+        reason: 'the archive has a file with a path that is not allowed: a`b.md.',
       },
       {
         problem: 'a hidden file',
@@ -430,7 +519,17 @@ describe('handleSkills', () => {
           { path: 'references/Guide.md' },
           { path: 'references/guide.md' },
         ]),
-        reason: 'the archive has more than one file with the path references/guide.md.',
+        reason:
+          'the archive has paths that differ only by case: references/Guide.md and references/guide.md.',
+      },
+      {
+        problem: 'two folders that differ only in case',
+        archive: createArchive([
+          { path: 'SKILL.md', content: SKILL },
+          { path: 'References/a.md' },
+          { path: 'references/b.md' },
+        ]),
+        reason: 'the archive has paths that differ only by case: References and references.',
       },
       {
         problem: 'more than 4 MiB of zeros',
