@@ -925,13 +925,6 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "severity",
     ],
   },
-  "DecoratorFilePaths": {
-    "additionalProperties": {
-      "format": "uri-reference",
-      "type": "string",
-    },
-    "properties": {},
-  },
   "Decorators": {
     "additionalProperties": [Function],
     "description": "Decorators define transformations that can be applied to the API document during the bundle step.",
@@ -1612,40 +1605,6 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": "GrpcServer",
     "properties": {},
     "required": undefined,
-  },
-  "InfoDescriptionOverride": {
-    "additionalProperties": {},
-    "description": "Built-in decorators are the default decorators included with Redocly CLI.",
-    "documentationLink": "https://redocly.com/docs/cli/decorators#list-of-decorators",
-    "properties": {
-      "filePath": {
-        "format": "uri-reference",
-        "type": "string",
-      },
-    },
-  },
-  "MediaTypeExamplesOverride": {
-    "additionalProperties": {},
-    "description": "Built-in decorators are the default decorators included with Redocly CLI.",
-    "documentationLink": "https://redocly.com/docs/cli/decorators#list-of-decorators",
-    "properties": {
-      "operationIds": {
-        "additionalProperties": [Function],
-        "name": "MediaTypeExamplesOverrideOperationMap",
-        "properties": {},
-      },
-    },
-  },
-  "MediaTypeExamplesOverrideOperation": {
-    "additionalProperties": {},
-    "properties": {
-      "request": "DecoratorFilePaths",
-      "responses": {
-        "additionalProperties": [Function],
-        "name": "DecoratorFilePathsMap",
-        "properties": {},
-      },
-    },
   },
   "MockServer": {
     "additionalProperties": undefined,
@@ -3377,14 +3336,6 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
     },
     "required": undefined,
-  },
-  "OperationDescriptionOverride": {
-    "additionalProperties": {},
-    "description": "Built-in decorators are the default decorators included with Redocly CLI.",
-    "documentationLink": "https://redocly.com/docs/cli/decorators#list-of-decorators",
-    "properties": {
-      "operationIds": "DecoratorFilePaths",
-    },
   },
   "PatternProperties": {
     "additionalProperties": [Function],
@@ -5334,14 +5285,6 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "required": [
       "type",
     ],
-  },
-  "TagDescriptionOverride": {
-    "additionalProperties": {},
-    "description": "Built-in decorators are the default decorators included with Redocly CLI.",
-    "documentationLink": "https://redocly.com/docs/cli/decorators#list-of-decorators",
-    "properties": {
-      "tagNames": "DecoratorFilePaths",
-    },
   },
   "Where": {
     "description": "The where object is part of a where list which must be defined in order from the root node. Each node can only be used in one where object for each assertion. Each subsequent node must be a descendant of the previous one. Rules that use multiple where objects must target each one on a different node. However, the same node could be used in the last where object and in the root subject object. Nodes may be skipped in between the subject node types of the where list and those defined in the root subject type.",

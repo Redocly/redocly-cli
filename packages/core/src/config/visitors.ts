@@ -153,6 +153,54 @@ function rewriteUriReferenceProperties(node: unknown, ctx: UserContext) {
   }
 }
 
+// the option of a built-in decorator whose values are file paths
+const decoratorFilesOption: Record<string, string> = {
+  'info-description-override': 'filePath',
+  'tag-description-override': 'tagNames',
+  'operation-description-override': 'operationIds',
+  'media-type-examples-override': 'operationIds',
+};
+
+// the walker does not enter the options of a decorator, so a `$ref` in them is followed here
+function rewriteFilePaths(
+  node: Record<string, unknown>,
+  fields: string[],
+  sourceRef: string,
+  ctx: UserContext
+) {
+  const { rewrittenNodes, rootRef } = ctx.getVisitorData() as ConfigBundlerVisitorData;
+  if (rewrittenNodes.has(node)) {
+    return;
+  }
+  rewrittenNodes.add(node);
+  for (const field of fields) {
+    if (field === '$ref') {
+      continue;
+    }
+    const written = node[field];
+    const resolved = isRef(written) ? ctx.resolve(written, sourceRef) : undefined;
+    const value = resolved ? resolved.node : written;
+    const valueRef = resolved?.location?.source.absoluteRef ?? sourceRef;
+    const sourceDir = getReferencedLocalDir(valueRef, rootRef);
+    if (isString(value) && sourceDir !== undefined) {
+      node[field] = rewritePaths(value, sourceDir, 'uri-reference');
+    } else if (isPlainObject(value)) {
+      rewriteFilePaths(value, Object.keys(value), valueRef, ctx);
+    }
+    if (resolved && isPlainObject(written)) {
+      // the keys written next to the `$ref` belong to the file of the `$ref`
+      rewriteFilePaths(written, Object.keys(written), sourceRef, ctx);
+    }
+  }
+}
+
+function rewriteDecoratorFiles(node: unknown, ctx: UserContext) {
+  const option = getOwn(decoratorFilesOption, String(ctx.key));
+  if (option && isPlainObject(node)) {
+    rewriteFilePaths(node, [option], ctx.location.source.absoluteRef, ctx);
+  }
+}
+
 export const configBundlerVisitor = normalizeVisitors(
   [
     {
@@ -172,6 +220,16 @@ export const configBundlerVisitor = normalizeVisitors(
           // on enter: a `$ref` on a path field is still in place, with the file of its value
           enter(node: unknown, ctx: UserContext) {
             rewriteUriReferenceProperties(node, ctx);
+          },
+        },
+        BuiltinDecorator: {
+          enter(node: unknown, ctx: UserContext) {
+            rewriteDecoratorFiles(node, ctx);
+          },
+        },
+        BuiltinPreprocessor: {
+          enter(node: unknown, ctx: UserContext) {
+            rewriteDecoratorFiles(node, ctx);
           },
         },
         ConfigGovernance: {

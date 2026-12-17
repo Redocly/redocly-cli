@@ -101,3 +101,7 @@ decorators:
 preprocessors:
   info-description-override:
     filePath: ./docs/info.md
+file-as-ref:
+  info-description-override:
+    filePath:
+      $ref: ./deep/config.yaml#/infoFile

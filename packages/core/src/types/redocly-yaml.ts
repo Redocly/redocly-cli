@@ -539,7 +539,7 @@ const Decorators: NodeType = {
       if (typeof value === 'string') {
         return { type: 'string' };
       } else {
-        return decoratorsWithFiles[key] ?? 'BuiltinDecorator';
+        return 'BuiltinDecorator';
       }
     } else if (isCustomRuleId(key)) {
       if (typeof value === 'string') {
@@ -560,49 +560,6 @@ const BuiltinDecorator: NodeType = {
   documentationLink: 'https://redocly.com/docs/cli/decorators#list-of-decorators',
 };
 
-const decoratorFilePath = { type: 'string', format: 'uri-reference' } as const;
-
-const DecoratorFilePaths: NodeType = {
-  properties: {},
-  additionalProperties: decoratorFilePath,
-};
-
-const InfoDescriptionOverride: NodeType = {
-  ...BuiltinDecorator,
-  properties: { filePath: decoratorFilePath },
-};
-
-const TagDescriptionOverride: NodeType = {
-  ...BuiltinDecorator,
-  properties: { tagNames: 'DecoratorFilePaths' },
-};
-
-const OperationDescriptionOverride: NodeType = {
-  ...BuiltinDecorator,
-  properties: { operationIds: 'DecoratorFilePaths' },
-};
-
-const MediaTypeExamplesOverride: NodeType = {
-  ...BuiltinDecorator,
-  properties: { operationIds: mapOf('MediaTypeExamplesOverrideOperation') },
-};
-
-const MediaTypeExamplesOverrideOperation: NodeType = {
-  properties: {
-    request: 'DecoratorFilePaths',
-    responses: mapOf('DecoratorFilePaths'),
-  },
-  additionalProperties: {},
-};
-
-// the built-in decorators whose options hold file paths
-const decoratorsWithFiles: Record<string, string> = {
-  'info-description-override': 'InfoDescriptionOverride',
-  'tag-description-override': 'TagDescriptionOverride',
-  'operation-description-override': 'OperationDescriptionOverride',
-  'media-type-examples-override': 'MediaTypeExamplesOverride',
-};
-
 const CustomDecorator: NodeType = {
   properties: {},
   additionalProperties: {},
@@ -620,7 +577,7 @@ const Preprocessors: NodeType = {
       if (typeof value === 'string') {
         return { type: 'string' };
       } else {
-        return decoratorsWithFiles[key] ?? 'BuiltinPreprocessor';
+        return 'BuiltinPreprocessor';
       }
     } else if (isCustomRuleId(key)) {
       if (typeof value === 'string') {
@@ -916,12 +873,6 @@ const CoreConfigTypes: Record<string, NodeType> = {
   BuiltinRule,
   CustomRule,
   BuiltinDecorator,
-  DecoratorFilePaths,
-  InfoDescriptionOverride,
-  TagDescriptionOverride,
-  OperationDescriptionOverride,
-  MediaTypeExamplesOverride,
-  MediaTypeExamplesOverrideOperation,
   CustomDecorator,
   BuiltinPreprocessor,
   CustomPreprocessor,

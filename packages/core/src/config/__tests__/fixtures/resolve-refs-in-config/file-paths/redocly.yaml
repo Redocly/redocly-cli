@@ -30,6 +30,10 @@ apis:
       $ref: nested/config.yaml#/paths/overlays
   shared-with-mock-server:
     $ref: nested/config.yaml#/shared
+  decorator-file-as-ref:
+    root: ./openapi.yaml
+    decorators:
+      $ref: nested/config.yaml#/file-as-ref
 mockServer:
   $ref: nested/config.yaml#/shared
 client:

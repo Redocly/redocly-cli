@@ -7,3 +7,4 @@ parent:
   output: ../dist/out.yaml
 tagNames:
   Internal: ./docs/internal.md
+infoFile: ./docs/info.md

@@ -3145,6 +3145,14 @@ describe('loadConfig', () => {
       });
     });
 
+    it('should resolve a decorator file written as a $ref from the file that holds the path', async () => {
+      const { apis } = await loadFilePathsConfig();
+
+      expect(apis?.['decorator-file-as-ref'].decorators?.['info-description-override']).toEqual({
+        filePath: 'nested/deep/docs/info.md',
+      });
+    });
+
     it('should resolve the file options of a preprocessor from the folder of the referenced file', async () => {
       const { preprocessors } = await loadFilePathsConfig();
 
