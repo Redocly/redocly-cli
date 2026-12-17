@@ -1,4 +1,4 @@
-import { logger } from '@redocly/openapi-core';
+import { HandledError, logger } from '@redocly/openapi-core';
 import { bold, cyan, gray, green, red, yellow } from 'colorette';
 import { createHash } from 'node:crypto';
 import {
@@ -102,6 +102,7 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
   }
 
   let changed = 0;
+  const failedSkills = new Set<string>();
   for (const targetDir of targetDirs) {
     const shownDir = argv.global ? targetDir : relative(cwd, targetDir);
     // `lstatSync` sees a broken link, `statSync` follows a working link to its folder.
@@ -116,6 +117,7 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
       try {
         changed += installSkill(skill, join(targetDir, skill.name), join(shownDir, skill.name));
       } catch (error) {
+        failedSkills.add(skill.name);
         logger.warn(
           `Could not install the ${skill.name} skill in ${shownDir}: ${getErrorReason(error)}\n`
         );
@@ -124,7 +126,7 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
   }
 
   logger.output('\n');
-  if (changed === 0) {
+  if (changed === 0 && failedSkills.size === 0) {
     logger.output('All skills are up to date.\n');
   }
   logger.output(
@@ -134,6 +136,9 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
     logger.output(
       'To install for an agent with its own folder, such as Claude Code, run: redocly skills --agent claude\n'
     );
+  }
+  if (failedSkills.size > 0) {
+    throw new HandledError(`Could not install these skills: ${[...failedSkills].join(', ')}.`);
   }
 }
 

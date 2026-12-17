@@ -1,4 +1,4 @@
-import { logger } from '@redocly/openapi-core';
+import { HandledError, logger } from '@redocly/openapi-core';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   existsSync,
@@ -217,6 +217,14 @@ describe('handleSkills', () => {
     );
   });
 
+  it('reports that all skills are up to date when nothing changed', async () => {
+    await runSkills({ 'cli-only': true });
+    expect(process.stdout.write).not.toHaveBeenCalledWith('All skills are up to date.\n');
+
+    await runSkills({ 'cli-only': true });
+    expect(process.stdout.write).toHaveBeenCalledWith('All skills are up to date.\n');
+  });
+
   it('makes no network request with --cli-only', async () => {
     await runSkills({ 'cli-only': true });
 
@@ -256,11 +264,14 @@ describe('handleSkills', () => {
       actual.writeFileSync(file, ...rest);
     });
     const warn = vi.spyOn(logger, 'warn');
-    await runSkills({});
 
+    await expect(runSkills({})).rejects.toThrow(
+      new HandledError('Could not install these skills: website-skill.')
+    );
     expect(warn).toHaveBeenCalledWith(
       'Could not install the website-skill skill in .agents/skills: EINVAL: invalid argument\n'
     );
+    expect(process.stdout.write).not.toHaveBeenCalledWith('All skills are up to date.\n');
     for (const skill of BUNDLED_SKILLS) {
       expect(existsSync(join(project, '.agents/skills', skill, 'SKILL.md'))).toBe(true);
     }
@@ -386,7 +397,7 @@ describe('handleSkills', () => {
       serveSkills([archiveEntry('archive-skill', first)], {
         [`${SITE}/archive-skill.tar.gz`]: first,
       });
-      await runSkills({});
+      await expect(runSkills({})).rejects.toThrow(HandledError);
       const skillDir = join(project, '.agents/skills/archive-skill');
       expect(existsSync(join(skillDir, 'references/a.md'))).toBe(true);
 
