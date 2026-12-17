@@ -1,7 +1,6 @@
 import { bundle, logger, type Config, type Oas3Definition } from '@redocly/openapi-core';
 import {
   createPublish,
-  findProjectBySlug,
   getPlatformCredentials,
   getPlatformUrl,
   waitForPublish,
@@ -20,6 +19,7 @@ import { CommandExitError, type CommandArgs } from '../../wrapper.js';
 import {
   apiFailure,
   DENIED_NAME,
+  findProject,
   formatBuildError,
   isInGitRepository,
   isProjectClone,
@@ -114,7 +114,7 @@ async function publish(
   if (!argv.project) {
     throw new PublishFailure(
       'PROJECT_REQUIRED',
-      'Name the project to publish to with `--project <slug>`.'
+      'Name the project to publish to with `--project <organization>/<project>`.'
     );
   }
 
@@ -134,12 +134,14 @@ async function publish(
   const options = { platformUrl, version, anonymousId: getAnonymousId(), ...credentials };
 
   try {
-    const project = await findProjectBySlug({ ...options, slug: argv.project });
+    const project = await findProject(argv.project, options);
+    const ref = `${project.organizationSlug}/${project.projectSlug}`;
     fields.project = {
       id: project.project,
       slug: project.projectSlug,
       organizationId: project.organization,
       organizationSlug: project.organizationSlug,
+      ref,
       residency: platformUrl,
       linkedBy: 'flag',
     };
@@ -162,7 +164,7 @@ async function publish(
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
       result = await waitForPublish({ ...options, ...project, publish: result });
       Object.assign(fields, toFields(result));
-      checkOutcome(result, project.projectSlug);
+      checkOutcome(result, ref);
     }
   } catch (error) {
     if (error instanceof PublishFailure) throw error;
@@ -313,8 +315,8 @@ function mapBuildErrors(resultFields: ReturnType<typeof publishFields>, api: Ent
   };
 }
 
-function checkOutcome(publish: PublishResponse, projectSlug: string) {
-  const statusCommand = `redocly project status --project ${projectSlug}`;
+function checkOutcome(publish: PublishResponse, projectRef: string) {
+  const statusCommand = `redocly project status --project ${projectRef}`;
   if (publish.status === 'building') {
     throw new PublishFailure(
       'WAIT_TIMEOUT',
@@ -354,4 +356,5 @@ function printOutput(output: PublishOutput, json: boolean | undefined) {
       ? `Published to ${output.siteUrl}\n`
       : `Publish started. The site at ${output.siteUrl} updates when the build ends.\n`
   );
+  logger.output(`For CI: --project ${output.project?.ref}\n`);
 }

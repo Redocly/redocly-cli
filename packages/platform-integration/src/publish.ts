@@ -57,6 +57,30 @@ export async function findProjectBySlug({
   };
 }
 
+// Needs no organization list, so it also works with an API key, which the API resolves only in the
+// organization of the path.
+export async function findProjectInOrganization({
+  organizationSlug,
+  projectSlug,
+  ...options
+}: PublishClientOptions & {
+  organizationSlug: string;
+  projectSlug: string;
+}): Promise<ResolvedHostedProject> {
+  const status = await createApis(options).publishes.getProjectStatus(
+    organizationSlug,
+    projectSlug
+  );
+
+  return {
+    platformUrl: options.platformUrl,
+    organization: status.organizationId,
+    project: status.projectId,
+    organizationSlug: status.organizationSlug,
+    projectSlug: status.projectSlug,
+  };
+}
+
 export async function getProjectStatus({
   organization,
   project,

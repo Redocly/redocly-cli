@@ -1,10 +1,14 @@
 import { isPlainObject, parseYaml, type Config } from '@redocly/openapi-core';
 import {
+  findProjectBySlug,
+  findProjectInOrganization,
   parseProjectGitUrl,
   PlatformApiError,
   PlatformConnectionError,
   type BuildErrorResponse,
   type PlatformCredentials,
+  type PublishClientOptions,
+  type ResolvedHostedProject,
 } from '@redocly/platform-integration';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -25,6 +29,7 @@ export type ErrorCode =
   | 'BUNDLE_FAILED'
   | 'LOGIN_REQUIRED'
   | 'INVALID_API_KEY'
+  | 'ORGANIZATION_REQUIRED'
   | 'NOT_ALLOWED'
   | 'PROJECT_NOT_FOUND'
   | 'GIT_CONNECTED'
@@ -49,6 +54,8 @@ export type ProjectField = {
   organizationId: string;
   organizationSlug: string;
   residency: string;
+  // `<organizationSlug>/<slug>`: the `--project` value that also works with an API key.
+  ref: string;
   linkedBy: 'flag';
   gitConnected?: boolean;
   repositoryUrl?: string;
@@ -60,17 +67,19 @@ export type PublishInput = {
   api?: Entrypoint;
 };
 
-const LOGIN_REQUIRED_ACTION = {
+type HumanAction = { type: 'confirm'; message: string };
+
+const LOGIN_REQUIRED_ACTION: HumanAction = {
   type: 'confirm',
   message: 'Ask the person to run `redocly login` in a terminal, then run this command again.',
-} as const;
+};
 
 export class PublishFailure extends Error {
   constructor(
     public code: OutputErrorCode,
     message: string,
     public details: {
-      humanAction?: typeof LOGIN_REQUIRED_ACTION;
+      humanAction?: HumanAction;
       retryAfterSeconds?: number;
       repositoryUrl?: string;
     } = {}
@@ -247,6 +256,36 @@ export function apiFailure(
     retryAfterSeconds,
     repositoryUrl,
   });
+}
+
+// `--project <organization>/<project>` needs no organization list. A bare project slug is looked up
+// in the organizations of the session; an API key cannot list them.
+export async function findProject(
+  projectOption: string,
+  options: PublishClientOptions
+): Promise<ResolvedHostedProject> {
+  const slashIndex = projectOption.indexOf('/');
+  if (slashIndex !== -1) {
+    return findProjectInOrganization({
+      ...options,
+      organizationSlug: projectOption.slice(0, slashIndex),
+      projectSlug: projectOption.slice(slashIndex + 1),
+    });
+  }
+  if ('apiKey' in options) {
+    throw new PublishFailure(
+      'ORGANIZATION_REQUIRED',
+      `With an API key, name the organization of the project: \`--project <organization>/${projectOption}\`. To see the value, run \`redocly project status --project ${projectOption}\` after \`redocly login\`, with no REDOCLY_AUTHORIZATION.`,
+      {
+        humanAction: {
+          type: 'confirm',
+          message: `Ask the person for the organization of project ${projectOption}, then run this command again with \`--project <organization>/${projectOption}\`.`,
+        },
+      }
+    );
+  }
+
+  return findProjectBySlug({ ...options, slug: projectOption });
 }
 
 export function loginRequired(platformUrl: string): PublishFailure {

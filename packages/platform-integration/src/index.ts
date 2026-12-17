@@ -65,6 +65,7 @@ export {
 export {
   createPublish,
   findProjectBySlug,
+  findProjectInOrganization,
   getProjectStatus,
   waitForPublish,
   type PublishClientOptions,

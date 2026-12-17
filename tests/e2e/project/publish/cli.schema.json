@@ -50,6 +50,10 @@
         "slug": { "type": "string" },
         "organizationId": { "type": "string", "pattern": "^org_" },
         "organizationSlug": { "type": "string" },
+        "ref": {
+          "type": "string",
+          "description": "<organizationSlug>/<slug>: the --project value that also works with an API key, for CI."
+        },
         "residency": { "type": "string", "format": "uri" },
         "linkedBy": {
           "enum": ["flag", "project.json", "redocly.yaml", "temporary"],

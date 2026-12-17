@@ -1,6 +1,5 @@
 import { logger, type Config } from '@redocly/openapi-core';
 import {
-  findProjectBySlug,
   getPlatformCredentials,
   getPlatformUrl,
   getProjectStatus,
@@ -12,6 +11,7 @@ import {
 import { CommandExitError, type CommandArgs } from '../../wrapper.js';
 import {
   apiFailure,
+  findProject,
   formatBuildError,
   isProjectClone,
   PublishFailure,
@@ -110,7 +110,7 @@ async function readStatus(
 
   const options = { platformUrl, version, ...credentials };
   try {
-    const project = await findProjectBySlug({ ...options, slug: argv.project });
+    const project = await findProject(argv.project, options);
     const status = await getProjectStatus({ ...options, ...project });
 
     fields.login = {
@@ -123,6 +123,7 @@ async function readStatus(
       slug: status.projectSlug,
       organizationId: status.organizationId,
       organizationSlug: status.organizationSlug,
+      ref: `${status.organizationSlug}/${status.projectSlug}`,
       residency: platformUrl,
       linkedBy: 'flag',
       gitConnected: status.gitConnected,
@@ -159,6 +160,9 @@ function printOutput(output: StatusOutput, json: boolean | undefined) {
   const { login, project, publishState, siteUrl } = output;
   logger.output(`Logged in: ${login?.loggedIn ? `yes, with ${login.method}` : 'no'}\n`);
   logger.output(`Project: ${project?.slug ?? 'none'}\n`);
+  if (project) {
+    logger.output(`For CI: --project ${project.ref}\n`);
+  }
   logger.output(`State: ${publishState ?? 'unknown. Run `redocly login` to read it.'}\n`);
   if (siteUrl) {
     logger.output(`Site: ${siteUrl}\n`);

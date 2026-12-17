@@ -826,7 +826,8 @@ cli
                 type: 'boolean',
               },
               project: {
-                description: 'Slug of the project to publish to.',
+                description:
+                  'Project to publish to, as <organization>/<project> slugs. After `redocly login`, the project slug alone is enough.',
                 type: 'string',
               },
               wait: {
@@ -855,7 +856,8 @@ cli
             })
             .options({
               project: {
-                description: 'Slug of the project.',
+                description:
+                  'Project, as <organization>/<project> slugs. After `redocly login`, the project slug alone is enough.',
                 type: 'string',
               },
               json: {
