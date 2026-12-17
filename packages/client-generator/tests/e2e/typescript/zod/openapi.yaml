@@ -44,6 +44,23 @@ paths:
       operationId: health
       responses:
         '204': { description: no content }
+  /recursive:
+    get:
+      operationId: getRecursive
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  category: { $ref: '#/components/schemas/Category' }
+                  tree: { $ref: '#/components/schemas/Tree' }
+                  json: { $ref: '#/components/schemas/JsonValue' }
+                  ring: { $ref: '#/components/schemas/Ring0' }
+                  org: { $ref: '#/components/schemas/Org0' }
+                  loop: { $ref: '#/components/schemas/Loop0' }
 components:
   schemas:
     OrderBase:
@@ -94,7 +111,8 @@ components:
         - type: array
           items:
             $ref: '#/components/schemas/JsonValue'
-    # A cycle whose inferred type would repeat the other schemas too many times for tsc.
+    # Types that tsc would expand too far: a cycle that repeats its schemas many times,
+    # a chain of schemas that refer to themselves, and a long ring of nested objects.
     Ring0:
       type: object
       properties:
@@ -161,3 +179,92 @@ components:
           e: { $ref: '#/components/schemas/Ring0' },
           f: { $ref: '#/components/schemas/Ring0' },
         }
+    Org0:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org0' }
+        next: { $ref: '#/components/schemas/Org1' }
+    Org1:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org1' }
+        next: { $ref: '#/components/schemas/Org2' }
+    Org2:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org2' }
+        next: { $ref: '#/components/schemas/Org3' }
+    Org3:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org3' }
+        next: { $ref: '#/components/schemas/Org4' }
+    Org4:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org4' }
+        next: { $ref: '#/components/schemas/Org5' }
+    Org5:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org5' }
+    Loop0:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop1' }
+    Loop1:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop2' }
+    Loop2:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop3' }
+    Loop3:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop4' }
+    Loop4:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop5' }
+    Loop5:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop6' }
+    Loop6:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop7' }
+    Loop7:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop8' }
+    Loop8:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop9' }
+    Loop9:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop10' }
+    Loop10:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop11' }
+    Loop11:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop0' }

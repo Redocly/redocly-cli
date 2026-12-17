@@ -33,11 +33,13 @@ A standalone `<stem>.zod.ts`: one `export const <Name>Schema` per named IR schem
   `z.lazy((): z.ZodType => <Name>Schema)`: only that ref loses its inferred type,
   validation is unchanged. The getter form is not used there: with several schemas the
   inferred types grow past the limits of tsc (TS2589, TS7056).
-- **The inferred type of a cycle stays bounded.** tsc expands the type of a `z.lazy` ref
-  in place, so in a cycle of several schemas one type repeats the others, and past a few
-  thousand repeats tsc fails (TS2589, and TS7056 under `declaration`). When a schema of a
-  cycle would repeat more than `MAX_CYCLE_EXPANSION` schemas, its next ref inside the
-  cycle is typed as `z.ZodType` too.
+- **Inferred types stay within the limits of tsc.** tsc expands the inferred type of a
+  `z.lazy` ref in place and fails (TS2589, and TS7056 under `declaration`) once a type
+  nests too many objects through properties or expands too many schema nodes. A ref that
+  would take a declaration or an operation body past `MAX_OBJECT_DEPTH` or
+  `MAX_EXPANDED_NODES` is typed as `z.ZodType`. Objects nested through an array, a record
+  or a union do not count towards the depth, since tsc expands them lazily; a schema with
+  a getter counts one level deeper.
 - Validation is opt-in at runtime (`use(zodValidation())`), never automatic.
 - **Only ERASABLE TypeScript.** The module must run under `node --experimental-strip-types`
   with no build step, so nothing that needs a transform is emitted: no `enum`, no

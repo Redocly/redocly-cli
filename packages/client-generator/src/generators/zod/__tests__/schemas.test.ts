@@ -362,25 +362,6 @@ describe('renderZodModule — schemas that refer to themselves', () => {
     );
   });
 
-  it('types further refs as z.ZodType when a cycle would expand the inferred type too far', () => {
-    const ring = 6;
-    const schemas: NamedSchemaModel[] = Array.from({ length: ring }, (_, index) => ({
-      name: `Ring${index}`,
-      schema: {
-        kind: 'object',
-        properties: ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => ({
-          name,
-          schema: { kind: 'ref', name: `Ring${(index + 1) % ring}` },
-          required: false,
-        })),
-      },
-    }));
-    const out = renderZodModule(apiModel({ schemas }));
-    expect(out).toContain('a: z.lazy(() => Ring1Schema).optional()');
-    expect(out).toContain('a: z.lazy((): z.ZodType => Ring2Schema).optional()');
-    expect(out).toContain('a: z.lazy((): z.ZodType => Ring0Schema).optional()');
-  });
-
   it('renders a long chain of refs without a cycle', () => {
     const length = 20000;
     const schemas: NamedSchemaModel[] = Array.from({ length }, (_, index) => ({
@@ -389,7 +370,118 @@ describe('renderZodModule — schemas that refer to themselves', () => {
     }));
     const out = renderZodModule(apiModel({ schemas }));
     expect(out).toContain('export const Link0Schema = z.lazy(() => Link1Schema);');
+    expect(out).toContain('export const Link19998Schema = z.lazy(() => Link19999Schema);');
+  });
+});
+
+describe('renderZodModule — inferred types within the limits of tsc', () => {
+  const ref = (name: string): SchemaModel => ({ kind: 'ref', name });
+
+  /** `Link0` → `Link1` → … through an optional `next` property that `link` wraps. */
+  function chain(length: number, link: (next: SchemaModel) => SchemaModel): NamedSchemaModel[] {
+    return Array.from({ length }, (_, index) => ({
+      name: `Link${index}`,
+      schema: {
+        kind: 'object',
+        properties:
+          index === length - 1
+            ? []
+            : [{ name: 'next', schema: link(ref(`Link${index + 1}`)), required: false }],
+      },
+    }));
+  }
+
+  it('types the ref that would nest objects past the depth limit', () => {
+    const out = renderZodModule(apiModel({ schemas: chain(10, (next) => next) }));
+    expect(out).toContain('next: z.lazy(() => Link1Schema).optional()');
+    expect(out).toContain('next: z.lazy((): z.ZodType => Link2Schema).optional()');
+    expect(out).toContain('next: z.lazy(() => Link3Schema).optional()');
+  });
+
+  it('does not count objects nested through an array', () => {
+    const out = renderZodModule(
+      apiModel({ schemas: chain(10, (next) => ({ kind: 'array', items: next })) })
+    );
     expect(out).not.toContain('z.ZodType');
+  });
+
+  it('counts a schema with a getter one level deeper', () => {
+    const schemas: NamedSchemaModel[] = Array.from({ length: 6 }, (_, index) => ({
+      name: `Org${index}`,
+      schema: {
+        kind: 'object',
+        properties: [
+          {
+            name: 'children',
+            schema: { kind: 'array', items: ref(`Org${index}`) },
+            required: false,
+          },
+          ...(index < 5 ? [{ name: 'next', schema: ref(`Org${index + 1}`), required: false }] : []),
+        ],
+      },
+    }));
+    const out = renderZodModule(apiModel({ schemas }));
+    expect(out).toContain('return z.array(Org1Schema).optional();');
+    expect(out).toContain('next: z.lazy(() => Org1Schema).optional()');
+    expect(out).toContain('next: z.lazy((): z.ZodType => Org2Schema).optional()');
+    expect(out).toContain('next: z.lazy(() => Org3Schema).optional()');
+  });
+
+  it('types the refs that would expand too many schema nodes', () => {
+    const leaves: NamedSchemaModel[] = ['Leaf0', 'Leaf1', 'Leaf2'].map((name) => ({
+      name,
+      schema: {
+        kind: 'object',
+        properties: Array.from({ length: 3000 }, (_, index) => ({
+          name: `p${index}`,
+          schema: { kind: 'scalar', scalar: 'string' },
+          required: false,
+        })),
+      },
+    }));
+    const root: NamedSchemaModel = {
+      name: 'Root',
+      schema: {
+        kind: 'object',
+        properties: leaves.map((leaf, index) => ({
+          name: `leaf${index}`,
+          schema: ref(leaf.name),
+          required: false,
+        })),
+      },
+    };
+    const out = renderZodModule(apiModel({ schemas: [root, ...leaves] }));
+    expect(out).toContain('leaf0: z.lazy(() => Leaf0Schema).optional()');
+    expect(out).toContain('leaf1: z.lazy(() => Leaf1Schema).optional()');
+    expect(out).toContain('leaf2: z.lazy((): z.ZodType => Leaf2Schema).optional()');
+  });
+
+  it('applies the limits to an operation body', () => {
+    const out = renderZodModule(
+      apiModel({
+        schemas: chain(8, (next) => next),
+        services: [
+          {
+            name: 'Default',
+            operations: [
+              operation({
+                name: 'getLinks',
+                successResponses: [
+                  response({
+                    schema: {
+                      kind: 'object',
+                      properties: [{ name: 'data', schema: ref('Link0'), required: false }],
+                    },
+                  }),
+                ],
+              }),
+            ],
+          },
+        ],
+      })
+    );
+    expect(out).toContain('next: z.lazy(() => Link1Schema).optional()');
+    expect(out).toContain('data: z.lazy((): z.ZodType => Link0Schema).optional()');
   });
 });
 
