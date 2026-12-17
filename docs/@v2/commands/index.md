@@ -76,6 +76,14 @@ npx @redocly/cli@latest lint --help
 
 Try these with any of the other commands.
 
+## Case-sensitive file paths
+
+Redocly CLI treats `$ref` file paths as case-sensitive on every operating system, as Linux does.
+For example, `$ref: ./Pet.yaml` fails for a file named `pet.yaml`, and the error message displays the name to use.
+The same applies to the paths in `extends`, in `externalValue`, and in the `url` of an Arazzo source description.
+
+If `redocly.yaml` or `.redocly.lint-ignore.yaml` has a name in another letter case, Redocly CLI ignores the file and displays a warning.
+
 ## Config file
 
 Redocly CLI has one primary configuration file (`redocly.yaml`), also called the Redocly configuration file.
