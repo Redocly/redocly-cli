@@ -36,9 +36,11 @@ export function createProtoReader({
       if (file === layout.entry) {
         return source.body;
       }
+      // With `./`, an import such as `file:/secret.proto` stays a path on the server of the entry file.
+      // `path.resolve` keeps a path on another Windows drive.
       const ref = isAbsoluteUrl(layout.root)
-        ? new URL(file, layout.root).href
-        : path.join(layout.root, file);
+        ? new URL(`./${file}`, layout.root).href
+        : path.resolve(layout.root, file);
       try {
         return (await resolver.loadExternalRef(ref)).body;
       } catch (error) {

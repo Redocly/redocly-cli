@@ -212,6 +212,11 @@ describe('build-docs', () => {
           'third_party/shop/v1/money.proto',
         ].map((path) => [`/${path}`, readFileSync(join(folderPath, 'grpc-build-docs', path))])
       );
+      const localFile = join(folderPath, 'grpc-build-docs/third_party/shop/v1/money.proto');
+      files.set(
+        '/local-import.proto',
+        Buffer.from(`syntax = "proto3";\nimport "file:${localFile}";\n`)
+      );
       server = createServer((request, response) => {
         requests.push(request.url ?? '');
         const { pathname } = new URL(request.url ?? '', 'http://127.0.0.1');
@@ -260,6 +265,17 @@ describe('build-docs', () => {
       const result = await runCommandAsync('node', args, { testPath });
       await expect(cleanupPort(result)).toMatchFileSnapshot(
         join(testPath, 'entry-error-snapshot.txt')
+      );
+    });
+
+    test('does not read a local file that a remote description imports', async () => {
+      const args = getParams(indexEntryPoint, [
+        'build-docs',
+        new URL('/local-import.proto', entryUrl).href,
+      ]);
+      const result = await runCommandAsync('node', args, { testPath });
+      await expect(cleanupPort(result)).toMatchFileSnapshot(
+        join(testPath, 'local-import-snapshot.txt')
       );
     });
 
