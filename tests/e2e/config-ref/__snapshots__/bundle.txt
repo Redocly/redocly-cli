@@ -1,6 +1,6 @@
 
 [WARNING] Paths in a config file included with $ref are now resolved from the folder of that file, not from the folder of the root config file.
-Your config has a $ref to a file in another folder: check the paths in that file.
+Check the paths in: config/redocly.yaml, config/apis/orders/config.yaml, config/apis/menu.yaml, config/apis/archive/config.yaml, config/apis/cafe-nested/shared/paths.yaml, config/apis/cafe-nested/config.yaml, config/apis/cafe-nested/shared/openapi.yaml, recheck/recheck.yaml
 Learn more: https://redocly.com/docs/cli/configuration#split-up-the-configuration-file
 
 bundling config/apis/cafe.yaml using configuration for api 'cafe'...

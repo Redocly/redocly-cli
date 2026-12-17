@@ -16,7 +16,7 @@ Reference: https://redocly.com/docs/cli/rules/oas/no-server-example-com
 
 
 [WARNING] Paths in a config file included with $ref are now resolved from the folder of that file, not from the folder of the root config file.
-Your config has a $ref to a file in another folder: check the paths in that file.
+Check the paths in: config/apis/orders/config.yaml
 Learn more: https://redocly.com/docs/cli/configuration#split-up-the-configuration-file
 
 validating config/apis/orders/orders.yaml using lint rules for api 'file-url'...
