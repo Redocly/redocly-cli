@@ -162,7 +162,11 @@ function removeStaleFiles(skill: Skill, skillDir: string, shownSkillDir: string)
   let removed = 0;
   for (const filePath of installedFiles) {
     const staleFile = join(skillDir, filePath);
-    if (skill.files.has(filePath) || !isSafeSkillPath(filePath) || !existsSync(staleFile)) {
+    if (
+      skill.files.has(filePath) ||
+      !isSafeSkillPath(filePath) ||
+      !lstatSync(staleFile, { throwIfNoEntry: false })?.isFile()
+    ) {
       continue;
     }
     rmSync(staleFile);
@@ -335,6 +339,9 @@ function readSkillArchive(archive: Buffer): Map<string, Buffer> {
     if (!EXTRA_FILE_EXTENSIONS.includes(extname(filePath).toLowerCase())) {
       throw new Error(`the archive has a file with an extension that is not allowed: ${filePath}.`);
     }
+    if ([...files.keys()].some((otherPath) => otherPath.toLowerCase() === filePath.toLowerCase())) {
+      throw new Error(`the archive has more than one file with the path ${filePath}.`);
+    }
     files.set(filePath, tar.subarray(start, start + size));
     unpackedSize += size;
     if (files.size > MAX_SKILL_FILES) {
@@ -347,6 +354,12 @@ function readSkillArchive(archive: Buffer): Map<string, Buffer> {
   }
   if (!files.has('SKILL.md')) {
     throw new Error('the archive has no SKILL.md at its root.');
+  }
+  for (const filePath of files.keys()) {
+    const folderPath = `${filePath.toLowerCase()}/`;
+    if ([...files.keys()].some((otherPath) => otherPath.toLowerCase().startsWith(folderPath))) {
+      throw new Error(`the archive has a file and a folder with the same path: ${filePath}.`);
+    }
   }
   return files;
 }

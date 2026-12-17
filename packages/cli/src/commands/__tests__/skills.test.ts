@@ -309,58 +309,115 @@ describe('handleSkills', () => {
       expect(readFileSync(userFile, 'utf-8')).toBe('mine');
     });
 
+    it('removes only regular files inside the skill folder that the list file names', async () => {
+      const outsideFile = join(project, 'outside.md');
+      writeFileSync(outsideFile, 'mine');
+      const archive = createArchive([
+        { path: 'SKILL.md', content: SKILL },
+        { path: 'references/a.md', content: 'a' },
+      ]);
+      serveSkills([archiveEntry('archive-skill', archive)], {
+        [`${SITE}/archive-skill.tar.gz`]: archive,
+      });
+      await runSkills({});
+      const skillDir = join(project, '.agents/skills/archive-skill');
+      mkdirSync(join(skillDir, 'folder.md'));
+      writeFileSync(
+        join(skillDir, '.redocly-skill-files'),
+        ['references/a.md', '../../../outside.md', outsideFile, 'folder.md', ''].join('\n')
+      );
+      await runSkills({});
+
+      expect(readFileSync(outsideFile, 'utf-8')).toBe('mine');
+      expect(existsSync(join(skillDir, 'folder.md'))).toBe(true);
+      expect(existsSync(join(skillDir, 'references/a.md'))).toBe(true);
+    });
+
     it.each([
       {
         problem: 'a path with ..',
-        entries: [{ path: 'SKILL.md', content: SKILL }, { path: 'references/../../evil.md' }],
+        archive: createArchive([
+          { path: 'SKILL.md', content: SKILL },
+          { path: 'references/../../evil.md' },
+        ]),
         reason: 'the archive has a file with a path that is not allowed: references/../../evil.md.',
       },
       {
         problem: 'an absolute path',
-        entries: [{ path: 'SKILL.md', content: SKILL }, { path: '/tmp/evil.md' }],
+        archive: createArchive([{ path: 'SKILL.md', content: SKILL }, { path: '/tmp/evil.md' }]),
         reason: 'the archive has a file with a path that is not allowed: /tmp/evil.md.',
       },
       {
         problem: 'a hidden file',
-        entries: [{ path: 'SKILL.md', content: SKILL }, { path: 'references/.hidden.md' }],
+        archive: createArchive([
+          { path: 'SKILL.md', content: SKILL },
+          { path: 'references/.hidden.md' },
+        ]),
         reason: 'the archive has a file with a path that is not allowed: references/.hidden.md.',
       },
       {
         problem: 'a symbolic link',
-        entries: [
+        archive: createArchive([
           { path: 'SKILL.md', content: SKILL },
           { path: 'link.md', type: '2' },
-        ],
+        ]),
         reason: 'the archive has an entry that is not a file: link.md.',
       },
       {
         problem: 'an extension outside the list',
-        entries: [{ path: 'SKILL.md', content: SKILL }, { path: 'scripts/run.sh' }],
+        archive: createArchive([{ path: 'SKILL.md', content: SKILL }, { path: 'scripts/run.sh' }]),
         reason: 'the archive has a file with an extension that is not allowed: scripts/run.sh.',
       },
       {
         problem: 'too many files',
-        entries: [
+        archive: createArchive([
           { path: 'SKILL.md', content: SKILL },
           ...Array.from({ length: 100 }, (_, index) => ({ path: `references/${index}.md` })),
-        ],
+        ]),
         reason: 'the archive has more than 100 files.',
       },
       {
         problem: 'too many bytes',
-        entries: [
+        archive: createArchive([
           { path: 'SKILL.md', content: SKILL },
           { path: 'references/large.md', content: 'a'.repeat(2 * 1024 * 1024) },
-        ],
+        ]),
         reason: 'the archive is larger than 2 MiB unpacked.',
       },
       {
         problem: 'no SKILL.md at the root',
-        entries: [{ path: 'archive-skill/SKILL.md', content: SKILL }],
+        archive: createArchive([{ path: 'archive-skill/SKILL.md', content: SKILL }]),
         reason: 'the archive has no SKILL.md at its root.',
       },
-    ])('refuses an archive with $problem', async ({ entries, reason }) => {
-      const archive = createArchive(entries);
+      {
+        problem: 'a file and a folder with the same path',
+        archive: createArchive([
+          { path: 'SKILL.md', content: SKILL },
+          { path: 'references/a.md' },
+          { path: 'references/a.md/b.md' },
+        ]),
+        reason: 'the archive has a file and a folder with the same path: references/a.md.',
+      },
+      {
+        problem: 'two paths that differ only in case',
+        archive: createArchive([
+          { path: 'SKILL.md', content: SKILL },
+          { path: 'references/Guide.md' },
+          { path: 'references/guide.md' },
+        ]),
+        reason: 'the archive has more than one file with the path references/guide.md.',
+      },
+      {
+        problem: 'more than 4 MiB of zeros',
+        archive: gzipSync(Buffer.alloc(4 * 1024 * 1024 + 1)),
+        reason: 'the archive is larger than 2 MiB unpacked.',
+      },
+      {
+        problem: 'bytes that are not gzip',
+        archive: Buffer.from('not an archive'),
+        reason: 'the archive is not a valid .tar.gz file.',
+      },
+    ])('refuses an archive with $problem', async ({ archive, reason }) => {
       serveSkills([archiveEntry('archive-skill', archive)], {
         [`${SITE}/archive-skill.tar.gz`]: archive,
       });
