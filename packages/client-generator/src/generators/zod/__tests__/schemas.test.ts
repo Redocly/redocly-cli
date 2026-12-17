@@ -128,6 +128,134 @@ describe('schemaToZodExpression — unions and intersections', () => {
     ).toBe('z.union([z.string(), z.number()])');
   });
 
+  /** Render `X` next to the `Beverage` and `Dessert` members and return its expression. */
+  function unionExpr(
+    union: SchemaModel,
+    category: { beverage?: SchemaModel; dessert?: SchemaModel } = {}
+  ): string {
+    const member = (schema: SchemaModel): SchemaModel => ({
+      kind: 'intersection',
+      members: [
+        {
+          kind: 'object',
+          properties: [{ name: 'category', schema, required: true }],
+        },
+        { kind: 'ref', name: 'MenuBaseItem' },
+      ],
+    });
+    const out = renderZodModule(
+      apiModel({
+        schemas: [
+          { name: 'MenuBaseItem', schema: { kind: 'object', properties: [] } },
+          {
+            name: 'Beverage',
+            schema: member(
+              category.beverage ?? { kind: 'enum', scalar: 'string', values: ['beverage', 'drink'] }
+            ),
+          },
+          {
+            name: 'Dessert',
+            schema: member(category.dessert ?? { kind: 'literal', value: 'dessert' }),
+          },
+          { name: 'X', schema: union },
+        ],
+      })
+    );
+    return out
+      .split('\n')
+      .find((line) => line.startsWith('export const XSchema = '))!
+      .replace('export const XSchema = ', '')
+      .replace(/;$/, '');
+  }
+
+  const refs: SchemaModel[] = [
+    { kind: 'ref', name: 'Beverage' },
+    { kind: 'ref', name: 'Dessert' },
+  ];
+  const fullMapping = [
+    { value: 'beverage', schemaName: 'Beverage' },
+    { value: 'drink', schemaName: 'Beverage' },
+    { value: 'dessert', schemaName: 'Dessert' },
+  ];
+
+  it('discriminator pinned as required in every member → z.discriminatedUnion, one option per member', () => {
+    expect(
+      unionExpr({
+        kind: 'union',
+        members: refs,
+        discriminator: { propertyName: 'category', mapping: fullMapping },
+      })
+    ).toBe(
+      'z.discriminatedUnion("category", [' +
+        'z.looseObject({ category: z.literal(["beverage", "drink"]) }).pipe(z.lazy(() => BeverageSchema)), ' +
+        'z.looseObject({ category: z.literal("dessert") }).pipe(z.lazy(() => DessertSchema))])'
+    );
+  });
+
+  it('discriminator mapping that misses a member stays z.union', () => {
+    expect(
+      unionExpr({
+        kind: 'union',
+        members: refs,
+        discriminator: {
+          propertyName: 'category',
+          mapping: [{ value: 'beverage', schemaName: 'Beverage' }],
+        },
+      })
+    ).toBe('z.union([z.lazy(() => BeverageSchema), z.lazy(() => DessertSchema)])');
+  });
+
+  it('member that does not pin the discriminator to a literal or enum stays z.union', () => {
+    expect(
+      unionExpr(
+        {
+          kind: 'union',
+          members: refs,
+          discriminator: { propertyName: 'category', mapping: fullMapping },
+        },
+        { dessert: { kind: 'scalar', scalar: 'string' } }
+      )
+    ).toMatch(/^z\.union\(/);
+  });
+
+  it('member whose enum allows more values than its mapping stays z.union', () => {
+    expect(
+      unionExpr(
+        {
+          kind: 'union',
+          members: refs,
+          discriminator: { propertyName: 'category', mapping: fullMapping },
+        },
+        { dessert: { kind: 'enum', scalar: 'string', values: ['beverage', 'dessert'] } }
+      )
+    ).toMatch(/^z\.union\(/);
+  });
+
+  it('inline member stays z.union', () => {
+    expect(
+      unionExpr({
+        kind: 'union',
+        members: [
+          { kind: 'ref', name: 'Beverage' },
+          { kind: 'object', properties: [] },
+        ],
+        discriminator: {
+          propertyName: 'category',
+          mapping: [{ value: 'beverage', schemaName: 'Beverage' }],
+        },
+      })
+    ).toMatch(/^z\.union\(/);
+  });
+
+  it('union without a discriminator stays z.union, even when its members pin a shared literal', () => {
+    expect(
+      unionExpr(
+        { kind: 'union', members: refs },
+        { beverage: { kind: 'literal', value: 'beverage' } }
+      )
+    ).toBe('z.union([z.lazy(() => BeverageSchema), z.lazy(() => DessertSchema)])');
+  });
+
   it('single-member union collapses to the member', () => {
     expect(expr({ kind: 'union', members: [{ kind: 'scalar', scalar: 'boolean' }] })).toBe(
       'z.boolean()'
@@ -337,6 +465,60 @@ describe('renderZodModule — schemas that refer to themselves', () => {
     );
     expect(out).toContain('children: z.array(z.lazy((): z.ZodType => TreeSchema))');
     expect(out).toContain('first: z.lazy(() => TreeLeafSchema).optional()');
+  });
+
+  it('types a discriminated union member that closes a cycle so that pipe compiles', () => {
+    const literal = (value: string): SchemaModel => ({ kind: 'literal', value });
+    const out = renderZodModule(
+      apiModel({
+        schemas: [
+          {
+            name: 'Folder',
+            schema: {
+              kind: 'object',
+              properties: [
+                { name: 'kind', schema: literal('folder'), required: true },
+                {
+                  name: 'entries',
+                  schema: { kind: 'array', items: { kind: 'ref', name: 'Entry' } },
+                  required: true,
+                },
+              ],
+            },
+          },
+          {
+            name: 'File',
+            schema: {
+              kind: 'object',
+              properties: [{ name: 'kind', schema: literal('file'), required: true }],
+            },
+          },
+          {
+            name: 'Entry',
+            schema: {
+              kind: 'union',
+              members: [
+                { kind: 'ref', name: 'File' },
+                { kind: 'ref', name: 'Folder' },
+              ],
+              discriminator: {
+                propertyName: 'kind',
+                mapping: [
+                  { value: 'file', schemaName: 'File' },
+                  { value: 'folder', schemaName: 'Folder' },
+                ],
+              },
+            },
+          },
+        ],
+      })
+    );
+    expect(out).toContain('entries: z.array(z.lazy(() => EntrySchema))');
+    expect(out).toContain(
+      'export const EntrySchema = z.discriminatedUnion("kind", [' +
+        'z.looseObject({ kind: z.literal("file") }).pipe(z.lazy(() => FileSchema)), ' +
+        'z.looseObject({ kind: z.literal("folder") }).pipe(z.lazy((): z.ZodType<unknown, any> => FolderSchema))]);'
+    );
   });
 
   it('renders a long chain of refs without a cycle', () => {
