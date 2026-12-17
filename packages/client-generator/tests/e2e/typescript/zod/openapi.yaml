@@ -39,6 +39,17 @@ paths:
                     iban: { type: string }
       responses:
         '204': { description: no content }
+  /drinks:
+    post:
+      operationId: orderDrink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Drink'
+      responses:
+        '204': { description: no content }
   /health:
     get:
       operationId: health
@@ -60,6 +71,27 @@ components:
           properties:
             name: { type: string }
             quantity: { type: integer, minimum: 1 }
+    Drink:
+      oneOf:
+        - $ref: '#/components/schemas/Coffee'
+        - $ref: '#/components/schemas/Tea'
+      discriminator:
+        propertyName: category
+        mapping:
+          coffee: '#/components/schemas/Coffee'
+          tea: '#/components/schemas/Tea'
+    Coffee:
+      type: object
+      required: [category, volume]
+      properties:
+        category: { type: string, enum: [coffee] }
+        volume: { type: integer }
+    Tea:
+      type: object
+      required: [category, temperature]
+      properties:
+        category: { type: string, enum: [tea] }
+        temperature: { type: integer }
     # Schemas that refer to themselves, directly and through a union: the module
     # must still pass strict tsc.
     Category:
@@ -71,6 +103,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Category'
+    Folder:
+      type: object
+      required: [kind, entries]
+      properties:
+        kind: { type: string, enum: [folder] }
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+    File:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [file] }
+    Entry:
+      oneOf:
+        - $ref: '#/components/schemas/File'
+        - $ref: '#/components/schemas/Folder'
+      discriminator:
+        propertyName: kind
+        mapping:
+          file: '#/components/schemas/File'
+          folder: '#/components/schemas/Folder'
     Tree:
       oneOf:
         - $ref: '#/components/schemas/TreeLeaf'
