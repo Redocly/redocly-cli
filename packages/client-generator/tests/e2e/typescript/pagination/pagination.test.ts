@@ -3,7 +3,12 @@ import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectTscPasses, runTsx } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectTscPasses,
+  runTsx,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 import { MockServer } from '../../helpers/mock-server.js';
 
 // Auto-pagination end to end, over a live server: the `x-redoclyPagination` extension arm
@@ -44,13 +49,21 @@ describe('generate-client pagination consumer', () => {
   beforeAll(async () => {
     workDir = copyConsumer(join(__dirname, 'consumer'));
     // Extension arm: NO pagination config — `x-redoclyPagination` alone drives `listOrders`.
-    await generateClient({ api: fixture, output: join(workDir, 'api.ts') });
+    writeGeneratedFiles(workDir, await generateClient({ api: fixture, outputFileName: 'api.ts' }));
     // Convention arm: an offset rule applied to every operation it structurally fits.
-    await generateClient({
-      api: fixture,
-      output: join(workDir, 'api-offset.ts'),
-      pagination: { style: 'offset', offsetParam: 'offset', limitParam: 'limit', items: '/items' },
-    });
+    writeGeneratedFiles(
+      workDir,
+      await generateClient({
+        api: fixture,
+        outputFileName: 'api-offset.ts',
+        pagination: {
+          style: 'offset',
+          offsetParam: 'offset',
+          limitParam: 'limit',
+          items: '/items',
+        },
+      })
+    );
     server = await MockServer.start(fixture, {
       handlers: {
         listOrders: ({ request }) => {

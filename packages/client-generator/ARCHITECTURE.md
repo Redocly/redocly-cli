@@ -28,8 +28,11 @@ flowchart LR
   gen --> files[["generated files"]]
 ```
 
-1. **`loadSpec`** (`loader.ts`) — bundles the OpenAPI document via `@redocly/openapi-core`, resolving external `$ref`s while preserving internal ones, and detects the spec version.
-   Swagger 2.0 is converted to the 3.x shape by `normalize-swagger2.ts` first.
+1. **`loadSpec`** (`loader.ts`) — checks the API description with the `struct` rule, and bundles it via `@redocly/openapi-core`, resolving external `$ref`s while preserving internal ones.
+   The check and the bundle both apply the preprocessors and decorators of the configuration.
+   A description with an error stops the run.
+   `generateClient` returns the problems and no files.
+   Swagger 2.0 is converted to the 3.x shape by `normalize-swagger2.ts` before the model is built.
 2. **`buildApiModel`** (`intermediate-representation/build.ts`) — produces the spec-agnostic **IR** (`intermediate-representation/model.ts`).
    The rest of the package imports both from `intermediate-representation/index.ts`.
    `collect.ts` walks the document once with the `@redocly/openapi-core` walker: it builds the model of every schema with `schema.ts`, and collects the nodes of the operations.
@@ -38,10 +41,11 @@ flowchart LR
    A schema node is shaped once, so one `SchemaModel` object can sit in several places of the IR, and a generator must not change the model.
    Facts every generator would otherwise re-derive are computed once here — for example `op.sse` (the streaming facts of a `text/event-stream` operation).
    `intermediate-representation/sanitize-identifiers.ts` renames spec names that collide with generated-module identifiers (the reserved set in `reserved-names.ts` spans every target language, so one schema keeps one name across SDKs).
-3. **`pipeline.ts`** — resolves pagination ONCE for the run (`pagination.ts`: per-operation config > `x-redoclyPagination` > convention, statically fit-verified, one aggregated error; [ADR-0018](./docs/adr/0018-auto-pagination.md)), parses the `--output` anchor, and calls `runGenerators`.
-   Each selected generator receives one `GeneratorInput`: the IR, the parsed `output` anchor, the `banner` lines, the emit options, the resolved pagination map, and `reportFinding`, which reports a warning to the console and to the `--report` file.
-   Every emitted path is contained under the output directory — a generator (ours or a user's) cannot write outside it.
-4. **The generators** (`generators/<name>/`) render their files; `pipeline.ts` writes them to disk.
+3. **`pipeline.ts`** — resolves pagination ONCE for the run (`pagination.ts`: per-operation config > `x-redoclyPagination` > convention, statically fit-verified, one aggregated error; [ADR-0018](./docs/adr/0018-auto-pagination.md)), parses the name of the entry file, and calls `runGenerators`.
+   Each selected generator receives one `GeneratorInput`: the IR, the parsed `output` anchor, the `banner` lines, the emit options, the resolved pagination map, and `reportFinding`, which adds a warning to the findings of the run.
+   Every emitted path is relative to the folder of the entry file.
+4. **The generators** (`generators/<name>/`) render their files; `generateClient` returns them with the problems and the findings, and the caller writes them.
+   The `redocly generate-client` command is that caller: it reads `redocly.yaml`, imports the custom generators, checks that emitted paths stay inside the output folder, writes the files, and prints the warnings.
 
 ## Generator folders
 
@@ -87,7 +91,7 @@ See [ADR-0008](./docs/adr/0008-redocly-yaml-config.md) and [ADR-0019](./docs/adr
 - **Runtime** (`--runtime`): `inline` · `module` — where the client engine lives.
 - **Args style** (`--args-style`): `flat` · `grouped` — how a call spells its inputs.
 - **Error mode** (`--error-mode`): `throw` · `result`; **date type** (`--date-type`): `string` · `Date`; plus `--server-url` / `--setup` ([ADR-0015](./docs/adr/0015-publisher-setup-bake-in.md)).
-- **`--generator`** selects which generators run (default `typescript`), with per-generator options validated against the schema each generator declares; custom generators load by path or `customGenerators` ([ADR-0012](./docs/adr/0012-plugin-api.md)).
+- **`--generator`** selects which generators run (default `typescript`), with per-generator options validated against the schema each generator declares; the command imports a custom generator by path or package name and passes it in `customGenerators` ([ADR-0012](./docs/adr/0012-plugin-api.md)).
 
 ## Test architecture
 

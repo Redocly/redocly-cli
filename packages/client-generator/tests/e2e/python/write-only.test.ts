@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { runCommand } from '../helpers/helpers.js';
+import { runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
 import {
   expectPasswordSent,
   startWriteOnlyServer,
@@ -20,11 +20,14 @@ describe('generate-client python generator, write-only properties', () => {
   beforeAll(async () => {
     workDir = mkdtempSync(join(tmpdir(), 'python-write-only-'));
     generatedFile = join(workDir, 'client.py');
-    await generateClient({
-      api: writeOnlyFixture,
-      output: join(workDir, 'client.ts'),
-      generators: ['python'],
-    });
+    writeGeneratedFiles(
+      workDir,
+      await generateClient({
+        api: writeOnlyFixture,
+        outputFileName: 'client.ts',
+        generators: ['python'],
+      })
+    );
   });
 
   afterAll(() => {

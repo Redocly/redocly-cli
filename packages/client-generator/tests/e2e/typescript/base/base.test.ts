@@ -3,7 +3,12 @@ import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectTscPasses, runTsx } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectTscPasses,
+  runTsx,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 import { MockServer } from '../../helpers/mock-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -29,7 +34,7 @@ describe('generate-client base consumer (single-file output)', () => {
       },
     });
     workDir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({ api: fixture, output: join(workDir, 'api.ts') });
+    writeGeneratedFiles(workDir, await generateClient({ api: fixture, outputFileName: 'api.ts' }));
     expectTscPasses(['--noEmit', '-p', workDir]);
   });
 

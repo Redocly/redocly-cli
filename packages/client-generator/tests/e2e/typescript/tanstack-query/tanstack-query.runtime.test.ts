@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createElement, type ReactNode } from 'react';
 
-import { repoRoot } from '../../helpers/helpers.js';
+import { repoRoot, writeGeneratedFiles } from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 let consumerDir = '';
@@ -43,17 +43,23 @@ describe('generate-client tanstack-query runtime (React hooks, jsdom)', () => {
     const cacheDir = join(repoRoot, 'node_modules/.cache');
     mkdirSync(cacheDir, { recursive: true });
     consumerDir = mkdtempSync(join(cacheDir, 'tanstack-runtime-'));
-    await generateClient({
-      api: join(__dirname, '../../fixtures', 'base.yaml'),
-      output: join(consumerDir, 'client.ts'),
-      generators: ['typescript', 'tanstack-query'],
-    });
-    await generateClient({
-      api: join(__dirname, '../../fixtures', 'base.yaml'),
-      output: join(consumerDir, 'result-client.ts'),
-      generators: ['typescript', 'tanstack-query'],
-      errorMode: 'result',
-    });
+    writeGeneratedFiles(
+      consumerDir,
+      await generateClient({
+        api: join(__dirname, '../../fixtures', 'base.yaml'),
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'tanstack-query'],
+      })
+    );
+    writeGeneratedFiles(
+      consumerDir,
+      await generateClient({
+        api: join(__dirname, '../../fixtures', 'base.yaml'),
+        outputFileName: 'result-client.ts',
+        generators: ['typescript', 'tanstack-query'],
+        errorMode: 'result',
+      })
+    );
   });
 
   afterAll(() => {

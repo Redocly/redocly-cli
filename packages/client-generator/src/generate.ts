@@ -38,7 +38,8 @@ export { safeIdent } from './printers/typescript.js';
 export function collectGeneratedFiles(
   model: ApiModel,
   options: {
-    outputPath: string;
+    /** The name of the entry file, without a folder. */
+    outputFileName: string;
     outputMode: OutputMode;
     emit: EmitOptions;
     generators: string[];
@@ -54,6 +55,7 @@ export function collectGeneratedFiles(
 }
 
 export { generateClient } from './pipeline.js';
+export { collectFindings } from './findings.js';
 // The composed-cli entry renderer: consumed by the redocly CLI across apis (it needs the
 // embedded runtime text, which must stay off the runtime-only root barrel).
 export { renderComposedCliEntry, type ComposedCliSource } from './generators/cli/render.js';

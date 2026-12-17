@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { writeGeneratedFiles } from '../helpers/helpers.js';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../fixtures/cafe.yaml');
 
@@ -13,12 +15,15 @@ describe('generate-client --runtime module, php', () => {
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'module-runtime-php-'));
-    await generateClient({
-      api: fixture,
-      output: join(dir, 'client.ts'),
-      generators: ['php'],
-      runtime: 'module',
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: fixture,
+        outputFileName: 'client.ts',
+        generators: ['php'],
+        runtime: 'module',
+      })
+    );
   });
 
   afterAll(() => {

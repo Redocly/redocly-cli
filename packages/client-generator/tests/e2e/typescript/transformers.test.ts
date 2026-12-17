@@ -18,10 +18,10 @@
 import { generateClient } from '@redocly/client-generator';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expectStrictTscPasses } from '../helpers/helpers.js';
+import { expectStrictTscPasses, writeGeneratedFiles } from '../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../fixtures', 'transformers.yaml');
@@ -31,12 +31,15 @@ describe('generate-client transformers generator', () => {
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'ots-transformers-'));
-    await generateClient({
-      api: fixture,
-      output: join(dir, 'client.ts'),
-      generators: ['typescript', 'transformers'],
-      dateType: 'Date',
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: fixture,
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'transformers'],
+        dateType: 'Date',
+      })
+    );
   });
 
   afterAll(() => {
@@ -108,7 +111,14 @@ describe('generate-client transformers generator', () => {
     const defaultDir = mkdtempSync(join(tmpdir(), 'ots-transformers-default-'));
     try {
       const out = join(defaultDir, 'client.ts');
-      await generateClient({ api: fixture, output: out, generators: ['typescript'] });
+      writeGeneratedFiles(
+        dirname(out),
+        await generateClient({
+          api: fixture,
+          outputFileName: basename(out),
+          generators: ['typescript'],
+        })
+      );
       expect(readFileSync(out, 'utf-8')).toContain('createdAt?: string;');
     } finally {
       rmSync(defaultDir, { recursive: true, force: true });

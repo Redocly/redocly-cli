@@ -84,6 +84,7 @@ redocly generate-client [--help]
 | `--go-package`   | string   | The package clause in the output of the `go` generator. It must be a valid Go package name (lowercase letters, digits, and `_`; it must not start with a digit or be a keyword). Default value is `client`.                                                                                                                                                                                                                                                        |
 | `--report`       | string   | The path of a JSON file to write with the warnings of the run and the operations of each API. See [Write a report](#write-a-report).                                                                                                                                                                                                                                                                                                                               |
 | `--config`       | string   | Specify the path to the [configuration file](#generate-from-the-configuration-file).                                                                                                                                                                                                                                                                                                                                                                               |
+| `--lint-config`  | string   | Specify the severity level for the configuration file. <br/> **Possible values:** `warn`, `error`, `off`. Default value is `warn`.                                                                                                                                                                                                                                                                                                                                 |
 | `--help`         | boolean  | Display help.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ## Examples
@@ -144,6 +145,7 @@ The `--runtime` flag controls where the client engine lives:
 - `inline` (default): the engine is embedded in the generated file, so the client is one self-contained file.
 - `module`: the command writes the engine as real files in a `runtime/` folder beside the client, and the client imports them relatively.
   Several generated clients in one repository can share one `runtime/` folder, and you can read the engine as ordinary source files.
+  Clients with different engine files need different folders.
   The files are still machine-owned: the command regenerates them on every run.
 
 Every generator that embeds an engine supports both modes, each in its language's shape:

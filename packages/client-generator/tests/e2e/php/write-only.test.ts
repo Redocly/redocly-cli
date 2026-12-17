@@ -3,7 +3,7 @@ import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runCommand } from '../helpers/helpers.js';
+import { copyConsumer, runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
 import {
   expectPasswordSent,
   startWriteOnlyServer,
@@ -16,11 +16,14 @@ let workDir = '';
 describe('generate-client php generator, write-only properties', () => {
   beforeAll(async () => {
     workDir = copyConsumer(join(__dirname, 'consumer-write-only'));
-    await generateClient({
-      api: writeOnlyFixture,
-      output: join(workDir, 'client/client.ts'),
-      generators: ['php'],
-    });
+    writeGeneratedFiles(
+      join(workDir, 'client'),
+      await generateClient({
+        api: writeOnlyFixture,
+        outputFileName: 'client.ts',
+        generators: ['php'],
+      })
+    );
   });
 
   afterAll(() => {

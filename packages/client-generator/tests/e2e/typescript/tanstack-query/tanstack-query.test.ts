@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectTscPasses } from '../../helpers/helpers.js';
+import { copyConsumer, expectTscPasses, writeGeneratedFiles } from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // A temp copy of the consumer dir: its strict tsconfig and the `check*.ts` files compose the
@@ -15,22 +15,31 @@ const generators = ['typescript', 'tanstack-query'];
 describe('generate-client tanstack-query generator', () => {
   beforeAll(async () => {
     consumerDir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({
-      api: join(__dirname, '../../fixtures', 'base.yaml'),
-      output: join(consumerDir, 'client.ts'),
-      generators,
-    });
-    await generateClient({
-      api: join(__dirname, '../../fixtures', 'pagination.yaml'),
-      output: join(consumerDir, 'pagination.ts'),
-      generators,
-    });
-    await generateClient({
-      api: join(__dirname, '../../fixtures', 'base.yaml'),
-      output: join(consumerDir, 'result-client.ts'),
-      generators,
-      errorMode: 'result',
-    });
+    writeGeneratedFiles(
+      consumerDir,
+      await generateClient({
+        api: join(__dirname, '../../fixtures', 'base.yaml'),
+        outputFileName: 'client.ts',
+        generators,
+      })
+    );
+    writeGeneratedFiles(
+      consumerDir,
+      await generateClient({
+        api: join(__dirname, '../../fixtures', 'pagination.yaml'),
+        outputFileName: 'pagination.ts',
+        generators,
+      })
+    );
+    writeGeneratedFiles(
+      consumerDir,
+      await generateClient({
+        api: join(__dirname, '../../fixtures', 'base.yaml'),
+        outputFileName: 'result-client.ts',
+        generators,
+        errorMode: 'result',
+      })
+    );
   });
 
   afterAll(() => {
@@ -69,11 +78,14 @@ describe('generate-client tanstack-query generator', () => {
   it('the tanstack-query-vue variant swaps only the import specifier to @tanstack/vue-query', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'ots-tanstack-vue-'));
     try {
-      await generateClient({
-        api: join(__dirname, '../../fixtures', 'base.yaml'),
-        output: join(dir, 'client.ts'),
-        generators: ['typescript', 'tanstack-query-vue'],
-      });
+      writeGeneratedFiles(
+        dir,
+        await generateClient({
+          api: join(__dirname, '../../fixtures', 'base.yaml'),
+          outputFileName: 'client.ts',
+          generators: ['typescript', 'tanstack-query-vue'],
+        })
+      );
 
       // No strict-tsc compile here: @tanstack/vue-query isn't a dev dependency, and the
       // react test already proves the queryOptions output type-checks against a real

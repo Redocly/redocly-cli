@@ -5,10 +5,15 @@
 
 import { generateClient } from '@redocly/client-generator';
 import { rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectTscPasses, runTsx } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectTscPasses,
+  runTsx,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 import { MockServer } from '../../helpers/mock-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -58,7 +63,10 @@ describe('generate-client SSE consumer (reconnect + abort)', () => {
 
     workDir = copyConsumer(join(__dirname, 'consumer'));
     const generatedFile = join(workDir, 'api.ts');
-    await generateClient({ api: fixture, output: generatedFile });
+    writeGeneratedFiles(
+      dirname(generatedFile),
+      await generateClient({ api: fixture, outputFileName: basename(generatedFile) })
+    );
     expectTscPasses(['--noEmit', '-p', workDir]);
   });
 

@@ -1,10 +1,10 @@
 import { generateClient } from '@redocly/client-generator';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expectStrictTscPasses } from '../helpers/helpers.js';
+import { expectStrictTscPasses, writeGeneratedFiles } from '../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -18,7 +18,13 @@ describe('generate-client spec versions', () => {
   async function generateAndTypecheck(fixture: string): Promise<string> {
     dir = mkdtempSync(join(tmpdir(), 'ots-specver-'));
     const out = join(dir, 'client.ts');
-    await generateClient({ api: join(__dirname, '../fixtures', fixture), output: out });
+    writeGeneratedFiles(
+      dirname(out),
+      await generateClient({
+        api: join(__dirname, '../fixtures', fixture),
+        outputFileName: basename(out),
+      })
+    );
     expect(existsSync(out)).toBe(true);
     expectStrictTscPasses(dir, ['client.ts']);
     return readFileSync(out, 'utf-8');

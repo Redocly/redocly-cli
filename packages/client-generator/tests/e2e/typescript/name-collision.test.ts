@@ -9,10 +9,10 @@
 import { generateClient } from '@redocly/client-generator';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expectStrictTscPasses } from '../helpers/helpers.js';
+import { expectStrictTscPasses, writeGeneratedFiles } from '../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../fixtures', 'base.yaml');
@@ -27,7 +27,10 @@ describe('generate-client operation/schema name collision', () => {
   it('does not emit a self-referential *Result alias; strict tsc passes over the split set', async () => {
     dir = mkdtempSync(join(tmpdir(), 'ots-collision-'));
     const entry = join(dir, 'client.ts');
-    await generateClient({ api: fixture, output: entry, outputMode: 'split' });
+    writeGeneratedFiles(
+      dirname(entry),
+      await generateClient({ api: fixture, outputFileName: basename(entry), outputMode: 'split' })
+    );
 
     const sources: string[] = [];
     for (const fileName of readdirSync(dir)) {

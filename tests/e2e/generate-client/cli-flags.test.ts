@@ -1,11 +1,10 @@
 // `redocly generate-client` with a flag must write the same files as `generateClient` with the
 // matching option. If the CLI drops or renames a flag, the two outputs differ. The tests in
 // packages/client-generator/tests/e2e call `generateClient` directly, so this file proves the CLI layer.
-import { generateClient, type GenerateClientConfig } from '@redocly/client-generator';
-import { logger } from '@redocly/openapi-core';
+import { generateClient, type GenerateClientOptions } from '@redocly/client-generator';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { runCommandResult } from '../helpers.js';
@@ -15,7 +14,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(repoRoot, 'resources/cafe.yaml');
 
 // Each case uses a value that is not the default, so a lost flag changes the output.
-const cases: Array<{ flags: string[]; options: GenerateClientConfig }> = [
+const cases: Array<{ flags: string[]; options: Partial<GenerateClientOptions> }> = [
   {
     flags: ['--server-url', 'https://flags.example.com'],
     options: { serverUrl: 'https://flags.example.com' },
@@ -30,7 +29,7 @@ const cases: Array<{ flags: string[]; options: GenerateClientConfig }> = [
   // The CLI resolves a relative path against the cwd, which is this folder.
   {
     flags: ['--setup', 'client-setup/setup.ts'],
-    options: { setup: join(__dirname, 'client-setup/setup.ts') },
+    options: { setupSource: readFileSync(join(__dirname, 'client-setup/setup.ts'), 'utf-8') },
   },
   { flags: ['--error-mode', 'result'], options: { errorMode: 'result' } },
   {
@@ -60,30 +59,23 @@ const cases: Array<{ flags: string[]; options: GenerateClientConfig }> = [
   },
 ];
 
-/** Read every file in `dir`, keyed by its path relative to `dir`. */
+/** Read every file in `dir`, keyed by its path relative to `dir`, with forward slashes. */
 function readFiles(dir: string): Record<string, string> {
   const files: Record<string, string> = {};
   for (const name of readdirSync(dir, { recursive: true, encoding: 'utf-8' })) {
     const path = join(dir, name);
     if (statSync(path).isFile()) {
-      files[name] = readFileSync(path, 'utf-8');
+      files[name.split(sep).join('/')] = readFileSync(path, 'utf-8');
     }
   }
   return files;
 }
 
 describe('generate-client CLI flags', () => {
-  // `generateClient` runs in this process and reports the renamed `Error` schema of
-  // cafe.yaml through `logger.warn`. The CLI run reports the same note in its own stderr.
-  beforeEach(() => {
-    vi.spyOn(logger, 'warn').mockImplementation(() => {});
-  });
-
   it.each(cases)(
     '$flags writes the same files as the matching option',
     async ({ flags, options }) => {
       const cliDir = mkdtempSync(join(tmpdir(), 'cli-flags-cli-'));
-      const apiDir = mkdtempSync(join(tmpdir(), 'cli-flags-api-'));
       try {
         const result = runCommandResult(
           'node',
@@ -91,11 +83,16 @@ describe('generate-client CLI flags', () => {
           { testPath: __dirname }
         );
         expect(result.status, result.stderr).toBe(0);
-        await generateClient({ api: fixture, output: join(apiDir, 'client.ts'), ...options });
-        expect(readFiles(cliDir)).toEqual(readFiles(apiDir));
+        const { files } = await generateClient({
+          api: fixture,
+          outputFileName: 'client.ts',
+          ...options,
+        });
+        expect(readFiles(cliDir)).toEqual(
+          Object.fromEntries(files.map(({ path, content }) => [path, content]))
+        );
       } finally {
         rmSync(cliDir, { recursive: true, force: true });
-        rmSync(apiDir, { recursive: true, force: true });
       }
     }
   );

@@ -1,10 +1,10 @@
 import { generateClient } from '@redocly/client-generator';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectTscPasses } from '../../helpers/helpers.js';
+import { copyConsumer, expectTscPasses, writeGeneratedFiles } from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -20,11 +20,14 @@ describe('generate-client zod generator', () => {
     const out = join(dir, 'client.ts');
     const zodOut = join(dir, 'client.zod.ts');
 
-    await generateClient({
-      api: join(__dirname, '../../fixtures', 'cafe.yaml'),
-      output: out,
-      generators: ['typescript', 'zod'],
-    });
+    writeGeneratedFiles(
+      dirname(out),
+      await generateClient({
+        api: join(__dirname, '../../fixtures', 'cafe.yaml'),
+        outputFileName: basename(out),
+        generators: ['typescript', 'zod'],
+      })
+    );
 
     // Both the sdk client and the standalone zod module are produced.
     expect(existsSync(out)).toBe(true);
@@ -41,11 +44,14 @@ describe('generate-client zod generator', () => {
 
   it('zodValidation middleware validates requests before the wire and JSON responses after it', async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({
-      api: join(__dirname, 'openapi.yaml'),
-      output: join(dir, 'client.ts'),
-      generators: ['typescript', 'zod'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: join(__dirname, 'openapi.yaml'),
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'zod'],
+      })
+    );
 
     expectTscPasses(['-p', join(dir, 'tsconfig.driver.json')], dir);
 

@@ -7,7 +7,12 @@ import { readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses, runConsumer } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  runConsumer,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../../fixtures/base.yaml');
@@ -16,7 +21,10 @@ describe("telemetry: 'on'", () => {
   let dir = '';
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({ api: fixture, output: join(dir, 'client.ts'), telemetry: 'on' });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({ api: fixture, outputFileName: 'client.ts', telemetry: 'on' })
+    );
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });

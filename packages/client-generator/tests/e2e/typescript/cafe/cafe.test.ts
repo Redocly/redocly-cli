@@ -1,6 +1,6 @@
 import { generateClient } from '@redocly/client-generator';
 import { rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -8,6 +8,7 @@ import {
   expectTscPasses,
   runTsx,
   type CommandResult,
+  writeGeneratedFiles,
 } from '../../helpers/helpers.js';
 import { MockServer } from '../../helpers/mock-server.js';
 
@@ -38,7 +39,14 @@ describe('generate-client cafe.yaml single-file client', () => {
 
     server = await MockServer.start(fixture);
 
-    await generateClient({ api: fixture, output: generatedFile, serverUrl: server.url });
+    writeGeneratedFiles(
+      dirname(generatedFile),
+      await generateClient({
+        api: fixture,
+        outputFileName: basename(generatedFile),
+        serverUrl: server.url,
+      })
+    );
 
     // Type-check the consumer.
     expectTscPasses(['--noEmit', '-p', workDir]);

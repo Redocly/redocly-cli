@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, repoRoot } from '../../helpers/helpers.js';
+import { copyConsumer, repoRoot, writeGeneratedFiles } from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -41,6 +41,9 @@ export async function fetchGithubDescription(): Promise<string> {
  */
 export async function generateWith(generators: string[], description: string): Promise<string> {
   const dir = copyConsumer(join(__dirname, 'consumer'));
-  await generateClient({ api: description, output: join(dir, 'client.ts'), generators });
+  writeGeneratedFiles(
+    dir,
+    await generateClient({ api: description, outputFileName: 'client.ts', generators })
+  );
   return dir;
 }

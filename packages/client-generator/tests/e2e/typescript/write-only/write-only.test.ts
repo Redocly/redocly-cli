@@ -6,7 +6,12 @@ import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectTscPasses, runTsx } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectTscPasses,
+  runTsx,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 import {
   expectPasswordSent,
   startWriteOnlyServer,
@@ -19,11 +24,14 @@ let dir = '';
 describe('generate-client typescript + zod generators, write-only properties', () => {
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({
-      api: writeOnlyFixture,
-      output: join(dir, 'client.ts'),
-      generators: ['typescript', 'zod'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: writeOnlyFixture,
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'zod'],
+      })
+    );
   });
 
   afterAll(() => {

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runCommand } from '../helpers/helpers.js';
+import { copyConsumer, runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
 import { MockServer } from '../helpers/mock-server.js';
 import { expectJavacPasses } from './javac.js';
 
@@ -15,11 +15,14 @@ let workDir = '';
 describe('generate-client java generator, base.yaml against the mock server', () => {
   beforeAll(async () => {
     workDir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({
-      api: fixture,
-      output: join(workDir, 'client/client.ts'),
-      generators: ['java'],
-    });
+    writeGeneratedFiles(
+      join(workDir, 'client'),
+      await generateClient({
+        api: fixture,
+        outputFileName: 'client.ts',
+        generators: ['java'],
+      })
+    );
   });
 
   afterAll(() => {
@@ -54,11 +57,14 @@ describe('generate-client java generator, parameter names an SDK cannot take lit
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'java-repeated-'));
-    await generateClient({
-      api: join(__dirname, '../fixtures/repeated-params.yaml'),
-      output: join(dir, 'client.ts'),
-      generators: ['java'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: join(__dirname, '../fixtures/repeated-params.yaml'),
+        outputFileName: 'client.ts',
+        generators: ['java'],
+      })
+    );
   });
 
   afterAll(() => {

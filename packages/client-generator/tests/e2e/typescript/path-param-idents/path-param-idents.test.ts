@@ -16,7 +16,12 @@ import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectTscPasses, runConsumer } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectTscPasses,
+  runConsumer,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const spec = join(__dirname, 'openapi.yaml');
@@ -25,7 +30,7 @@ describe('non-identifier path parameters', () => {
   let dir = '';
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({ api: spec, output: join(dir, 'client.ts') });
+    writeGeneratedFiles(dir, await generateClient({ api: spec, outputFileName: 'client.ts' }));
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });

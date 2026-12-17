@@ -73,3 +73,7 @@ plus the `python`, `go`, `php`, and `java` SDKs, the generated CLI, and its Mark
 - `src/emitters/` — the renderers that turn that model into source text.
 - `src/generators/` — one folder per generator: a thin entry plus the design skill it must match.
 - `src/authoring/` — the language-neutral toolkit generators are written with, ours and users'.
+
+The package reads the API description and returns the generated files: it never writes a file,
+resolves a path of `redocly.yaml`, or imports a custom generator.
+The `generate-client` command in `packages/cli/src/commands/generate-client/` does those.

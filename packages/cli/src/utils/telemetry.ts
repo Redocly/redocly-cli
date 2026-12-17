@@ -21,13 +21,13 @@ import type { Arguments } from 'yargs';
 
 import type { CriterionObject } from '../../../core/src/typings/arazzo.js';
 import type { BundleTelemetry } from '../commands/bundle.js';
-import type { IntrospectMcpTelemetry } from '../commands/introspect-mcp/telemetry.js';
-import type { CommandArgv } from '../types.js';
+import type { EjectGeneratorTelemetry } from '../commands/eject-generator.js';
 import {
   BUILTIN_GENERATOR_NAMES,
-  type EjectGeneratorTelemetry,
   type GenerateClientTelemetry,
-} from './client-generator-telemetry.js';
+} from '../commands/generate-client/telemetry.js';
+import type { IntrospectMcpTelemetry } from '../commands/introspect-mcp/telemetry.js';
+import type { CommandArgv } from '../types.js';
 import { ANONYMOUS_ID_CACHE_FILE, REDOCLY_HOME_FOLDER } from './constants.js';
 import { findAliasesByRoot, getAliasOrPath, type ExitCode } from './miscellaneous.js';
 import { respondWithinMs } from './network-check.js';
@@ -157,7 +157,7 @@ export async function sendTelemetry({
           ? JSON.stringify(lint_rules_with_ignored_problems)
           : undefined,
         // generate-client usage (names of OUR generators/helpers only — never user
-        // code, paths, or names; see utils/generate-client-telemetry.ts).
+        // code, paths, or names; see commands/generate-client/telemetry.ts).
         generate_client_builtin_generators: generate_client?.generate_client_builtin_generators
           ?.length
           ? JSON.stringify(generate_client.generate_client_builtin_generators)

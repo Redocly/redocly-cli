@@ -6,6 +6,7 @@ import type { DriftArgv } from './commands/drift/index.js';
 import type { EjectGeneratorCommandArgv } from './commands/eject-generator.js';
 import type { EjectArgv } from './commands/eject.js';
 import type { GenerateArazzoCommandArgv } from './commands/generate-arazzo/index.js';
+import type { GenerateClientCommandArgv } from './commands/generate-client/types.js';
 import type { InspectNodeTypesArgv } from './commands/inspect-node-types.js';
 import type { IntrospectMcpCommandArgv } from './commands/introspect-mcp/index.js';
 import type { JoinArgv } from './commands/join/types.js';
@@ -55,6 +56,7 @@ export type CommandArgv = (
   | DriftArgv
   | ProxyArgv
   | GenerateArazzoCommandArgv
+  | GenerateClientCommandArgv
   | EjectGeneratorCommandArgv
   | IntrospectMcpCommandArgv
   | RecheckArgv

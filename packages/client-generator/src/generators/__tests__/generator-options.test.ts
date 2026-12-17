@@ -1,5 +1,4 @@
-import { logger } from '@redocly/openapi-core';
-
+import { collectFindings } from '../../findings.js';
 import type { ApiModel } from '../../intermediate-representation/index.js';
 import { runGenerators } from '../../pipeline.js';
 import { resolveGeneratorOptions } from '../options.js';
@@ -67,17 +66,22 @@ describe('resolveGeneratorOptions', () => {
     expect(resolved.get('permissions-matrix')).toEqual({ anything: 'goes' });
   });
 
-  it('warns when a selected generator that declares no options is configured', () => {
-    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
-    try {
-      const resolved = resolveGeneratorOptions(['permissions-matrix'], registryWith({}), {
+  it('warns when a selected generator that declares no options is configured', async () => {
+    const { result, findings } = await collectFindings(() =>
+      resolveGeneratorOptions(['permissions-matrix'], registryWith({}), {
         'permissions-matrix': { groupBy: 'tag' },
-      });
-      expect(resolved.get('permissions-matrix')).toEqual({});
-      expect(warn.mock.calls.join('\n')).toContain('declares no options');
-    } finally {
-      warn.mockRestore();
-    }
+      })
+    );
+    expect(result.get('permissions-matrix')).toEqual({});
+    expect(findings).toMatchInlineSnapshot(`
+      [
+        {
+          "kind": "option-ignored",
+          "message": "the "permissions-matrix" generator declares no options, so client.options.permissions-matrix is ignored.",
+          "operations": [],
+        },
+      ]
+    `);
   });
 
   it('ignores options keyed to a generator this run did not select', () => {
@@ -109,7 +113,7 @@ describe('runGenerators', () => {
       'permissions-matrix': { depth: 3 },
     });
     runGenerators({ title: 'T', version: '1', services: [], schemas: [] } as unknown as ApiModel, {
-      outputPath: '/out/client.ts',
+      outputFileName: 'client.ts',
       outputMode: 'single',
       emit: {},
       generators: ['permissions-matrix'],

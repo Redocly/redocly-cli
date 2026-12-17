@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runTsx } from '../../helpers/helpers.js';
+import { copyConsumer, runTsx, writeGeneratedFiles } from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, 'openapi.yaml');
@@ -23,12 +23,15 @@ beforeAll(async () => {
   // The generated CLI validates with zod; copyConsumer links the repo's node_modules,
   // because this temp dir is outside the repo.
   dir = copyConsumer(join(__dirname, 'consumer-docs'));
-  await generateClient({
-    api: fixture,
-    output: join(dir, 'cafe.client.ts'),
-    generators: ['cli', 'python'],
-    docs: true,
-  });
+  writeGeneratedFiles(
+    dir,
+    await generateClient({
+      api: fixture,
+      outputFileName: 'cafe.client.ts',
+      generators: ['cli', 'python'],
+      docs: true,
+    })
+  );
   cliPage = readFileSync(join(dir, 'cafe.client.cli.md'), 'utf-8');
   pythonPage = readFileSync(join(dir, 'cafe.client.python.md'), 'utf-8');
 });
@@ -50,7 +53,14 @@ describe('generate-client docs: true', () => {
   it('writes no page without the switch', async () => {
     const plain = mkdtempSync(join(tmpdir(), 'client-nodocs-'));
     try {
-      await generateClient({ api: fixture, output: join(plain, 'c.ts'), generators: ['python'] });
+      writeGeneratedFiles(
+        plain,
+        await generateClient({
+          api: fixture,
+          outputFileName: 'c.ts',
+          generators: ['python'],
+        })
+      );
       expect(existsSync(join(plain, 'c.py'))).toBe(true);
       expect(existsSync(join(plain, 'c.python.md'))).toBe(false);
     } finally {

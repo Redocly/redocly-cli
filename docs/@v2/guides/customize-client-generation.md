@@ -268,6 +268,8 @@ apis:
         - '@acme/openapi-valibot' # published package
 ```
 
+The command looks for a package in the `node_modules` folder of the project first.
+
 Or register a generator **inline** with the programmatic API and select it by name:
 
 ```ts
@@ -275,13 +277,19 @@ import { generateClient } from '@redocly/client-generator';
 
 import responseMap from './tools/response-map-generator.ts';
 
-await generateClient({
+const { files, problems } = await generateClient({
   api: './openapi.yaml',
-  output: './src/api/client.ts',
+  outputFileName: 'client.ts',
   customGenerators: [responseMap],
   generators: ['typescript', 'response-map'],
 });
 ```
+
+`generateClient` returns the files and doesn't write them.
+Each path in `files` is relative to the folder that you write the client to.
+A custom generator can return a path that leads out of that folder, so check each path before you write the file.
+When the API description has an error, `files` is empty.
+The `problems` list holds the error.
 
 ### Code samples for docs
 

@@ -72,6 +72,7 @@ export {
   type ResolveConfig,
 } from './config/index.js';
 export * from './config/constants.js';
+export { initRules } from './config/rules.js';
 export {
   Source,
   BaseResolver,
