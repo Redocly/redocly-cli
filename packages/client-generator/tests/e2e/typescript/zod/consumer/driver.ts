@@ -67,6 +67,21 @@ async function main() {
     );
   }
 
+  // A discriminated union reports the failing field of the selected member only,
+  // and an unknown discriminator value at the discriminator.
+  for (const body of [{ category: 'coffee', volume: 'big' }, { category: 'juice' }]) {
+    try {
+      await client.orderDrink({ body: body as never });
+      results.push('drink-not-validated');
+    } catch (error) {
+      results.push(
+        error instanceof ZodValidationError
+          ? 'drink-rejected:' + error.violations.map((v) => v.path).join('|')
+          : 'wrong-error:' + String(error)
+      );
+    }
+  }
+
   // With response validation off, a mismatched response resolves untouched.
   nextBody = '{"wrong":true}';
   await client.createOrder({ body: { name: 'x', quantity: 2 } });

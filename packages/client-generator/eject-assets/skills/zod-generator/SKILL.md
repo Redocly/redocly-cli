@@ -48,6 +48,20 @@ A standalone `<stem>.zod.ts`: one `export const <Name>Schema` per named IR schem
   operationId: string)` fails strip-only mode, which is how the generated CLI broke when it
   imported this module.
 
+## Discriminated unions
+
+A union becomes `z.discriminatedUnion` when its discriminator mapping covers exactly its
+members, and every member requires the property and sets it to exactly its mapped values
+with a literal or an enum, both in one object: a `required` in an `allOf` base is not
+read. An error names the failing field of the matching member. Because zod cannot read
+the discriminant through an `allOf` intersection, each member is
+`z.looseObject({ <prop>: z.literal(<values>) }).pipe(z.lazy(() => <Member>Schema))`.
+Any other union stays `z.union`. That includes a union where a member leaves the property
+optional, because such a member still accepts values without it, and a union where a
+member's enum allows more values than its mapping, because `.pipe()` would not compile.
+A member whose ref closes a cycle or would pass the limits above is typed
+`z.ZodType<unknown, any>`, an input that `.pipe()` accepts.
+
 ## The stage files
 
 `schemas.ts` holds the whole renderer — schema expressions, the `operationSchemas` map,

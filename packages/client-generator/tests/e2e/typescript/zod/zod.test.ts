@@ -55,6 +55,8 @@ describe('generate-client zod generator', () => {
       'recursive:b:true:true',
       'request-rejected:request:calls=0',
       'union-rejected:card|iban',
+      'drink-rejected:volume',
+      'drink-rejected:category',
       'response-off-passes',
       'response-rejected:response',
       'valid:o2',
