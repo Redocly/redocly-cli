@@ -26,8 +26,7 @@ export const previewProject = async ({ argv }: CommandArgs<PreviewProjectArgv>) 
   }
 
   const productName = PRODUCT_NAMES[product];
-  // Framework 1.x runs only on Node.js, so on Bun (the standalone binary) the preview keeps
-  // the classic Framework 0.x.
+  // TODO: add support for the new Framework.
   const packageName =
     product === 'framework' && process.versions.bun
       ? `${FRAMEWORK_PACKAGE}@0`
