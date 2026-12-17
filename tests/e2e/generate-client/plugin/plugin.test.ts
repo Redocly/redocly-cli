@@ -83,6 +83,28 @@ describe('generate-client custom generator (plugin) API', () => {
     expect(existsSync(join(dir, 'client.routes.ts'))).toBe(true);
   });
 
+  it('loads a generator from a relative path without a leading ./', () => {
+    mkdirSync(join(dir, 'tools'));
+    cpSync(plugin, join(dir, 'tools/route-map-plugin.mjs'));
+    const result = runCommandResult(
+      'node',
+      [
+        cliEntry,
+        'generate-client',
+        cafe,
+        '--output',
+        'client.ts',
+        '--generator',
+        'typescript',
+        '--generator',
+        'tools/route-map-plugin.mjs',
+      ],
+      { testPath: dir }
+    );
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    expect(existsSync(join(dir, 'client.routes.ts'))).toBe(true);
+  });
+
   it("validates the generator's declared options from the config block and passes them to run", () => {
     cpSync(plugin, join(dir, 'route-map-plugin.mjs'));
     const config = join(dir, 'redocly.yaml');
