@@ -4,205 +4,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import Enum
-from typing import Any, AsyncIterator, ClassVar, Dict, Iterator, List, Literal, Optional, Tuple, Union, cast
-
-
-@dataclass
-class Page:
-    end_cursor: Optional[str]
-    start_cursor: Optional[str]
-    has_next_page: bool
-    has_prev_page: bool
-    limit: int
-    total: int
-
-    # Python field name -> wire (JSON) name, for (de)serialization.
-    _field_map: ClassVar[Dict[str, str]] = {"end_cursor": "endCursor", "start_cursor": "startCursor", "has_next_page": "hasNextPage", "has_prev_page": "hasPrevPage"}
-
-
-@dataclass
-class MenuBaseItem:
-    created_at: str
-    updated_at: str
-    id: str
-    object: Literal["menuItem"]
-    name: str
-    price: int
-    photo: Optional[str] = None
-    photo_url: Optional[str] = None
-    photo_text_description: Optional[str] = None
-
-    # Python field name -> wire (JSON) name, for (de)serialization.
-    _field_map: ClassVar[Dict[str, str]] = {"created_at": "createdAt", "updated_at": "updatedAt", "photo_url": "photoUrl", "photo_text_description": "photoTextDescription"}
-
-
-@dataclass
-class Beverage:
-    category: Literal["beverage"]
-    volume: float
-    contains_caffeine: bool
-    created_at: str
-    updated_at: str
-    id: str
-    object: Literal["menuItem"]
-    name: str
-    price: int
-    photo: Optional[str] = None
-    photo_url: Optional[str] = None
-    photo_text_description: Optional[str] = None
-
-    # Python field name -> wire (JSON) name, for (de)serialization.
-    _field_map: ClassVar[Dict[str, str]] = {"contains_caffeine": "containsCaffeine", "created_at": "createdAt", "updated_at": "updatedAt", "photo_url": "photoUrl", "photo_text_description": "photoTextDescription"}
-
-
-@dataclass
-class Dessert:
-    category: Literal["dessert"]
-    calories: float
-    created_at: str
-    updated_at: str
-    id: str
-    object: Literal["menuItem"]
-    name: str
-    price: int
-    photo: Optional[str] = None
-    photo_url: Optional[str] = None
-    photo_text_description: Optional[str] = None
-
-    # Python field name -> wire (JSON) name, for (de)serialization.
-    _field_map: ClassVar[Dict[str, str]] = {"created_at": "createdAt", "updated_at": "updatedAt", "photo_url": "photoUrl", "photo_text_description": "photoTextDescription"}
-
-
-@dataclass
-class MenuItemList:
-    object: Literal["list"]
-    page: Page
-    items: List[MenuItem]
-
-
-@dataclass
-class Error2:
-    type_: str
-    title: str
-    status: int
-    instance: Optional[str] = None
-    details: Optional[Dict[str, Any]] = None
-
-    # Python field name -> wire (JSON) name, for (de)serialization.
-    _field_map: ClassVar[Dict[str, str]] = {"type_": "type"}
-
-
-class OrderStatus(str, Enum):
-    """Order status."""
-    PLACED = "placed"
-    PREPARING = "preparing"
-    COMPLETED = "completed"
-    CANCELED = "canceled"
-
-
-@dataclass
-class Order:
-    customer_name: str
-    order_items: List[Any]
-    id: Optional[str] = None
-    object: Optional[Literal["order"]] = None
-    status: Optional[OrderStatus] = None
-    total_price: Optional[int] = None
-    created_at: Optional[str] = None
-    updated_at: Optional[str] = None
-
-    # Python field name -> wire (JSON) name, for (de)serialization.
-    _field_map: ClassVar[Dict[str, str]] = {"customer_name": "customerName", "order_items": "orderItems", "total_price": "totalPrice", "created_at": "createdAt", "updated_at": "updatedAt"}
-
-
-@dataclass
-class OrderList:
-    object: Literal["list"]
-    page: Page
-    items: List[Order]
-
-
-@dataclass
-class OrderItem:
-    quantity: int
-    menu_item_id: Optional[str] = None
-    menu_item: Optional[MenuItem] = None
-    discount: Optional[int] = None
-    comment: Optional[str] = None
-
-    # Python field name -> wire (JSON) name, for (de)serialization.
-    _field_map: ClassVar[Dict[str, str]] = {"menu_item_id": "menuItemId", "menu_item": "menuItem"}
-
-
-@dataclass
-class RevenueStatistics:
-    """Revenue statistics for a given date range."""
-    revenue: float
-    average_order_amount: float
-    total_orders: int
-    placed_orders: int
-    preparing_orders: int
-    completed_orders: int
-    canceled_orders: int
-    start_date: str
-    end_date: str
-
-    # Python field name -> wire (JSON) name, for (de)serialization.
-    _field_map: ClassVar[Dict[str, str]] = {"average_order_amount": "averageOrderAmount", "total_orders": "totalOrders", "placed_orders": "placedOrders", "preparing_orders": "preparingOrders", "completed_orders": "completedOrders", "canceled_orders": "canceledOrders", "start_date": "startDate", "end_date": "endDate"}
-
-
-@dataclass
-class RegisterClientObject:
-    name: str
-    redirect_uris: Optional[List[str]] = None
-    scopes: Optional[List[str]] = None
-    grant_types: Optional[List[str]] = None
-
-    # Python field name -> wire (JSON) name, for (de)serialization.
-    _field_map: ClassVar[Dict[str, str]] = {"redirect_uris": "redirectUris", "grant_types": "grantTypes"}
-
-
-@dataclass
-class OAuth2Client:
-    """OAuth2 client registration response. Per RFC 7591, includes the client identifier, secret, timestamps, and all registered client metadata."""
-    client_id: str
-    client_secret: str
-    client_id_issued_at: int
-    client_secret_expires_at: int
-    registration_client_uri: str
-    registration_access_token: str
-    name: Optional[str] = None
-    redirect_uris: Optional[List[str]] = None
-    scopes: Optional[List[str]] = None
-    grant_types: Optional[List[str]] = None
-
-    # Python field name -> wire (JSON) name, for (de)serialization.
-    _field_map: ClassVar[Dict[str, str]] = {"client_id": "clientId", "client_secret": "clientSecret", "client_id_issued_at": "clientIdIssuedAt", "client_secret_expires_at": "clientSecretExpiresAt", "registration_client_uri": "registrationClientUri", "registration_access_token": "registrationAccessToken", "redirect_uris": "redirectUris", "grant_types": "grantTypes"}
-
-
-@dataclass
-class OrderNotification:
-    order_id: str
-    order_status: OrderStatus
-    timestamp: str
-
-    # Python field name -> wire (JSON) name, for (de)serialization.
-    _field_map: ClassVar[Dict[str, str]] = {"order_id": "orderId", "order_status": "orderStatus"}
-
-
-# Discriminated by "category": beverage -> Beverage, dessert -> Dessert
-MenuItem = Union[Beverage, Dessert]
-
-
-class Servers:
-    """The declared servers; variables default to the values from the description."""
-
-    @staticmethod
-    def live_server() -> str:
-        return "https://api.cafe.redocly.com"
-
 # ─── Embedded runtime (@redocly/client-generator python runtime) ───
 # Runtime errors and the result-mode envelope for generated Python clients.
 # Hand-authored once, embedded into every generated client (see
@@ -348,10 +149,34 @@ def build_url(server_url: str, path: str, path_params: Dict[str, Any]) -> str:
 # encode() mirrors whichever it was given back to wire shape.
 
 import dataclasses
+import importlib
 import typing
 from datetime import date, datetime
 from enum import Enum
 from typing import Any, Dict, Tuple, get_args, get_origin, get_type_hints
+
+
+class Unset:
+    """The default of an optional nullable field. An `UNSET` field is left out of the
+    request, and `None` is sent as `null`; a field absent from a response stays `UNSET`."""
+
+    def __bool__(self) -> bool:
+        return False
+
+    def __repr__(self) -> str:
+        return "UNSET"
+
+    @classmethod
+    def __get_pydantic_core_schema__(cls, source: Any, handler: Any) -> Any:
+        # Called only under `models: pydantic`, so the dataclass client never imports
+        # pydantic. A user's own `model_dump()` writes `UNSET` as `null`.
+        core_schema = importlib.import_module("pydantic_core.core_schema")
+        return core_schema.is_instance_schema(
+            cls, serialization=core_schema.plain_serializer_function_ser_schema(lambda _: None)
+        )
+
+
+UNSET = Unset()
 
 # Discriminated unions: resolved Union annotation -> (wire property, {value: class}).
 # The generated module registers its unions here; decode() dispatches through it
@@ -431,16 +256,23 @@ def decode(type_: Any, data: Any) -> Any:
 
 def encode(value: Any) -> Any:
     """Python shape -> wire (JSON) shape; inverse of decode for request bodies."""
-    # `mode="json"` resolves datetimes and enums the same way the branches below do,
-    # and `exclude_none` matches the dataclass path: an unset optional is not sent.
+    # A field left at its "not sent" default is omitted: `UNSET` on a nullable field, and
+    # `None` on a field whose default is `None`. A required field is always sent, so is
+    # `None` on a nullable field, which becomes `null`.
     if hasattr(value, "model_dump") and not isinstance(value, type):
-        return value.model_dump(by_alias=True, exclude_none=True, mode="json")
+        out = {}
+        for name, info in type(value).model_fields.items():
+            item = getattr(value, name)
+            if item is UNSET or (item is None and info.default is None):
+                continue
+            out[info.alias or name] = encode(item)
+        return out
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         field_map = getattr(type(value), "_field_map", {})
         out = {}
         for field in dataclasses.fields(value):
             item = getattr(value, field.name)
-            if item is None:
+            if item is UNSET or (item is None and field.default is None):
                 continue
             out[field_map.get(field.name, field.name)] = encode(item)
         return out
@@ -1202,6 +1034,205 @@ def multipart_arguments(body: Any) -> Dict[str, Any]:
     data, files = to_multipart(body)
     return {"data": data, "files": files}
 
+
+from dataclasses import dataclass
+from enum import Enum
+from typing import Any, AsyncIterator, ClassVar, Dict, Iterator, List, Literal, Optional, Tuple, Union, cast
+
+
+@dataclass
+class Page:
+    end_cursor: Optional[str]
+    start_cursor: Optional[str]
+    has_next_page: bool
+    has_prev_page: bool
+    limit: int
+    total: int
+
+    # Python field name -> wire (JSON) name, for (de)serialization.
+    _field_map: ClassVar[Dict[str, str]] = {"end_cursor": "endCursor", "start_cursor": "startCursor", "has_next_page": "hasNextPage", "has_prev_page": "hasPrevPage"}
+
+
+@dataclass
+class MenuBaseItem:
+    created_at: str
+    updated_at: str
+    id: str
+    object: Literal["menuItem"]
+    name: str
+    price: int
+    photo: Union[str, None, Unset] = UNSET
+    photo_url: Optional[str] = None
+    photo_text_description: Union[str, None, Unset] = UNSET
+
+    # Python field name -> wire (JSON) name, for (de)serialization.
+    _field_map: ClassVar[Dict[str, str]] = {"created_at": "createdAt", "updated_at": "updatedAt", "photo_url": "photoUrl", "photo_text_description": "photoTextDescription"}
+
+
+@dataclass
+class Beverage:
+    category: Literal["beverage"]
+    volume: float
+    contains_caffeine: bool
+    created_at: str
+    updated_at: str
+    id: str
+    object: Literal["menuItem"]
+    name: str
+    price: int
+    photo: Union[str, None, Unset] = UNSET
+    photo_url: Optional[str] = None
+    photo_text_description: Union[str, None, Unset] = UNSET
+
+    # Python field name -> wire (JSON) name, for (de)serialization.
+    _field_map: ClassVar[Dict[str, str]] = {"contains_caffeine": "containsCaffeine", "created_at": "createdAt", "updated_at": "updatedAt", "photo_url": "photoUrl", "photo_text_description": "photoTextDescription"}
+
+
+@dataclass
+class Dessert:
+    category: Literal["dessert"]
+    calories: float
+    created_at: str
+    updated_at: str
+    id: str
+    object: Literal["menuItem"]
+    name: str
+    price: int
+    photo: Union[str, None, Unset] = UNSET
+    photo_url: Optional[str] = None
+    photo_text_description: Union[str, None, Unset] = UNSET
+
+    # Python field name -> wire (JSON) name, for (de)serialization.
+    _field_map: ClassVar[Dict[str, str]] = {"created_at": "createdAt", "updated_at": "updatedAt", "photo_url": "photoUrl", "photo_text_description": "photoTextDescription"}
+
+
+@dataclass
+class MenuItemList:
+    object: Literal["list"]
+    page: Page
+    items: List[MenuItem]
+
+
+@dataclass
+class Error2:
+    type_: str
+    title: str
+    status: int
+    instance: Optional[str] = None
+    details: Optional[Dict[str, Any]] = None
+
+    # Python field name -> wire (JSON) name, for (de)serialization.
+    _field_map: ClassVar[Dict[str, str]] = {"type_": "type"}
+
+
+class OrderStatus(str, Enum):
+    """Order status."""
+    PLACED = "placed"
+    PREPARING = "preparing"
+    COMPLETED = "completed"
+    CANCELED = "canceled"
+
+
+@dataclass
+class Order:
+    customer_name: str
+    order_items: List[Any]
+    id: Optional[str] = None
+    object: Optional[Literal["order"]] = None
+    status: Optional[OrderStatus] = None
+    total_price: Optional[int] = None
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
+
+    # Python field name -> wire (JSON) name, for (de)serialization.
+    _field_map: ClassVar[Dict[str, str]] = {"customer_name": "customerName", "order_items": "orderItems", "total_price": "totalPrice", "created_at": "createdAt", "updated_at": "updatedAt"}
+
+
+@dataclass
+class OrderList:
+    object: Literal["list"]
+    page: Page
+    items: List[Order]
+
+
+@dataclass
+class OrderItem:
+    quantity: int
+    menu_item_id: Optional[str] = None
+    menu_item: Optional[MenuItem] = None
+    discount: Optional[int] = None
+    comment: Optional[str] = None
+
+    # Python field name -> wire (JSON) name, for (de)serialization.
+    _field_map: ClassVar[Dict[str, str]] = {"menu_item_id": "menuItemId", "menu_item": "menuItem"}
+
+
+@dataclass
+class RevenueStatistics:
+    """Revenue statistics for a given date range."""
+    revenue: float
+    average_order_amount: float
+    total_orders: int
+    placed_orders: int
+    preparing_orders: int
+    completed_orders: int
+    canceled_orders: int
+    start_date: str
+    end_date: str
+
+    # Python field name -> wire (JSON) name, for (de)serialization.
+    _field_map: ClassVar[Dict[str, str]] = {"average_order_amount": "averageOrderAmount", "total_orders": "totalOrders", "placed_orders": "placedOrders", "preparing_orders": "preparingOrders", "completed_orders": "completedOrders", "canceled_orders": "canceledOrders", "start_date": "startDate", "end_date": "endDate"}
+
+
+@dataclass
+class RegisterClientObject:
+    name: str
+    redirect_uris: Optional[List[str]] = None
+    scopes: Optional[List[str]] = None
+    grant_types: Optional[List[str]] = None
+
+    # Python field name -> wire (JSON) name, for (de)serialization.
+    _field_map: ClassVar[Dict[str, str]] = {"redirect_uris": "redirectUris", "grant_types": "grantTypes"}
+
+
+@dataclass
+class OAuth2Client:
+    """OAuth2 client registration response. Per RFC 7591, includes the client identifier, secret, timestamps, and all registered client metadata."""
+    client_id: str
+    client_secret: str
+    client_id_issued_at: int
+    client_secret_expires_at: int
+    registration_client_uri: str
+    registration_access_token: str
+    name: Optional[str] = None
+    redirect_uris: Optional[List[str]] = None
+    scopes: Optional[List[str]] = None
+    grant_types: Optional[List[str]] = None
+
+    # Python field name -> wire (JSON) name, for (de)serialization.
+    _field_map: ClassVar[Dict[str, str]] = {"client_id": "clientId", "client_secret": "clientSecret", "client_id_issued_at": "clientIdIssuedAt", "client_secret_expires_at": "clientSecretExpiresAt", "registration_client_uri": "registrationClientUri", "registration_access_token": "registrationAccessToken", "redirect_uris": "redirectUris", "grant_types": "grantTypes"}
+
+
+@dataclass
+class OrderNotification:
+    order_id: str
+    order_status: OrderStatus
+    timestamp: str
+
+    # Python field name -> wire (JSON) name, for (de)serialization.
+    _field_map: ClassVar[Dict[str, str]] = {"order_id": "orderId", "order_status": "orderStatus"}
+
+
+# Discriminated by "category": beverage -> Beverage, dessert -> Dessert
+MenuItem = Union[Beverage, Dessert]
+
+
+class Servers:
+    """The declared servers; variables default to the values from the description."""
+
+    @staticmethod
+    def live_server() -> str:
+        return "https://api.cafe.redocly.com"
 
 # Discriminated unions dispatch by their property inside decode().
 DISCRIMINATORS[MenuItem] = ("category", {"beverage": Beverage, "dessert": Dessert})

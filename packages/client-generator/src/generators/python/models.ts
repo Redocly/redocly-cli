@@ -4,11 +4,14 @@
 import {
   type ApiModel,
   type DateType,
+  deref,
   discriminatorCases,
   enumValues,
   flattenAllOf,
+  isNullable,
   type PropertyModel,
   type SchemaModel,
+  unwrapNullable,
 } from '@redocly/client-generator';
 import { PythonPrinter } from '@redocly/client-generator/printers/python';
 
@@ -72,6 +75,7 @@ export function pydanticDiscriminators(model: ApiModel): {
 
 function writeDataclass(
   printer: PythonPrinter,
+  model: ApiModel,
   name: string,
   properties: PropertyModel[],
   dateType: DateType,
@@ -114,6 +118,11 @@ function writeDataclass(
       if (property.required) {
         const value = alias === undefined ? '' : ` = Field(${alias})`;
         printer.line(`${python}: ${baseType}${value}`);
+      } else if (isNullable(deref(property.schema, model) ?? property.schema)) {
+        // `null` is a value this field can send, so "not sent" needs its own default.
+        const inner = pythonType(unwrapNullable(property.schema), dateType);
+        const value = alias === undefined ? 'UNSET' : `Field(default=UNSET, ${alias})`;
+        printer.line(`${python}: Union[${inner}, None, Unset] = ${value}`);
       } else {
         const optional = baseType.startsWith('Optional[') ? baseType : `Optional[${baseType}]`;
         const value = alias === undefined ? 'None' : `Field(default=None, ${alias})`;
@@ -189,6 +198,7 @@ export function renderPythonModels(
       if (flat !== undefined) {
         writeDataclass(
           printer,
+          model,
           name,
           flat.properties,
           dateType,

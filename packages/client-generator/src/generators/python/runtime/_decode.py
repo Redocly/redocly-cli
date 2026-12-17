@@ -8,10 +8,34 @@
 from __future__ import annotations
 
 import dataclasses
+import importlib
 import typing
 from datetime import date, datetime
 from enum import Enum
 from typing import Any, Dict, Tuple, get_args, get_origin, get_type_hints
+
+
+class Unset:
+    """The default of an optional nullable field. An `UNSET` field is left out of the
+    request, and `None` is sent as `null`; a field absent from a response stays `UNSET`."""
+
+    def __bool__(self) -> bool:
+        return False
+
+    def __repr__(self) -> str:
+        return "UNSET"
+
+    @classmethod
+    def __get_pydantic_core_schema__(cls, source: Any, handler: Any) -> Any:
+        # Called only under `models: pydantic`, so the dataclass client never imports
+        # pydantic. A user's own `model_dump()` writes `UNSET` as `null`.
+        core_schema = importlib.import_module("pydantic_core.core_schema")
+        return core_schema.is_instance_schema(
+            cls, serialization=core_schema.plain_serializer_function_ser_schema(lambda _: None)
+        )
+
+
+UNSET = Unset()
 
 # Discriminated unions: resolved Union annotation -> (wire property, {value: class}).
 # The generated module registers its unions here; decode() dispatches through it
@@ -91,16 +115,23 @@ def decode(type_: Any, data: Any) -> Any:
 
 def encode(value: Any) -> Any:
     """Python shape -> wire (JSON) shape; inverse of decode for request bodies."""
-    # `mode="json"` resolves datetimes and enums the same way the branches below do,
-    # and `exclude_none` matches the dataclass path: an unset optional is not sent.
+    # A field left at its "not sent" default is omitted: `UNSET` on a nullable field, and
+    # `None` on a field whose default is `None`. A required field is always sent, so is
+    # `None` on a nullable field, which becomes `null`.
     if hasattr(value, "model_dump") and not isinstance(value, type):
-        return value.model_dump(by_alias=True, exclude_none=True, mode="json")
+        out = {}
+        for name, info in type(value).model_fields.items():
+            item = getattr(value, name)
+            if item is UNSET or (item is None and info.default is None):
+                continue
+            out[info.alias or name] = encode(item)
+        return out
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         field_map = getattr(type(value), "_field_map", {})
         out = {}
         for field in dataclasses.fields(value):
             item = getattr(value, field.name)
-            if item is None:
+            if item is UNSET or (item is None and field.default is None):
                 continue
             out[field_map.get(field.name, field.name)] = encode(item)
         return out
