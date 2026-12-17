@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { getPackageRunner } from '../../utils/platform.js';
 import type { CommandArgs } from '../../wrapper.js';
-import { PRODUCT_NAMES, PRODUCT_PACKAGES } from './constants.js';
+import { FRAMEWORK_PACKAGE, PRODUCT_NAMES, PRODUCT_PACKAGES } from './constants.js';
 import type { PreviewProjectArgv, Product } from './types.js';
 
 export const previewProject = async ({ argv }: CommandArgs<PreviewProjectArgv>) => {
@@ -26,7 +26,12 @@ export const previewProject = async ({ argv }: CommandArgs<PreviewProjectArgv>) 
   }
 
   const productName = PRODUCT_NAMES[product];
-  const packageName = PRODUCT_PACKAGES[product];
+  // Framework 1.x runs only on Node.js, so on Bun (the standalone binary) the preview keeps
+  // the classic Framework 0.x.
+  const packageName =
+    product === 'framework' && process.versions.bun
+      ? `${FRAMEWORK_PACKAGE}@0`
+      : PRODUCT_PACKAGES[product];
 
   logger.info(`\nLaunching preview of ${productName} ${plan}.\n\n`);
   const { command, args, env, shell } = getPackageRunner(packageName);

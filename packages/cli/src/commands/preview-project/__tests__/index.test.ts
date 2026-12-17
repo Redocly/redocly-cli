@@ -111,4 +111,19 @@ describe('previewProject', () => {
     const [, args] = vi.mocked(spawn).mock.calls[0];
     expect(args).toContain('@redocly/realm');
   });
+
+  it('previews with the classic Framework 0.x on Bun', async () => {
+    Object.defineProperty(process.versions, 'bun', { value: '1.4.4', configurable: true });
+
+    try {
+      await previewProject({
+        argv: { plan: 'enterprise', 'project-dir': '.' },
+      } as CommandArgs<PreviewProjectArgv>);
+    } finally {
+      delete (process.versions as { bun?: string }).bun;
+    }
+
+    const [, args] = vi.mocked(spawn).mock.calls[0];
+    expect(args).toContain('@redocly/framework@0');
+  });
 });

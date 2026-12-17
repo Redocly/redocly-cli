@@ -6,6 +6,7 @@ The `preview` command starts a local preview server for a Redocly project with t
 A project whose `package.json` lists a legacy product package, such as `@redocly/realm`, previews with that package instead.
 Redocly CLI installed from npm runs the package with `npx`.
 The [standalone binary](../installation.md#download-a-standalone-binary) runs it on its built-in runtime, so it doesn't need Node.js.
+Framework 1.x needs Node.js, so the standalone binary previews a Framework project with the classic Framework 0.x.
 Use the preview server to develop your project locally before deployment.
 
 ## Usage
