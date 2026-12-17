@@ -6,7 +6,8 @@
 //
 // Only the `.min/.max/.int/.gt/.lt/.regex` refinements are emitted; format helpers
 // (`.email/.uuid/.url`) are deferred. Refs become `z.lazy(() => …Schema)`,
-// which sidesteps declaration ordering and recursion uniformly.
+// which sidesteps declaration ordering and recursion uniformly; a ref that closes
+// a cycle is typed as `z.ZodType`, because tsc cannot infer such a const.
 
 import {
   allOperations,
@@ -30,43 +31,58 @@ type SchemaByName = ReadonlyMap<string, SchemaModel>;
 
 const NO_SCHEMAS: SchemaByName = new Map();
 
-/** Map an IR schema to the Zod expression (source text) that validates it. */
+type SchemaNames = ReadonlySet<string>;
+
+const NO_NAMES: SchemaNames = new Set();
+
+/**
+ * Map an IR schema to the Zod expression (source text) that validates it.
+ * A ref to a schema in `cycleRefs` is typed as a plain `z.ZodType`.
+ */
 export function schemaToZodExpression(
   schema: SchemaModel,
   byName: SchemaByName = NO_SCHEMAS,
-  indent = ''
+  indent = '',
+  cycleRefs: SchemaNames = NO_NAMES
 ): string {
-  return withRefinements(baseExpression(schema, byName, indent), schema);
+  return withRefinements(baseExpression(schema, byName, indent, cycleRefs), schema);
 }
 
-function baseExpression(schema: SchemaModel, byName: SchemaByName, indent: string): string {
+function baseExpression(
+  schema: SchemaModel,
+  byName: SchemaByName,
+  indent: string,
+  cycleRefs: SchemaNames
+): string {
   switch (schema.kind) {
     case 'scalar':
       return scalarExpression(schema.scalar, schema.metadata);
     case 'object':
-      return objectExpression(schema.properties, byName, indent);
+      return objectExpression(schema.properties, byName, indent, cycleRefs);
     case 'array':
-      return `z.array(${schemaToZodExpression(schema.items, byName, indent)})`;
+      return `z.array(${schemaToZodExpression(schema.items, byName, indent, cycleRefs)})`;
     case 'record':
-      return `z.record(z.string(), ${schemaToZodExpression(schema.value, byName, indent)})`;
+      return `z.record(z.string(), ${schemaToZodExpression(schema.value, byName, indent, cycleRefs)})`;
     case 'ref':
-      return `z.lazy(() => ${schemaConstName(schema.name)})`;
+      return cycleRefs.has(schema.name)
+        ? `z.lazy((): z.ZodType => ${schemaConstName(schema.name)})`
+        : `z.lazy(() => ${schemaConstName(schema.name)})`;
     case 'literal':
       return `z.literal(${codeLiteral(schema.value)})`;
     case 'enum':
       return enumExpression(schema.values);
     case 'union':
-      return unionExpression(schema.members, byName, indent);
+      return unionExpression(schema.members, byName, indent, cycleRefs);
     case 'intersection':
       return schema.members
-        .map((member) => schemaToZodExpression(member, byName, indent))
+        .map((member) => schemaToZodExpression(member, byName, indent, cycleRefs))
         .reduce((acc, next) => `${acc}.and(${next})`);
     case 'null':
       return 'z.null()';
     case 'unknown':
       return 'z.unknown()';
     case 'omit':
-      return omitExpression(schema.base, schema.keys, byName, indent);
+      return omitExpression(schema.base, schema.keys, byName, indent, cycleRefs);
   }
 }
 
@@ -94,12 +110,13 @@ function propertyKeyText(name: string): string {
 function objectExpression(
   properties: PropertyModel[],
   byName: SchemaByName,
-  indent: string
+  indent: string,
+  cycleRefs: SchemaNames
 ): string {
   if (properties.length === 0) return 'z.object({})';
   const inner = indent + INDENT;
   const lines = properties.map((property, index) => {
-    const expr = schemaToZodExpression(property.schema, byName, inner);
+    const expr = schemaToZodExpression(property.schema, byName, inner, cycleRefs);
     const value = property.required ? expr : `${expr}.optional()`;
     const comma = index === properties.length - 1 ? '' : ',';
     return `${inner}${propertyKeyText(property.name)}: ${value}${comma}`;
@@ -116,8 +133,13 @@ function enumExpression(values: Array<string | number | boolean>): string {
 }
 
 /** `z.union([…])`; a single member collapses to that member's expression. */
-function unionExpression(members: SchemaModel[], byName: SchemaByName, indent: string): string {
-  const exprs = members.map((member) => schemaToZodExpression(member, byName, indent));
+function unionExpression(
+  members: SchemaModel[],
+  byName: SchemaByName,
+  indent: string,
+  cycleRefs: SchemaNames
+): string {
+  const exprs = members.map((member) => schemaToZodExpression(member, byName, indent, cycleRefs));
   if (exprs.length === 1) return exprs[0];
   return `z.union([${exprs.join(', ')}])`;
 }
@@ -131,11 +153,17 @@ function omitExpression(
   base: string,
   keys: string[],
   byName: SchemaByName,
-  indent: string
+  indent: string,
+  cycleRefs: SchemaNames
 ): string {
   const target = byName.get(base);
   if (target && target.kind !== 'object') {
-    return schemaToZodExpression(applyOmit(target, keys, byName, new Set([base])), byName, indent);
+    return schemaToZodExpression(
+      applyOmit(target, keys, byName, new Set([base])),
+      byName,
+      indent,
+      cycleRefs
+    );
   }
   const mask = keys.map((key) => `${propertyKeyText(key)}: true`).join(', ');
   return `${schemaConstName(base)}.omit({ ${mask} })`;
@@ -177,6 +205,61 @@ function applyOmit(
     default:
       return schema;
   }
+}
+
+/** The named schemas that `schema` refers to. */
+function referencedNames(schema: SchemaModel): string[] {
+  switch (schema.kind) {
+    case 'ref':
+      return [schema.name];
+    case 'omit':
+      return [schema.base];
+    case 'array':
+      return referencedNames(schema.items);
+    case 'record':
+      return referencedNames(schema.value);
+    case 'object':
+      return schema.properties.flatMap((property) => referencedNames(property.schema));
+    case 'union':
+    case 'intersection':
+      return schema.members.flatMap(referencedNames);
+    default:
+      return [];
+  }
+}
+
+/**
+ * For each schema, the schemas it refers to with a ref that closes a reference cycle.
+ * Typing those refs as `z.ZodType` breaks every cycle.
+ */
+function cycleClosingRefs(schemas: ApiModel['schemas']): Map<string, Set<string>> {
+  const references = new Map(schemas.map((named) => [named.name, referencedNames(named.schema)]));
+  const closing = new Map<string, Set<string>>();
+  const open = new Set<string>();
+  const done = new Set<string>();
+  for (const root of schemas) {
+    if (done.has(root.name)) continue;
+    const path = [{ name: root.name, next: 0 }];
+    open.add(root.name);
+    while (path.length > 0) {
+      const frame = path[path.length - 1];
+      const targets = references.get(frame.name) ?? [];
+      if (frame.next === targets.length) {
+        open.delete(frame.name);
+        done.add(frame.name);
+        path.pop();
+        continue;
+      }
+      const target = targets[frame.next++];
+      if (open.has(target)) {
+        closing.set(frame.name, (closing.get(frame.name) ?? new Set<string>()).add(target));
+      } else if (!done.has(target) && references.has(target)) {
+        open.add(target);
+        path.push({ name: target, next: 0 });
+      }
+    }
+  }
+  return closing;
 }
 
 /**
@@ -428,11 +511,12 @@ export function renderZodModule(model: ApiModel): string {
   const byName: SchemaByName = new Map(model.schemas.map((named) => [named.name, named.schema]));
   const entries = operationSchemaEntries(model, byName);
   if (model.schemas.length === 0 && entries.length === 0) return '';
+  const cycleRefs = cycleClosingRefs(model.schemas);
   const blocks = [
     'import { z } from "zod/v4";',
     ...model.schemas.map(
       (named) =>
-        `export const ${schemaConstName(named.name)} = ${schemaToZodExpression(named.schema, byName)};`
+        `export const ${schemaConstName(named.name)} = ${schemaToZodExpression(named.schema, byName, '', cycleRefs.get(named.name))};`
     ),
   ];
   if (entries.length === 0) return blocks.join('\n\n');
