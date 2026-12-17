@@ -246,6 +246,11 @@ components:
 The change applies to every component type and changes the `$ref` paths in the bundled output.
 To control the names, see [Configure the component names strategy](../commands/bundle.md#configure-the-component-names-strategy) and [Configure component renaming conflicts](../commands/bundle.md#configure-component-renaming-conflicts).
 
+### Case-sensitive file paths
+
+On macOS and Windows, Redocly CLI v1 resolved a `$ref` even when its path had another letter case, for example `./Pet.yaml` for `pet.yaml`.
+Redocly CLI v2 treats `$ref` file paths as [case-sensitive on every operating system](../commands/index.md#case-sensitive-file-paths).
+
 ### Platform changes
 
 - **Legacy Registry**: Support for the legacy Redocly API Registry has been removed in favor of [Redocly Platform](https://app.cloud.redocly.com/).
