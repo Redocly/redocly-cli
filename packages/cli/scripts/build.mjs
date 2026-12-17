@@ -121,22 +121,22 @@ cpSync(
 // The file types of a skill folder that redocly.com publishes, as in `src/commands/skills.ts`.
 const SKILL_FILE_EXTENSIONS = ['.md', '.png', '.jpg', '.jpeg', '.gif', '.webp'];
 for (const skill of redocly.bundledSkills) {
-  cpSync(
-    path.join(packageDir, '..', '..', '.claude', 'skills', skill),
-    path.join(packageDir, 'lib', 'skills', skill),
-    {
-      recursive: true,
-      filter: (sourcePath) => {
-        const stats = lstatSync(sourcePath);
-        return (
-          !path.basename(sourcePath).startsWith('.') &&
-          (stats.isDirectory() ||
-            (stats.isFile() &&
-              SKILL_FILE_EXTENSIONS.includes(path.extname(sourcePath).toLowerCase())))
-        );
-      },
-    }
-  );
+  const skillDir = path.join(packageDir, '..', '..', '.claude', 'skills', skill);
+  if (!existsSync(path.join(skillDir, 'SKILL.md'))) {
+    throw new Error(`The bundled skill ${skill} has no SKILL.md in ${skillDir}`);
+  }
+  cpSync(skillDir, path.join(packageDir, 'lib', 'skills', skill), {
+    recursive: true,
+    filter: (sourcePath) => {
+      const stats = lstatSync(sourcePath);
+      return (
+        !path.basename(sourcePath).startsWith('.') &&
+        (stats.isDirectory() ||
+          (stats.isFile() &&
+            SKILL_FILE_EXTENSIONS.includes(path.extname(sourcePath).toLowerCase())))
+      );
+    },
+  });
 }
 
 // `dictionary-en` reads its Hunspell data with `new URL(..., import.meta.url)`,
