@@ -4,7 +4,7 @@ slug: /docs/cli/rules/oas/spec-no-invalid-parameter-combinations
 
 # spec-no-invalid-parameter-combinations
 
-Ensures that Parameter and Header objects have valid combinations of fields according to the OpenAPI specification.
+Ensures that Parameter and Header Objects have valid combinations of fields according to the OpenAPI specification.
 
 | OAS | Compatibility |
 | --- | ------------- |
@@ -18,11 +18,13 @@ flowchart TD
 
 Root ==> Paths --> PathItem --> Operation --> Parameter
 PathItem --> Parameter
-Operation --> Responses --> Header
+Operation --> Responses --> HeadersMap --> Header
+Operation --> RequestBody --> MediaType --> Encoding --> HeadersMap
 Root ==> Components --> Parameter
 Components --> Header
 
 style Parameter fill:#codaf9,stroke:#0044d4,stroke-width:5px
+style HeadersMap fill:#codaf9,stroke:#0044d4,stroke-width:5px
 style Header fill:#codaf9,stroke:#0044d4,stroke-width:5px
 
 ```
@@ -32,24 +34,26 @@ style Header fill:#codaf9,stroke:#0044d4,stroke-width:5px
 The [Parameter Object](https://spec.openapis.org/oas/v3.2.0.html#parameter-object) has requirements that depend on more than one field, so the `struct` rule cannot check them.
 This rule reports the following combinations:
 
-- A parameter with `in: path` that does not have `required: true`.
-- A parameter with `in: path` whose `name` contains `{` or `}`.
+- A Parameter Object with `in: path` that does not have `required: true`.
+- A Parameter Object with `in: path` whose `name` contains `{` or `}`.
   Such a name cannot match a template expression in the path.
-- A parameter or a header with both `schema` and `content`.
-- A parameter or a header with both `example` and `examples`.
-- A header parameter name, or a key of a response or Encoding Object `headers` map, that is not an HTTP field-name token.
-- `allowReserved` when it is used with `content` or with a parameter location and style where percent-encoding does not apply.
-  The applicable locations depend on the OpenAPI version.
+- A Parameter or Header Object with both `schema` and `content`.
+- A Parameter or Header Object with both `example` and `examples`.
+- A header Parameter Object, or a Header Object in a Response or Encoding Object, whose name is not a valid HTTP field name.
+- A Parameter Object with `allowReserved` and `content`, or with `allowReserved` in a location where the field does not apply.
+  The locations depend on the OpenAPI version, as described in [`allowReserved` locations](#allowreserved-locations).
 
-A description with one of these combinations is not valid, and tools can read it in different ways.
+These combinations may be invalid or ambiguous to tools.
+For `allowReserved`, tools ignore the field in locations where it does not apply.
 
-## HTTP header names
+### HTTP Header names
 
-For `in: header` parameters and keys in response and Encoding Object `headers` maps, the name must be an HTTP field name.
-[RFC 9110 section 5.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.1) defines `field-name` as a token, and [section 5.6.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.6.2) defines a token as one or more `tchar` characters.
-This also applies to OpenAPI 3.0 and 3.1, whose specifications refer to the HTTP field-name grammar in RFC 7230.
+For `in: header` Parameter Objects and keys in Response and Encoding Object `headers` maps, the name must be an HTTP field name.
+[RFC 9110 section 5.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.1) defines `field-name` as a token.
+[Section 5.6.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.6.2) defines a token as one or more `tchar` characters.
+The same requirement applies to OpenAPI 3.0 and 3.1, whose specifications refer to the field-name grammar in RFC 7230.
 
-Incorrect:
+Example of **incorrect** Header names:
 
 ```yaml
 parameters:
@@ -66,7 +70,7 @@ responses:
           type: string
 ```
 
-Correct:
+Example of **correct** Header names:
 
 ```yaml
 parameters:
@@ -83,14 +87,15 @@ responses:
           type: string
 ```
 
-## `allowReserved`
+### `allowReserved` locations
 
-The [`allowReserved` Parameter Object field](https://spec.openapis.org/oas/v3.2.0.html#parameter-object) is defined differently across OpenAPI versions.
-In [OAS 3.0.4](https://spec.openapis.org/oas/v3.0.4.html#parameter-object) and [OAS 3.1.1](https://spec.openapis.org/oas/v3.1.1.html#parameter-object), it only applies to query parameters.
-In OAS 3.2, it applies when the parameter's `in` and `style` automatically percent-encode; it does not apply to headers or to cookies with `style: cookie`.
-A parameter using `content` cannot use `allowReserved` in any version.
+OpenAPI versions define the [`allowReserved` field](https://spec.openapis.org/oas/v3.2.0.html#parameter-object) of a Parameter Object differently.
+In [OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.4.html#parameter-object) and [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.1.html#parameter-object), it applies only to query Parameters.
+In OpenAPI 3.2, it applies when the Parameter's `in` and `style` percent-encode its value.
+It does not apply to headers or to cookies with `style: cookie`.
+In all versions, a Parameter Object with `content` cannot use `allowReserved`.
 
-Incorrect in OAS 3.1:
+Example of **incorrect** `allowReserved` in OpenAPI 3.1:
 
 ```yaml
 name: X-Request-ID
@@ -100,7 +105,7 @@ schema:
   type: string
 ```
 
-Correct in OAS 3.1:
+Example of **correct** `allowReserved` in OpenAPI 3.1:
 
 ```yaml
 name: search
@@ -110,7 +115,7 @@ schema:
   type: string
 ```
 
-Incorrect in OAS 3.2:
+Example of **incorrect** `allowReserved` in OpenAPI 3.2:
 
 ```yaml
 name: session
@@ -121,7 +126,7 @@ schema:
   type: string
 ```
 
-Correct in OAS 3.2:
+Example of **correct** `allowReserved` in OpenAPI 3.2:
 
 ```yaml
 name: session
@@ -154,7 +159,7 @@ rules:
   spec-no-invalid-parameter-combinations: error
 ```
 
-Example of **incorrect** parameters:
+Example of **incorrect** Parameter Objects:
 
 ```yaml
 paths:
@@ -184,7 +189,7 @@ paths:
               value: 10
 ```
 
-Example of **correct** parameters:
+Example of **correct** Parameter Objects:
 
 ```yaml
 paths:
@@ -219,5 +224,5 @@ paths:
 ## Resources
 
 - [Rule source](https://github.com/Redocly/redocly-cli/blob/main/packages/core/src/rules/oas3/spec-no-invalid-parameter-combinations.ts)
-- [Parameter object docs](https://redocly.com/docs/openapi-visual-reference/parameter/)
-- [Header object docs](https://redocly.com/docs/openapi-visual-reference/header/)
+- [Parameter Object docs](https://redocly.com/docs/openapi-visual-reference/parameter/)
+- [Header Object docs](https://redocly.com/docs/openapi-visual-reference/header/)

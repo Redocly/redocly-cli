@@ -3,4 +3,4 @@
 '@redocly/cli': minor
 ---
 
-Added checks to the `spec-no-invalid-parameter-combinations` rule: it reports a header name that is not a valid HTTP field name, and `allowReserved` in a parameter that uses `content` or in a location where the OpenAPI version does not apply it.
+Added checks to the `spec-no-invalid-parameter-combinations` rule for header names that aren't valid HTTP field names and for `allowReserved` where it has no effect.

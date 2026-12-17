@@ -58,8 +58,8 @@ function reportInvalidAllowReserved(parameter: Oas3Parameter, ctx: UserContext) 
   if (!applies) {
     ctx.report({
       message: legacy
-        ? '`allowReserved` only applies to parameters with `in: query`.'
-        : '`allowReserved` only applies to `in`/`style` values that percent-encode (not `in: header` or `in: cookie` with `style: cookie`).',
+        ? '`allowReserved` applies only to parameters with `in: query`.'
+        : '`allowReserved` applies only to parameters whose `in` and `style` percent-encode the value, not to headers or to cookies with `style: cookie`.',
       location,
       reference,
     });
