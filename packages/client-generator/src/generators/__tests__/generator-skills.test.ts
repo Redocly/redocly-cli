@@ -75,7 +75,11 @@ describe.each(EJECTABLE)('%s ships an eject asset', (name) => {
 
   it('ships the same skill from a checkout with CRLF line endings', () => {
     // Git for Windows checks text files out with CRLF by default (`core.autocrlf=true`).
-    const source = readFileSync(join(generatorsDir, name, 'AGENTS.md'), 'utf-8');
+    // The file itself may already be CRLF, on a checkout made before `.gitattributes` set `eol=lf`.
+    const source = readFileSync(join(generatorsDir, name, 'AGENTS.md'), 'utf-8').replace(
+      /\r\n/g,
+      '\n'
+    );
     expect(ejectedSkill(source.replace(/\n/g, '\r\n'), name)).toBe(ejectedSkill(source, name));
   });
 
