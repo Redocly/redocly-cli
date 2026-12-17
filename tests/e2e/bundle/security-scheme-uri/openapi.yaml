@@ -14,6 +14,7 @@ paths:
         - '#/components/securitySchemes/sessionCookie': []
         - 'security-schemes.yaml#/partnerOAuth':
             - menu:read
+        - 'security-schemes.yaml#/auditKey': []
       responses:
         '200':
           description: Successful operation.

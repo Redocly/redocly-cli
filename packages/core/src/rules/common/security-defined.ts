@@ -76,13 +76,8 @@ export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
         }
       },
     },
-    NamedSecuritySchemes: {
-      SecurityScheme(
-        _securityScheme: Oas2SecurityScheme | Oas3SecurityScheme,
-        { key }: UserContext
-      ) {
-        referencedSchemes.set(key.toString(), { defined: true, from: [] });
-      },
+    SecurityScheme(_securityScheme: Oas2SecurityScheme | Oas3SecurityScheme, { key }: UserContext) {
+      referencedSchemes.set(key.toString(), { defined: true, from: [] });
     },
     SecurityRequirement(requirements, ctx) {
       for (const requirement of Object.keys(requirements)) {
