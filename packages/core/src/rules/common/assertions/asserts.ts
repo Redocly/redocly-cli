@@ -269,6 +269,7 @@ export const asserts: Asserts = {
     return values
       .map(
         (_val) =>
+          runOnValue(_val) &&
           !_val.match(casingRegexes[condition]) && {
             message: `${JSON.stringify(_val)} should use ${condition}`,
             location: runOnValue(value) ? baseLocation : baseLocation.child(_val).key(),

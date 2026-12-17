@@ -368,6 +368,18 @@ describe('oas3 assertions', () => {
           },
         ]);
       });
+      it('should ignore values that are not strings', () => {
+        expect(asserts.casing(1 as any, 'camelCase', assertionProperties)).toEqual([]);
+        expect(asserts.casing(['foo', 1, null] as any, 'camelCase', assertionProperties)).toEqual(
+          []
+        );
+        expect(asserts.casing(['Foo', 1] as any, 'camelCase', assertionProperties)).toEqual([
+          {
+            message: '"Foo" should use camelCase',
+            location: baseLocation.child('Foo').key(),
+          },
+        ]);
+      });
       it('value should be PascalCase', () => {
         expect(asserts.casing('TestExample', 'PascalCase', assertionProperties)).toEqual([]);
         expect(
