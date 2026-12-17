@@ -1,4 +1,6 @@
-export type SpecType = 'openapi' | 'asyncapi' | 'graphql' | 'grpc';
+export const SPEC_TYPES = ['openapi', 'asyncapi', 'graphql', 'grpc'] as const;
+
+export type SpecType = (typeof SPEC_TYPES)[number];
 
 export type BuildDocsOptions = {
   output: string;

@@ -29,7 +29,7 @@ import {
 import { redocVersion } from '../../utils/package.js';
 import { isTelemetryEnabled } from '../../utils/telemetry.js';
 import type { CommandArgs } from '../../wrapper.js';
-import type { BuildDocsArgv, SpecType } from './types.js';
+import { SPEC_TYPES, type BuildDocsArgv, type SpecType } from './types.js';
 import { getRedocOptions, getPageHTML } from './utils.js';
 
 export const handlerBuildCommand = async ({
@@ -53,28 +53,28 @@ export const handlerBuildCommand = async ({
 
   const apiRef = isAbsoluteUrl(pathToApi) ? pathToApi : resolve(pathToApi);
   const aliasConfig = config.forAlias(alias);
+  const { importPaths, ...grpcOptions } = isProtoRef(apiRef)
+    ? getRedocOptions(argv.grpc, aliasConfig, 'grpc')
+    : {};
+  const baseFolder =
+    argv.grpc === undefined && aliasConfig.configPath
+      ? dirname(resolve(aliasConfig.configPath))
+      : process.cwd();
   const { definition, specType } = await loadDefinition(
     apiRef,
     aliasConfig,
-    argv.grpc,
+    { importPaths, baseFolder },
     collectSpecData
   ).catch((error) => handleError(error, apiRef));
-  for (const optionsKey of ['openapi', 'asyncapi', 'graphql', 'grpc'] as const) {
+  for (const optionsKey of SPEC_TYPES) {
     if (optionsKey !== specType && argv[optionsKey] !== undefined) {
       logger.warn(
         `Ignoring --${optionsKey} because this API description uses --${specType} options.\n`
       );
     }
   }
-  if (argv[specType] === undefined && aliasConfig.configPath) {
-    logger.info(`Found ${aliasConfig.configPath} and using '${specType}' options\n`);
-  }
-  // The import paths are folders on this computer, so they must not get into the page.
-  const { importPaths: _importPaths, ...redocOptions } = getRedocOptions(
-    argv[specType],
-    aliasConfig,
-    specType
-  );
+  const redocOptions =
+    specType === 'grpc' ? grpcOptions : getRedocOptions(argv[specType], aliasConfig, specType);
 
   const options = {
     output: argv.o,
@@ -108,7 +108,7 @@ const unsupportedSpecNames: Partial<Record<SpecMajorVersion, string>> = {
 async function loadDefinition(
   apiRef: string,
   config: Config,
-  grpcArgv: BuildDocsArgv['grpc'],
+  { importPaths, baseFolder }: { importPaths: unknown; baseFolder: string },
   collectSpecData?: CollectSpecData
 ): Promise<{ definition: Record<string, unknown> | string; specType: SpecType }> {
   if (isGraphqlRef(apiRef)) {
@@ -120,7 +120,41 @@ async function loadDefinition(
   }
 
   if (isProtoRef(apiRef)) {
-    return loadProtoDefinition(apiRef, config, grpcArgv, collectSpecData);
+    const folders = [importPaths ?? []].flat();
+    if (!folders.every((folder): folder is string => typeof folder === 'string')) {
+      throw new HandledError(
+        `Expected grpc.importPaths to be a string or an array of strings, got: ${JSON.stringify(importPaths)}`
+      );
+    }
+    const resolver = new BaseResolver(config.resolve);
+    const source = await resolver.loadExternalRef(apiRef);
+    collectSpecData?.({ source });
+    const { loadErrors, ...reader } = createProtoReader({
+      source,
+      importPaths: folders,
+      baseFolder,
+      resolver,
+    });
+    const missing: string[] = [];
+    const definition = await parseProto({
+      ...reader,
+      onMissingImport: ({ message, searched }) =>
+        missing.push(
+          [message, ...searched.flatMap((file) => loadErrors.get(file) ?? [])].join('\n    - ')
+        ),
+      onAmbiguousImport: ({ message }) => logger.warn(`${message}\n`),
+    }).catch((error: Error) => {
+      throw new HandledError(
+        `Failed to parse API description at ${apiRef}:\n\n  - ${error.message}`
+      );
+    });
+    if (missing.length > 0) {
+      throw new HandledError(
+        `Failed to resolve the imports of ${apiRef}:\n\n  - ${missing.join('\n  - ')}\n\n` +
+          `Add the folder that contains each import to grpc.importPaths in redocly.yaml.`
+      );
+    }
+    return { definition, specType: 'grpc' };
   }
 
   const { bundle: bundleResult } = await bundle({ ref: apiRef, config, collectSpecData });
@@ -140,49 +174,4 @@ async function loadDefinition(
         `build-docs renders OpenAPI, AsyncAPI, GraphQL, and gRPC. This file is ${unsupportedSpecNames[specVersion] ?? specVersion}.`
       );
   }
-}
-
-async function loadProtoDefinition(
-  apiRef: string,
-  config: Config,
-  grpcArgv: BuildDocsArgv['grpc'],
-  collectSpecData?: CollectSpecData
-): Promise<{ definition: Record<string, unknown>; specType: SpecType }> {
-  const { importPaths } = getRedocOptions(grpcArgv, config, 'grpc');
-  const folders = [importPaths ?? []].flat();
-  if (!folders.every((folder): folder is string => typeof folder === 'string')) {
-    throw new HandledError(
-      `Expected grpc.importPaths to be a string or an array of strings, got: ${JSON.stringify(importPaths)}`
-    );
-  }
-  const resolver = new BaseResolver(config.resolve);
-  const source = await resolver.loadExternalRef(apiRef);
-  collectSpecData?.({ source });
-  const { loadErrors, ...reader } = createProtoReader({
-    source,
-    importPaths: folders,
-    baseFolder:
-      grpcArgv === undefined && config.configPath
-        ? dirname(resolve(config.configPath))
-        : process.cwd(),
-    resolver,
-  });
-  const missing: string[] = [];
-  const definition = await parseProto({
-    ...reader,
-    onMissingImport: ({ message, searched }) =>
-      missing.push(
-        [message, ...searched.flatMap((file) => loadErrors.get(file) ?? [])].join('\n    - ')
-      ),
-    onAmbiguousImport: ({ message }) => logger.warn(`${message}\n`),
-  }).catch((error: Error) => {
-    throw new HandledError(`Failed to parse API description at ${apiRef}:\n\n  - ${error.message}`);
-  });
-  if (missing.length > 0) {
-    throw new HandledError(
-      `Failed to resolve the imports of ${apiRef}:\n\n  - ${missing.join('\n  - ')}\n\n` +
-        `Add the folder that contains each import to grpc.importPaths in redocly.yaml.`
-    );
-  }
-  return { definition, specType: 'grpc' };
 }
