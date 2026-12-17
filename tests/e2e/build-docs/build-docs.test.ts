@@ -249,7 +249,7 @@ describe('build-docs', () => {
       expect(output).toContain('"path":"third_party/shop/v1/money.proto"');
     });
 
-    test('keeps the query of the entry URL', async () => {
+    test('keeps the query of the entry URL for the entry and its imports', async () => {
       const args = getParams(indexEntryPoint, ['build-docs', `${entryUrl}?ref=main`]);
       const result = await runCommandAsync('node', args, { testPath });
       await expect(cleanupPort(result)).toMatchFileSnapshot(
@@ -257,6 +257,7 @@ describe('build-docs', () => {
       );
 
       expect(requests).toContain('/protos/cafe/v1/cafe.proto?ref=main');
+      expect(requests).toContain('/protos/cafe/v1/cafe/v1/menu.proto?ref=main');
     });
 
     test('reports why the entry file did not load', async () => {
