@@ -1,7 +1,7 @@
 ---
 seo:
-  title: Redocly CLI guides
-  description: Browse how-to guides for working with Redocly CLI
+  title: Redocly CLI v2 guides
+  description: Redocly CLI v2 guides for common tasks, including linting OpenAPI, AsyncAPI, and Arazzo descriptions, writing custom rules, generating clients, and migrating.
 ---
 
 # Redocly CLI guides

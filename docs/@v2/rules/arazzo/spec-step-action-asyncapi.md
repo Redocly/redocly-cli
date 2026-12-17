@@ -1,3 +1,8 @@
+---
+seo:
+  description: Require the action field on Arazzo steps calling AsyncAPI operations and disallow it on OpenAPI or workflow steps with spec-step-action-asyncapi.
+---
+
 # spec-step-action-asyncapi
 
 A step that calls an AsyncAPI operation must have the `action` field.

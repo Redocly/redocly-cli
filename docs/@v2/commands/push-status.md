@@ -1,3 +1,9 @@
+---
+seo:
+  title: push-status command in Redocly CLI v2
+  description: Track Redocly platform deployment status, API scorecards, and link checker results with the Redocly CLI v2 push-status command.
+---
+
 # `push-status`
 
 This command is used with the Redocly platform only.
