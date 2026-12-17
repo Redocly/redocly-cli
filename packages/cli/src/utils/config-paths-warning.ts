@@ -1,37 +1,10 @@
 import { isAbsoluteUrl, isPlainObject, logger, type Config } from '@redocly/openapi-core';
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { REDOCLY_HOME_FOLDER } from './constants.js';
-
-// FIXME: remove this warning and its call in `loadAndCheckConfig` a few releases after it ships.
-
-// the configs that had the warning, one path per line: each config has it once
-const SHOWN_CONFIG_PATHS_WARNING_FILE = join(
-  homedir(),
-  REDOCLY_HOME_FOLDER,
-  'config-paths-warning'
-);
-
-export function warnOnceAboutConfigPaths(config: Config) {
-  if (!config.document || !hasRefToAnotherFolder(config)) {
+export function warnAboutConfigPaths(config: Config) {
+  if (!hasRefToAnotherFolder(config)) {
     return;
-  }
-  const configFile = config.document.source.absoluteRef;
-  try {
-    if (readFileSync(SHOWN_CONFIG_PATHS_WARNING_FILE, 'utf-8').split('\n').includes(configFile)) {
-      return;
-    }
-  } catch {
-    // no config had the warning yet
-  }
-  try {
-    mkdirSync(dirname(SHOWN_CONFIG_PATHS_WARNING_FILE), { recursive: true });
-    appendFileSync(SHOWN_CONFIG_PATHS_WARNING_FILE, `${configFile}\n`);
-  } catch {
-    // without the record, the warning shows on every run
   }
   logger.warn(
     '[WARNING] Paths in a config file included with $ref are now resolved from the folder of that file, not from the folder of the root config file.\n' +

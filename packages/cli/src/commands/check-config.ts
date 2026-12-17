@@ -15,7 +15,7 @@ import { green } from 'colorette';
 import type { Arguments } from 'yargs';
 
 import type { CommandArgv, Totals } from '../types.js';
-import { warnOnceAboutConfigPaths } from '../utils/config-paths-warning.js';
+import { warnAboutConfigPaths } from '../utils/config-paths-warning.js';
 import { getCommandNameFromArgs } from '../utils/get-command-name-from-args.js';
 
 // Every command loads and checks the config before its handler, so the `check-config` command itself has no handler.
@@ -35,7 +35,8 @@ export async function loadAndCheckConfig(
     throw new HandledError(`Failed to load the configuration file:\n\n  - ${error.message}`);
   }
 
-  warnOnceAboutConfigPaths(config);
+  // FIXME: remove this warning a few releases after it ships.
+  warnAboutConfigPaths(config);
 
   if (argv['lint-config'] === 'off' || config.document === undefined) {
     return config;
