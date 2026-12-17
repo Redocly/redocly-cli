@@ -1,5 +1,5 @@
 import { apiModel, operation, response } from '../../../__tests__/fixtures.js';
-import type { NamedSchemaModel, SchemaModel } from '../../../intermediate-representation/model.js';
+import type { NamedSchemaModel, SchemaModel } from '../../../intermediate-representation/index.js';
 import { renderZodModule, schemaToZodExpression } from '../schemas.js';
 
 /** Print a single expression by wrapping it in a throwaway const. */
@@ -381,6 +381,146 @@ describe('renderZodModule', () => {
     // No operation has a JSON body -> no validation surface.
     expect(out).not.toContain('operationSchemas');
     expect(out).not.toContain('zodValidation');
+  });
+});
+
+describe('renderZodModule — schemas that refer to themselves', () => {
+  const string: SchemaModel = { kind: 'scalar', scalar: 'string' };
+
+  it('annotates the ref of a schema to itself', () => {
+    const out = renderZodModule(
+      apiModel({
+        schemas: [
+          {
+            name: 'Category',
+            schema: {
+              kind: 'object',
+              properties: [
+                { name: 'name', schema: string, required: true },
+                {
+                  name: 'subcategories',
+                  schema: { kind: 'array', items: { kind: 'ref', name: 'Category' } },
+                  required: false,
+                },
+              ],
+            },
+          },
+        ],
+      })
+    );
+    expect(out).toContain(
+      'subcategories: z.array(z.lazy((): z.ZodType => CategorySchema)).optional()'
+    );
+  });
+
+  it('annotates only the ref that closes a cycle through other schemas', () => {
+    const out = renderZodModule(
+      apiModel({
+        schemas: [
+          {
+            name: 'Tree',
+            schema: {
+              kind: 'union',
+              members: [
+                { kind: 'ref', name: 'TreeLeaf' },
+                { kind: 'ref', name: 'TreeNode' },
+              ],
+            },
+          },
+          {
+            name: 'TreeLeaf',
+            schema: {
+              kind: 'object',
+              properties: [{ name: 'value', schema: string, required: true }],
+            },
+          },
+          {
+            name: 'TreeNode',
+            schema: {
+              kind: 'object',
+              properties: [
+                {
+                  name: 'children',
+                  schema: { kind: 'array', items: { kind: 'ref', name: 'Tree' } },
+                  required: true,
+                },
+                { name: 'first', schema: { kind: 'ref', name: 'TreeLeaf' }, required: false },
+              ],
+            },
+          },
+        ],
+      })
+    );
+    expect(out).toContain(
+      'export const TreeSchema = z.union([z.lazy(() => TreeLeafSchema), z.lazy(() => TreeNodeSchema)]);'
+    );
+    expect(out).toContain('children: z.array(z.lazy((): z.ZodType => TreeSchema))');
+    expect(out).toContain('first: z.lazy(() => TreeLeafSchema).optional()');
+  });
+
+  it('types a discriminated union member that closes a cycle so that pipe compiles', () => {
+    const literal = (value: string): SchemaModel => ({ kind: 'literal', value });
+    const out = renderZodModule(
+      apiModel({
+        schemas: [
+          {
+            name: 'Folder',
+            schema: {
+              kind: 'object',
+              properties: [
+                { name: 'kind', schema: literal('folder'), required: true },
+                {
+                  name: 'entries',
+                  schema: { kind: 'array', items: { kind: 'ref', name: 'Entry' } },
+                  required: true,
+                },
+              ],
+            },
+          },
+          {
+            name: 'File',
+            schema: {
+              kind: 'object',
+              properties: [{ name: 'kind', schema: literal('file'), required: true }],
+            },
+          },
+          {
+            name: 'Entry',
+            schema: {
+              kind: 'union',
+              members: [
+                { kind: 'ref', name: 'File' },
+                { kind: 'ref', name: 'Folder' },
+              ],
+              discriminator: {
+                propertyName: 'kind',
+                mapping: [
+                  { value: 'file', schemaName: 'File' },
+                  { value: 'folder', schemaName: 'Folder' },
+                ],
+              },
+            },
+          },
+        ],
+      })
+    );
+    expect(out).toContain('entries: z.array(z.lazy(() => EntrySchema))');
+    expect(out).toContain(
+      'export const EntrySchema = z.discriminatedUnion("kind", [' +
+        'z.looseObject({ kind: z.literal("file") }).pipe(z.lazy(() => FileSchema)), ' +
+        'z.looseObject({ kind: z.literal("folder") }).pipe(z.lazy((): z.ZodType<unknown, any> => FolderSchema))]);'
+    );
+  });
+
+  it('renders a long chain of refs without a cycle', () => {
+    const length = 20000;
+    const schemas: NamedSchemaModel[] = Array.from({ length }, (_, index) => ({
+      name: `Link${index}`,
+      schema: index === length - 1 ? string : { kind: 'ref', name: `Link${index + 1}` },
+    }));
+    const out = renderZodModule(apiModel({ schemas }));
+    expect(out).toContain('export const Link0Schema = z.lazy(() => Link1Schema);');
+    expect(out).not.toContain('z.ZodType');
   });
 });
 

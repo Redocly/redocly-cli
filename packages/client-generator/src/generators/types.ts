@@ -1,5 +1,5 @@
 import type { DateType } from '../authoring/options.js';
-import type { ApiModel, OperationModel } from '../intermediate-representation/model.js';
+import type { ApiModel, OperationModel } from '../intermediate-representation/index.js';
 import type { ModelPagination } from '../pagination.js';
 import type { GenerateClientFinding } from '../types.js';
 

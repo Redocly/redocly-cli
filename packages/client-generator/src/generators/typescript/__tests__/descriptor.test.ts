@@ -3,7 +3,7 @@ import type {
   ApiModel,
   OperationModel,
   ResponseBodyModel,
-} from '../../../intermediate-representation/model.js';
+} from '../../../intermediate-representation/index.js';
 import type { ModelPagination } from '../../../pagination.js';
 import { packageIdents, renderDescriptors } from '../descriptor.js';
 import { type EmitContext, renderOpsType } from '../operations.js';

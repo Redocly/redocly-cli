@@ -92,3 +92,54 @@ components:
       properties:
         category: { type: string, enum: [tea] }
         temperature: { type: integer }
+    # Schemas that refer to themselves, directly and through a union: the module
+    # must still pass strict tsc.
+    Category:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        subcategories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    Folder:
+      type: object
+      required: [kind, entries]
+      properties:
+        kind: { type: string, enum: [folder] }
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+    File:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [file] }
+    Entry:
+      oneOf:
+        - $ref: '#/components/schemas/File'
+        - $ref: '#/components/schemas/Folder'
+      discriminator:
+        propertyName: kind
+        mapping:
+          file: '#/components/schemas/File'
+          folder: '#/components/schemas/Folder'
+    Tree:
+      oneOf:
+        - $ref: '#/components/schemas/TreeLeaf'
+        - $ref: '#/components/schemas/TreeNode'
+    TreeLeaf:
+      type: object
+      required: [value]
+      properties:
+        value: { type: string }
+    TreeNode:
+      type: object
+      required: [children]
+      properties:
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tree'

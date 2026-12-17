@@ -215,6 +215,7 @@ Start from `generate-arazzo <openapi>` to scaffold the workflows, then refine th
 A step that leaves out `parameters` or `requestBody` takes them from the description's examples, or generates them from the schema.
 Inputs that don't match a workflow's `inputs` schema produce a warning before the workflow runs, and the workflow still runs with the inputs as given.
 Input values are checked against the same formats as `SCHEMA_CHECK`.
+The schema check fails on a response property that the schema does not describe; `--allow-additional-properties` accepts such properties.
 Add `--coverage` (experimental) to see, for every OpenAPI source description, how many of its operations, parameters, schema properties, and response codes the executed steps reached.
 With `--verbose` as well, it shows the coverage of every operation in numbers and lists what no step covered in it.
 

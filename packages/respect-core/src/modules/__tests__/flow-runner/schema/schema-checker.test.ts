@@ -141,6 +141,7 @@ describe('checkSchema', () => {
     options: {
       logger,
     },
+    $sourceDescriptions: { cats: { openapi: '3.1.0' } },
   } as unknown as TestContext;
 
   it('should check expectation from test case description', () => {
@@ -278,6 +279,7 @@ describe('checkSchema', () => {
         },
       } as unknown as StepCallContext,
       descriptionOperation: {
+        descriptionName: 'cats',
         responses: {
           '200': {
             description: 'Successful operation.',
@@ -310,13 +312,12 @@ describe('checkSchema', () => {
       "
       TYPE must be string
 
-        4 |     "title": "Invalid item",
-        5 |     "cause": {
-      > 6 |       "title": 404
-          |                ^^^ 👈🏽  type must be string
-        7 |     }
-        8 |   }
-        9 | }
+      4 |   "title": "Invalid item",
+      5 |   "cause": {
+      6 |     "title": 404
+        |              ^^^
+      7 |   }
+      8 | }
       "
     `);
   });
@@ -355,13 +356,12 @@ describe('checkSchema', () => {
       "
       TYPE must be array
 
-         7 |         {
-         8 |           "kind": "section",
-      >  9 |           "entries": "none"
-           |                      ^^^^^^ 👈🏽  type must be array
-        10 |         }
-        11 |       ]
-        12 |     }
+       7 |   {
+       8 |     "kind": "section",
+       9 |     "entries": "none"
+         |                ^^^^^^
+      10 |   }
+      11 | ]
       "
     `);
   });
@@ -380,10 +380,10 @@ describe('checkSchema', () => {
       "
       TYPE must be string
 
-        1 | {
-      > 2 |   "name": 42
-          |           ^^ 👈🏽  type must be string
-        3 | }
+      1 | {
+      2 |   "name": 42
+        |           ^^
+      3 | }
       "
     `);
   });
@@ -477,21 +477,16 @@ describe('checkSchema', () => {
       "
       TYPE must be integer
 
-        2 |   "category": "beverage",
-        3 |   "name": "Espresso",
-      > 4 |   "volume": "small"
-          |             ^^^^^^^ 👈🏽  type must be integer
-        5 | }
+      2 |   "category": "beverage",
+      3 |   "name": "Espresso",
+      4 |   "volume": "small"
+        |             ^^^^^^^
+      5 | }
       "
     `);
   });
 
-  it('should catch ajvStrict.compile error', () => {
-    // oxlint-disable-next-line typescript/no-require-imports
-    vi.spyOn(require('@redocly/ajv/dist/2020').prototype, 'compile').mockImplementationOnce(() => {
-      throw new Error('ajvStrict.compile error');
-    });
-
+  it('should report a schema that Ajv cannot compile', () => {
     const result = checkSchema({
       stepCallCtx: {
         $request: {
@@ -526,7 +521,15 @@ describe('checkSchema', () => {
         },
         $outputs: {},
       } as unknown as StepCallContext,
-      descriptionOperation,
+      descriptionOperation: {
+        ...descriptionOperation,
+        responses: {
+          '200': {
+            description: 'successful operation',
+            content: { 'application/json': { schema: { type: 'array', minItems: 'one' } } },
+          },
+        },
+      },
       ctx,
       ajvContext: { apiContext: 'response' },
     });
@@ -548,7 +551,7 @@ describe('checkSchema', () => {
         severity: 'error',
       },
       {
-        message: 'Ajv error: ajvStrict.compile error',
+        message: 'Ajv error: minItems value must be ["number"]',
         name: CHECKS.SCHEMA_CHECK,
         passed: false,
         severity: 'error',
@@ -889,6 +892,7 @@ describe('checkSchema', () => {
           },
         } as unknown as StepCallContext,
         descriptionOperation: {
+          descriptionName: 'cats',
           responses: {
             '200': {
               description: 'Menu item photo retrieved successfully.',
@@ -916,8 +920,8 @@ describe('checkSchema', () => {
         "
         MAXLENGTH must NOT have more than 2 characters
 
-        > 1 | "[Binary: 3 bytes]"
-            | ^^^^^^^^^^^^^^^^^^^ 👈🏽  maxLength must NOT have more than 2 characters
+        1 | "[Binary: 3 bytes]"
+          | ^^^^^^^^^^^^^^^^^^^
         "
       `);
     });

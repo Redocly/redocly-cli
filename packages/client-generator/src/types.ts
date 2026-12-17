@@ -1,7 +1,7 @@
 import type {
   CollectSpecData,
   Config as RedoclyConfig,
-  Oas3Definition,
+  Document,
   detectSpec,
 } from '@redocly/openapi-core';
 
@@ -183,7 +183,8 @@ export type GenerateClientResult = {
 };
 
 export type LoadResult = {
-  document: Oas3Definition;
+  /** The bundled description, with its `$ref`s kept. */
+  document: Document;
   /** The detected input spec version (e.g. 'oas2', 'oas3_0', 'oas3_1', 'oas3_2'). */
   version: ReturnType<typeof detectSpec>;
 };

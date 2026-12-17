@@ -29,7 +29,7 @@ AsyncAPI source descriptions are not supported either; if you need them, upvote 
 ## Usage
 
 ```sh
-npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--severity] [--no-secrets-masking] [--coverage]
+npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--severity] [--no-secrets-masking] [--coverage] [--allow-additional-properties]
 ```
 
 ## Options
@@ -147,6 +147,9 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   The following checks can be configured:
   - `STATUS_CODE_CHECK`: Verifies if the status code returned with API responses matches the statuses described in the provided OpenAPI description.
   - `SCHEMA_CHECK`: Verifies if the response body schema matches what is defined in the provided OpenAPI description.
+    The check also fails when the response has a property that the schema does not describe, unless the schema allows it with `additionalProperties` or `unevaluatedProperties`.
+    To accept such properties, use the `--allow-additional-properties` option.
+    For an OpenAPI 3.0 description, the check reads the schemas as JSON Schema draft 4, as the lint rules do.
     Respect also validates the `format` keyword, with the same formats as the lint rules:
 
     - date and time: `date`, `time`, `date-time`, `iso-time`, `iso-date-time`, `duration`
@@ -158,7 +161,7 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 
     `float`, `double`, `password` and `binary` accept any value, and formats that are not in this list are ignored.
     A binary response body, such as an image, is checked as a string of octets: it matches `type: string`, and `maxLength` limits its size in bytes.
-    Unlike the lint rules, the `url` format accepts any URL with a host, so a URL on `localhost` or a private host is valid.
+    The `url` format accepts any URL with a host, so a URL on `localhost` or a private host is valid.
     In OpenAPI 3.1 and 3.2, JSON Schema treats `format` as an annotation by default, so this check is stricter than plain JSON Schema validation.
 
   - `SUCCESS_CRITERIA_CHECK`: Verifies if the success criteria defined in the provided Arazzo description has been met.
@@ -249,6 +252,27 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   Add `--verbose` to see the coverage of every operation, and what no step covered in it:
 
   `npx @redocly/cli@latest respect test-file.yaml --coverage --verbose`
+
+---
+
+- --allow-additional-properties
+- boolean
+- Accepts response properties that the schema does not describe.
+  By default, `SCHEMA_CHECK` accepts only the properties that the schema describes, as the [`no-invalid-media-type-examples`](../rules/oas/no-invalid-media-type-examples.md) rule does by default.
+  A failure means that the API returns properties that its description doesn't list.
+  A schema that sets `additionalProperties` or `unevaluatedProperties` keeps its own setting.
+
+  With this option, the check follows the JSON Schema default and accepts such properties.
+  A schema that sets `additionalProperties: false` or `unevaluatedProperties: false` rejects them with or without the option.
+  The option applies to every workflow of the run.
+
+  For example, the following command accepts response properties that the schema doesn't describe:
+
+  `npx @redocly/cli@latest respect test-file.yaml --allow-additional-properties`
+
+  You can also set the option with an environment variable, as in the following example:
+
+  `REDOCLY_CLI_RESPECT_ALLOW_ADDITIONAL_PROPERTIES=true npx @redocly/cli@latest respect test-file.yaml`
 
 {% /table %}
 
