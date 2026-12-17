@@ -1,5 +1,18 @@
 # @redocly/cli
 
+## 2.94.1
+
+### Patch Changes
+
+- Updated redoc to v3.4.1.
+- Fixed an issue where the response schema check in Respect left out some errors or failed with a `Cannot read properties of null` error.
+  Updated the response schema and header checks to print each message once and to shorten a failing value that takes many lines.
+- Updated @redocly/client-generator to v0.12.5.
+- Updated @redocly/respect-core to v2.94.1.
+- Fixed the `zod` generator of the `generate-client` command.
+  The generated module passes `tsc` when a schema refers to itself, directly or through other schemas.
+  In such a schema, the property that closes the cycle is inferred as `unknown`, so `z.infer` of the schema does not match the generated client type.
+
 ## 2.94.0
 
 ### Patch Changes
