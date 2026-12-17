@@ -3,5 +3,5 @@
 '@redocly/cli': patch
 ---
 
-Fixed an issue where Respect mishandled a request body when its content type had a parameter, such as `application/json; charset=utf-8`.
-A JSON body was sent as `[object Object]` and its password fields were not masked, files in a `multipart/form-data` body were sent as text, and values inserted into an `application/x-www-form-urlencoded` string payload were not encoded.
+Fixed an issue where Respect sent a JSON request body as `[object Object]` when the request content type had a parameter, such as `application/json; charset=utf-8`.
+With such content types, Respect also sent `multipart/form-data` files as text, split `application/x-www-form-urlencoded` input values at `&`, and didn't mask passwords in the `--verbose` output.
