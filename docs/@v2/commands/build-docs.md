@@ -132,8 +132,9 @@ redocly build-docs openapi.yaml --openapi.hideDownloadButtons
 
 The command reads each `.proto` file that the entry file imports.
 It looks for an import in the folders listed in `grpc.importPaths`, next to the importing file, and then in the parent folders of the importing file.
-The paths in `grpc.importPaths` are relative to the configuration file, or to the current folder when there is no configuration file.
-For a remote entry file, they are relative to the URL of its folder.
+The paths in `grpc.importPaths` are relative to the configuration file.
+The paths in the `--grpc` option are relative to the current folder.
+For a remote entry file, both are relative to the URL of its folder.
 
 ```yaml Configuration file
 grpc:

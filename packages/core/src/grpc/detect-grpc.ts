@@ -1,5 +1,5 @@
-import { isAbsoluteUrl } from '../ref-utils.js';
+import { hasFileExtension } from '../utils/has-file-extension.js';
 
 export function isProtoRef(ref: string): boolean {
-  return /\.proto$/i.test(isAbsoluteUrl(ref) && URL.canParse(ref) ? new URL(ref).pathname : ref);
+  return hasFileExtension(ref, ['.proto']);
 }

@@ -40,11 +40,7 @@ export function getRedocOptions(
   specType: SpecType
 ): Record<string, unknown> {
   if (specOptions === undefined) {
-    if (config?.configPath) {
-      logger.info(`Found ${config.configPath} and using '${specType}' options\n`);
-      return config.resolvedConfig[specType] ?? {};
-    }
-    return {};
+    return config.resolvedConfig[specType] ?? {};
   }
 
   const options =

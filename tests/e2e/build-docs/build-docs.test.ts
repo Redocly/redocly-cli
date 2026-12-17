@@ -130,6 +130,19 @@ describe('build-docs', () => {
       const output = readFileSync(join(testPath, 'redoc-static.html'), 'utf8');
       expect(output).toContain('type Query');
     });
+
+    test('loads a schema whose URL has a query', async () => {
+      const args = getParams(indexEntryPoint, [
+        'build-docs',
+        `${schemaUrl}?ref=main`,
+        '--graphql={"info":{"title":"Cafe GraphQL API"}}',
+      ]);
+      const result = await runCommandAsync('node', args, { testPath });
+      await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'query-snapshot.txt'));
+
+      const output = readFileSync(join(testPath, 'redoc-static.html'), 'utf8');
+      expect(output).toContain('<title>Cafe GraphQL API</title>');
+    });
   });
 
   test('build docs for a gRPC description using the grpc config options', async () => {
@@ -164,8 +177,22 @@ describe('build-docs', () => {
       '--grpc={"importPaths":{"a":"third_party"}}',
     ]);
     const result = getCommandOutput(args, { testPath });
-    expect(result).toContain(
-      'Expected grpc.importPaths to be a string or an array of strings, got: {"a":"third_party"}'
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(
+      join(testPath, 'invalid-import-paths-snapshot.txt')
+    );
+  });
+
+  test('resolves --grpc.importPaths from the current folder when --config is in another folder', async () => {
+    const testPath = join(folderPath, 'grpc-build-docs', 'protos');
+    const args = getParams(indexEntryPoint, [
+      'build-docs',
+      'cafe/v1/cafe.proto',
+      '--config=../redocly.yaml',
+      '--grpc.importPaths=../third_party',
+    ]);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(
+      join(folderPath, 'grpc-build-docs', 'import-paths-option-snapshot.txt')
     );
   });
 
@@ -174,6 +201,8 @@ describe('build-docs', () => {
     let server: Server;
     let entryUrl: string;
     const requests: string[] = [];
+    const cleanupPort = (output: string) =>
+      cleanupOutput(output).replaceAll(new URL(entryUrl).host, '127.0.0.1:<port>');
 
     beforeAll(async () => {
       const files = new Map(
@@ -217,7 +246,10 @@ describe('build-docs', () => {
 
     test('keeps the query of the entry URL', async () => {
       const args = getParams(indexEntryPoint, ['build-docs', `${entryUrl}?ref=main`]);
-      await runCommandAsync('node', args, { testPath });
+      const result = await runCommandAsync('node', args, { testPath });
+      await expect(cleanupPort(result)).toMatchFileSnapshot(
+        join(testPath, 'missing-import-snapshot.txt')
+      );
 
       expect(requests).toContain('/protos/cafe/v1/cafe.proto?ref=main');
     });
@@ -226,8 +258,9 @@ describe('build-docs', () => {
       const privateUrl = entryUrl.replace('/protos/', '/private/');
       const args = getParams(indexEntryPoint, ['build-docs', privateUrl]);
       const result = await runCommandAsync('node', args, { testPath });
-
-      expect(result).toContain(`Failed to load ${privateUrl}: 403 Forbidden`);
+      await expect(cleanupPort(result)).toMatchFileSnapshot(
+        join(testPath, 'entry-error-snapshot.txt')
+      );
     });
 
     test('continues the import search after a load error', async () => {
@@ -237,8 +270,9 @@ describe('build-docs', () => {
         '--grpc={"importPaths":["../../../private","../../../third_party"]}',
       ]);
       const result = await runCommandAsync('node', args, { testPath });
-
-      expect(result).toContain('bundled successfully');
+      await expect(cleanupPort(result)).toMatchFileSnapshot(
+        join(testPath, 'continued-search-snapshot.txt')
+      );
     });
 
     test('reports why an import did not load when no import path has it', async () => {
@@ -248,9 +282,8 @@ describe('build-docs', () => {
         '--grpc.importPaths=../../../private',
       ]);
       const result = await runCommandAsync('node', args, { testPath });
-
-      expect(result).toContain(
-        `Failed to load ${new URL('/private/shop/v1/money.proto', entryUrl).href}: 403 Forbidden`
+      await expect(cleanupPort(result)).toMatchFileSnapshot(
+        join(testPath, 'import-error-snapshot.txt')
       );
     });
   });

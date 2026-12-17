@@ -3,6 +3,7 @@ import {
   bundle,
   type CollectSpecData,
   type Config,
+  createProtoReader,
   detectSpec,
   getMajorSpecVersion,
   HandledError,
@@ -10,12 +11,11 @@ import {
   isGraphqlRef,
   isProtoRef,
   logger,
-  ResolveError,
   type SpecMajorVersion,
 } from '@redocly/openapi-core';
 import { cyan } from 'colorette';
 import { writeFileSync } from 'node:fs';
-import * as path from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { convertSwagger2OpenAPI, parseProto } from 'redoc';
 
@@ -51,15 +51,13 @@ export const handlerBuildCommand = async ({
 
   const [{ path: pathToApi, alias }] = await getFallbackApisOrExit([argv.api], config);
 
-  const apiRef = isAbsoluteUrl(pathToApi) ? pathToApi : path.resolve(pathToApi);
+  const apiRef = isAbsoluteUrl(pathToApi) ? pathToApi : resolve(pathToApi);
   const aliasConfig = config.forAlias(alias);
-  const grpcOptions = isProtoRef(apiRef)
-    ? getRedocOptions(argv.grpc, aliasConfig, 'grpc')
-    : undefined;
-  const { definition, specType } = await (
-    grpcOptions
-      ? loadProtoDefinition(apiRef, grpcOptions.importPaths, aliasConfig, collectSpecData)
-      : loadDefinition(apiRef, aliasConfig, collectSpecData)
+  const { definition, specType } = await loadDefinition(
+    apiRef,
+    aliasConfig,
+    argv.grpc,
+    collectSpecData
   ).catch((error) => handleError(error, apiRef));
   for (const optionsKey of ['openapi', 'asyncapi', 'graphql', 'grpc'] as const) {
     if (optionsKey !== specType && argv[optionsKey] !== undefined) {
@@ -68,8 +66,15 @@ export const handlerBuildCommand = async ({
       );
     }
   }
-  const { importPaths: _importPaths, ...redocOptions } =
-    grpcOptions ?? getRedocOptions(argv[specType], aliasConfig, specType);
+  if (argv[specType] === undefined && aliasConfig.configPath) {
+    logger.info(`Found ${aliasConfig.configPath} and using '${specType}' options\n`);
+  }
+  // The import paths are folders on this computer, so they must not get into the page.
+  const { importPaths: _importPaths, ...redocOptions } = getRedocOptions(
+    argv[specType],
+    aliasConfig,
+    specType
+  );
 
   const options = {
     output: argv.o,
@@ -103,6 +108,7 @@ const unsupportedSpecNames: Partial<Record<SpecMajorVersion, string>> = {
 async function loadDefinition(
   apiRef: string,
   config: Config,
+  grpcArgv: BuildDocsArgv['grpc'],
   collectSpecData?: CollectSpecData
 ): Promise<{ definition: Record<string, unknown> | string; specType: SpecType }> {
   if (isGraphqlRef(apiRef)) {
@@ -111,6 +117,10 @@ async function loadDefinition(
     const definition = resolver.parseDocument(source, true).parsed as string;
     collectSpecData?.({ source });
     return { definition, specType: 'graphql' };
+  }
+
+  if (isProtoRef(apiRef)) {
+    return loadProtoDefinition(apiRef, config, grpcArgv, collectSpecData);
   }
 
   const { bundle: bundleResult } = await bundle({ ref: apiRef, config, collectSpecData });
@@ -134,51 +144,39 @@ async function loadDefinition(
 
 async function loadProtoDefinition(
   apiRef: string,
-  importPaths: unknown,
   config: Config,
+  grpcArgv: BuildDocsArgv['grpc'],
   collectSpecData?: CollectSpecData
 ): Promise<{ definition: Record<string, unknown>; specType: SpecType }> {
+  const { importPaths } = getRedocOptions(grpcArgv, config, 'grpc');
   const folders = [importPaths ?? []].flat();
   if (!folders.every((folder): folder is string => typeof folder === 'string')) {
     throw new HandledError(
       `Expected grpc.importPaths to be a string or an array of strings, got: ${JSON.stringify(importPaths)}`
     );
   }
-  const layout = protoLayout(apiRef, folders, config.configPath);
   const resolver = new BaseResolver(config.resolve);
+  const source = await resolver.loadExternalRef(apiRef);
+  collectSpecData?.({ source });
+  const { loadErrors, ...reader } = createProtoReader({
+    source,
+    importPaths: folders,
+    baseFolder:
+      grpcArgv === undefined && config.configPath
+        ? dirname(resolve(config.configPath))
+        : process.cwd(),
+    resolver,
+  });
   const missing: string[] = [];
-  const loadErrors = new Map<string, string>();
   const definition = await parseProto({
-    entry: layout.entry,
-    importPaths: [...layout.importPaths, ''],
-    read: async (file) => {
-      if (file === layout.entry) {
-        const source = await resolver.loadExternalRef(apiRef);
-        collectSpecData?.({ source });
-        return source.body;
-      }
-      const ref = isAbsoluteUrl(layout.root)
-        ? new URL(file, layout.root).href
-        : path.join(layout.root, file);
-      return resolver.loadExternalRef(ref).then(
-        (source) => source.body,
-        (error: ResolveError) => {
-          if ((error.originalError as NodeJS.ErrnoException).code !== 'ENOENT') {
-            loadErrors.set(file, error.message);
-          }
-          return undefined;
-        }
-      );
-    },
+    ...reader,
     onMissingImport: ({ message, searched }) =>
       missing.push(
         [message, ...searched.flatMap((file) => loadErrors.get(file) ?? [])].join('\n    - ')
       ),
     onAmbiguousImport: ({ message }) => logger.warn(`${message}\n`),
   }).catch((error: Error) => {
-    throw error instanceof ResolveError
-      ? error
-      : new HandledError(`Failed to parse API description at ${apiRef}:\n\n  - ${error.message}`);
+    throw new HandledError(`Failed to parse API description at ${apiRef}:\n\n  - ${error.message}`);
   });
   if (missing.length > 0) {
     throw new HandledError(
@@ -187,40 +185,4 @@ async function loadProtoDefinition(
     );
   }
   return { definition, specType: 'grpc' };
-}
-
-function protoLayout(
-  apiRef: string,
-  importPaths: string[],
-  configPath?: string
-): { root: string; entry: string; importPaths: string[] } {
-  const url = isAbsoluteUrl(apiRef) ? new URL(apiRef) : undefined;
-  const paths = url ? path.posix : path;
-  const entry = url ? url.pathname : apiRef;
-  const base = url
-    ? path.posix.dirname(url.pathname)
-    : configPath
-      ? path.dirname(path.resolve(configPath))
-      : process.cwd();
-  const folders = [
-    paths.dirname(entry),
-    ...importPaths.map((folder) => paths.resolve(base, folder)),
-  ];
-  let root = base;
-  while (folders.some((folder) => isOutside(paths, root, folder)) && paths.dirname(root) !== root) {
-    root = paths.dirname(root);
-  }
-  const fromRoot = (target: string) => paths.relative(root, target).split(paths.sep).join('/');
-  return {
-    root: url ? new URL(path.posix.join(root, '/'), url).href : root,
-    entry: fromRoot(entry),
-    importPaths: folders.slice(1).map(fromRoot),
-  };
-}
-
-function isOutside(paths: typeof path, folder: string, target: string): boolean {
-  const fromFolder = paths.relative(folder, target);
-  return (
-    fromFolder === '..' || fromFolder.startsWith(`..${paths.sep}`) || paths.isAbsolute(fromFolder)
-  );
 }
