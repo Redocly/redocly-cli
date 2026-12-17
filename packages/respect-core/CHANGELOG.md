@@ -1,5 +1,19 @@
 # @redocly/respect-core
 
+## 2.95.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.95.0.
+
+## 2.94.1
+
+### Patch Changes
+
+- Fixed an issue where the response schema check in Respect left out some errors or failed with a `Cannot read properties of null` error.
+  Updated the response schema and header checks to print each message once and to shorten a failing value that takes many lines.
+- Updated @redocly/openapi-core to v2.94.1.
+
 ## 2.94.0
 
 ### Patch Changes

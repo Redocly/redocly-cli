@@ -265,6 +265,92 @@ describe('renderZodModule', () => {
   });
 });
 
+describe('renderZodModule — schemas that refer to themselves', () => {
+  const string: SchemaModel = { kind: 'scalar', scalar: 'string' };
+
+  it('annotates the ref of a schema to itself', () => {
+    const out = renderZodModule(
+      apiModel({
+        schemas: [
+          {
+            name: 'Category',
+            schema: {
+              kind: 'object',
+              properties: [
+                { name: 'name', schema: string, required: true },
+                {
+                  name: 'subcategories',
+                  schema: { kind: 'array', items: { kind: 'ref', name: 'Category' } },
+                  required: false,
+                },
+              ],
+            },
+          },
+        ],
+      })
+    );
+    expect(out).toContain(
+      'subcategories: z.array(z.lazy((): z.ZodType => CategorySchema)).optional()'
+    );
+  });
+
+  it('annotates only the ref that closes a cycle through other schemas', () => {
+    const out = renderZodModule(
+      apiModel({
+        schemas: [
+          {
+            name: 'Tree',
+            schema: {
+              kind: 'union',
+              members: [
+                { kind: 'ref', name: 'TreeLeaf' },
+                { kind: 'ref', name: 'TreeNode' },
+              ],
+            },
+          },
+          {
+            name: 'TreeLeaf',
+            schema: {
+              kind: 'object',
+              properties: [{ name: 'value', schema: string, required: true }],
+            },
+          },
+          {
+            name: 'TreeNode',
+            schema: {
+              kind: 'object',
+              properties: [
+                {
+                  name: 'children',
+                  schema: { kind: 'array', items: { kind: 'ref', name: 'Tree' } },
+                  required: true,
+                },
+                { name: 'first', schema: { kind: 'ref', name: 'TreeLeaf' }, required: false },
+              ],
+            },
+          },
+        ],
+      })
+    );
+    expect(out).toContain(
+      'export const TreeSchema = z.union([z.lazy(() => TreeLeafSchema), z.lazy(() => TreeNodeSchema)]);'
+    );
+    expect(out).toContain('children: z.array(z.lazy((): z.ZodType => TreeSchema))');
+    expect(out).toContain('first: z.lazy(() => TreeLeafSchema).optional()');
+  });
+
+  it('renders a long chain of refs without a cycle', () => {
+    const length = 20000;
+    const schemas: NamedSchemaModel[] = Array.from({ length }, (_, index) => ({
+      name: `Link${index}`,
+      schema: index === length - 1 ? string : { kind: 'ref', name: `Link${index + 1}` },
+    }));
+    const out = renderZodModule(apiModel({ schemas }));
+    expect(out).toContain('export const Link0Schema = z.lazy(() => Link1Schema);');
+    expect(out).not.toContain('z.ZodType');
+  });
+});
+
 describe('renderZodModule — operation validation surface', () => {
   const model = (op: Parameters<typeof operation>[0]) =>
     apiModel({ services: [{ name: 'Default', operations: [operation(op)] }] });

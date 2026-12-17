@@ -3,7 +3,7 @@ import { red, gray, underline, blue, yellow } from 'colorette';
 
 import type { Step, WorkflowExecutionResult } from '../../types.js';
 import { CHECKS } from '../checks/index.js';
-import { indent, removeExtraIndentation, RESET_ESCAPE_CODE } from './helpers.js';
+import { indent, RESET_ESCAPE_CODE } from './helpers.js';
 
 function flattenNestedSteps(steps: (Step | WorkflowExecutionResult)[]): Step[] {
   return steps.flatMap((step) => {
@@ -53,7 +53,7 @@ export function displayErrors(workflows: WorkflowExecutionResult[], logger: Logg
         ].includes(name);
         const messageToDisplay = showRespectInnerErrorMessage
           ? indent(`Reason: ${message}`, 4)
-          : indent(`${removeExtraIndentation(message)}${RESET_ESCAPE_CODE}\n`, 6);
+          : indent(`${message ?? ''}${RESET_ESCAPE_CODE}\n`, 6);
 
         logger.printNewLine();
 
