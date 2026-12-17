@@ -20,6 +20,10 @@ A standalone `<stem>.zod.ts`: one `export const <Name>Schema` per named IR schem
 - **Output-mode-agnostic:** one module beside the client whatever the sdk's layout.
 - **Emits nothing** when the model has neither named schemas nor JSON operation bodies —
   an empty file is worse than no file.
+- **The module passes strict `tsc`, also for schemas that refer to themselves.** tsc cannot
+  infer the type of a const that refers to itself through `z.lazy`, so a ref that closes a
+  cycle is emitted as `z.lazy((): z.ZodType => <Name>Schema)`. Only that ref loses its
+  inferred type; validation is unchanged.
 - Validation is opt-in at runtime (`use(zodValidation())`), never automatic.
 - **Only ERASABLE TypeScript.** The module must run under `node --experimental-strip-types`
   with no build step, so nothing that needs a transform is emitted: no `enum`, no
