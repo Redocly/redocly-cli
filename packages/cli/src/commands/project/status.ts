@@ -14,8 +14,7 @@ import {
   apiFailure,
   failure,
   formatBuildError,
-  gitFailed,
-  invalidProject,
+  invalidProjectMessage,
   parseProject,
   projectField,
   readMode,
@@ -75,7 +74,7 @@ async function readStatus(
 ): Promise<StatusOutput> {
   const projectRef = argv.project === undefined ? undefined : parseProject(argv.project);
   if (argv.project !== undefined && !projectRef) {
-    return invalidProject(argv.project);
+    return failure('INVALID_ARGUMENTS', invalidProjectMessage(argv.project));
   }
   const inputPath = argv.path ?? '.';
   const input = resolveInput(inputPath, config);
@@ -83,8 +82,8 @@ async function readStatus(
     return failure('INVALID_ARGUMENTS', `${inputPath} does not exist.`);
   }
   const mode = await readMode(input.folder);
-  if (!mode) {
-    return gitFailed(input.folder);
+  if (typeof mode !== 'string') {
+    return mode;
   }
 
   const platformUrl = getPlatformUrl(config);
@@ -105,7 +104,7 @@ async function readStatus(
     canPublishProd: false,
   };
 
-  if (mode === 'git' || !projectRef) {
+  if (!projectRef) {
     return { ...localStatus, publishState: 'unpublished' };
   }
   if (!credentials) {

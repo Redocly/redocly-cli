@@ -1,5 +1,5 @@
 import { pause } from '@redocly/openapi-core';
-import { brotliCompressSync } from 'node:zlib';
+import { brotliCompressSync, constants } from 'node:zlib';
 
 import {
   PlatformApiClient,
@@ -15,6 +15,8 @@ import { retryUntilConditionMet } from './utils/retry-until-condition-met.js';
 const CREATE_ATTEMPTS = 3;
 const POLL_INTERVAL_MS = 3000;
 const WAIT_TIMEOUT_MS = 10 * 60 * 1000;
+// The default quality, 11, takes seconds for each megabyte.
+const BROTLI_OPTIONS = { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } };
 
 export type PublishClientOptions = PlatformCredentials & {
   platformUrl: string;
@@ -23,7 +25,8 @@ export type PublishClientOptions = PlatformCredentials & {
 
 export type PublishFile = {
   path: string;
-  content: Buffer;
+  // Called once for each file, so that only the compressed content stays in memory.
+  read: () => Buffer;
 };
 
 // `organization` and `project` may be ids or slugs. Works with a session and with an API key.
@@ -47,7 +50,7 @@ export async function createPublish({
   const publishes = createApi(options, 'project publish');
   const compressedFiles = files.map((file) => ({
     path: file.path,
-    content: brotliCompressSync(file.content),
+    content: new Blob([brotliCompressSync(file.read(), BROTLI_OPTIONS)]),
   }));
 
   for (let attempt = 1; ; attempt++) {
@@ -66,7 +69,8 @@ export async function createPublish({
   }
 }
 
-// Polls every 3 seconds until the publish is not `building`. After 10 minutes, resolves with the
+// Polls every 3 seconds until the publish is not `building`. After a `503`, a `429` or a lost
+// connection, also waits for `Retry-After` and polls again. After 10 minutes, resolves with the
 // publish that is still `building`.
 export async function waitForPublish({
   organization,
@@ -76,9 +80,22 @@ export async function waitForPublish({
 }: PublishClientOptions & HostedProject & { publish: PublishResponse }) {
   const publishes = createApi(options, 'project publish');
   const startTime = Date.now();
+  let lastPublish = publish;
 
   return retryUntilConditionMet({
-    operation: () => publishes.get(organization, project, publish.id),
+    operation: async () => {
+      try {
+        lastPublish = await publishes.get(organization, project, publish.id);
+      } catch (error) {
+        const isThrottled =
+          error instanceof PlatformApiError && (error.status === 429 || error.status === 503);
+        if (!(isThrottled || error instanceof PlatformConnectionError)) {
+          throw error;
+        }
+        await pause((isThrottled ? (error.details.retryAfterSeconds ?? 0) : 0) * 1000);
+      }
+      return lastPublish;
+    },
     // The condition ends the wait at the timeout, so a timeout is a result and not an error.
     condition: (result) =>
       result.status !== 'building' || Date.now() - startTime >= WAIT_TIMEOUT_MS,

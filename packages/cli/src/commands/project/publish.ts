@@ -1,7 +1,12 @@
 import {
   AbortFlowError,
+  BaseResolver,
   bundle,
+  detectSpec,
+  formatProblems,
+  getTotals,
   logger,
+  pluralize,
   type Config,
   type Oas3Definition,
 } from '@redocly/openapi-core';
@@ -23,15 +28,19 @@ import { homedir } from 'node:os';
 import * as path from 'node:path';
 
 import type { Entrypoint } from '../../types.js';
-import { dumpBundle, formatPath, sortTopLevelKeys } from '../../utils/miscellaneous.js';
+import {
+  dumpBundle,
+  formatPath,
+  getAliasOverlays,
+  sortTopLevelKeys,
+} from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
 import {
   apiFailure,
   failure,
   findRepositoryRoot,
   formatBuildError,
-  gitFailed,
-  invalidProject,
+  invalidProjectMessage,
   loginRequired,
   parseProject,
   projectField,
@@ -134,7 +143,7 @@ async function publish(
   }
   const projectRef = parseProject(argv.project);
   if (!projectRef) {
-    return invalidProject(argv.project);
+    return failure('INVALID_ARGUMENTS', invalidProjectMessage(argv.project));
   }
 
   const inputPath = argv.path ?? '.';
@@ -152,8 +161,8 @@ async function publish(
     );
   }
   const mode = await readMode(input.folder);
-  if (!mode) {
-    return gitFailed(input.folder);
+  if (typeof mode !== 'string') {
+    return mode;
   }
   if (mode === 'git') {
     return failure(
@@ -180,6 +189,7 @@ async function publish(
   }
 
   const options = { platformUrl, version, ...credentials };
+  let result: PublishResponse | undefined;
   try {
     const status = await getProjectStatus({
       ...options,
@@ -189,7 +199,7 @@ async function publish(
     const ids = { organization: status.organizationId, project: status.projectId };
 
     logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
-    let result = await createPublish({ ...options, ...ids, files: upload.files });
+    result = await createPublish({ ...options, ...ids, files: upload.files });
     if (argv.wait) {
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
       result = await waitForPublish({ ...options, ...ids, publish: result });
@@ -210,27 +220,53 @@ async function publish(
     if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
       throw error;
     }
-    return apiFailure(error, credentials, platformUrl);
+    return {
+      ...apiFailure(error, credentials, platformUrl),
+      publishId: result?.id,
+      commitSha: result?.commitSha,
+    };
   }
 }
 
 async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Failure> {
   const bundleFailure = (message: string) =>
     failure('BUNDLE_FAILED', `${formatPath(api.path)} does not bundle: ${message}`);
-  const result = await bundle({ ref: api.path, config: config.forAlias(api.alias) }).catch(
-    (error: Error) => error
-  );
+  const aliasConfig = config.forAlias(api.alias);
+  const externalRefResolver = new BaseResolver(aliasConfig.resolve);
+  const document = await externalRefResolver.resolveDocument(null, api.path, true);
+  if (document instanceof Error) {
+    return bundleFailure(document.message);
+  }
+  try {
+    detectSpec(document.parsed);
+  } catch {
+    return failure(
+      'BUNDLE_FAILED',
+      `${formatPath(api.path)} is not an OpenAPI, AsyncAPI or Arazzo description. To publish a docs folder, give the path of the folder.`
+    );
+  }
+
+  const result = await bundle({
+    doc: document,
+    externalRefResolver,
+    config: aliasConfig,
+    overlays: getAliasOverlays(aliasConfig),
+  }).catch((error: Error) => error);
   if (result instanceof Error) {
     return bundleFailure(result.message);
   }
-  const errors = result.problems.filter((problem) => problem.severity === 'error');
-  if (errors.length > 0) {
-    return bundleFailure(errors.map((problem) => problem.message).join(' '));
+  const totals = getTotals(result.problems);
+  // Not `lint`, so the problems go to stderr and `--format json` keeps one object on stdout.
+  formatProblems(result.problems, { totals });
+  if (totals.errors > 0) {
+    return bundleFailure(
+      `${totals.errors} ${pluralize('error', totals.errors)}, printed above with their locations.`
+    );
   }
   // `sortTopLevelKeys` takes every kind of API description; the cast only satisfies its parameter type.
   const content = dumpBundle(sortTopLevelKeys(result.bundle.parsed as Oas3Definition), 'yaml');
 
-  return { files: [{ path: BUNDLED_API_FILE, content: Buffer.from(content) }], skipped: [] };
+  return { files: [{ path: BUNDLED_API_FILE, read: () => Buffer.from(content) }], skipped: [] };
 }
 
 // Leaves out what the `.gitignore` files exclude, from the repository root down, and NEVER_PUBLISHED.
@@ -269,7 +305,7 @@ function readFolder(folder: string): Upload {
   }
 
   return {
-    files: files.map((file) => ({ path: file, content: readFileSync(path.join(folder, file)) })),
+    files: files.map((file) => ({ path: file, read: () => readFileSync(path.join(folder, file)) })),
     skipped,
   };
 }

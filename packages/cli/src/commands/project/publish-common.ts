@@ -1,4 +1,4 @@
-import type { Config } from '@redocly/openapi-core';
+import { isAbsoluteUrl, type Config } from '@redocly/openapi-core';
 import {
   parseProjectGitUrl,
   PlatformApiError,
@@ -59,13 +59,12 @@ export type ProjectField = {
   repositoryUrl?: string;
 };
 
-export type PublishInput = {
-  kind: 'folder' | 'file' | 'alias';
-  folder: string;
-  api?: Entrypoint;
-};
+export type PublishInput =
+  | { kind: 'folder'; folder: string; api?: undefined }
+  // No `folder` for an alias with a URL root.
+  | { kind: 'file' | 'alias'; folder?: string; api: Entrypoint };
 
-const STATUS_CODES: Partial<Record<number, ErrorCode>> = {
+const CODES_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   400: 'INVALID_ARGUMENTS',
   403: 'NOT_ALLOWED',
   404: 'PROJECT_NOT_FOUND',
@@ -88,18 +87,19 @@ export function parseProject(value: string) {
   return { organization, project };
 }
 
-export function invalidProject(value: string): Failure {
-  return failure(
-    'INVALID_ARGUMENTS',
-    `Specify the project as \`<organization>/<project>\`, for example \`acme/developer-portal\`. Got: \`${value}\`.`
-  );
+export function invalidProjectMessage(value: string) {
+  return `Specify the project as \`<organization>/<project>\`, for example \`acme/developer-portal\`. Got: \`${value}\`.`;
 }
 
 // Undefined when the path does not exist.
 export function resolveInput(inputPath: string, config: Config): PublishInput | undefined {
   if (config.resolvedConfig.apis?.[inputPath]) {
     const api = getAliasOrPath(config, inputPath);
-    return { kind: 'alias', folder: path.dirname(api.path), api };
+    return {
+      kind: 'alias',
+      folder: isAbsoluteUrl(api.path) ? undefined : path.dirname(api.path),
+      api,
+    };
   }
   if (!existsSync(inputPath)) {
     return undefined;
@@ -115,9 +115,10 @@ export function resolveInput(inputPath: string, config: Config): PublishInput | 
   return { kind: 'folder', folder: realpathSync(inputPath) };
 }
 
-// `git` for a clone of a Redocly project; undefined when Git is missing or cannot read the folder.
-export async function readMode(folder: string): Promise<'git' | 'folder' | undefined> {
-  if (!findRepositoryRoot(folder)) {
+// `git` for a clone of a Redocly project, otherwise `folder`, also with no folder; `GIT_FAILED` when
+// Git is missing or cannot read the folder.
+export async function readMode(folder: string | undefined): Promise<'git' | 'folder' | Failure> {
+  if (!folder || !findRepositoryRoot(folder)) {
     return 'folder';
   }
 
@@ -126,13 +127,13 @@ export async function readMode(folder: string): Promise<'git' | 'folder' | undef
   }).catch(() => undefined);
   // Git exits 2 when the repository has no `origin` remote.
   if (!origin || ![0, 2].includes(origin.code)) {
-    return undefined;
+    return gitFailed(folder);
   }
 
   return origin.code === 0 && parseProjectGitUrl(origin.output) ? 'git' : 'folder';
 }
 
-export function gitFailed(folder: string): Failure {
+function gitFailed(folder: string): Failure {
   return failure(
     'GIT_FAILED',
     `Git could not read ${folder}. Run \`git status\` there to see why.`
@@ -168,7 +169,7 @@ export function apiFailure(
   return {
     ok: false,
     error: {
-      code: code ?? STATUS_CODES[error.status] ?? 'SERVER_ERROR',
+      code: code ?? CODES_BY_STATUS[error.status] ?? 'SERVER_ERROR',
       message: error.message,
       retryAfterSeconds,
     },

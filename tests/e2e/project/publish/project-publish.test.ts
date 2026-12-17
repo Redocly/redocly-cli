@@ -24,10 +24,13 @@ const API_KEY = 'sk_test-api-key';
 type RecordedRequest = {
   method: string;
   url: string;
+  receivedAt: number;
   userAgent?: string;
   contentType?: string;
   body: Buffer;
 };
+
+type Answer = { status: number; body: unknown; headers?: Record<string, string> };
 
 let server: Server;
 let platformUrl: string;
@@ -36,6 +39,8 @@ let workspace: string;
 let requests: RecordedRequest[];
 // The answer to `GET <PUBLISH_PATH>`.
 let polledPublish: Record<string, unknown>;
+// The answers to the first polls, before `polledPublish`.
+let pollAnswers: Answer[];
 
 function publish(fields: Record<string, unknown> = {}) {
   return {
@@ -50,7 +55,7 @@ function publish(fields: Record<string, unknown> = {}) {
   };
 }
 
-function answer(method: string, path: string): { status: number; body: unknown } {
+function answer(method: string, path: string): Answer {
   if (method === 'GET' && path === STATUS_PATH) {
     return {
       status: 200,
@@ -72,7 +77,7 @@ function answer(method: string, path: string): { status: number; body: unknown }
     return { status: 201, body: publish() };
   }
   if (method === 'GET' && path === PUBLISH_PATH) {
-    return { status: 200, body: polledPublish };
+    return pollAnswers.shift() ?? { status: 200, body: polledPublish };
   }
   return { status: 404, body: { title: 'Not Found' } };
 }
@@ -88,13 +93,14 @@ beforeAll(async () => {
     requests.push({
       method,
       url,
+      receivedAt: Date.now(),
       userAgent: request.headers['user-agent'],
       contentType: request.headers['content-type'],
       body: Buffer.concat(chunks),
     });
 
-    const { status, body } = answer(method, new URL(url, platformUrl).pathname);
-    response.writeHead(status, { 'content-type': 'application/json' });
+    const { status, body, headers } = answer(method, new URL(url, platformUrl).pathname);
+    response.writeHead(status, { 'content-type': 'application/json', ...headers });
     response.end(JSON.stringify(body));
   });
   // Refuses the tunnel that the telemetry asks a proxy for, so the tests send no usage data.
@@ -111,6 +117,7 @@ afterAll(() => {
 
 beforeEach(() => {
   requests = [];
+  pollAnswers = [];
   polledPublish = publish({ status: 'succeeded', buildUrl: BUILD_URL });
   home = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-home-')));
   workspace = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-')));
@@ -245,6 +252,86 @@ describe('project publish', () => {
     expect(await uploadedFiles()).toMatchSnapshot();
   });
 
+  test('applies the overlays of an API alias, as bundle does', async () => {
+    writeFiles(workspace, {
+      'redocly.yaml': outdent`
+        residency: ${platformUrl}
+        apis:
+          main:
+            root: openapi.yaml
+            overlays:
+              - title.overlay.yaml
+      `,
+      'openapi.yaml': outdent`
+        openapi: 3.1.0
+        info:
+          title: Cafe
+          version: 1.0.0
+        paths: {}
+      `,
+      'title.overlay.yaml': outdent`
+        overlay: 1.0.0
+        info:
+          title: Public title
+          version: 1.0.0
+        actions:
+          - target: $.info
+            update:
+              title: Cafe API
+      `,
+    });
+
+    await runCli(['project', 'publish', 'main', '--project', 'acme/docs', '--prod']);
+
+    expect((await uploadedFiles())['index.yaml']).toContain('title: Cafe API');
+  });
+
+  test('prints each problem of an API description that does not bundle', async () => {
+    writeFiles(workspace, {
+      'openapi.yaml': outdent`
+        openapi: 3.1.0
+        info:
+          title: Cafe
+          version: 1.0.0
+        paths:
+          /menu:
+            $ref: ./menu.yaml
+          /orders:
+            $ref: ./orders.yaml
+      `,
+    });
+
+    const output = await runCli([
+      'project',
+      'publish',
+      'openapi.yaml',
+      '--project',
+      'acme/docs',
+      '--prod',
+      '--format',
+      'json',
+    ]);
+
+    expect(output.replaceAll(workspace, '<workspace>')).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
+  test('refuses a file that is not an API description', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+
+    const output = await runCli([
+      'project',
+      'publish',
+      'index.md',
+      '--project',
+      'acme/docs',
+      '--prod',
+    ]);
+
+    expect(output).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
   test('with --wait, gives the build errors of a failed build', async () => {
     writeFiles(workspace, { 'index.md': '# Cafe\n' });
     polledPublish = publish({
@@ -256,6 +343,46 @@ describe('project publish', () => {
         { file: 'index.md', line: 1, message: 'Link to ./menu.md is broken.', code: 'BROKEN_LINK' },
       ],
     });
+
+    const output = await runCli([
+      'project',
+      'publish',
+      '--project',
+      'acme/docs',
+      '--prod',
+      '--wait',
+      '--format',
+      'json',
+    ]);
+
+    expect(output).toMatchSnapshot();
+  });
+
+  test('with --wait, keeps polling after a 503 for the time in Retry-After', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+    pollAnswers = [
+      { status: 503, body: { title: 'Service Unavailable' }, headers: { 'retry-after': '1' } },
+    ];
+
+    const output = await runCli([
+      'project',
+      'publish',
+      '--project',
+      'acme/docs',
+      '--prod',
+      '--wait',
+    ]);
+
+    expect(output).toMatchSnapshot();
+    const polls = requests.filter(({ method, url }) => method === 'GET' && url === PUBLISH_PATH);
+    expect(polls).toHaveLength(2);
+    // Retry-After and then the poll interval of 3 seconds.
+    expect(polls[1].receivedAt - polls[0].receivedAt).toBeGreaterThanOrEqual(3900);
+  });
+
+  test('with --wait, gives the publish id and the commit when polling fails', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+    pollAnswers = [{ status: 500, body: { title: 'Internal Server Error' } }];
 
     const output = await runCli([
       'project',
@@ -305,5 +432,38 @@ describe('project status', () => {
     expect(output).toMatchSnapshot();
     expect(requests.map(({ method, url }) => `${method} ${url}`)).toEqual([`GET ${STATUS_PATH}`]);
     expect(requests[0].userAgent).toMatch(/^redocly-cli\/\S+ project status$/);
+  });
+
+  test('reads the state of production in a clone of the project', async () => {
+    execFileSync('git', ['init', '-q', workspace]);
+    execFileSync('git', [
+      '-C',
+      workspace,
+      'remote',
+      'add',
+      'origin',
+      `${platformUrl}/api/orgs/acme/projects/docs/git`,
+    ]);
+
+    const output = await runCli(['project', 'status', '--project', 'acme/docs']);
+
+    expect(output).toMatchSnapshot();
+    expect(requests.map(({ method, url }) => `${method} ${url}`)).toEqual([`GET ${STATUS_PATH}`]);
+  });
+
+  test('does not check Git for an API alias with a URL root', async () => {
+    execFileSync('git', ['init', '-q', workspace]);
+    writeFiles(workspace, {
+      'redocly.yaml': outdent`
+        residency: ${platformUrl}
+        apis:
+          main:
+            root: https://example.com/openapi.yaml
+      `,
+    });
+
+    const output = await runCli(['project', 'status', 'main', '--format', 'json']);
+
+    expect(output).toMatchSnapshot();
   });
 });

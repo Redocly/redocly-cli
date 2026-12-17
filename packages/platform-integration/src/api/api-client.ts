@@ -266,13 +266,13 @@ export class PublishesApi extends ResourceApi {
   create(
     organization: string,
     project: string,
-    files: { path: string; content: Buffer<ArrayBuffer> }[]
+    files: { path: string; content: Blob }[]
   ): Promise<PublishResponse> {
     const formData = new FormData();
 
     formData.append('filesContentEncoding', 'br');
     for (const file of files) {
-      formData.append(`files[${file.path}]`, new Blob([file.content]), file.path);
+      formData.append(`files[${file.path}]`, file.content, file.path);
     }
 
     return this.fetchJson(
