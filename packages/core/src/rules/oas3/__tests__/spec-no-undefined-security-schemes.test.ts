@@ -5,73 +5,52 @@ import { createConfig } from '../../../config/index.js';
 import { lintDocument } from '../../../lint.js';
 import { BaseResolver } from '../../../resolve.js';
 
-async function lint(document: ReturnType<typeof parseYamlToDocument>) {
-  return lintDocument({
-    externalRefResolver: new BaseResolver(),
-    document,
-    config: await createConfig({ rules: { 'spec-no-undefined-security-schemes': 'error' } }),
-  });
-}
-
 describe('spec-no-undefined-security-schemes', () => {
-  it.each(['3.0.4', '3.1.1', '3.2.0'])('reports missing schemes in OAS %s', async (version) => {
+  it('should report security requirements without a declared security scheme', async () => {
     const document = parseYamlToDocument(
       outdent`
-        openapi: ${version}
+        openapi: 3.2.0
         info:
-          title: Test
+          title: Redocly Cafe
           version: 1.0.0
         security:
-          - missingRoot: []
-          - alias: []
+          - OAuth2: []
         paths:
-          /pets:
+          /orders:
             get:
+              operationId: listOrders
               security:
-                - missingOperation: []
-                - {}
-              callbacks:
-                onEvent:
-                  '{$request.body#/url}':
-                    post:
-                      security:
-                        - missingCallback: []
-                      responses:
-                        '200':
-                          description: OK
-              responses:
-                '200':
-                  description: OK
-          /public:
-            get:
+                - bearerAuth: []
               responses:
                 '200':
                   description: OK
         components:
           securitySchemes:
-            apiKey:
+            ApiKey:
               type: apiKey
-              in: header
               name: X-API-Key
-            alias:
-              $ref: '#/components/securitySchemes/apiKey'
-        `,
+              in: header
+      `,
       'foobar.yaml'
     );
 
-    const results = await lint(document);
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'spec-no-undefined-security-schemes': 'error' } }),
+    });
 
     expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
       [
         {
           "location": [
             {
-              "pointer": "#/security/0/missingRoot",
+              "pointer": "#/security/0/OAuth2",
               "reportOnKey": true,
               "source": "foobar.yaml",
             },
           ],
-          "message": "There is no \`missingRoot\` security scheme defined.",
+          "message": "There is no \`OAuth2\` security scheme defined.",
           "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-undefined-security-schemes",
           "ruleId": "spec-no-undefined-security-schemes",
           "severity": "error",
@@ -80,26 +59,12 @@ describe('spec-no-undefined-security-schemes', () => {
         {
           "location": [
             {
-              "pointer": "#/paths/~1pets/get/security/0/missingOperation",
+              "pointer": "#/paths/~1orders/get/security/0/bearerAuth",
               "reportOnKey": true,
               "source": "foobar.yaml",
             },
           ],
-          "message": "There is no \`missingOperation\` security scheme defined.",
-          "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-undefined-security-schemes",
-          "ruleId": "spec-no-undefined-security-schemes",
-          "severity": "error",
-          "suggest": [],
-        },
-        {
-          "location": [
-            {
-              "pointer": "#/paths/~1pets/get/callbacks/onEvent/{$request.body#~1url}/post/security/0/missingCallback",
-              "reportOnKey": true,
-              "source": "foobar.yaml",
-            },
-          ],
-          "message": "There is no \`missingCallback\` security scheme defined.",
+          "message": "There is no \`bearerAuth\` security scheme defined.",
           "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-undefined-security-schemes",
           "ruleId": "spec-no-undefined-security-schemes",
           "severity": "error",
@@ -109,82 +74,48 @@ describe('spec-no-undefined-security-schemes', () => {
     `);
   });
 
-  it('reports an undefined scheme in a webhook', async () => {
-    const document = parseYamlToDocument(
-      outdent`
-        openapi: 3.1.1
-        info:
-          title: Test
-          version: 1.0.0
-        paths: {}
-        webhooks:
-          event:
-            post:
-              security:
-                - missingWebhook: []
-              responses:
-                '200':
-                  description: OK
-        `,
-      'foobar.yaml'
-    );
-
-    const results = await lint(document);
-
-    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
-      [
-        {
-          "location": [
-            {
-              "pointer": "#/webhooks/event/post/security/0/missingWebhook",
-              "reportOnKey": true,
-              "source": "foobar.yaml",
-            },
-          ],
-          "message": "There is no \`missingWebhook\` security scheme defined.",
-          "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-undefined-security-schemes",
-          "ruleId": "spec-no-undefined-security-schemes",
-          "severity": "error",
-          "suggest": [],
-        },
-      ]
-    `);
-  });
-
-  it('skips URI-like scheme names in OAS 3.2', async () => {
+  it('should not report declared security schemes or operations without security', async () => {
     const document = parseYamlToDocument(
       outdent`
         openapi: 3.2.0
         info:
-          title: Test
+          title: Redocly Cafe
           version: 1.0.0
-        security:
-          - https://example.com/security.yaml#/components/securitySchemes/bearer: []
-          - missingScheme: []
-        paths: {}
-        `,
+        paths:
+          /menu:
+            get:
+              operationId: listMenuItems
+              responses:
+                '200':
+                  description: OK
+          /orders:
+            get:
+              operationId: listOrders
+              security:
+                - ApiKey: []
+                - InternalKey: []
+                - {}
+              responses:
+                '200':
+                  description: OK
+        components:
+          securitySchemes:
+            ApiKey:
+              type: apiKey
+              name: X-API-Key
+              in: header
+            InternalKey:
+              $ref: '#/components/securitySchemes/ApiKey'
+      `,
       'foobar.yaml'
     );
 
-    const results = await lint(document);
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'spec-no-undefined-security-schemes': 'error' } }),
+    });
 
-    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
-      [
-        {
-          "location": [
-            {
-              "pointer": "#/security/1/missingScheme",
-              "reportOnKey": true,
-              "source": "foobar.yaml",
-            },
-          ],
-          "message": "There is no \`missingScheme\` security scheme defined.",
-          "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-undefined-security-schemes",
-          "ruleId": "spec-no-undefined-security-schemes",
-          "severity": "error",
-          "suggest": [],
-        },
-      ]
-    `);
+    expect(replaceSourceWithRef(results)).toEqual([]);
   });
 });

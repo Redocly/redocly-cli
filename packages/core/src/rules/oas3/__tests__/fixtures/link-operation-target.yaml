@@ -1,7 +1,5 @@
-paths:
-  /external:
-    get:
-      operationId: externalOperation
-      responses:
-        '200':
-          description: OK
+get:
+  operationId: listMenuItems
+  responses:
+    '200':
+      description: OK

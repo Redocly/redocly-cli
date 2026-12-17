@@ -214,6 +214,43 @@ describe('Oas3 security-defined', () => {
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
 
+  it('should not report a security scheme that is a $ref to another security scheme', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            get:
+              security:
+                - ApiKey: []
+                - InternalKey: []
+              responses:
+                '200':
+                  description: OK
+        components:
+          securitySchemes:
+            ApiKey:
+              type: apiKey
+              name: X-API-Key
+              in: header
+            InternalKey:
+              $ref: '#/components/securitySchemes/ApiKey'
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'security-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
   it('should not report if a pathItem is explicitly excluded in the option', async () => {
     const document = parseYamlToDocument(
       outdent`

@@ -26,7 +26,6 @@ export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
 
   return {
     Root: {
-      enter: undefinedSecuritySchemes.Root.enter,
       leave(root: Oas2Definition | AnyOas3Definition, { report, specVersion }: UserContext) {
         undefinedSecuritySchemes.report({ report, specVersion });
 
@@ -43,7 +42,7 @@ export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
         }
       },
     },
-    SecurityScheme: undefinedSecuritySchemes.SecurityScheme,
+    NamedSecuritySchemes: undefinedSecuritySchemes.NamedSecuritySchemes,
     SecurityRequirement: undefinedSecuritySchemes.SecurityRequirement,
     PathItem: {
       enter(pathItem: Oas2PathItem | Oas3PathItem, { key }: UserContext) {
