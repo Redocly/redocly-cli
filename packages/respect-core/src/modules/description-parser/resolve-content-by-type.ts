@@ -2,7 +2,7 @@ import type { Oas3MediaType } from '@redocly/openapi-core';
 
 export function contentTypeMatchesPattern(contentType: string, pattern: string): boolean {
   const normalizedPattern = pattern.toLowerCase();
-  const normalizedContentType = contentType.toLowerCase();
+  const normalizedContentType = contentType.split(';')[0].trim().toLowerCase();
 
   if (normalizedPattern === '*/*') return true;
   if (normalizedPattern === normalizedContentType) return true;

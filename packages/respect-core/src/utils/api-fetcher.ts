@@ -58,7 +58,7 @@ export function normalizeHeaders(headers: Record<string, string> | undefined) {
 }
 
 export function isJsonContentType(contentType: string) {
-  return /^application\/([a-z0-9.-]+\+)?json$/.test(contentType);
+  return /^application\/([a-z0-9.-]+\+)?json$/.test(contentType.split(';')[0].trim().toLowerCase());
 }
 
 export function isXmlContentType(contentType: string) {

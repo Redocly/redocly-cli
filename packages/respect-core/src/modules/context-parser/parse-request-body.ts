@@ -2,6 +2,7 @@ import { isPlainObject } from '@redocly/openapi-core';
 import * as path from 'node:path';
 
 import { type TestContext, type RequestBody } from '../../types.js';
+import { isFormUrlencoded } from '../../utils/url-encoding.js';
 
 const KNOWN_BINARY_CONTENT_TYPES_REGEX =
   /^image\/(png|jpeg|gif|bmp|webp|svg\+xml)|application\/pdf$/;
@@ -120,8 +121,9 @@ export async function parseRequestBody(
   }
 
   const { payload, contentType } = stepRequestBody;
+  const mediaType = (contentType || descriptionContentType)?.split(';')[0].trim().toLowerCase();
 
-  if ((contentType || descriptionContentType) === 'multipart/form-data' && isPlainObject(payload)) {
+  if (mediaType === 'multipart/form-data' && isPlainObject(payload)) {
     return {
       ...stepRequestBody,
       payload: await loadFiles(payload, ctx),
@@ -135,7 +137,7 @@ export async function parseRequestBody(
       payload: await getRequestBodyOctetStream(payload, ctx),
       contentType: 'application/octet-stream',
     };
-  } else if (contentType === 'application/x-www-form-urlencoded' && typeof payload === 'string') {
+  } else if (contentType && isFormUrlencoded(contentType) && typeof payload === 'string') {
     const fields = new URLSearchParams(payload);
 
     return {
@@ -147,7 +149,6 @@ export async function parseRequestBody(
           return [name, values.length > 1 ? values : values[0]];
         })
       ),
-      contentType: 'application/x-www-form-urlencoded',
     };
   }
 
