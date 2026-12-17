@@ -1,8 +1,19 @@
 import { logger } from '@redocly/openapi-core';
-import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type * as url from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { fetch, Response } from 'undici';
 import type * as undici from 'undici';
 
@@ -14,11 +25,58 @@ vi.mock('undici', async (importOriginal) => ({
   fetch: vi.fn(),
 }));
 
+vi.mock('node:url', async (importOriginal) => {
+  const actual = await importOriginal<typeof url>();
+  return { ...actual, fileURLToPath: vi.fn(actual.fileURLToPath) };
+});
+
 const SITE = 'https://redocly.com/.well-known/agent-skills';
 const WEBSITE_SKILL = '---\nname: website-skill\ndescription: A skill from the website.\n---\n';
 
-function sha256(content: string) {
+function sha256(content: string | Buffer) {
   return `sha256:${createHash('sha256').update(content).digest('hex')}`;
+}
+
+type ArchiveEntry = { path: string; content?: string; type?: string };
+
+function createArchive(entries: ArchiveEntry[]): Buffer {
+  const blocks: Buffer[] = [];
+  for (const { path, content = '', type = '0' } of entries) {
+    const data = Buffer.from(content);
+    const header = Buffer.alloc(512);
+    header.write(path, 0);
+    header.write('0000644\0', 100);
+    header.write(`${data.length.toString(8).padStart(11, '0')}\0`, 124);
+    header.write(type, 156);
+    header.write('ustar\x0000', 257);
+    header.fill(' ', 148, 156);
+    const checksum = header.reduce((sum, byte) => sum + byte, 0);
+    header.write(`${checksum.toString(8).padStart(6, '0')}\0 `, 148);
+    blocks.push(header, data, Buffer.alloc((512 - (data.length % 512)) % 512));
+  }
+  blocks.push(Buffer.alloc(1024));
+  return gzipSync(Buffer.concat(blocks));
+}
+
+function archiveEntry(name: string, archive: Buffer) {
+  return {
+    name,
+    type: 'archive',
+    description: 'A skill folder with extra files.',
+    url: `${SITE}/${name}.tar.gz`,
+    digest: sha256(archive),
+  };
+}
+
+function serve(files: Record<string, string | Buffer>) {
+  vi.mocked(fetch).mockImplementation(async (url) => {
+    const file = files[String(url)];
+    return new Response(file, { status: file === undefined ? 404 : 200 });
+  });
+}
+
+function serveSkills(entries: object[], skillFiles: Record<string, string | Buffer>) {
+  serve({ [`${SITE}/index.json`]: JSON.stringify({ skills: entries }), ...skillFiles });
 }
 
 // The files that the fake redocly.com serves.
@@ -61,11 +119,11 @@ const files: Record<string, string> = {
         digest: sha256('old content'),
       },
       {
-        name: 'archive-skill',
-        type: 'archive',
+        name: 'zip-skill',
+        type: 'zip',
         description: 'A skill in a format that the command cannot install.',
-        url: `${SITE}/archive-skill.zip`,
-        digest: sha256('archive'),
+        url: `${SITE}/zip-skill.zip`,
+        digest: sha256('zip'),
       },
     ],
   }),
@@ -88,10 +146,7 @@ describe('handleSkills', () => {
   beforeEach(() => {
     project = mkdtempSync(join(tmpdir(), 'skills-project-'));
     vi.spyOn(process, 'cwd').mockReturnValue(project);
-    vi.mocked(fetch).mockImplementation(async (url) => {
-      const file = files[String(url)];
-      return new Response(file, { status: file === undefined ? 404 : 200 });
-    });
+    serve(files);
   });
 
   afterEach(() => {
@@ -120,7 +175,7 @@ describe('handleSkills', () => {
       [
         'Skipped the changed-skill skill because the downloaded file does not match its checksum.\n',
       ],
-      ['Skipped the archive-skill skill because this version of Redocly CLI cannot install it.\n'],
+      ['Skipped the zip-skill skill because this version of Redocly CLI cannot install it.\n'],
     ]);
     for (const url of [`${SITE}/index.json`, `${SITE}/website-skill/SKILL.md`]) {
       expect(fetch).toHaveBeenCalledWith(url, expect.objectContaining({ redirect: 'error' }));
@@ -161,5 +216,188 @@ describe('handleSkills', () => {
 
     expect(fetch).not.toHaveBeenCalled();
     expect(readdirSync(join(project, '.agents/skills')).sort()).toEqual(BUNDLED_SKILLS);
+  });
+
+  it('installs every file of a bundled skill folder', async () => {
+    const fixture = join(project, 'fixture');
+    mkdirSync(join(fixture, 'references'), { recursive: true });
+    writeFileSync(join(fixture, 'SKILL.md'), '---\nname: recheck-lint\n---\n');
+    writeFileSync(join(fixture, 'references/guide.md'), 'guide');
+    const actual = await vi.importActual<typeof url>('node:url');
+    vi.mocked(fileURLToPath).mockImplementation((href) =>
+      String(href).endsWith('/skills/recheck-lint/SKILL.md')
+        ? join(fixture, 'SKILL.md')
+        : actual.fileURLToPath(href)
+    );
+    await runSkills({ 'cli-only': true, agent: ['claude'] });
+
+    for (const skillsDir of ['.agents/skills', '.claude/skills']) {
+      expect(readdirSync(join(project, skillsDir, 'recheck-lint'), { recursive: true })).toEqual(
+        expect.arrayContaining(['SKILL.md', 'references', join('references', 'guide.md')])
+      );
+      expect(
+        readFileSync(join(project, skillsDir, 'recheck-lint/references/guide.md'), 'utf-8')
+      ).toBe('guide');
+    }
+  });
+
+  describe('archive skills', () => {
+    const SKILL = '---\nname: archive-skill\ndescription: A skill folder.\n---\n';
+
+    it('installs the skill folder from the archive', async () => {
+      const archive = createArchive([
+        { path: 'SKILL.md', content: SKILL },
+        { path: 'images/diagram.PNG', content: 'png' },
+        { path: 'references/guide.md', content: 'guide' },
+      ]);
+      serveSkills([archiveEntry('archive-skill', archive)], {
+        [`${SITE}/archive-skill.tar.gz`]: archive,
+      });
+      const warn = vi.spyOn(logger, 'warn');
+      await runSkills({ agent: ['claude'] });
+
+      expect(warn).not.toHaveBeenCalled();
+      for (const skillsDir of ['.agents/skills', '.claude/skills']) {
+        const skillDir = join(project, skillsDir, 'archive-skill');
+        expect(readFileSync(join(skillDir, 'SKILL.md'), 'utf-8')).toBe(SKILL);
+        expect(readFileSync(join(skillDir, 'images/diagram.PNG'), 'utf-8')).toBe('png');
+        expect(readFileSync(join(skillDir, 'references/guide.md'), 'utf-8')).toBe('guide');
+      }
+      expect(process.stdout.write).toHaveBeenCalledWith(
+        expect.stringContaining('.agents/skills/archive-skill/references/guide.md')
+      );
+    });
+
+    it('removes the extra files that a newer version of the skill does not have', async () => {
+      const userFile = join(project, '.agents/skills/archive-skill/notes.md');
+      const installVersion = async (entry: object, skillFiles: Record<string, string | Buffer>) => {
+        serveSkills([entry], skillFiles);
+        await runSkills({});
+      };
+
+      const first = createArchive([
+        { path: 'SKILL.md', content: SKILL },
+        { path: 'references/a.md', content: 'a' },
+        { path: 'references/old/b.md', content: 'b' },
+      ]);
+      await installVersion(archiveEntry('archive-skill', first), {
+        [`${SITE}/archive-skill.tar.gz`]: first,
+      });
+      writeFileSync(userFile, 'mine');
+
+      const second = createArchive([
+        { path: 'SKILL.md', content: SKILL },
+        { path: 'references/a.md', content: 'a' },
+      ]);
+      await installVersion(archiveEntry('archive-skill', second), {
+        [`${SITE}/archive-skill.tar.gz`]: second,
+      });
+      const skillDir = join(project, '.agents/skills/archive-skill');
+      expect(existsSync(join(skillDir, 'references/a.md'))).toBe(true);
+      expect(existsSync(join(skillDir, 'references/old'))).toBe(false);
+
+      await installVersion(
+        {
+          name: 'archive-skill',
+          type: 'skill-md',
+          url: `${SITE}/archive-skill/SKILL.md`,
+          digest: sha256(SKILL),
+        },
+        { [`${SITE}/archive-skill/SKILL.md`]: SKILL }
+      );
+      expect(readdirSync(skillDir).sort()).toEqual(['SKILL.md', 'notes.md']);
+      expect(readFileSync(userFile, 'utf-8')).toBe('mine');
+    });
+
+    it.each([
+      {
+        problem: 'a path with ..',
+        entries: [{ path: 'SKILL.md', content: SKILL }, { path: 'references/../../evil.md' }],
+        reason: 'the archive has a file with a path that is not allowed: references/../../evil.md.',
+      },
+      {
+        problem: 'an absolute path',
+        entries: [{ path: 'SKILL.md', content: SKILL }, { path: '/tmp/evil.md' }],
+        reason: 'the archive has a file with a path that is not allowed: /tmp/evil.md.',
+      },
+      {
+        problem: 'a hidden file',
+        entries: [{ path: 'SKILL.md', content: SKILL }, { path: 'references/.hidden.md' }],
+        reason: 'the archive has a file with a path that is not allowed: references/.hidden.md.',
+      },
+      {
+        problem: 'a symbolic link',
+        entries: [
+          { path: 'SKILL.md', content: SKILL },
+          { path: 'link.md', type: '2' },
+        ],
+        reason: 'the archive has an entry that is not a file: link.md.',
+      },
+      {
+        problem: 'an extension outside the list',
+        entries: [{ path: 'SKILL.md', content: SKILL }, { path: 'scripts/run.sh' }],
+        reason: 'the archive has a file with an extension that is not allowed: scripts/run.sh.',
+      },
+      {
+        problem: 'too many files',
+        entries: [
+          { path: 'SKILL.md', content: SKILL },
+          ...Array.from({ length: 100 }, (_, index) => ({ path: `references/${index}.md` })),
+        ],
+        reason: 'the archive has more than 100 files.',
+      },
+      {
+        problem: 'too many bytes',
+        entries: [
+          { path: 'SKILL.md', content: SKILL },
+          { path: 'references/large.md', content: 'a'.repeat(2 * 1024 * 1024) },
+        ],
+        reason: 'the archive is larger than 2 MiB unpacked.',
+      },
+      {
+        problem: 'no SKILL.md at the root',
+        entries: [{ path: 'archive-skill/SKILL.md', content: SKILL }],
+        reason: 'the archive has no SKILL.md at its root.',
+      },
+    ])('refuses an archive with $problem', async ({ entries, reason }) => {
+      const archive = createArchive(entries);
+      serveSkills([archiveEntry('archive-skill', archive)], {
+        [`${SITE}/archive-skill.tar.gz`]: archive,
+      });
+      const warn = vi.spyOn(logger, 'warn');
+      await runSkills({});
+
+      expect(warn).toHaveBeenCalledWith(`Skipped the archive-skill skill because ${reason}\n`);
+      expect(existsSync(join(project, '.agents/skills/archive-skill'))).toBe(false);
+      expect(existsSync(join(project, '.agents/skills/redocly-cli/SKILL.md'))).toBe(true);
+    });
+
+    it('checks the digest before it reads the archive', async () => {
+      const archive = createArchive([{ path: '../evil.md' }]);
+      serveSkills([{ ...archiveEntry('archive-skill', archive), digest: sha256('other') }], {
+        [`${SITE}/archive-skill.tar.gz`]: archive,
+      });
+      const warn = vi.spyOn(logger, 'warn');
+      await runSkills({});
+
+      expect(warn).toHaveBeenCalledWith(
+        'Skipped the archive-skill skill because the downloaded file does not match its checksum.\n'
+      );
+      expect(existsSync(join(project, '.agents/skills/archive-skill'))).toBe(false);
+    });
+
+    it('does not download an archive larger than 2 MiB', async () => {
+      const archive = randomBytes(2 * 1024 * 1024 + 1);
+      serveSkills([archiveEntry('archive-skill', archive)], {
+        [`${SITE}/archive-skill.tar.gz`]: archive,
+      });
+      const warn = vi.spyOn(logger, 'warn');
+      await runSkills({});
+
+      expect(warn).toHaveBeenCalledWith(
+        `Could not download the archive-skill skill: ${SITE}/archive-skill.tar.gz is larger than 2 MiB.\n`
+      );
+      expect(existsSync(join(project, '.agents/skills/archive-skill'))).toBe(false);
+    });
   });
 });

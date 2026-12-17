@@ -1,10 +1,21 @@
 import { logger } from '@redocly/openapi-core';
-import { bold, cyan, gray, green, yellow } from 'colorette';
+import { bold, cyan, gray, green, red, yellow } from 'colorette';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
-import { join, relative } from 'node:path';
+import { dirname, extname, join, relative, sep, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 
 import { DEFAULT_FETCH_TIMEOUT } from '../utils/constants.js';
 import { bundledSkills } from '../utils/package.js';
@@ -26,12 +37,21 @@ type OwnFolderAgent = {
 type Skill = {
   name: string;
   description: string;
-  content: string;
+  // Paths relative to the skill folder, with forward slashes.
+  files: Map<string, Buffer>;
 };
 
 const SKILLS_INDEX_URL = 'https://redocly.com/.well-known/agent-skills/index.json';
 // A skill name becomes a folder name, so it must not lead out of the skills folder.
 const SKILL_NAME_PATTERN = /^[a-z0-9-]+$/;
+// The limits and the file types of a skill folder that redocly.com publishes.
+const MAX_SKILL_FILES = 100;
+const MAX_SKILL_BYTES = 2 * 1024 * 1024;
+const EXTRA_FILE_EXTENSIONS = ['.md', '.png', '.jpg', '.jpeg', '.gif', '.webp'];
+const TAR_BLOCK_SIZE = 512;
+// Lists the extra files that the command installed, so that it can remove them when a newer
+// version of the skill does not have them.
+const INSTALLED_FILES_LIST = '.redocly-skill-files';
 
 const SHARED_SKILLS_DIR = join('.agents', 'skills');
 const SHARED_FOLDER_AGENTS = ['codex', 'cursor', 'copilot', 'gemini', 'opencode'];
@@ -90,26 +110,7 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
     }
 
     for (const skill of skills) {
-      const targetFile = join(targetDir, skill.name, 'SKILL.md');
-      const shownPath = join(shownDir, skill.name, 'SKILL.md');
-
-      let status = 'created';
-      let color = green;
-      if (existsSync(targetFile)) {
-        if (readFileSync(targetFile, 'utf-8') === skill.content) {
-          status = 'unchanged';
-          color = gray;
-        } else {
-          status = 'updated';
-          color = yellow;
-        }
-      }
-      if (status !== 'unchanged') {
-        mkdirSync(join(targetDir, skill.name), { recursive: true });
-        writeFileSync(targetFile, skill.content, 'utf-8');
-        changed++;
-      }
-      logger.output(`${color(status.padEnd(10))}${shownPath}\n`);
+      changed += installSkill(skill, join(targetDir, skill.name), join(shownDir, skill.name));
     }
   }
 
@@ -127,15 +128,78 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
   }
 }
 
+function installSkill(skill: Skill, skillDir: string, shownSkillDir: string): number {
+  let changed = 0;
+  for (const [filePath, content] of skill.files) {
+    const targetFile = join(skillDir, filePath);
+
+    let status = 'created';
+    let color = green;
+    if (existsSync(targetFile)) {
+      if (readFileSync(targetFile).equals(content)) {
+        status = 'unchanged';
+        color = gray;
+      } else {
+        status = 'updated';
+        color = yellow;
+      }
+    }
+    if (status !== 'unchanged') {
+      mkdirSync(dirname(targetFile), { recursive: true });
+      writeFileSync(targetFile, content, { mode: 0o644 });
+      changed++;
+    }
+    logger.output(`${color(status.padEnd(10))}${join(shownSkillDir, filePath)}\n`);
+  }
+  return changed + removeStaleFiles(skill, skillDir, shownSkillDir);
+}
+
+function removeStaleFiles(skill: Skill, skillDir: string, shownSkillDir: string): number {
+  const listPath = join(skillDir, INSTALLED_FILES_LIST);
+  const installedFiles = existsSync(listPath)
+    ? readFileSync(listPath, 'utf-8').split('\n').filter(Boolean)
+    : [];
+  let removed = 0;
+  for (const filePath of installedFiles) {
+    const staleFile = join(skillDir, filePath);
+    if (skill.files.has(filePath) || !isSafeSkillPath(filePath) || !existsSync(staleFile)) {
+      continue;
+    }
+    rmSync(staleFile);
+    for (let folder = dirname(staleFile); folder !== skillDir; folder = dirname(folder)) {
+      if (readdirSync(folder).length > 0) {
+        break;
+      }
+      rmdirSync(folder);
+    }
+    removed++;
+    logger.output(`${red('removed'.padEnd(10))}${join(shownSkillDir, filePath)}\n`);
+  }
+
+  const extraFiles = [...skill.files.keys()].filter((filePath) => filePath !== 'SKILL.md');
+  if (extraFiles.length > 0) {
+    writeFileSync(listPath, `${extraFiles.join('\n')}\n`, { mode: 0o644 });
+  } else {
+    rmSync(listPath, { force: true });
+  }
+  return removed;
+}
+
 async function getSkills(cliOnly?: boolean): Promise<Skill[]> {
   const skills: Skill[] = [];
   for (const skillName of bundledSkills) {
-    const content = readFileSync(
-      fileURLToPath(import.meta.resolve(`#skills/${skillName}/SKILL.md`)),
-      'utf-8'
-    );
-    const description = content.match(/^description: (.*)$/m);
-    skills.push({ name: skillName, description: description ? description[1] : '', content });
+    const skillDir = dirname(fileURLToPath(import.meta.resolve(`#skills/${skillName}/SKILL.md`)));
+    const files = new Map<string, Buffer>();
+    for (const filePath of readdirSync(skillDir, { recursive: true, encoding: 'utf-8' }).sort()) {
+      if (statSync(join(skillDir, filePath)).isFile()) {
+        files.set(filePath.split(sep).join('/'), readFileSync(join(skillDir, filePath)));
+      }
+    }
+    const description = files
+      .get('SKILL.md')
+      ?.toString('utf-8')
+      .match(/^description: (.*)$/m);
+    skills.push({ name: skillName, description: description ? description[1] : '', files });
   }
   if (cliOnly) {
     return skills;
@@ -148,7 +212,7 @@ async function getSkills(cliOnly?: boolean): Promise<Skill[]> {
 async function fetchWebsiteSkills(): Promise<Skill[]> {
   let entries;
   try {
-    const index = JSON.parse(await download(SKILLS_INDEX_URL));
+    const index = JSON.parse((await download(SKILLS_INDEX_URL)).toString('utf-8'));
     if (!Array.isArray(index?.skills)) {
       throw new Error('The list has no skills.');
     }
@@ -174,7 +238,8 @@ async function fetchWebsiteSkills(): Promise<Skill[]> {
       );
       continue;
     }
-    if (entry.type !== 'skill-md' || typeof entry.url !== 'string') {
+    const isArchive = entry.type === 'archive';
+    if ((entry.type !== 'skill-md' && !isArchive) || typeof entry.url !== 'string') {
       logger.warn(
         `Skipped the ${name} skill because this version of Redocly CLI cannot install it.\n`
       );
@@ -188,7 +253,7 @@ async function fetchWebsiteSkills(): Promise<Skill[]> {
       if (url.origin !== indexOrigin) {
         throw new Error(`The file is not on ${indexOrigin}.`);
       }
-      content = await download(url.href);
+      content = await download(url.href, isArchive ? MAX_SKILL_BYTES : Infinity);
     } catch (error) {
       logger.warn(`Could not download the ${name} skill: ${getErrorReason(error)}\n`);
       continue;
@@ -201,10 +266,18 @@ async function fetchWebsiteSkills(): Promise<Skill[]> {
       );
       continue;
     }
+
+    let files;
+    try {
+      files = isArchive ? readSkillArchive(content) : new Map([['SKILL.md', content]]);
+    } catch (error) {
+      logger.warn(`Skipped the ${name} skill because ${getErrorReason(error)}\n`);
+      continue;
+    }
     skills.push({
       name,
       description: typeof entry.description === 'string' ? entry.description : '',
-      content,
+      files,
     });
   }
   return skills;
@@ -221,7 +294,78 @@ function getErrorReason(error: unknown): string {
   return reason.message;
 }
 
-async function download(url: string): Promise<string> {
+function readSkillArchive(archive: Buffer): Map<string, Buffer> {
+  let tar: Buffer;
+  try {
+    tar = gunzipSync(archive, { maxOutputLength: 2 * MAX_SKILL_BYTES });
+  } catch (error) {
+    throw new Error(
+      error.code === 'ERR_BUFFER_TOO_LARGE'
+        ? 'the archive is larger than 2 MiB unpacked.'
+        : 'the archive is not a valid .tar.gz file.'
+    );
+  }
+
+  const files = new Map<string, Buffer>();
+  let unpackedSize = 0;
+  let offset = 0;
+  while (offset + TAR_BLOCK_SIZE <= tar.length) {
+    const header = tar.subarray(offset, offset + TAR_BLOCK_SIZE);
+    if (header.every((byte) => byte === 0)) {
+      break;
+    }
+    const name = readTarField(header, 0, 100);
+    // A POSIX ustar header keeps the start of a long path in the prefix field.
+    const prefix =
+      header.toString('latin1', 257, 263) === 'ustar\0' ? readTarField(header, 345, 155) : '';
+    const filePath = prefix ? `${prefix}/${name}` : name;
+    const sizeField = readTarField(header, 124, 12).trim();
+    const size = parseInt(sizeField, 8);
+    const start = offset + TAR_BLOCK_SIZE;
+    if (!/^[0-7]+$/.test(sizeField) || start + size > tar.length) {
+      throw new Error('the archive is not a valid .tar.gz file.');
+    }
+    // Type flag `0` (or NUL in old archives) marks a regular file.
+    if (header[156] !== 0x30 && header[156] !== 0) {
+      throw new Error(`the archive has an entry that is not a file: ${filePath}.`);
+    }
+    if (!isSafeSkillPath(filePath)) {
+      throw new Error(`the archive has a file with a path that is not allowed: ${filePath}.`);
+    }
+    if (!EXTRA_FILE_EXTENSIONS.includes(extname(filePath).toLowerCase())) {
+      throw new Error(`the archive has a file with an extension that is not allowed: ${filePath}.`);
+    }
+    files.set(filePath, tar.subarray(start, start + size));
+    unpackedSize += size;
+    if (files.size > MAX_SKILL_FILES) {
+      throw new Error(`the archive has more than ${MAX_SKILL_FILES} files.`);
+    }
+    if (unpackedSize > MAX_SKILL_BYTES) {
+      throw new Error('the archive is larger than 2 MiB unpacked.');
+    }
+    offset = start + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE;
+  }
+  if (!files.has('SKILL.md')) {
+    throw new Error('the archive has no SKILL.md at its root.');
+  }
+  return files;
+}
+
+function readTarField(header: Buffer, start: number, length: number): string {
+  const field = header.subarray(start, start + length);
+  const end = field.indexOf(0);
+  return field.toString('utf-8', 0, end === -1 ? length : end);
+}
+
+function isSafeSkillPath(filePath: string): boolean {
+  return (
+    !filePath.includes('\\') &&
+    !win32.isAbsolute(filePath) &&
+    filePath.split('/').every((segment) => segment !== '' && !segment.startsWith('.'))
+  );
+}
+
+async function download(url: string, maxBytes: number = Infinity): Promise<Buffer> {
   const { fetchWithTimeout } = await import('../utils/fetch-with-timeout.js');
   const response = await fetchWithTimeout(url, {
     timeout: DEFAULT_FETCH_TIMEOUT,
@@ -230,7 +374,16 @@ async function download(url: string): Promise<string> {
   if (!response.ok) {
     throw new Error(`${url} responded with status ${response.status}.`);
   }
-  return response.text();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of response.body ?? []) {
+    size += chunk.length;
+    if (size > maxBytes) {
+      throw new Error(`${url} is larger than ${maxBytes / 1024 / 1024} MiB.`);
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 function listSkills(skills: Skill[]) {
