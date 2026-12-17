@@ -75,6 +75,13 @@ describe('maskSecrets', () => {
     expect(result).toEqual('********');
   });
 
+  it('should mask a secret that is JSON-escaped and then form-encoded', () => {
+    const secret = 'quo"te\\back';
+    const body = new URLSearchParams({ filter: JSON.stringify({ secret }) }).toString();
+    const result = maskSecrets(body, new Set([secret]));
+    expect(result).toEqual('filter=%7B%22secret%22%3A%22********%22%7D');
+  });
+
   it('should mask secrets in different casing', () => {
     const result = maskSecrets('token123456', new Set(['token123456']));
     expect(result).toEqual('********');

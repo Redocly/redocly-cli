@@ -1,3 +1,9 @@
+---
+seo:
+  title: join command in Redocly CLI v2
+  description: Combine multiple OpenAPI YAML or JSON descriptions into one unified file and resolve tag or component conflicts with the Redocly CLI v2 join command.
+---
+
 # `join`
 
 ## Introduction
