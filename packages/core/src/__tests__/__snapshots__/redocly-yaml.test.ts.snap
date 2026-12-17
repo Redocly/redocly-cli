@@ -213,12 +213,14 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "feedback": "Feedback",
       "fieldExpandLevel": {
+        "minimum": 0,
         "type": "number",
       },
       "hideReplay": {
         "type": "boolean",
       },
       "jsonSamplesDepth": {
+        "minimum": 0,
         "type": "number",
       },
       "layout": {
@@ -230,6 +232,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "navigation": "ApiNavigation",
       "samplesMaxInlineArgs": {
+        "minimum": 0,
         "type": "number",
       },
     },
@@ -528,7 +531,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
   },
   "ConfigApisProperties": {
     "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
+    "deprecatedProperties": {
+      "theme": {
+        "replacement": undefined,
+      },
+    },
     "description": undefined,
     "documentationLink": undefined,
     "items": undefined,
@@ -1239,6 +1246,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "feedback": "Feedback",
       "fieldExpandLevel": {
+        "minimum": 0,
         "type": "number",
       },
       "hideReplay": {
@@ -1246,6 +1254,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "info": "GraphQLInfo",
       "jsonSamplesDepth": {
+        "minimum": 0,
         "type": "number",
       },
       "layout": {
@@ -1263,6 +1272,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "mockServer": "GraphQLMockServer",
       "navigation": "ApiNavigation",
       "samplesMaxInlineArgs": {
+        "minimum": 0,
         "type": "number",
       },
       "servers": "GraphQLServerList",
@@ -3587,6 +3597,13 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "autoreply": {
         "type": "boolean",
+      },
+      "openAs": {
+        "enum": [
+          "draft",
+          "ready",
+        ],
+        "type": "string",
       },
     },
     "required": undefined,
@@ -5990,7 +6007,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
   },
   "rootRedoclyConfigSchema.apis_additionalProperties": {
     "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
+    "deprecatedProperties": {
+      "theme": {
+        "replacement": undefined,
+      },
+    },
     "description": undefined,
     "documentationLink": undefined,
     "items": undefined,
@@ -8816,6 +8837,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "reunite": {
         "replacement": "platform",
       },
+      "theme": {
+        "replacement": undefined,
+      },
     },
     "description": undefined,
     "documentationLink": undefined,
@@ -9474,7 +9498,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
   },
   "rootRedoclyConfigSchema.env_additionalProperties.apis_additionalProperties": {
     "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
+    "deprecatedProperties": {
+      "theme": {
+        "replacement": undefined,
+      },
+    },
     "description": undefined,
     "documentationLink": undefined,
     "items": undefined,
