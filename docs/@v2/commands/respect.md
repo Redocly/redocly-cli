@@ -329,6 +329,7 @@ If the OpenAPI description declares a media type other than `application/x-www-f
 A step without `parameters` takes a required `querystring` parameter from the OpenAPI description.
 The value comes from the examples of the parameter, then from the examples or the schema of its media type.
 For `application/x-www-form-urlencoded`, an array property repeats its name for each item, and an object is sent as JSON.
+A request body in `application/x-www-form-urlencoded` follows the same rule.
 `respect` does not apply the `encoding` field of a media type, for a `querystring` parameter or for a request body.
 
 The parameters that a workflow or a step sets take priority.

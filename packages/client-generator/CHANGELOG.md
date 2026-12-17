@@ -1,5 +1,18 @@
 # @redocly/client-generator
 
+## 0.12.7
+
+### Patch Changes
+
+- Improved the `zod` generator of the `generate-client` command to report only the failing fields of the matching member when a discriminated union fails validation.
+- Updated @redocly/openapi-core to v2.95.1.
+
+## 0.12.6
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.95.0.
+
 ## 0.12.5
 
 ### Patch Changes
