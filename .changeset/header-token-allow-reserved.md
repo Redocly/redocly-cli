@@ -1,5 +1,6 @@
 ---
-'@redocly/openapi-core': patch
+'@redocly/openapi-core': minor
+'@redocly/cli': minor
 ---
 
-Report invalid HTTP header names and `allowReserved` usage in Parameter Objects.
+Added checks to the `spec-no-invalid-parameter-combinations` rule: it reports a header name that is not a valid HTTP field name, and `allowReserved` in a parameter that uses `content` or in a location where the OpenAPI version does not apply it.

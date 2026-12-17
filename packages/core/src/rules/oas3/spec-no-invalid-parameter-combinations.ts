@@ -73,11 +73,6 @@ export const SpecNoInvalidParameterCombinations: Oas3Rule = () => {
         reportInvalidHeaderName(name, ctx.location.child(name).key(), ctx);
       }
     },
-    NamedHeaders(headers: Record<string, Oas3Header>, ctx: UserContext) {
-      for (const name of Object.keys(headers)) {
-        reportInvalidHeaderName(name, ctx.location.child(name).key(), ctx);
-      }
-    },
     Parameter(parameter: Oas3Parameter, ctx: UserContext) {
       reportMutuallyExclusiveFields(parameter, 'Parameter', ctx);
       if (parameter.in === 'header') {
