@@ -5,6 +5,3 @@ client:
 parent:
   root: ../../specs/openapi.yaml
   output: ../dist/out.yaml
-tagNames:
-  Internal: ./docs/internal.md
-infoFile: ./docs/info.md

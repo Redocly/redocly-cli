@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 import { getCommandOutput } from '../helpers.js';
 
@@ -60,51 +60,5 @@ describe('announcement', () => {
 
       Exit code: 0"
     `);
-  });
-
-  describe('notice about the paths in included config files', () => {
-    const NOTICE = 'Your config includes a file from another folder: check the paths in it.';
-    const writeFiles = (files: Record<string, string>) => {
-      for (const [name, content] of Object.entries(files)) {
-        mkdirSync(dirname(join(home, name)), { recursive: true });
-        writeFileSync(join(home, name), content);
-      }
-    };
-    const checkConfig = () =>
-      getCommandOutput([...terminalStderr, indexEntryPoint, 'check-config'], {
-        testPath: home,
-        env: { HOME: home, TMPDIR: temp, NODE_ENV: '', CI: '' },
-      });
-
-    test.each([
-      [
-        'included with $ref',
-        {
-          'redocly.yaml': 'rules:\n  $ref: ./config/rules.yaml\n',
-          'config/rules.yaml': 'info-license: warn\n',
-        },
-      ],
-      [
-        'listed in extends',
-        {
-          'redocly.yaml': 'extends:\n  - ./config/base.yaml\n',
-          'config/base.yaml': 'rules:\n  info-license: warn\n',
-        },
-      ],
-    ])('shows it once for a file from another folder %s', (_how, files) => {
-      writeFiles(files);
-
-      expect(checkConfig()).toContain(NOTICE);
-      expect(checkConfig()).not.toContain(NOTICE);
-    });
-
-    test('stays quiet for a file included from the folder of the root config', () => {
-      writeFiles({
-        'redocly.yaml': 'rules:\n  $ref: ./rules.yaml\n',
-        'rules.yaml': 'info-license: warn\n',
-      });
-
-      expect(checkConfig()).not.toContain(NOTICE);
-    });
   });
 });

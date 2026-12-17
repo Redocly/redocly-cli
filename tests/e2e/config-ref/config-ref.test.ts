@@ -5,7 +5,8 @@
 // over https into a config whose `root` is a URL. Every command below must find the files
 // that these paths point to. A second root config, written by the test because its `$ref` is a
 // `file://` URL of this machine, points at an api config of the project the same way.
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -16,12 +17,23 @@ const indexEntryPoint = join(process.cwd(), 'packages/cli/lib/index.js');
 const testPath = join(__dirname, 'project');
 const snapshots = join(__dirname, '__snapshots__');
 
+// The CLI records in the home folder that it showed the warning about the paths of a config.
+let home: string;
+const homeEnv = () => ({ HOME: home, USERPROFILE: home });
+
 function run(args: string[]) {
-  return cleanupOutput(getCommandOutput(getParams(indexEntryPoint, args), { testPath }));
+  return cleanupOutput(
+    getCommandOutput(getParams(indexEntryPoint, args), { testPath, env: homeEnv() })
+  );
 }
 
 describe('config-ref', () => {
+  beforeEach(() => {
+    home = mkdtempSync(join(tmpdir(), 'config-ref-home-'));
+  });
+
   afterEach(() => {
+    rmSync(home, { recursive: true, force: true });
     for (const written of ['config/generated', 'out', 'redocly-file-url.yaml']) {
       rmSync(join(testPath, written), { recursive: true, force: true });
     }
@@ -46,13 +58,6 @@ describe('config-ref', () => {
     for (const api of ['orders', 'menu', 'archive', 'remote']) {
       expect(existsSync(join(testPath, `config/generated/${api}.yaml`)), api).toBe(true);
     }
-  });
-
-  test('bundle reads the file of a decorator from the folder of the referenced config', () => {
-    run(['bundle', 'orders']);
-    expect(readFileSync(join(testPath, 'config/generated/orders.yaml'), 'utf8')).toContain(
-      'described next to the referenced config'
-    );
   });
 
   test.each([
@@ -92,4 +97,58 @@ describe('config-ref', () => {
     );
     expect(existsSync(join(testPath, 'config/generated/bin/cafe.ts'))).toBe(true);
   }, 60_000);
+
+  describe('warning about the paths in a referenced config file', () => {
+    const WARNING =
+      'Your config has a $ref to a file in another folder: check the paths in that file.';
+    let project: string;
+
+    beforeEach(() => {
+      project = mkdtempSync(join(tmpdir(), 'config-ref-'));
+    });
+
+    afterEach(() => {
+      rmSync(project, { recursive: true, force: true });
+    });
+
+    const checkConfig = (files: Record<string, string>) => {
+      for (const [name, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(project, name)), { recursive: true });
+        writeFileSync(join(project, name), content);
+      }
+      return getCommandOutput(getParams(indexEntryPoint, ['check-config']), {
+        testPath: project,
+        env: homeEnv(),
+      });
+    };
+
+    test('shows once for a $ref to a file in another folder', () => {
+      const files = {
+        'redocly.yaml': 'rules:\n  $ref: ./config/rules.yaml\n',
+        'config/rules.yaml': 'info-license: warn\n',
+      };
+
+      expect(checkConfig(files)).toContain(WARNING);
+      expect(checkConfig(files)).not.toContain(WARNING);
+    });
+
+    test.each([
+      [
+        'a $ref to a file in the folder of the root config',
+        {
+          'redocly.yaml': 'rules:\n  $ref: ./rules.yaml\n',
+          'rules.yaml': 'info-license: warn\n',
+        },
+      ],
+      [
+        'a file from another folder listed in extends',
+        {
+          'redocly.yaml': 'extends:\n  - ./config/base.yaml\n',
+          'config/base.yaml': 'rules:\n  info-license: warn\n',
+        },
+      ],
+    ])('stays quiet for %s', (_what, files) => {
+      expect(checkConfig(files)).not.toContain(WARNING);
+    });
+  });
 });

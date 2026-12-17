@@ -3118,47 +3118,10 @@ describe('loadConfig', () => {
       });
     });
 
-    it('should resolve the file options of the built-in decorators from the folder of the referenced file', async () => {
+    it('should keep the file option of a decorator in a referenced file as written', async () => {
       const { decorators } = await loadFilePathsConfig();
 
-      expect(decorators).toMatchObject({
-        'info-description-override': { filePath: 'nested/docs/info.md' },
-        'operation-description-override': {
-          operationIds: { listMenuItems: 'nested/docs/list-menu-items.md' },
-        },
-        'media-type-examples-override': {
-          operationIds: {
-            listMenuItems: {
-              request: { 'application/json': 'nested/examples/request.yaml' },
-              responses: { '200': { 'application/json': 'nested/examples/response.yaml' } },
-            },
-          },
-        },
-      });
-    });
-
-    it('should resolve each entry of a map of decorator files from the file that holds it', async () => {
-      const { decorators } = await loadFilePathsConfig();
-
-      expect(decorators?.['tag-description-override']).toEqual({
-        tagNames: { Internal: 'nested/deep/docs/internal.md', Menu: 'nested/docs/menu.md' },
-      });
-    });
-
-    it('should resolve a decorator file written as a $ref from the file that holds the path', async () => {
-      const { apis } = await loadFilePathsConfig();
-
-      expect(apis?.['decorator-file-as-ref'].decorators?.['info-description-override']).toEqual({
-        filePath: 'nested/deep/docs/info.md',
-      });
-    });
-
-    it('should resolve the file options of a preprocessor from the folder of the referenced file', async () => {
-      const { preprocessors } = await loadFilePathsConfig();
-
-      expect(preprocessors).toEqual({
-        'info-description-override': { filePath: 'nested/docs/info.md' },
-      });
+      expect(decorators).toEqual({ 'info-description-override': { filePath: './docs/info.md' } });
     });
 
     it('should keep a protocol-relative URL and a value that starts with an environment variable', async () => {
@@ -3179,16 +3142,6 @@ describe('loadConfig', () => {
 
       expect(resolvedConfig.recheck).toMatchObject({
         markdoc: { extend: { tagsFile: slash(path.join(fixtureDir, 'nested/tags.js')) } },
-      });
-    });
-
-    it('should resolve the file options of a decorator in an extends file from the folder of that file', async () => {
-      const { resolvedConfig } = await loadConfig({
-        configPath: path.join(`${fixtureDir}-extends`, 'redocly.yaml'),
-      });
-
-      expect(resolvedConfig.decorators).toEqual({
-        'info-description-override': { filePath: 'shared/docs/info.md' },
       });
     });
 

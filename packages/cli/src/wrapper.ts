@@ -25,7 +25,6 @@ import {
   generateClientTelemetry,
 } from './utils/client-generator-telemetry.js';
 import { printUnexpectedError, type ExitCode } from './utils/miscellaneous.js';
-import { notifyOfConfigPaths } from './utils/notifier.js';
 import { version } from './utils/package.js';
 import {
   collectCriterionObjectTypes,
@@ -127,7 +126,6 @@ export function commandWrapper<T extends CommandArgv>(
         throw new HandledError('Provide a valid path to the configuration file.');
       }
       config = await loadAndCheckConfig(argv as Exact<T>, version, options.plugins);
-      notifyOfConfigPaths(config);
       code = 1;
       if (typeof commandHandler === 'function') {
         await commandHandler({ argv, config, version, collectSpecData, collectResults });

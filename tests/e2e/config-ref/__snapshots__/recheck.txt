@@ -1,6 +1,10 @@
 
 🎉 No issues found!
 
+[WARNING] Paths in a config file included with $ref are now resolved from the folder of that file, not from the folder of the root config file.
+Your config has a $ref to a file in another folder: check the paths in that file.
+Learn more: https://redocly.com/docs/cli/configuration#split-up-the-configuration-file
+
 🏃 Running recheck on: docs
 
 🔧 Running 4 rule(s)...

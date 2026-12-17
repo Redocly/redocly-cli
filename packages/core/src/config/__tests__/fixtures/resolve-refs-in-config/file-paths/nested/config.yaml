@@ -83,25 +83,3 @@ catalogClassic:
 decorators:
   info-description-override:
     filePath: ./docs/info.md
-  tag-description-override:
-    tagNames:
-      $ref: ./deep/config.yaml#/tagNames
-      Menu: ./docs/menu.md
-  operation-description-override:
-    operationIds:
-      listMenuItems: ./docs/list-menu-items.md
-  media-type-examples-override:
-    operationIds:
-      listMenuItems:
-        request:
-          application/json: ./examples/request.yaml
-        responses:
-          '200':
-            application/json: ./examples/response.yaml
-preprocessors:
-  info-description-override:
-    filePath: ./docs/info.md
-file-as-ref:
-  info-description-override:
-    filePath:
-      $ref: ./deep/config.yaml#/infoFile

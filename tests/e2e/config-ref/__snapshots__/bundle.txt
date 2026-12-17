@@ -1,4 +1,8 @@
 
+[WARNING] Paths in a config file included with $ref are now resolved from the folder of that file, not from the folder of the root config file.
+Your config has a $ref to a file in another folder: check the paths in that file.
+Learn more: https://redocly.com/docs/cli/configuration#split-up-the-configuration-file
+
 bundling config/apis/cafe.yaml using configuration for api 'cafe'...
 📦 Created a bundle for config/apis/cafe.yaml at ./tests/e2e/config-ref/project/config/generated/cafe.yaml <test>ms.
 bundling config/apis/orders/orders.yaml using configuration for api 'orders'...

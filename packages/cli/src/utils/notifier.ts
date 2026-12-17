@@ -1,4 +1,4 @@
-import { isAbsoluteUrl, logger, type Config } from '@redocly/openapi-core';
+import { logger } from '@redocly/openapi-core';
 import { cyan, green } from 'colorette';
 import { existsSync, mkdirSync, writeFileSync, readFileSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -23,17 +23,11 @@ const ANNOUNCEMENT = [
   '',
   'Docs: https://redocly.com/docs/cli/commands/diff',
 ];
-// Each user whose config takes a file from another folder sees the notice once.
-const CONFIG_PATHS_NOTICE = [
-  'Paths in a config file included with $ref or extends are now resolved',
-  'from the folder of that file, not from the folder of the root config file.',
-  'Your config includes a file from another folder: check the paths in it.',
-  'Learn more: https://redocly.com/docs/cli/configuration#split-up-the-configuration-file',
-];
+// Without colors, because a run without color support would record different text.
+const ANNOUNCEMENT_TEXT = cleanColors(ANNOUNCEMENT.join('\n'));
 
 const VERSION_CACHE_FILE = 'redocly-cli-version';
 const SHOWN_ANNOUNCEMENT_FILE = join(homedir(), REDOCLY_HOME_FOLDER, 'announcement');
-const SHOWN_CONFIG_PATHS_NOTICE_FILE = join(homedir(), REDOCLY_HOME_FOLDER, 'config-paths-notice');
 const INTERVAL_TO_CHECK = 1000 * 60 * 60 * 12;
 const SHOULD_NOT_NOTIFY =
   process.env.NODE_ENV === 'test' ||
@@ -51,22 +45,8 @@ export const notify = () => {
   const latestVersion = valid(readFileIfExists(join(tmpdir(), VERSION_CACHE_FILE)));
   if (latestVersion && isNewVersionAvailable(version, latestVersion)) {
     showUpdateBanner(latestVersion);
-  } else {
-    showBannerOnce(ANNOUNCEMENT, SHOWN_ANNOUNCEMENT_FILE);
-  }
-};
-
-export const notifyOfConfigPaths = ({ document, resolvedRefMap }: Config) => {
-  if (SHOULD_NOT_NOTIFY || !document || !resolvedRefMap) {
-    return;
-  }
-  const rootDir = dirname(document.source.absoluteRef);
-  const includesFileFromAnotherFolder = [...resolvedRefMap.values()].some((ref) => {
-    const file = ref.document?.source.absoluteRef;
-    return file && !isAbsoluteUrl(file) && dirname(file) !== rootDir;
-  });
-  if (includesFileFromAnotherFolder) {
-    showBannerOnce(CONFIG_PATHS_NOTICE, SHOWN_CONFIG_PATHS_NOTICE_FILE);
+  } else if (readFileIfExists(SHOWN_ANNOUNCEMENT_FILE) !== ANNOUNCEMENT_TEXT) {
+    showAnnouncementBanner();
   }
 };
 
@@ -90,20 +70,15 @@ const showUpdateBanner = (latest: string) => {
   );
 };
 
-const showBannerOnce = (lines: string[], shownFile: string) => {
-  // Without colors, because a run without color support would record different text.
-  const text = cleanColors(lines.join('\n'));
-  if (readFileIfExists(shownFile) === text) {
-    return;
-  }
+const showAnnouncementBanner = () => {
   try {
-    mkdirSync(dirname(shownFile), { recursive: true });
-    writeFileSync(shownFile, text);
+    mkdirSync(dirname(SHOWN_ANNOUNCEMENT_FILE), { recursive: true });
+    writeFileSync(SHOWN_ANNOUNCEMENT_FILE, ANNOUNCEMENT_TEXT);
   } catch {
-    // Without the record, the banner would show on every run.
+    // Without the record, the announcement would show on every run.
     return;
   }
-  logger.info(renderBanner(lines));
+  logger.info(renderBanner(ANNOUNCEMENT));
 };
 
 const isNewVersionAvailable = (current: string, latest: string) => compare(current, latest) < 0;
