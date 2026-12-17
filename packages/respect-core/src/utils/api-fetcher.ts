@@ -29,6 +29,7 @@ import {
   encodeFormFields,
   encodePathValue,
   encodeQuerystring,
+  getMediaType,
   isFormUrlencoded,
 } from './url-encoding.js';
 
@@ -230,7 +231,7 @@ export class ApiFetcher implements IFetcher {
       encodedBody = isPlainObject(requestBody)
         ? encodeFormFields(requestBody)
         : new URLSearchParams(requestBody).toString();
-    } else if (isJsonContentType(contentType || '')) {
+    } else if (isJsonContentType(getMediaType(contentType))) {
       encodedBody = JSON.stringify(requestBody);
     } else if (isXmlContentType(contentType)) {
       encodedBody = requestBody;
@@ -280,7 +281,7 @@ export class ApiFetcher implements IFetcher {
         }
       }
       maskedBody = maskedFormData;
-    } else if (isJsonContentType(contentType) && encodedBody) {
+    } else if (isJsonContentType(getMediaType(contentType)) && encodedBody) {
       maskedBody = conditionallyMaskSecrets({
         value: JSON.parse(encodedBody),
         noSecretsMasking: ctx.noSecretsMasking,
