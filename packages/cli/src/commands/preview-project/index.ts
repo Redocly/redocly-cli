@@ -26,7 +26,7 @@ export const previewProject = async ({ argv }: CommandArgs<PreviewProjectArgv>) 
   }
 
   const productName = PRODUCT_NAMES[product];
-  // TODO: add support for the new Framework.
+  // TODO: remove the pin when the standalone binary can run Framework 1.x, which runs only on Node.js.
   const packageName =
     product === 'framework' && process.versions.bun
       ? `${FRAMEWORK_PACKAGE}@0`
