@@ -2,7 +2,7 @@ import { isPlainObject } from '@redocly/openapi-core';
 import * as path from 'node:path';
 
 import { type TestContext, type RequestBody } from '../../types.js';
-import { isFormUrlencoded } from '../../utils/url-encoding.js';
+import { getMediaType, isFormUrlencoded } from '../../utils/url-encoding.js';
 
 const KNOWN_BINARY_CONTENT_TYPES_REGEX =
   /^image\/(png|jpeg|gif|bmp|webp|svg\+xml)|application\/pdf$/;
@@ -121,9 +121,11 @@ export async function parseRequestBody(
   }
 
   const { payload, contentType } = stepRequestBody;
-  const mediaType = (contentType || descriptionContentType)?.split(';')[0].trim().toLowerCase();
 
-  if (mediaType === 'multipart/form-data' && isPlainObject(payload)) {
+  if (
+    getMediaType(contentType || descriptionContentType || '') === 'multipart/form-data' &&
+    isPlainObject(payload)
+  ) {
     return {
       ...stepRequestBody,
       payload: await loadFiles(payload, ctx),
