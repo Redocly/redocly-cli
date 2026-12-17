@@ -53,6 +53,7 @@ describe('generate-client zod generator', () => {
     expect(run.status, run.stderr).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual([
       'recursive:b:true:true',
+      'chain:end',
       'request-rejected:request:calls=0',
       'union-rejected:card|iban',
       'drink-rejected:volume',

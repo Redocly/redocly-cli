@@ -33,13 +33,16 @@ A standalone `<stem>.zod.ts`: one `export const <Name>Schema` per named IR schem
   `z.lazy((): z.ZodType => <Name>Schema)`: only that ref loses its inferred type,
   validation is unchanged. The getter form is not used there: with several schemas the
   inferred types grow past the limits of tsc (TS2589, TS7056).
-- **Inferred types stay within the limits of tsc.** tsc expands the inferred type of a
-  `z.lazy` ref in place and fails (TS2589, and TS7056 under `declaration`) once a type
-  nests too many objects through properties or expands too many schema nodes. A ref that
-  would take a declaration or an operation body past `MAX_OBJECT_DEPTH` or
-  `MAX_EXPANDED_NODES` is typed as `z.ZodType`. Objects nested through an array, a record
-  or a union do not count towards the depth, since tsc expands them lazily; a schema with
-  a getter counts one level deeper.
+- **Inferred types stay within the limits of tsc.** tsc expands some steps of an inferred
+  type in one go: a ref read through an object property, an optional property, the objects
+  and containers inside an optional one, and the objects in a container at the top of a
+  schema. A required object, a required container and a container that holds a ref
+  directly end such a run. tsc fails (TS2589, and TS7056 under `declaration`) once a run
+  is too deep or a type expands too many schema nodes. Each step has a depth in
+  `STEP_DEPTH`; a ref that would take a run of a declaration or an operation body past
+  `MAX_DEPTH`, or its type past `MAX_EXPANDED_NODES`, is typed as `z.ZodType`. tsc expands
+  a getter again at every level, so the depth at which a schema reaches its getter adds to
+  its own.
 - Validation is opt-in at runtime (`use(zodValidation())`), never automatic.
 - **Only ERASABLE TypeScript.** The module must run under `node --experimental-strip-types`
   with no build step, so nothing that needs a transform is emitted: no `enum`, no

@@ -1,6 +1,7 @@
 import { client, configure, use, type Category } from './client.js';
 import {
   CategorySchema,
+  Chain0Schema,
   operationSchemas,
   TreeSchema,
   zodValidation,
@@ -39,6 +40,13 @@ async function main() {
       ('children' in tree) +
       ':' +
       nestedRejected
+  );
+  const chainValue = (depth: number): unknown => ({
+    meta: { next: depth === 0 ? 'end' : chainValue(depth - 1) },
+  });
+  const chain = Chain0Schema.parse(chainValue(7));
+  results.push(
+    'chain:' + chain.meta.next.meta.next.meta.next.meta.next.meta.next.meta.next.meta.next.meta.next
   );
 
   use(zodValidation({ response: false }));

@@ -607,8 +607,12 @@ describe('renderZodModule — schemas that refer to themselves', () => {
 describe('renderZodModule — inferred types within the limits of tsc', () => {
   const ref = (name: string): SchemaModel => ({ kind: 'ref', name });
 
-  /** `Link0` → `Link1` → … through an optional `next` property that `link` wraps. */
-  function chain(length: number, link: (next: SchemaModel) => SchemaModel): NamedSchemaModel[] {
+  /** `Link0` → `Link1` → … through a `next` property that `link` wraps, optional unless `required`. */
+  function chain(
+    length: number,
+    link: (next: SchemaModel) => SchemaModel,
+    required = false
+  ): NamedSchemaModel[] {
     return Array.from({ length }, (_, index) => ({
       name: `Link${index}`,
       schema: {
@@ -616,26 +620,54 @@ describe('renderZodModule — inferred types within the limits of tsc', () => {
         properties:
           index === length - 1
             ? []
-            : [{ name: 'next', schema: link(ref(`Link${index + 1}`)), required: false }],
+            : [{ name: 'next', schema: link(ref(`Link${index + 1}`)), required }],
       },
     }));
   }
 
-  it('types the ref that would nest objects past the depth limit', () => {
+  it('types the ref that would take a run past the depth limit', () => {
     const out = renderZodModule(apiModel({ schemas: chain(10, (next) => next) }));
     expect(out).toContain('next: z.lazy(() => Link1Schema).optional()');
     expect(out).toContain('next: z.lazy((): z.ZodType => Link2Schema).optional()');
     expect(out).toContain('next: z.lazy(() => Link3Schema).optional()');
   });
 
-  it('does not count objects nested through an array', () => {
+  it('starts a new run at a ref that an array holds', () => {
     const out = renderZodModule(
       apiModel({ schemas: chain(10, (next) => ({ kind: 'array', items: next })) })
     );
     expect(out).not.toContain('z.ZodType');
   });
 
-  it('counts a schema with a getter one level deeper', () => {
+  it('starts a new run at a required inline object', () => {
+    const inline = (next: SchemaModel): SchemaModel => ({
+      kind: 'object',
+      properties: [{ name: 'next', schema: next, required: true }],
+    });
+    const out = renderZodModule(apiModel({ schemas: chain(30, inline, true) }));
+    expect(out).not.toContain('z.ZodType');
+  });
+
+  it('counts the inline objects of an optional union in the run', () => {
+    const action = (next: SchemaModel): SchemaModel => ({
+      kind: 'union',
+      members: [
+        { kind: 'object', properties: [{ name: 'then', schema: next, required: false }] },
+        {
+          kind: 'object',
+          properties: [
+            { name: 'stop', schema: { kind: 'scalar', scalar: 'string' }, required: false },
+          ],
+        },
+      ],
+    });
+    const out = renderZodModule(apiModel({ schemas: chain(6, action) }));
+    expect(out).toContain('then: z.lazy(() => Link1Schema).optional()');
+    expect(out).toContain('then: z.lazy((): z.ZodType => Link2Schema).optional()');
+    expect(out).toContain('then: z.lazy(() => Link3Schema).optional()');
+  });
+
+  it('adds the depth at which a schema reaches its getter at every level', () => {
     const schemas: NamedSchemaModel[] = Array.from({ length: 6 }, (_, index) => ({
       name: `Org${index}`,
       schema: {
@@ -652,9 +684,10 @@ describe('renderZodModule — inferred types within the limits of tsc', () => {
     }));
     const out = renderZodModule(apiModel({ schemas }));
     expect(out).toContain('return z.array(Org1Schema).optional();');
-    expect(out).toContain('next: z.lazy(() => Org1Schema).optional()');
-    expect(out).toContain('next: z.lazy((): z.ZodType => Org2Schema).optional()');
-    expect(out).toContain('next: z.lazy(() => Org3Schema).optional()');
+    expect(out).toContain('next: z.lazy((): z.ZodType => Org1Schema).optional()');
+    expect(out).toContain('next: z.lazy(() => Org2Schema).optional()');
+    expect(out).toContain('next: z.lazy((): z.ZodType => Org3Schema).optional()');
+    expect(out).toContain('next: z.lazy(() => Org4Schema).optional()');
   });
 
   it('types the refs that would expand too many schema nodes', () => {

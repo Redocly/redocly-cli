@@ -383,13 +383,28 @@ function stronglyConnected(names: string[], edges: Edges): string[][] {
   return [...groups.values()];
 }
 
-// tsc expands the inferred type of a `z.lazy` ref in place, and fails (TS2589, and TS7056
-// under `declaration`) once a type nests too many objects through properties or expands
-// too many schema nodes. These limits keep every inferred type well below that.
-const MAX_OBJECT_DEPTH = 8;
+// tsc expands some steps of an inferred type in one go: a ref read through an object
+// property, an optional property, the objects and containers inside an optional one, and
+// the objects in a container at the top of a schema.
+// A required object, a required container and a container that holds a ref directly end
+// such a run. tsc fails (TS2589, and TS7056 under `declaration`) once a run is too deep or
+// a type expands too many schema nodes. These limits keep every inferred type well below that.
+const STEP_DEPTH = {
+  ref: 6,
+  optional: 3,
+  object: 5,
+  array: 4,
+  record: 5,
+  union: 2,
+  intersection: 2,
+} as const;
+const MAX_DEPTH = 64;
 const MAX_EXPANDED_NODES = 8000;
 
-/** The size of an inferred type: the objects it nests through properties, and its nodes. */
+/**
+ * The size of an inferred type: the depth, in `STEP_DEPTH` units, of the run that tsc
+ * expands in one go from its top, and its nodes.
+ */
 type Expansion = { depth: number; nodes: number };
 
 type RefPlanner = {
@@ -404,8 +419,8 @@ type RefPlanner = {
  *
  * A schema whose only cycle is a ref to itself in an object property reads that ref as
  * the bare const in a getter, and tsc infers its full type. Every other ref that closes a
- * cycle is typed as `z.ZodType`, and so is each ref that would expand an inferred type
- * past `MAX_OBJECT_DEPTH` or `MAX_EXPANDED_NODES`.
+ * cycle is typed as `z.ZodType`, and so is each ref that would take a run past `MAX_DEPTH`
+ * or an inferred type past `MAX_EXPANDED_NODES`.
  */
 function planRefs(schemas: ApiModel['schemas']): RefPlanner {
   const byName = new Map(schemas.map((named) => [named.name, named.schema]));
@@ -429,9 +444,7 @@ function planRefs(schemas: ApiModel['schemas']): RefPlanner {
       if (to !== refs.self) refs.typed.add(to);
     },
     done: (name) => {
-      const refs = declarations.get(name)!;
-      const { depth, nodes } = expansion(byName.get(name)!, refs, expansions);
-      expansions.set(name, { depth: refs.self ? depth + 1 : depth, nodes });
+      expansions.set(name, expansion(byName.get(name)!, declarations.get(name)!, expansions));
     },
   });
   return {
@@ -446,59 +459,122 @@ function planRefs(schemas: ApiModel['schemas']): RefPlanner {
 
 /**
  * The expansion of the inferred type of `schema`. Adds to `refs.typed` each ref that would
- * push it past the limits; a schema with a getter keeps one level for its own recursion.
+ * push it past the limits. tsc expands a getter again at every level, so the depth at which
+ * the run reaches `refs.self` adds to the depth of the schema.
  */
 function expansion(
   schema: SchemaModel,
   refs: { typed: Set<string>; self?: string },
   expansions: ReadonlyMap<string, Expansion>
 ): Expansion {
-  const maxDepth = refs.self ? MAX_OBJECT_DEPTH - 1 : MAX_OBJECT_DEPTH;
+  let selfDepth = 0;
+  if (refs.self) {
+    walkRuns(schema, refs.self, (name, depth, ownRun) => {
+      if (name === refs.self && !ownRun) selfDepth = Math.max(selfDepth, depth);
+      return depth;
+    });
+  }
+  const maxDepth = MAX_DEPTH - selfDepth;
   let nodes = 0;
-  const refDepth = (name: string, level: number, typable: boolean): number => {
-    const target = expansions.get(name);
-    if (!target || name === refs.self || refs.typed.has(name)) return level;
-    const tooLarge = level + target.depth > maxDepth || nodes + target.nodes > MAX_EXPANDED_NODES;
-    if (typable && tooLarge) {
-      refs.typed.add(name);
-      return level;
+  const depth = walkRuns(
+    schema,
+    refs.self,
+    (name, depth, _ownRun, typable) => {
+      if (name === refs.self) return 0;
+      const target = expansions.get(name);
+      if (!target || refs.typed.has(name)) return depth;
+      const tooLarge = depth + target.depth > maxDepth || nodes + target.nodes > MAX_EXPANDED_NODES;
+      if (typable && tooLarge) {
+        refs.typed.add(name);
+        return depth;
+      }
+      nodes += target.nodes;
+      return depth + target.depth;
+    },
+    () => (nodes += 1)
+  );
+  return { depth: depth + selfDepth, nodes };
+}
+
+/** Where a node sits, which decides whether and how deep tsc expands it in a run. */
+type Place = 'top' | 'required' | 'optional' | 'element' | 'optionalElement' | 'member';
+
+/**
+ * Walks the runs that tsc expands in one go in the inferred type of `schema`, calling
+ * `visit` once per node. `reach` gets each ref with the depth its run reaches it at, and
+ * `ownRun` set when the run does not start at the top of `schema`; it returns the depth
+ * after the ref. Returns the depth of the deepest point of the run from the top.
+ */
+function walkRuns(
+  schema: SchemaModel,
+  self: string | undefined,
+  reach: (name: string, depth: number, ownRun: boolean, typable: boolean) => number,
+  visit: () => void = () => {}
+): number {
+  const step = (node: SchemaModel, depth: number, place: Place, ownRun: boolean): number => {
+    visit();
+    if (place === 'required' && node.kind !== 'ref' && node.kind !== 'omit') {
+      expand(node, 0, 'top', true);
+      return depth;
     }
-    nodes += target.nodes;
-    return level + target.depth;
+    return expand(node, depth, place, ownRun);
   };
-  // `level` counts the objects that enclose `node` through properties. tsc expands an
-  // array, record or union lazily, so the nesting starts again inside one.
-  const visit = (node: SchemaModel, level: number): number => {
-    nodes += 1;
+  const expand = (node: SchemaModel, depth: number, place: Place, ownRun: boolean): number => {
     switch (node.kind) {
+      case 'ref':
+      case 'omit': {
+        const name = node.kind === 'ref' ? node.name : node.base;
+        const typable = node.kind === 'ref';
+        if ((place === 'element' || place === 'optionalElement') && name !== self) {
+          reach(name, STEP_DEPTH.ref, true, typable);
+          return depth;
+        }
+        const read = place === 'top' || place === 'member' ? 0 : STEP_DEPTH.ref;
+        return reach(name, depth + read, ownRun, typable);
+      }
       case 'object': {
-        let deepest = level + 1;
+        const optional = place === 'optional' || place === 'optionalElement';
+        const start = optional ? depth + STEP_DEPTH.object : depth;
+        let deepest = start;
         for (const property of node.properties) {
-          deepest = Math.max(deepest, visit(property.schema, level + 1));
+          deepest = Math.max(
+            deepest,
+            property.required
+              ? step(property.schema, start, 'required', ownRun)
+              : step(property.schema, start + STEP_DEPTH.optional, 'optional', ownRun)
+          );
         }
         return deepest;
       }
       case 'array':
-        visit(node.items, 0);
-        return level;
+        return step(node.items, depth + STEP_DEPTH.array, elementPlace(place), ownRun);
       case 'record':
-        visit(node.value, 0);
-        return level;
+        return step(node.value, depth + STEP_DEPTH.record, elementPlace(place), ownRun);
       case 'union':
-        for (const member of node.members) visit(member, 0);
-        return level;
+        return Math.max(
+          depth,
+          ...node.members.map((member) =>
+            step(member, depth + STEP_DEPTH.union, elementPlace(place), ownRun)
+          )
+        );
       case 'intersection':
-        return Math.max(level, ...node.members.map((member) => visit(member, level)));
-      case 'ref':
-        return refDepth(node.name, level, true);
-      case 'omit':
-        return refDepth(node.base, level, false);
+        return Math.max(
+          depth,
+          ...node.members.map((member) =>
+            step(member, depth + STEP_DEPTH.intersection, 'member', ownRun)
+          )
+        );
       default:
-        return level;
+        return depth;
     }
   };
-  const depth = visit(schema, 0);
-  return { depth, nodes };
+  return step(schema, 0, 'top', false);
+}
+
+function elementPlace(container: Place): Place {
+  return container === 'optional' || container === 'optionalElement'
+    ? 'optionalElement'
+    : 'element';
 }
 
 /**

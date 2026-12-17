@@ -72,6 +72,8 @@ paths:
                   ring: { $ref: '#/components/schemas/Ring0' }
                   org: { $ref: '#/components/schemas/Org0' }
                   loop: { $ref: '#/components/schemas/Loop0' }
+                  chain: { $ref: '#/components/schemas/Chain0' }
+                  step: { $ref: '#/components/schemas/Step0' }
 components:
   schemas:
     OrderBase:
@@ -323,3 +325,143 @@ components:
       type: object
       properties:
         next: { $ref: '#/components/schemas/Loop0' }
+    # A chain through required inline objects keeps its full type, and a chain through
+    # optional unions of inline objects is cut before tsc expands it too far.
+    Chain0:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain1' }
+    Chain1:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain2' }
+    Chain2:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain3' }
+    Chain3:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain4' }
+    Chain4:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain5' }
+    Chain5:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain6' }
+    Chain6:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain7' }
+    Chain7:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { type: string }
+    Step0:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { $ref: '#/components/schemas/Step1' }
+            - type: object
+              properties:
+                stop: { type: string }
+    Step1:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { $ref: '#/components/schemas/Step2' }
+            - type: object
+              properties:
+                stop: { type: string }
+    Step2:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { $ref: '#/components/schemas/Step3' }
+            - type: object
+              properties:
+                stop: { type: string }
+    Step3:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { $ref: '#/components/schemas/Step4' }
+            - type: object
+              properties:
+                stop: { type: string }
+    Step4:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { $ref: '#/components/schemas/Step5' }
+            - type: object
+              properties:
+                stop: { type: string }
+    Step5:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { type: string }
+            - type: object
+              properties:
+                stop: { type: string }
