@@ -28,6 +28,10 @@ One self-contained `<stem>.py`: typed dataclass models, a sync `Client` and an a
 - **The file passes `mypy --strict`.** It lands in the user's own package, so their
   strictest checker reads it: every function is annotated, the operation table is typed,
   and a decoded body is `cast` to the declared return type (`decode` returns `Any`).
+- **A nullable object schema is still a class.** `nullable: true` (or `type: [object, 'null']`)
+  on a named object emits the dataclass, not an `Optional[Any]` alias; the null moves to
+  every reference to it, which `pythonType` renders as `Optional[ClassName]` (a field, an
+  array item, a body, a return type). That is why `pythonType` takes the model.
 - **A `writeOnly` property is optional** even when required: requests and responses share
   one model, and a response never carries it. It is `Optional[T] = None`, so a response
   decodes without it and a request still sends it.
