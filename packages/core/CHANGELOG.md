@@ -1,5 +1,11 @@
 # @redocly/openapi-core
 
+## 2.95.1
+
+### Patch Changes
+
+- Updated @redocly/config to v0.90.0.
+
 ## 2.95.0
 
 ### Minor Changes
