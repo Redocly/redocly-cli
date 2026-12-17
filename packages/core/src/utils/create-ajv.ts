@@ -6,6 +6,7 @@ import type { UserContext } from '../walk.js';
 
 export type {
   Context as AjvContext,
+  ErrorObject as AjvErrorObject,
   JSONSchemaType,
   Options as AjvOptions,
   ValidateFunction as AjvValidateFunction,

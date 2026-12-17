@@ -1,5 +1,32 @@
 # @redocly/respect-core
 
+## 2.94.1
+
+### Patch Changes
+
+- Fixed an issue where the response schema check in Respect left out some errors or failed with a `Cannot read properties of null` error.
+  Updated the response schema and header checks to print each message once and to shorten a failing value that takes many lines.
+- Updated @redocly/openapi-core to v2.94.1.
+
+## 2.94.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.94.0.
+
+## 2.93.0
+
+### Minor Changes
+
+- Added the `--allow-additional-properties` option to the `respect` command, and the `allowAdditionalProperties` option to the `run` function of `@redocly/respect-core`.
+  With the option, the schema check accepts response properties that the schema doesn't describe.
+
+### Patch Changes
+
+- Fixed an issue where the Respect response schema check failed with `Ajv error` for OpenAPI 3.0 descriptions that used a boolean `exclusiveMinimum` or `exclusiveMaximum`.
+  If an OpenAPI 3.0 description uses the numeric form of these keywords, use the boolean form or update the description to OpenAPI 3.1.
+- Updated @redocly/openapi-core to v2.93.0.
+
 ## 2.92.0
 
 ### Patch Changes
