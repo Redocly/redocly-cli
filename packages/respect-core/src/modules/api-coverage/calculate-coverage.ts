@@ -26,7 +26,7 @@ import type {
   WorkflowExecutionResult,
 } from '../../types.js';
 import { isJsonContentType } from '../../utils/api-fetcher.js';
-import { isFormUrlencoded } from '../../utils/url-encoding.js';
+import { getMediaType, isFormUrlencoded } from '../../utils/url-encoding.js';
 import {
   contentTypeMatchesPattern,
   getOperationFromDescriptionBySource,
@@ -353,7 +353,10 @@ function recordStep(
 
 // A media type range, such as `*/*` or `application/*`, describes the JSON bodies too.
 function describesJson(mediaType: string): boolean {
-  return isJsonContentType(mediaType) || contentTypeMatchesPattern('application/json', mediaType);
+  return (
+    isJsonContentType(getMediaType(mediaType)) ||
+    contentTypeMatchesPattern('application/json', mediaType)
+  );
 }
 
 function isFormContentType(mediaType: string): boolean {

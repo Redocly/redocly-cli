@@ -3,15 +3,14 @@ import type { Oas3MediaType } from '@redocly/openapi-core';
 import { getMediaType } from '../../utils/url-encoding.js';
 
 export function contentTypeMatchesPattern(contentType: string, pattern: string): boolean {
-  const normalizedPattern = pattern.toLowerCase();
-  const normalizedContentType = contentType.toLowerCase();
-  const mediaType = getMediaType(contentType);
+  const normalizedPattern = getMediaType(pattern);
+  const normalizedContentType = getMediaType(contentType);
 
   if (normalizedPattern === '*/*') return true;
-  if (normalizedPattern === normalizedContentType || normalizedPattern === mediaType) return true;
+  if (normalizedPattern === normalizedContentType) return true;
 
   const [patternType, patternSubtype] = normalizedPattern.split('/');
-  const [actualType, actualSubtype] = mediaType.split('/');
+  const [actualType, actualSubtype] = normalizedContentType.split('/');
 
   if (patternType === '*') {
     return patternSubtype === '*' || patternSubtype === actualSubtype;
