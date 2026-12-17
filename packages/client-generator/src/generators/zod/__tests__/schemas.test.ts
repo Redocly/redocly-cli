@@ -544,6 +544,54 @@ describe('renderZodModule — schemas that refer to themselves', () => {
     );
   });
 
+  it('types a discriminated union member that refers to its own schema so that pipe compiles', () => {
+    const literal = (value: string): SchemaModel => ({ kind: 'literal', value });
+    const out = renderZodModule(
+      apiModel({
+        schemas: [
+          {
+            name: 'Folder',
+            schema: {
+              kind: 'object',
+              properties: [
+                { name: 'kind', schema: literal('folder'), required: true },
+                {
+                  name: 'child',
+                  schema: {
+                    kind: 'union',
+                    members: [
+                      { kind: 'ref', name: 'File' },
+                      { kind: 'ref', name: 'Folder' },
+                    ],
+                    discriminator: {
+                      propertyName: 'kind',
+                      mapping: [
+                        { value: 'file', schemaName: 'File' },
+                        { value: 'folder', schemaName: 'Folder' },
+                      ],
+                    },
+                  },
+                  required: false,
+                },
+              ],
+            },
+          },
+          {
+            name: 'File',
+            schema: {
+              kind: 'object',
+              properties: [{ name: 'kind', schema: literal('file'), required: true }],
+            },
+          },
+        ],
+      })
+    );
+    expect(out).toContain('    get child() {');
+    expect(out).toContain(
+      'z.looseObject({ kind: z.literal("folder") }).pipe(z.lazy((): z.ZodType<unknown, any> => FolderSchema))'
+    );
+  });
+
   it('renders a long chain of refs without a cycle', () => {
     const length = 20000;
     const schemas: NamedSchemaModel[] = Array.from({ length }, (_, index) => ({
