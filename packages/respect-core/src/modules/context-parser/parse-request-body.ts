@@ -136,9 +136,17 @@ export async function parseRequestBody(
       contentType: 'application/octet-stream',
     };
   } else if (contentType === 'application/x-www-form-urlencoded' && typeof payload === 'string') {
+    const fields = new URLSearchParams(payload);
+
     return {
       ...stepRequestBody,
-      payload: Object.fromEntries(new URLSearchParams(payload).entries()),
+      // A repeated name keeps all its values, as an array
+      payload: Object.fromEntries(
+        [...new Set(fields.keys())].map((name) => {
+          const values = fields.getAll(name);
+          return [name, values.length > 1 ? values : values[0]];
+        })
+      ),
       contentType: 'application/x-www-form-urlencoded',
     };
   }
