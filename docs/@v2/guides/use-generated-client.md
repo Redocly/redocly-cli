@@ -1054,8 +1054,11 @@ export function isBeverage(value: MenuItem): value is Beverage { … }
 The generator also emits guards for unions nested inside another schema (array items, property values), if every member is a named schema.
 A union without a usable discriminator gets no guard.
 
-The `zod` generator emits `z.discriminatedUnion` for a union whose discriminator mapping covers every member, when each member declares the discriminator as a required literal or enum with exactly its mapped values.
-A validation error then names the failing field of the selected member.
+If a union has a `discriminator` whose mapping lists every member, the `zod` generator emits `z.discriminatedUnion` for it.
+Each member must be a named schema that requires the discriminator property and sets it with `const` or `enum` to exactly its mapped values.
+The `required` entry must be in the same schema object as the `const` or `enum`, not only in an `allOf` base.
+A [validation](#runtime-validation) error names the failing field of the matching member, not the fields of every member.
+Any other union stays `z.union`.
 
 ## Server-Sent Events
 

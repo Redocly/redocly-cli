@@ -247,6 +247,15 @@ describe('schemaToZodExpression — unions and intersections', () => {
     ).toMatch(/^z\.union\(/);
   });
 
+  it('union without a discriminator stays z.union, even when its members pin a shared literal', () => {
+    expect(
+      unionExpr(
+        { kind: 'union', members: refs },
+        { beverage: { kind: 'literal', value: 'beverage' } }
+      )
+    ).toBe('z.union([z.lazy(() => BeverageSchema), z.lazy(() => DessertSchema)])');
+  });
+
   it('single-member union collapses to the member', () => {
     expect(expr({ kind: 'union', members: [{ kind: 'scalar', scalar: 'boolean' }] })).toBe(
       'z.boolean()'
