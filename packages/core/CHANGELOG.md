@@ -1,5 +1,7 @@
 # @redocly/openapi-core
 
+## 2.94.1
+
 ## 2.94.0
 
 ### Patch Changes
