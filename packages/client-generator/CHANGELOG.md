@@ -1,5 +1,14 @@
 # @redocly/client-generator
 
+## 0.12.5
+
+### Patch Changes
+
+- Fixed the `zod` generator of the `generate-client` command.
+  The generated module passes `tsc` when a schema refers to itself, directly or through other schemas.
+  In such a schema, the property that closes the cycle is inferred as `unknown`, so `z.infer` of the schema does not match the generated client type.
+- Updated @redocly/openapi-core to v2.94.1.
+
 ## 0.12.4
 
 ### Patch Changes
