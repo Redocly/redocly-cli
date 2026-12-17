@@ -15,7 +15,7 @@ import {
 } from '@redocly/openapi-core';
 import { cyan } from 'colorette';
 import { writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { convertSwagger2OpenAPI, parseProto } from 'redoc';
 
@@ -53,13 +53,12 @@ export const handlerBuildCommand = async ({
 
   const apiRef = isAbsoluteUrl(pathToApi) ? pathToApi : resolve(pathToApi);
   const aliasConfig = config.forAlias(alias);
-  const { importPaths, ...grpcOptions } = isProtoRef(apiRef)
+  const {
+    options: { importPaths, ...grpcOptions },
+    baseFolder,
+  } = isProtoRef(apiRef)
     ? getRedocOptions(argv.grpc, aliasConfig, 'grpc')
-    : {};
-  const baseFolder =
-    argv.grpc === undefined && aliasConfig.configPath
-      ? dirname(resolve(aliasConfig.configPath))
-      : process.cwd();
+    : { options: {}, baseFolder: '' };
   const { definition, specType } = await loadDefinition(
     apiRef,
     aliasConfig,
@@ -74,7 +73,9 @@ export const handlerBuildCommand = async ({
     }
   }
   const redocOptions =
-    specType === 'grpc' ? grpcOptions : getRedocOptions(argv[specType], aliasConfig, specType);
+    specType === 'grpc'
+      ? grpcOptions
+      : getRedocOptions(argv[specType], aliasConfig, specType).options;
 
   const options = {
     output: argv.o,

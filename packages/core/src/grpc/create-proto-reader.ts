@@ -21,7 +21,7 @@ export function createProtoReader({
 }: {
   source: Source;
   importPaths: string[];
-  /** The folder that `importPaths` are relative to. For a remote entry, it is the folder of its URL. */
+  /** The folder that `importPaths` are relative to. A remote entry uses the folder of its URL instead. */
   baseFolder: string;
   resolver: BaseResolver;
 }): ProtoReader {

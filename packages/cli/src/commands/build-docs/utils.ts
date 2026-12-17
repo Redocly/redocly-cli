@@ -38,13 +38,16 @@ export function getRedocOptions(
   specOptions: unknown,
   config: Config,
   specType: SpecType
-): Record<string, unknown> {
+): { options: Record<string, unknown>; baseFolder: string } {
   if (specOptions === undefined) {
     if (config?.configPath) {
       logger.info(`Found ${config.configPath} and using '${specType}' options\n`);
-      return config.resolvedConfig[specType] ?? {};
+      return {
+        options: config.resolvedConfig[specType] ?? {},
+        baseFolder: path.dirname(path.resolve(config.configPath)),
+      };
     }
-    return {};
+    return { options: {}, baseFolder: process.cwd() };
   }
 
   const options =
@@ -54,7 +57,7 @@ export function getRedocOptions(
     throw new HandledError(invalidOptionsMessage(specType, specOptions));
   }
 
-  return options;
+  return { options, baseFolder: process.cwd() };
 }
 
 function parseJsonOrFile(value: string, specType: SpecType): unknown {
