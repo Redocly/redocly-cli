@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectTscPasses,
+  readDescription,
   runTsx,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -34,7 +35,10 @@ describe('generate-client base consumer (single-file output)', () => {
       },
     });
     workDir = copyConsumer(join(__dirname, 'consumer'));
-    writeGeneratedFiles(workDir, await generateClient({ api: fixture, outputFileName: 'api.ts' }));
+    writeGeneratedFiles(
+      workDir,
+      await generateClient({ api: await readDescription(fixture), outputFileName: 'api.ts' })
+    );
     expectTscPasses(['--noEmit', '-p', workDir]);
   });
 

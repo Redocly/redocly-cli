@@ -16,6 +16,7 @@ import {
   copyConsumer,
   expectStrictTscPasses,
   expectTscPasses,
+  readDescription,
   runConsumer,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -32,7 +33,7 @@ describe('mock generator — generated client through MSW', () => {
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['typescript', 'mock'],
       })
@@ -69,7 +70,7 @@ describe("mock generator — mock + transformers + dateType: 'Date' compile toge
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: dateFixture,
+        api: await readDescription(dateFixture),
         outputFileName: 'client.ts',
         generators: ['typescript', 'mock', 'transformers'],
         dateType: 'Date',
@@ -92,7 +93,7 @@ describe('mock generator — faker mode strict-tsc-checks against real @faker-js
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['typescript', 'mock'],
         mockData: 'faker',
@@ -132,7 +133,7 @@ describe('mock generator — the mocks satisfy the zod schemas of the same descr
       writeGeneratedFiles(
         dir,
         await generateClient({
-          api: join(__dirname, '../../fixtures', name),
+          api: await readDescription(join(__dirname, '../../fixtures', name)),
           outputFileName: 'client.ts',
           generators: ['typescript', 'zod', 'mock'],
         })
@@ -147,7 +148,7 @@ describe('mock generator — the mocks satisfy the zod schemas of the same descr
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: join(__dirname, '../../fixtures/pagination.yaml'),
+        api: await readDescription(join(__dirname, '../../fixtures/pagination.yaml')),
         outputFileName: 'client.ts',
         generators: ['typescript', 'mock'],
       })
@@ -164,7 +165,7 @@ describe('mock generator — the mocks satisfy the zod schemas of the same descr
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: join(__dirname, 'offset-menu.yaml'),
+        api: await readDescription(join(__dirname, 'offset-menu.yaml')),
         outputFileName: 'client.ts',
         generators: ['typescript', 'mock'],
       })

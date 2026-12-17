@@ -4,7 +4,12 @@ import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
+import {
+  copyConsumer,
+  readDescription,
+  runCommand,
+  writeGeneratedFiles,
+} from '../helpers/helpers.js';
 import { MockServer } from '../helpers/mock-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -19,7 +24,7 @@ describe('generate-client go generator, base.yaml against the mock server', () =
     writeGeneratedFiles(
       join(workDir, 'client'),
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['go'],
       })
@@ -41,7 +46,7 @@ describe('generate-client go generator, base.yaml against the mock server', () =
     writeGeneratedFiles(
       target,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['go'],
         goPackage: 'rebilly',
@@ -83,7 +88,7 @@ describe('generate-client go generator, parameter names an SDK cannot take liter
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: join(__dirname, '../fixtures/repeated-params.yaml'),
+        api: await readDescription(join(__dirname, '../fixtures/repeated-params.yaml')),
         outputFileName: 'client.ts',
         generators: ['go'],
       })
@@ -116,7 +121,7 @@ describe('generate-client go generator, path parameters named like what a method
     writeGeneratedFiles(
       join(dir, 'client'),
       await generateClient({
-        api: spec,
+        api: await readDescription(spec),
         outputFileName: 'client.ts',
         generators: ['go'],
       })

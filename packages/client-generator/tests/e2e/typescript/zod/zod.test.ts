@@ -4,7 +4,12 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectTscPasses, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -23,7 +28,7 @@ describe('generate-client zod generator', () => {
     writeGeneratedFiles(
       dirname(out),
       await generateClient({
-        api: join(__dirname, '../../fixtures', 'cafe.yaml'),
+        api: await readDescription(join(__dirname, '../../fixtures', 'cafe.yaml')),
         outputFileName: basename(out),
         generators: ['typescript', 'zod'],
       })
@@ -47,7 +52,7 @@ describe('generate-client zod generator', () => {
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: join(__dirname, 'openapi.yaml'),
+        api: await readDescription(join(__dirname, 'openapi.yaml')),
         outputFileName: 'client.ts',
         generators: ['typescript', 'zod'],
       })

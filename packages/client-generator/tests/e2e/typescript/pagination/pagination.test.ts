@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectTscPasses,
+  readDescription,
   runTsx,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -49,12 +50,15 @@ describe('generate-client pagination consumer', () => {
   beforeAll(async () => {
     workDir = copyConsumer(join(__dirname, 'consumer'));
     // Extension arm: NO pagination config — `x-redoclyPagination` alone drives `listOrders`.
-    writeGeneratedFiles(workDir, await generateClient({ api: fixture, outputFileName: 'api.ts' }));
+    writeGeneratedFiles(
+      workDir,
+      await generateClient({ api: await readDescription(fixture), outputFileName: 'api.ts' })
+    );
     // Convention arm: an offset rule applied to every operation it structurally fits.
     writeGeneratedFiles(
       workDir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'api-offset.ts',
         pagination: {
           style: 'offset',

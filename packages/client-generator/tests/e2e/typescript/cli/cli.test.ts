@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectTscPasses,
+  readDescription,
   runTsx,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -55,7 +56,7 @@ describe('generate-client cli generator', () => {
     writeGeneratedFiles(
       clientDir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['typescript', 'zod', 'cli'],
         serverUrl: server.url,
@@ -65,7 +66,7 @@ describe('generate-client cli generator', () => {
     writeGeneratedFiles(
       stripDir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['typescript', 'zod', 'cli'],
         importExt: 'ts',
@@ -84,7 +85,7 @@ describe('generate-client cli generator', () => {
     writeGeneratedFiles(
       moduleDir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['typescript', 'zod', 'cli'],
         runtime: 'module',

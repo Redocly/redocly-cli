@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { writeGeneratedFiles } from '../helpers/helpers.js';
+import { readDescription, writeGeneratedFiles } from '../helpers/helpers.js';
 import { describeTelemetryRuns, runTelemetryConsumer } from '../helpers/telemetry-sink.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -17,7 +17,7 @@ describe("generate-client python generator, telemetry: 'on' against a local OTLP
     writeGeneratedFiles(
       workDir,
       await generateClient({
-        api: join(__dirname, '../fixtures/base.yaml'),
+        api: await readDescription(join(__dirname, '../fixtures/base.yaml')),
         outputFileName: 'client.ts',
         generators: ['python'],
         telemetry: 'on',

@@ -31,7 +31,7 @@ export type GenerateClientCommandArgv = {
  */
 export type ClientConfig = Omit<
   GenerateClientOptions,
-  'api' | 'config' | 'collectSpecData' | 'outputFileName' | 'setupSource' | 'customGenerators'
+  'api' | 'outputFileName' | 'setupSource' | 'customGenerators'
 > & {
   setup?: string;
 };

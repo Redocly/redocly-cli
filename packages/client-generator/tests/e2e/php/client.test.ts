@@ -5,7 +5,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
+import {
+  copyConsumer,
+  readDescription,
+  runCommand,
+  writeGeneratedFiles,
+} from '../helpers/helpers.js';
 import { MockServer } from '../helpers/mock-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -36,7 +41,7 @@ describe('generate-client php generator, base.yaml against the mock server', () 
     writeGeneratedFiles(
       join(workDir, 'client'),
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['php'],
       })
@@ -93,7 +98,7 @@ describe('generate-client php generator, parameter names an SDK cannot take lite
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: join(__dirname, '../fixtures/repeated-params.yaml'),
+        api: await readDescription(join(__dirname, '../fixtures/repeated-params.yaml')),
         outputFileName: 'client.ts',
         generators: ['php'],
       })
@@ -126,7 +131,7 @@ describe('generate-client php generator, an enum as a path parameter', () => {
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: spec,
+        api: await readDescription(spec),
         outputFileName: 'client.ts',
         generators: ['php'],
       })
@@ -167,7 +172,7 @@ describe('generate-client php generator, a paginated operation under a path para
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: join(__dirname, '../fixtures/paginated-path-param.yaml'),
+        api: await readDescription(join(__dirname, '../fixtures/paginated-path-param.yaml')),
         outputFileName: 'client.ts',
         generators: ['php'],
       })
@@ -215,7 +220,7 @@ describe('generate-client php generator, parameters named like the variables of 
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: spec,
+        api: await readDescription(spec),
         outputFileName: 'client.ts',
         generators: ['php'],
       })

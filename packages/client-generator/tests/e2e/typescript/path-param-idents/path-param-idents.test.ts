@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectTscPasses,
+  readDescription,
   runConsumer,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -30,7 +31,10 @@ describe('non-identifier path parameters', () => {
   let dir = '';
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    writeGeneratedFiles(dir, await generateClient({ api: spec, outputFileName: 'client.ts' }));
+    writeGeneratedFiles(
+      dir,
+      await generateClient({ api: await readDescription(spec), outputFileName: 'client.ts' })
+    );
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });

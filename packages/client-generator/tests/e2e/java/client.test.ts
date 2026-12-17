@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
+import {
+  copyConsumer,
+  readDescription,
+  runCommand,
+  writeGeneratedFiles,
+} from '../helpers/helpers.js';
 import { MockServer } from '../helpers/mock-server.js';
 import { expectJavacPasses } from './javac.js';
 
@@ -18,7 +23,7 @@ describe('generate-client java generator, base.yaml against the mock server', ()
     writeGeneratedFiles(
       join(workDir, 'client'),
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['java'],
       })
@@ -60,7 +65,7 @@ describe('generate-client java generator, parameter names an SDK cannot take lit
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: join(__dirname, '../fixtures/repeated-params.yaml'),
+        api: await readDescription(join(__dirname, '../fixtures/repeated-params.yaml')),
         outputFileName: 'client.ts',
         generators: ['java'],
       })

@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectTscPasses,
+  readDescription,
   runTsc,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -27,7 +28,10 @@ describe('typed ctx.operation rejects typos at compile time', () => {
   let dir = '';
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    writeGeneratedFiles(dir, await generateClient({ api: fixture, outputFileName: 'client.ts' }));
+    writeGeneratedFiles(
+      dir,
+      await generateClient({ api: await readDescription(fixture), outputFileName: 'client.ts' })
+    );
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });

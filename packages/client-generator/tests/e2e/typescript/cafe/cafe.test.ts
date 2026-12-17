@@ -4,10 +4,11 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  type CommandResult,
   copyConsumer,
   expectTscPasses,
+  readDescription,
   runTsx,
-  type CommandResult,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
 import { MockServer } from '../../helpers/mock-server.js';
@@ -42,7 +43,7 @@ describe('generate-client cafe.yaml single-file client', () => {
     writeGeneratedFiles(
       dirname(generatedFile),
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: basename(generatedFile),
         serverUrl: server.url,
       })

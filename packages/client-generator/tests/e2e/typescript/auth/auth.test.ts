@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectStrictTscPasses,
+  readDescription,
   runConsumer,
   runTsx,
   writeGeneratedFiles,
@@ -24,7 +25,10 @@ describe('generate-client auth breadth', () => {
   beforeAll(async () => {
     server = await MockServer.start(fixture);
     dir = copyConsumer(join(__dirname, 'consumer'));
-    writeGeneratedFiles(dir, await generateClient({ api: fixture, outputFileName: 'client.ts' }));
+    writeGeneratedFiles(
+      dir,
+      await generateClient({ api: await readDescription(fixture), outputFileName: 'client.ts' })
+    );
   });
 
   afterAll(async () => {
@@ -44,7 +48,7 @@ describe('generate-client auth breadth', () => {
     writeGeneratedFiles(
       splitDir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         outputMode: 'split',
       })

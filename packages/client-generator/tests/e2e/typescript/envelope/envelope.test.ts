@@ -7,7 +7,12 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -23,7 +28,10 @@ describe('generate-client envelope', () => {
     const out = join(dir, 'client.ts');
     writeGeneratedFiles(
       dirname(out),
-      await generateClient({ api: join(__dirname, 'openapi.yaml'), outputFileName: basename(out) })
+      await generateClient({
+        api: await readDescription(join(__dirname, 'openapi.yaml')),
+        outputFileName: basename(out),
+      })
     );
     expect(existsSync(out)).toBe(true);
     const generated = readFileSync(out, 'utf-8');

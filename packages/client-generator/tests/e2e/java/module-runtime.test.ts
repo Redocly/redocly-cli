@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { writeGeneratedFiles } from '../helpers/helpers.js';
+import { readDescription, writeGeneratedFiles } from '../helpers/helpers.js';
 import { expectJavacPasses } from './javac.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -18,7 +18,7 @@ describe('generate-client --runtime module, java', () => {
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['java'],
         runtime: 'module',

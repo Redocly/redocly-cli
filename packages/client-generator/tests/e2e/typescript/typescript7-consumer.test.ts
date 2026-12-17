@@ -5,7 +5,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { repoRoot, writeGeneratedFiles, writeStrictTsconfig } from '../helpers/helpers.js';
+import {
+  readDescription,
+  repoRoot,
+  writeGeneratedFiles,
+  writeStrictTsconfig,
+} from '../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../fixtures/base.yaml');
@@ -22,7 +27,7 @@ describe('generated client under TypeScript 7 (consumer compiler)', () => {
       writeGeneratedFiles(
         dir,
         await generateClient({
-          api: fixture,
+          api: await readDescription(fixture),
           outputFileName: 'client.ts',
           outputMode: 'split',
         })

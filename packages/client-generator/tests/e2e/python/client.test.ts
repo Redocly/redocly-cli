@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
+import { readDescription, runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
 import { MockServer } from '../helpers/mock-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -21,7 +21,7 @@ describe('generate-client python generator, base.yaml against the mock server', 
     writeGeneratedFiles(
       workDir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['python'],
       })
@@ -73,7 +73,7 @@ describe('generate-client python generator, models: pydantic', () => {
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: join(__dirname, '../fixtures/cafe.yaml'),
+        api: await readDescription(join(__dirname, '../fixtures/cafe.yaml')),
         outputFileName: 'client.ts',
         generators: ['python'],
         options: { python: { models: 'pydantic' } },
@@ -118,7 +118,7 @@ describe('generate-client python generator, parameter names an SDK cannot take l
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: join(__dirname, '../fixtures/repeated-params.yaml'),
+        api: await readDescription(join(__dirname, '../fixtures/repeated-params.yaml')),
         outputFileName: 'client.ts',
         generators: ['python'],
         codeSamples: true,
@@ -163,7 +163,7 @@ describe('generate-client python generator, a paginated operation under a path p
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: spec,
+        api: await readDescription(spec),
         outputFileName: 'client.ts',
         generators: ['python'],
       })
@@ -213,7 +213,7 @@ describe('generate-client python generator, parameters named like what a method 
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: spec,
+        api: await readDescription(spec),
         outputFileName: 'client.ts',
         generators: ['python'],
       })

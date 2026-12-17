@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createElement, type ReactNode } from 'react';
 
-import { repoRoot, writeGeneratedFiles } from '../../helpers/helpers.js';
+import { readDescription, repoRoot, writeGeneratedFiles } from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 let consumerDir = '';
@@ -46,7 +46,7 @@ describe('generate-client tanstack-query runtime (React hooks, jsdom)', () => {
     writeGeneratedFiles(
       consumerDir,
       await generateClient({
-        api: join(__dirname, '../../fixtures', 'base.yaml'),
+        api: await readDescription(join(__dirname, '../../fixtures', 'base.yaml')),
         outputFileName: 'client.ts',
         generators: ['typescript', 'tanstack-query'],
       })
@@ -54,7 +54,7 @@ describe('generate-client tanstack-query runtime (React hooks, jsdom)', () => {
     writeGeneratedFiles(
       consumerDir,
       await generateClient({
-        api: join(__dirname, '../../fixtures', 'base.yaml'),
+        api: await readDescription(join(__dirname, '../../fixtures', 'base.yaml')),
         outputFileName: 'result-client.ts',
         generators: ['typescript', 'tanstack-query'],
         errorMode: 'result',

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   expectTscPasses,
+  readDescription,
   repoRoot,
   writeGeneratedFiles,
   writeStrictTsconfig,
@@ -22,7 +23,11 @@ describe('generated client without the DOM lib', () => {
     try {
       writeGeneratedFiles(
         dir,
-        await generateClient({ api: fixture, outputFileName: 'client.ts', telemetry: 'on' })
+        await generateClient({
+          api: await readDescription(fixture),
+          outputFileName: 'client.ts',
+          telemetry: 'on',
+        })
       );
       writeStrictTsconfig(dir, ['**/*.ts'], {
         lib: ['ES2022'],

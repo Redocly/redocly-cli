@@ -10,7 +10,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runTsx, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  readDescription,
+  runTsx,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, 'openapi.yaml');
@@ -26,7 +31,7 @@ beforeAll(async () => {
   writeGeneratedFiles(
     dir,
     await generateClient({
-      api: fixture,
+      api: await readDescription(fixture),
       outputFileName: 'cafe.client.ts',
       generators: ['cli', 'python'],
       docs: true,
@@ -56,7 +61,7 @@ describe('generate-client docs: true', () => {
       writeGeneratedFiles(
         plain,
         await generateClient({
-          api: fixture,
+          api: await readDescription(fixture),
           outputFileName: 'c.ts',
           generators: ['python'],
         })

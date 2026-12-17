@@ -2,6 +2,7 @@
 // matching option. If the CLI drops or renames a flag, the two outputs differ. The tests in
 // packages/client-generator/tests/e2e call `generateClient` directly, so this file proves the CLI layer.
 import { generateClient, type GenerateClientOptions } from '@redocly/client-generator';
+import { makeDocumentFromString } from '@redocly/openapi-core';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
@@ -84,7 +85,7 @@ describe('generate-client CLI flags', () => {
         );
         expect(result.status, result.stderr).toBe(0);
         const { files } = await generateClient({
-          api: fixture,
+          api: makeDocumentFromString(readFileSync(fixture, 'utf-8'), fixture),
           outputFileName: 'client.ts',
           ...options,
         });

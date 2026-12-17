@@ -2,7 +2,7 @@ import { generateClient } from '@redocly/client-generator';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { copyConsumer, writeGeneratedFiles } from '../helpers/helpers.js';
+import { copyConsumer, readDescription, writeGeneratedFiles } from '../helpers/helpers.js';
 import type { MockServer } from '../helpers/mock-server.js';
 import {
   chunked,
@@ -25,7 +25,7 @@ describe('generate-client stream bodies, Java', () => {
     writeGeneratedFiles(
       join(workDir, 'client'),
       await generateClient({
-        api: streamFixture,
+        api: await readDescription(streamFixture),
         outputFileName: 'client.ts',
         generators: ['java'],
       })

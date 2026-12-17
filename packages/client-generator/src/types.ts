@@ -1,23 +1,14 @@
-import type {
-  CollectSpecData,
-  Config as RedoclyConfig,
-  Document,
-  NormalizedProblem,
-} from '@redocly/openapi-core';
+import type { Document, NormalizedProblem } from '@redocly/openapi-core';
 
 import type { ArgsStyle, CustomGenerator, GeneratedFile, OutputMode } from './generators/types.js';
 import type { PaginationConfig } from './pagination.js';
 
 export type GenerateClientOptions = {
-  /** The path or the URL of the API description, or the parsed description. */
-  api: string | Document;
   /**
-   * The Redocly configuration to read the description with: its `resolve` settings, and the
-   * preprocessors and decorators that apply to the description. Defaults to an empty one.
+   * The API description. To apply a Redocly configuration to it, pass the result of `bundle`
+   * from `@redocly/openapi-core`.
    */
-  config?: RedoclyConfig;
-  /** Receives the description as it was read. The `redocly` CLI reports its version in telemetry. */
-  collectSpecData?: CollectSpecData;
+  api: Document;
   /** The name of the entry file, without a folder. The other files are named after it. */
   outputFileName: string;
   /**

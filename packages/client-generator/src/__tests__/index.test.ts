@@ -1,4 +1,7 @@
-import { makeDocumentFromString } from '@redocly/openapi-core';
+import { BaseResolver, makeDocumentFromString, type Document } from '@redocly/openapi-core';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { outdent } from 'outdent';
 
@@ -15,6 +18,12 @@ function model(): ApiModel {
     schemas: [],
     securitySchemes: [],
   };
+}
+
+async function readDescription(path: string): Promise<Document> {
+  const document = await new BaseResolver().resolveDocument(null, path, true);
+  if (document instanceof Error) throw document;
+  return document;
 }
 
 const PING = makeDocumentFromString(
@@ -173,14 +182,63 @@ describe('generateClient', () => {
     expect(operations).toEqual([{ id: 'ping', name: 'ping' }]);
   });
 
-  it('names the schemas of another file when it reads the description from a path', async () => {
+  it('names the schemas of another file of a description that is not bundled', async () => {
     const { files, problems } = await generateClient({
-      api: fileURLToPath(new URL('../../../../resources/cafe-split/cafe.yaml', import.meta.url)),
+      api: await readDescription(
+        fileURLToPath(new URL('../../../../resources/cafe-split/cafe.yaml', import.meta.url))
+      ),
       outputFileName: 'client.ts',
     });
 
     expect(problems).toEqual([]);
     expect(files[0].content).toContain('export type ListMenuItemsResult = MenuItemList;');
+  });
+
+  it('reports a struct problem at its place in the file that holds it', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'client-generator-'));
+    try {
+      writeFileSync(
+        join(folder, 'openapi.yaml'),
+        outdent`
+          openapi: 3.0.3
+          info:
+            title: Tiny
+            version: 1.0.0
+          paths:
+            /ping:
+              $ref: ./ping.yaml
+        `
+      );
+      writeFileSync(
+        join(folder, 'ping.yaml'),
+        outdent`
+          get:
+            operationId: ping
+            parameters: none
+            responses:
+              '200':
+                description: OK
+        `
+      );
+
+      const { files, problems } = await generateClient({
+        api: await readDescription(join(folder, 'openapi.yaml')),
+        outputFileName: 'api.ts',
+      });
+
+      expect(files).toEqual([]);
+      expect(problems).toMatchObject([
+        {
+          ruleId: 'struct',
+          message: 'Expected type `ParameterList` (array) but got `string`',
+          location: [
+            { pointer: '#/get/parameters', source: { absoluteRef: join(folder, 'ping.yaml') } },
+          ],
+        },
+      ]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it('returns the struct problems and no files for an invalid description', async () => {
@@ -262,10 +320,10 @@ describe('generateClient', () => {
     ).rejects.toThrow('Unknown generator: ./tools/response-map.ts');
   });
 
-  it('rejects a folder in outputFileName before loading the description', async () => {
+  it('rejects a folder in outputFileName', async () => {
     await expect(
       generateClient({
-        api: '/does/not/exist.yaml',
+        api: PING,
         outputFileName: '/out/api.ts',
       })
     ).rejects.toThrow('outputFileName must be a file name without a folder, got "/out/api.ts"');

@@ -268,17 +268,18 @@ apis:
         - '@acme/openapi-valibot' # published package
 ```
 
-The command looks for a package in the `node_modules` folder of the project first.
-
 Or register a generator **inline** with the programmatic API and select it by name:
 
 ```ts
 import { generateClient } from '@redocly/client-generator';
+import { bundle, loadConfig } from '@redocly/openapi-core';
 
 import responseMap from './tools/response-map-generator.ts';
 
+const { bundle: api } = await bundle({ ref: './openapi.yaml', config: await loadConfig() });
+
 const { files, problems } = await generateClient({
-  api: './openapi.yaml',
+  api,
   outputFileName: 'client.ts',
   customGenerators: [responseMap],
   generators: ['typescript', 'response-map'],

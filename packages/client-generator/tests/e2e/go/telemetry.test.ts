@@ -4,7 +4,7 @@ import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, writeGeneratedFiles } from '../helpers/helpers.js';
+import { copyConsumer, readDescription, writeGeneratedFiles } from '../helpers/helpers.js';
 import { describeTelemetryRuns, runTelemetryConsumer } from '../helpers/telemetry-sink.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -16,7 +16,7 @@ describe("generate-client go generator, telemetry: 'on' against a local OTLP sin
     writeGeneratedFiles(
       join(workDir, 'client'),
       await generateClient({
-        api: join(__dirname, '../fixtures/base.yaml'),
+        api: await readDescription(join(__dirname, '../fixtures/base.yaml')),
         outputFileName: 'client.ts',
         generators: ['go'],
         telemetry: 'on',

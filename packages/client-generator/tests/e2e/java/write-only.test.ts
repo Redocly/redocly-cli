@@ -3,7 +3,12 @@ import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
+import {
+  copyConsumer,
+  readDescription,
+  runCommand,
+  writeGeneratedFiles,
+} from '../helpers/helpers.js';
 import {
   expectPasswordSent,
   startWriteOnlyServer,
@@ -20,7 +25,7 @@ describe('generate-client java generator, write-only properties', () => {
     writeGeneratedFiles(
       join(workDir, 'client'),
       await generateClient({
-        api: writeOnlyFixture,
+        api: await readDescription(writeOnlyFixture),
         outputFileName: 'client.ts',
         generators: ['java'],
       })

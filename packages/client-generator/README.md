@@ -21,16 +21,21 @@ This README covers using the package programmatically.
 
 ### Generate a client
 
-`generateClient` reads the API description and returns the files without writing them.
+`generateClient` takes the API description that `bundle` from `@redocly/openapi-core` returns, and returns the files without writing them.
 The following script generates a client and writes its files to `./src/api`:
 
 ```ts
 import { generateClient } from '@redocly/client-generator';
+import { bundle, loadConfig } from '@redocly/openapi-core';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+// A file path or a URL; OpenAPI 3.0/3.1/3.2 or Swagger 2.0.
+// `loadConfig` reads `redocly.yaml`, and `bundle` applies its decorators to the description.
+const { bundle: api } = await bundle({ ref: './openapi.yaml', config: await loadConfig() });
+
 const { files, problems } = await generateClient({
-  api: './openapi.yaml', // file path or URL; OpenAPI 3.0/3.1/3.2 or Swagger 2.0
+  api,
   outputFileName: 'client.ts',
   generators: ['typescript', 'zod'],
 });
@@ -114,7 +119,7 @@ See [Publisher defaults](https://redocly.com/docs/cli/guides/customize-client-ge
 
 ### `generateClient`
 
-Reads the API description, builds the client, and returns the files.
+Builds the client from the API description and returns the files.
 
 ```ts
 async function generateClient(options: GenerateClientOptions): Promise<GenerateClientResult>;
@@ -127,8 +132,8 @@ type GenerateClientResult = {
 };
 ```
 
-`GenerateClientOptions` is the options type ([`src/types.ts`](https://github.com/Redocly/redocly-cli/blob/main/packages/client-generator/src/types.ts)) (`api` and `outputFileName` required; `outputMode`, `runtime`, `importExt`, `argsStyle`, `errorMode`, `dateType`, `serverUrl`, `mockData`, `mockSeed`, `generators`, `customGenerators`, `options`, `setupSource`, `pagination`, `queryKeyPrefix`, `goPackage`, `codeSamples`, `docs`, `docsFrontmatter`, `telemetry` optional) plus an optional resolved Redocly `config`, whose preprocessors and decorators apply to the description.
-`api` is a path, a URL, or a parsed description, and `outputFileName` is the name of the entry file, such as `client.ts`.
+`GenerateClientOptions` is the options type ([`src/types.ts`](https://github.com/Redocly/redocly-cli/blob/main/packages/client-generator/src/types.ts)) (`api` and `outputFileName` required; `outputMode`, `runtime`, `importExt`, `argsStyle`, `errorMode`, `dateType`, `serverUrl`, `mockData`, `mockSeed`, `generators`, `customGenerators`, `options`, `setupSource`, `pagination`, `queryKeyPrefix`, `goPackage`, `codeSamples`, `docs`, `docsFrontmatter`, `telemetry` optional).
+`api` is the description that `bundle` from `@redocly/openapi-core` returns, and `outputFileName` is the name of the entry file, such as `client.ts`.
 
 ### `collectGeneratedFiles`
 

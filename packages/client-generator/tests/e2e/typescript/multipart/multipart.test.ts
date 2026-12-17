@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectStrictTscPasses,
+  readDescription,
   runConsumer,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -27,7 +28,10 @@ describe('generate-client typed multipart body', () => {
 
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    writeGeneratedFiles(dir, await generateClient({ api: spec, outputFileName: 'client.ts' }));
+    writeGeneratedFiles(
+      dir,
+      await generateClient({ api: await readDescription(spec), outputFileName: 'client.ts' })
+    );
   });
 
   afterAll(() => {
@@ -60,7 +64,7 @@ describe('generate-client typed multipart body', () => {
       writeGeneratedFiles(
         splitDir,
         await generateClient({
-          api: spec,
+          api: await readDescription(spec),
           outputFileName: 'client.ts',
           outputMode: 'split',
         })

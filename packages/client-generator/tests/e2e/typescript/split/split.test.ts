@@ -13,7 +13,12 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../../fixtures/cafe.yaml');
@@ -29,7 +34,11 @@ describe("generate-client outputMode: 'split'", () => {
     schemasFile = join(workDir, 'client.schemas.ts');
     writeGeneratedFiles(
       dirname(entry),
-      await generateClient({ api: fixture, outputFileName: basename(entry), outputMode: 'split' })
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: basename(entry),
+        outputMode: 'split',
+      })
     );
   });
 
@@ -72,7 +81,7 @@ describe("generate-client outputMode: 'split'", () => {
     writeGeneratedFiles(
       dirname(tsEntry),
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: basename(tsEntry),
         outputMode: 'split',
         importExt: 'ts',

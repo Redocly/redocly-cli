@@ -11,7 +11,11 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expectStrictTscPasses, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  expectStrictTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -26,7 +30,7 @@ describe('generate-client identifier / comment injection', () => {
     dir = mkdtempSync(join(tmpdir(), 'injection-'));
     const entry = join(dir, 'client.ts');
     const client = await generateClient({
-      api: join(__dirname, 'openapi.yaml'),
+      api: await readDescription(join(__dirname, 'openapi.yaml')),
       outputFileName: basename(entry),
     });
     writeGeneratedFiles(dirname(entry), client);

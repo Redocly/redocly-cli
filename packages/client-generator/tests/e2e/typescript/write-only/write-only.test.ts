@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectTscPasses,
+  readDescription,
   runTsx,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -27,7 +28,7 @@ describe('generate-client typescript + zod generators, write-only properties', (
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: writeOnlyFixture,
+        api: await readDescription(writeOnlyFixture),
         outputFileName: 'client.ts',
         generators: ['typescript', 'zod'],
       })

@@ -6,7 +6,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expectStrictTscPasses, repoRoot, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  expectStrictTscPasses,
+  readDescription,
+  repoRoot,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const generators = ['typescript', 'tanstack-query'];
@@ -22,7 +27,7 @@ describe('tanstack-query skips operations it cannot wrap', () => {
 
   it('skips SSE operations, reports them, and still emits the rest', async () => {
     const client = await generateClient({
-      api: join(__dirname, '../../fixtures/sse.yaml'),
+      api: await readDescription(join(__dirname, '../../fixtures/sse.yaml')),
       outputFileName: 'client.ts',
       generators,
     });
@@ -38,7 +43,7 @@ describe('tanstack-query skips operations it cannot wrap', () => {
   it('skips an op whose <Op>Variables collides with a schema; the tree still compiles', async () => {
     // The `GetUserVariables` schema collides with the variables alias of the `getUser` operation.
     const client = await generateClient({
-      api: join(__dirname, 'openapi.yaml'),
+      api: await readDescription(join(__dirname, 'openapi.yaml')),
       outputFileName: 'client.ts',
       generators,
     });

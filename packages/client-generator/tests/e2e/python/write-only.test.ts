@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
+import { readDescription, runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
 import {
   expectPasswordSent,
   startWriteOnlyServer,
@@ -23,7 +23,7 @@ describe('generate-client python generator, write-only properties', () => {
     writeGeneratedFiles(
       workDir,
       await generateClient({
-        api: writeOnlyFixture,
+        api: await readDescription(writeOnlyFixture),
         outputFileName: 'client.ts',
         generators: ['python'],
       })

@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectStrictTscPasses,
+  readDescription,
   runTsx,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -33,7 +34,7 @@ describe('generate-client query serialization styles', () => {
     const out = join(dir, 'client.ts');
     writeGeneratedFiles(
       dirname(out),
-      await generateClient({ api: fixture, outputFileName: basename(out) })
+      await generateClient({ api: await readDescription(fixture), outputFileName: basename(out) })
     );
     generated = readFileSync(out, 'utf-8');
   });

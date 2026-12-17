@@ -9,7 +9,12 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -27,7 +32,7 @@ describe('generate-client SSE', () => {
     const out = join(dir, 'client.ts');
     writeGeneratedFiles(
       dirname(out),
-      await generateClient({ api: fixture, outputFileName: basename(out) })
+      await generateClient({ api: await readDescription(fixture), outputFileName: basename(out) })
     );
     expect(existsSync(out)).toBe(true);
 
@@ -60,7 +65,11 @@ describe('generate-client SSE', () => {
     const entry = join(dir, 'client.ts');
     writeGeneratedFiles(
       dirname(entry),
-      await generateClient({ api: fixture, outputFileName: basename(entry), outputMode: 'split' })
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: basename(entry),
+        outputMode: 'split',
+      })
     );
 
     expect(readdirSync(dir).sort()).toEqual(['client.schemas.ts', 'client.ts']);

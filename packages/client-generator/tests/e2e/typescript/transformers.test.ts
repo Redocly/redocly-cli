@@ -21,7 +21,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expectStrictTscPasses, writeGeneratedFiles } from '../helpers/helpers.js';
+import { expectStrictTscPasses, readDescription, writeGeneratedFiles } from '../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../fixtures', 'transformers.yaml');
@@ -34,7 +34,7 @@ describe('generate-client transformers generator', () => {
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         generators: ['typescript', 'transformers'],
         dateType: 'Date',
@@ -114,7 +114,7 @@ describe('generate-client transformers generator', () => {
       writeGeneratedFiles(
         dirname(out),
         await generateClient({
-          api: fixture,
+          api: await readDescription(fixture),
           outputFileName: basename(out),
           generators: ['typescript'],
         })

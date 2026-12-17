@@ -233,6 +233,22 @@ const cases: ConfigCase[] = [
     contains: [{ file: 'out.ts', text: 'serverUrl: "https://flag.example.com"' }],
   },
   {
+    name: 'a CLI flag replaces a value of the client block that the command cannot use',
+    config: outdent`
+      apis:
+        cafe:
+          root: ./openapi.yaml
+          clientOutput: ./out.ts
+          client:
+            generators: [./missing-generator.mjs]
+            setup: https://cdn.example.com/setup.ts
+    `,
+    projectFiles: { 'setup.ts': 'export default {};\n' },
+    args: ['cafe', '--generator', 'typescript', '--setup', './setup.ts'],
+    status: 0,
+    files: ['out.ts'],
+  },
+  {
     name: 'a root-relative serverUrl is accepted',
     config: configWithServerUrl('/v1'),
     args: ['cafe'],
@@ -448,38 +464,6 @@ const cases: ConfigCase[] = [
     args: [],
     status: 0,
     files: ['out.ts'],
-  },
-  {
-    name: 'reads a value of the wrong type in the client block as a key that is not set',
-    config: outdent`
-      client:
-        cliOutput: 123
-      apis:
-        cafe:
-          root: ./openapi.yaml
-          clientOutput: ./out.ts
-          client:
-            setup: true
-            generators: [123]
-            serverUrl: 123
-    `,
-    args: [],
-    status: 0,
-    files: ['out.ts'],
-    stderr: ['Expected type `string` but got `integer`.', 'Your config has 4 warnings'],
-  },
-  {
-    name: 'writes to the default path when the clientOutput is not a string',
-    config: outdent`
-      apis:
-        cafe:
-          root: ./openapi.yaml
-          clientOutput: 123
-    `,
-    args: [],
-    status: 0,
-    files: ['cafe.client.ts'],
-    stderr: ['Your config has 1 warning'],
   },
   {
     name: 'prints a warning of the description and generates the client',
@@ -873,24 +857,6 @@ describe('generate-client redocly.yaml config', () => {
     expect(result.stderr).toContain('[101] openapi.yaml');
     expect(result.stderr).not.toContain('--max-problems');
     expect(result.status).toBe(1);
-  });
-
-  it('stops on a wrong value of redocly.yaml with --lint-config error', () => {
-    const result = generate({
-      config: outdent`
-        apis:
-          cafe:
-            root: ./openapi.yaml
-            clientOutput: ./out.ts
-            client:
-              serverUrl: 123
-      `,
-      args: ['--lint-config', 'error'],
-    });
-
-    expect(result.stderr).toContain('Your config has 1 error');
-    expect(result.status).toBe(2);
-    expect(existsSync(join(dir, 'out.ts'))).toBe(false);
   });
 
   it('resolves the paths of redocly.yaml against its folder (via --config)', () => {

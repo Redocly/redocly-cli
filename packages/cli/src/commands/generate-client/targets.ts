@@ -1,14 +1,5 @@
-import { BUILTIN_GENERATOR_NAMES } from '@redocly/client-generator';
-import {
-  HandledError,
-  isAbsoluteUrl,
-  isPlainObject,
-  isString,
-  type Config,
-} from '@redocly/openapi-core';
-import { statSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { basename, extname, resolve as resolvePath } from 'node:path';
+import { HandledError, isAbsoluteUrl, isPlainObject, type Config } from '@redocly/openapi-core';
+import { basename, extname, isAbsolute, resolve as resolvePath } from 'node:path';
 
 import type { Entrypoint } from '../../types.js';
 import { getConfigDirectory, getFallbackApisOrExit } from '../../utils/miscellaneous.js';
@@ -98,9 +89,7 @@ function resolveOutputPath(
     );
   }
   const { clientOutput } = apiConfig.resolvedConfig;
-  // The configuration linter warns about a `clientOutput` that is not a string.
-  const output = isString(clientOutput) ? clientOutput : defaultOutput(alias);
-  return resolvePath(getConfigDirectory(apiConfig), output);
+  return resolvePath(getConfigDirectory(apiConfig), clientOutput ?? defaultOutput(alias));
 }
 
 function defaultOutput(name: string): string {
@@ -141,7 +130,11 @@ type ClientBlock = ClientConfig & {
 function resolveClientConfig(apiConfig: Config, flags: ClientConfig): ClientConfig {
   // `cliOutput` belongs to the run, not to one API.
   const { cliOutput: _cliOutput, ...block } = readClientBlock(apiConfig);
-  return { ...withAbsolutePaths(block, getConfigDirectory(apiConfig)), ...flags };
+  // A flag replaces the key of the block, so the value of the key is not checked.
+  const keptBlock: ClientConfig = Object.fromEntries(
+    Object.entries(block).filter(([key]) => !(key in flags))
+  );
+  return { ...withAbsolutePaths(keptBlock, getConfigDirectory(apiConfig)), ...flags };
 }
 
 /** The options that the flags of the command set. */
@@ -174,23 +167,12 @@ export function readCliOutput(config: Config): string | undefined {
   return cliOutput === undefined ? undefined : resolvePath(getConfigDirectory(config), cliOutput);
 }
 
-/** The type checks of the keys that the command reads itself. */
-const hasExpectedType = new Map<string, (value: unknown) => boolean>([
-  ['setup', isString],
-  ['cliOutput', isString],
-  ['serverUrl', isString],
-  ['generators', (value) => Array.isArray(value) && value.every(isString)],
-]);
-
 function readClientBlock(config: Config): ClientBlock {
   const { client } = config.resolvedConfig;
   // The configuration linter reports a block of another shape, and the command reads it as empty.
   if (!isPlainObject(client)) return {};
-  // The linter only warns about a value of the wrong type, and a YAML key without a value is
-  // `null`. The command reads both as a key that is not set.
-  const setKeys = Object.entries(client).filter(
-    ([key, value]) => value !== null && (hasExpectedType.get(key)?.(value) ?? true)
-  );
+  // A YAML key without a value is `null`, and the command reads it as a key that is not set.
+  const setKeys = Object.entries(client).filter(([, value]) => value !== null);
   // Core types the block as a record, and its `Client` node type describes these keys.
   return Object.fromEntries(setKeys) as ClientBlock;
 }
@@ -202,7 +184,7 @@ function readClientBlock(config: Config): ClientBlock {
 function withAbsolutePaths(client: ClientConfig, baseDir: string): ClientConfig {
   const resolved = { ...client };
   if (client.setup !== undefined) {
-    if (isAbsoluteUrl(client.setup)) {
+    if (isAbsoluteUrl(client.setup.toLowerCase())) {
       throw new HandledError(
         `\n❌  \`client.setup\` must be a local file path — remote setup modules are not supported.\n   Got: ${client.setup}\n`
       );
@@ -210,36 +192,10 @@ function withAbsolutePaths(client: ClientConfig, baseDir: string): ClientConfig 
     resolved.setup = resolvePath(baseDir, client.setup);
   }
   if (client.generators !== undefined) {
-    resolved.generators = client.generators.map((entry) => resolveGenerator(entry, baseDir));
+    // An entry that is not a path is the name of a built-in generator or of a package.
+    resolved.generators = client.generators.map((entry) =>
+      entry.startsWith('.') || isAbsolute(entry) ? resolvePath(baseDir, entry) : entry
+    );
   }
   return resolved;
-}
-
-/**
- * The name of a built-in generator, or the absolute path of the module of a custom one.
- * The module is found as a plugin of redocly.yaml is: a file, then a package of the project, then
- * a package that is installed beside the CLI.
- */
-function resolveGenerator(entry: string, baseDir: string): string {
-  if (BUILTIN_GENERATOR_NAMES.includes(entry)) {
-    return entry;
-  }
-  if (entry === 'sdk') {
-    throw new HandledError(
-      `\n❌  The "sdk" generator is now named "typescript". Update the \`generators\` list or the --generator flag.\n`
-    );
-  }
-  const filePath = resolvePath(baseDir, entry);
-  if (statSync(filePath, { throwIfNoEntry: false })?.isFile()) {
-    return filePath;
-  }
-  try {
-    return createRequire(import.meta.url).resolve(entry, {
-      paths: [baseDir, import.meta.dirname],
-    });
-  } catch {
-    throw new HandledError(
-      `\n❌  Generator "${entry}" not found.\n   Use the name of a built-in generator, the path of a module, or the name of an installed package.\n`
-    );
-  }
 }

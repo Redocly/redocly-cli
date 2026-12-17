@@ -9,7 +9,12 @@ import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runConsumer, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  readDescription,
+  runConsumer,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../../fixtures/base.yaml');
@@ -21,7 +26,7 @@ describe('setup bakes publisher defaults into the single-file client', () => {
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         setupSource: readFileSync(join(dir, 'setup.ts'), 'utf-8'),
       })
@@ -57,7 +62,7 @@ describe('setup in the split layout', () => {
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         setupSource: readFileSync(join(dir, 'setup.ts'), 'utf-8'),
         outputMode: 'split',

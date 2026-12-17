@@ -45,11 +45,6 @@ const BANNER_LINES = [
   'Source: OpenAPI description. Re-run `redocly generate-client` to update.',
 ];
 
-/**
- * Run each generator of a fully-loaded registry against the IR and concatenate
- * their files. Throws on a duplicate output path so two generators can't
- * silently clobber each other. Validation is the caller's job (`validateSelection`).
- */
 function assertOutputFileName(outputFileName: string): void {
   const isFileName =
     basename(outputFileName) === outputFileName &&
@@ -60,6 +55,11 @@ function assertOutputFileName(outputFileName: string): void {
   }
 }
 
+/**
+ * Run each generator of a fully-loaded registry against the IR and concatenate
+ * their files. Throws on a duplicate output path so two generators can't
+ * silently clobber each other. Validation is the caller's job (`validateSelection`).
+ */
 export function runGenerators(
   model: ApiModel,
   options: {
@@ -233,11 +233,7 @@ export async function generateClient(
 ): Promise<GenerateClientResult> {
   assertOutputFileName(options.outputFileName);
 
-  const { document, problems } = await loadSpec(
-    options.api,
-    options.config,
-    options.collectSpecData
-  );
+  const { document, problems } = await loadSpec(options.api);
 
   if (problems.some((problem) => problem.severity === 'error')) {
     return { files: [], problems, findings: [], operations: [] };

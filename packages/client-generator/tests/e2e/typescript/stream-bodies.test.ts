@@ -2,7 +2,13 @@ import { generateClient } from '@redocly/client-generator';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { copyConsumer, expectTscPasses, tsxBin, writeGeneratedFiles } from '../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectTscPasses,
+  readDescription,
+  tsxBin,
+  writeGeneratedFiles,
+} from '../helpers/helpers.js';
 import type { MockServer } from '../helpers/mock-server.js';
 import {
   chunked,
@@ -23,7 +29,10 @@ describe('generate-client stream bodies, TypeScript', () => {
     workDir = copyConsumer(streamConsumer);
     writeGeneratedFiles(
       join(workDir, 'client'),
-      await generateClient({ api: streamFixture, outputFileName: 'client.ts' })
+      await generateClient({
+        api: await readDescription(streamFixture),
+        outputFileName: 'client.ts',
+      })
     );
     server = await startStreamServer();
   });

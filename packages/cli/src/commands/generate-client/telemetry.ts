@@ -146,7 +146,6 @@ export function errorCategoryOf(message: string): GenerateClientErrorCategory {
   if (message.includes('Invalid pagination configuration')) return 'pagination';
   if (
     message.includes('Could not load generator') ||
-    message.includes('" not found.') ||
     message.includes('must export a generator') ||
     message.includes('is TypeScript, which this Node cannot run directly')
   ) {

@@ -29,7 +29,7 @@ flowchart LR
 ```
 
 1. **`loadSpec`** (`loader.ts`) — checks the API description with the `struct` rule, and bundles it via `@redocly/openapi-core`, resolving external `$ref`s while preserving internal ones.
-   The check and the bundle both apply the preprocessors and decorators of the configuration.
+   The `generate-client` command applies the preprocessors and decorators of the configuration before it passes the description.
    A description with an error stops the run.
    `generateClient` returns the problems and no files.
    Swagger 2.0 is converted to the 3.x shape by `normalize-swagger2.ts` before the model is built.

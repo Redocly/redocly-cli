@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectStrictTscPasses,
+  readDescription,
   runConsumer,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -24,7 +25,7 @@ describe("generate-client runtime: 'module'", () => {
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: fixture,
+        api: await readDescription(fixture),
         outputFileName: 'client.ts',
         runtime: 'module',
         serverUrl: server.url,

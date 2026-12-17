@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectStrictTscPasses,
+  readDescription,
   runConsumer,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -23,7 +24,11 @@ describe("telemetry: 'on'", () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
     writeGeneratedFiles(
       dir,
-      await generateClient({ api: fixture, outputFileName: 'client.ts', telemetry: 'on' })
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        telemetry: 'on',
+      })
     );
   });
   afterAll(() => {

@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import {
   copyConsumer,
   expectTscPasses,
+  readDescription,
   runTsx,
   writeGeneratedFiles,
 } from '../../helpers/helpers.js';
@@ -65,7 +66,10 @@ describe('generate-client SSE consumer (reconnect + abort)', () => {
     const generatedFile = join(workDir, 'api.ts');
     writeGeneratedFiles(
       dirname(generatedFile),
-      await generateClient({ api: fixture, outputFileName: basename(generatedFile) })
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: basename(generatedFile),
+      })
     );
     expectTscPasses(['--noEmit', '-p', workDir]);
   });

@@ -1,4 +1,5 @@
 import type { GenerateClientResult } from '@redocly/client-generator';
+import { BaseResolver, type Document } from '@redocly/openapi-core';
 import { spawn, spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,6 +28,15 @@ const STRICT_TSCONFIG = {
     types: [],
   },
 };
+
+/** Read the API description at `path` for the `api` option of `generateClient`. */
+export async function readDescription(path: string): Promise<Document> {
+  const document = await new BaseResolver().resolveDocument(null, path, true);
+  if (document instanceof Error) {
+    throw document;
+  }
+  return document;
+}
 
 /**
  * Write the files of a `generateClient` result to `directory`, as the `redocly generate-client`

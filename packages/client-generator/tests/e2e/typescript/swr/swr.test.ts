@@ -3,7 +3,12 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectTscPasses, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -22,7 +27,7 @@ describe('generate-client swr generator', () => {
     writeGeneratedFiles(
       dirname(out),
       await generateClient({
-        api: join(__dirname, '../../fixtures', 'base.yaml'),
+        api: await readDescription(join(__dirname, '../../fixtures', 'base.yaml')),
         outputFileName: basename(out),
         generators: ['typescript', 'swr'],
       })
@@ -55,7 +60,7 @@ describe('generate-client swr generator', () => {
     writeGeneratedFiles(
       dir,
       await generateClient({
-        api: join(__dirname, '../../fixtures', 'base.yaml'),
+        api: await readDescription(join(__dirname, '../../fixtures', 'base.yaml')),
         outputFileName: 'client.ts',
         generators: ['typescript', 'swr'],
         errorMode: 'result',

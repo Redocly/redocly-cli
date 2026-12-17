@@ -7,7 +7,12 @@ import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runTsx, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  readDescription,
+  runTsx,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -20,7 +25,7 @@ beforeAll(async () => {
   writeGeneratedFiles(
     dir,
     await generateClient({
-      api: join(__dirname, 'openapi.yaml'),
+      api: await readDescription(join(__dirname, 'openapi.yaml')),
       outputFileName: 'shop.client.ts',
       generators: ['cli'],
       importExt: 'ts',
@@ -29,7 +34,7 @@ beforeAll(async () => {
   writeGeneratedFiles(
     dir,
     await generateClient({
-      api: join(__dirname, 'openapi.yaml'),
+      api: await readDescription(join(__dirname, 'openapi.yaml')),
       outputFileName: 'kitchen.client.ts',
       generators: ['cli'],
       importExt: 'ts',

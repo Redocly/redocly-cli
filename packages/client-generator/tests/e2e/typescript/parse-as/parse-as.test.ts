@@ -16,7 +16,12 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -33,7 +38,7 @@ describe('generate-client parseAs', () => {
     writeGeneratedFiles(
       dirname(out),
       await generateClient({
-        api: join(__dirname, '../../fixtures', 'no-operationid.yaml'),
+        api: await readDescription(join(__dirname, '../../fixtures', 'no-operationid.yaml')),
         outputFileName: basename(out),
       })
     );

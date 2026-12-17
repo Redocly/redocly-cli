@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectTscPasses, writeGeneratedFiles } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // A temp copy of the consumer dir: its strict tsconfig and the `check*.ts` files compose the
@@ -18,7 +23,7 @@ describe('generate-client tanstack-query generator', () => {
     writeGeneratedFiles(
       consumerDir,
       await generateClient({
-        api: join(__dirname, '../../fixtures', 'base.yaml'),
+        api: await readDescription(join(__dirname, '../../fixtures', 'base.yaml')),
         outputFileName: 'client.ts',
         generators,
       })
@@ -26,7 +31,7 @@ describe('generate-client tanstack-query generator', () => {
     writeGeneratedFiles(
       consumerDir,
       await generateClient({
-        api: join(__dirname, '../../fixtures', 'pagination.yaml'),
+        api: await readDescription(join(__dirname, '../../fixtures', 'pagination.yaml')),
         outputFileName: 'pagination.ts',
         generators,
       })
@@ -34,7 +39,7 @@ describe('generate-client tanstack-query generator', () => {
     writeGeneratedFiles(
       consumerDir,
       await generateClient({
-        api: join(__dirname, '../../fixtures', 'base.yaml'),
+        api: await readDescription(join(__dirname, '../../fixtures', 'base.yaml')),
         outputFileName: 'result-client.ts',
         generators,
         errorMode: 'result',
@@ -81,7 +86,7 @@ describe('generate-client tanstack-query generator', () => {
       writeGeneratedFiles(
         dir,
         await generateClient({
-          api: join(__dirname, '../../fixtures', 'base.yaml'),
+          api: await readDescription(join(__dirname, '../../fixtures', 'base.yaml')),
           outputFileName: 'client.ts',
           generators: ['typescript', 'tanstack-query-vue'],
         })
