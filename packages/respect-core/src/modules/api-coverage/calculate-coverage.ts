@@ -323,7 +323,7 @@ function recordStep(
   const requestPaths = isJsonContentType(requestContentType)
     ? getValuePropertyPaths(
         request.body,
-        getRequestBodySchema(requestContentType, operation),
+        getRequestBodySchema(String(request.header['content-type']), operation),
         'request'
       )
     : isFormContentType(requestContentType)
@@ -342,7 +342,7 @@ function recordStep(
   if (response.contentType && isJsonContentType(response.contentType)) {
     const responseSchema = getResponseSchema({
       statusCode: response.statusCode,
-      contentType: response.contentType,
+      contentType: response.header['content-type'] ?? response.contentType,
       descriptionResponses: operation.responses,
     });
     for (const path of getValuePropertyPaths(response.body, responseSchema, 'response')) {

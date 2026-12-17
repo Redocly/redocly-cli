@@ -23,12 +23,16 @@ export function contentTypeMatchesPattern(contentType: string, pattern: string):
   return false;
 }
 
+// Pass the full content type: a key with the same parameters wins over the other keys of its media type.
 export function resolveContentByType(
   content: Record<string, Oas3MediaType> | undefined,
   contentType: string
 ): Oas3MediaType | undefined {
   if (!content) return undefined;
-  if (content[contentType]) return content[contentType];
+  const exactKey = Object.keys(content).find(
+    (key) => key.toLowerCase() === contentType.toLowerCase()
+  );
+  if (exactKey) return content[exactKey];
 
   // The most specific media type applies: `application/*` wins over `*/*`.
   const [mostSpecificPattern] = Object.keys(content)

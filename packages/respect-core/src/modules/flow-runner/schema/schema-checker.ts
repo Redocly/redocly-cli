@@ -97,7 +97,7 @@ function checkSchemaFromDescription({
   const schemaFromDescription = $response?.contentType
     ? getResponseSchema({
         statusCode: $response.statusCode,
-        contentType: $response.contentType,
+        contentType: $response.header['content-type'] ?? $response.contentType,
         descriptionResponses: descriptionOperation?.responses,
       })
     : undefined;
