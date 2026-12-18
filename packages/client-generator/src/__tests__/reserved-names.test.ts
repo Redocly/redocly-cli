@@ -1,7 +1,11 @@
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { API } from 'typescript/sync';
 
 import { reservedModuleNames } from '../reserved-names.js';
 import { RUNTIME_SOURCES } from '../runtime-sources/typescript.js';
+
+const api = new API();
+afterAll(() => api.close());
 
 /**
  * Every free identifier of a source — referenced but bound in no enclosing scope, so
@@ -12,7 +16,7 @@ import { RUNTIME_SOURCES } from '../runtime-sources/typescript.js';
  */
 function freeIdentifiers(fileName: string, source: string): Set<string> {
   const free = new Set<string>();
-  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
+  const file = api.createSourceFile(`/${fileName}`, source).sourceFile;
   const moduleScope = new Set<string>();
   for (const statement of file.statements) collectBindings(statement, moduleScope);
   walk(file, [moduleScope]);
@@ -45,11 +49,15 @@ function freeIdentifiers(fileName: string, source: string): Set<string> {
     }
   }
 
+  function isSignature(node: ts.Node): node is ts.SignatureDeclaration {
+    return ts.isFunctionLike(node) && !ts.isJSDocSignature(node);
+  }
+
   function bindPattern(name: ts.BindingName, scope: Set<string>): void {
     if (ts.isIdentifier(name)) scope.add(name.text);
     else {
       for (const element of name.elements) {
-        if (ts.isBindingElement(element)) bindPattern(element.name, scope);
+        if (ts.isBindingElement(element) && element.name) bindPattern(element.name, scope);
       }
     }
   }
@@ -57,7 +65,7 @@ function freeIdentifiers(fileName: string, source: string): Set<string> {
   function walk(node: ts.Node, scopes: Array<Set<string>>): void {
     let next = scopes;
     if (
-      ts.isFunctionLike(node) ||
+      isSignature(node) ||
       ts.isBlock(node) ||
       ts.isForStatement(node) ||
       ts.isForOfStatement(node) ||
@@ -65,15 +73,15 @@ function freeIdentifiers(fileName: string, source: string): Set<string> {
       ts.isCaseBlock(node)
     ) {
       const scope = new Set<string>();
-      if (ts.isFunctionLike(node)) {
+      if (isSignature(node)) {
         for (const parameter of node.parameters ?? []) bindPattern(parameter.name, scope);
         for (const typeParameter of node.typeParameters ?? []) scope.add(typeParameter.name.text);
-        if (node.name && ts.isIdentifier(node.name)) scope.add(node.name.text);
+        if ('name' in node && node.name && ts.isIdentifier(node.name)) scope.add(node.name.text);
       }
       if (ts.isCatchClause(node) && node.variableDeclaration) {
         bindPattern(node.variableDeclaration.name, scope);
       }
-      const body = ts.isFunctionLike(node) && 'body' in node ? node.body : node;
+      const body = isSignature(node) && 'body' in node ? node.body : node;
       if (body !== undefined && (ts.isBlock(body) || ts.isCaseBlock(body))) {
         const statements = ts.isBlock(body)
           ? body.statements
@@ -118,15 +126,15 @@ function freeIdentifiers(fileName: string, source: string): Set<string> {
     if (ts.isPropertyAccessExpression(parent) && parent.name === id) return false;
     if (ts.isQualifiedName(parent) && parent.right === id) return false;
     if (ts.isPropertyAssignment(parent) && parent.name === id) return false;
-    if (ts.isPropertySignature(parent) && parent.name === id) return false;
+    if (ts.isPropertySignatureDeclaration(parent) && parent.name === id) return false;
     if (ts.isPropertyDeclaration(parent) && parent.name === id) return false;
     if (ts.isMethodDeclaration(parent) && parent.name === id) return false;
-    if (ts.isMethodSignature(parent) && parent.name === id) return false;
+    if (ts.isMethodSignatureDeclaration(parent) && parent.name === id) return false;
     if (ts.isEnumMember(parent) && parent.name === id) return false;
     if (ts.isBindingElement(parent) && parent.propertyName === id) return false;
     if (ts.isImportSpecifier(parent) || ts.isImportClause(parent)) return false;
     if (ts.isVariableDeclaration(parent) && parent.name === id) return false;
-    if (ts.isParameter(parent) && parent.name === id) return false;
+    if (ts.isParameterDeclaration(parent) && parent.name === id) return false;
     if (ts.isFunctionDeclaration(parent) && parent.name === id) return false;
     if (ts.isClassDeclaration(parent) && parent.name === id) return false;
     if (ts.isTypeAliasDeclaration(parent) && parent.name === id) return false;

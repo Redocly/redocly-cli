@@ -355,12 +355,13 @@ export function validateExample({
       }
     }
   } catch (e) {
-    if (e.message === 'discriminator: requires oneOf or anyOf composite keyword') {
+    const message = e instanceof Error ? e.message : String(e);
+    if (message === 'discriminator: requires oneOf or anyOf composite keyword') {
       return;
     }
 
     report({
-      message: `Example validation errored: ${e.message}.`,
+      message: `Example validation errored: ${message}.`,
       location: parentLocation.child('schema'),
       from: parentLocation,
       reference,

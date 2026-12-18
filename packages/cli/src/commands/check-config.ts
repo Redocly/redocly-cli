@@ -31,7 +31,9 @@ export async function loadAndCheckConfig(
       plugins,
     });
   } catch (error) {
-    throw new HandledError(`Failed to load the configuration file:\n\n  - ${error.message}`);
+    throw new HandledError(
+      `Failed to load the configuration file:\n\n  - ${error instanceof Error ? error.message : String(error)}`
+    );
   }
 
   if (argv['lint-config'] === 'off' || config.document === undefined) {

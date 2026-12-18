@@ -68,7 +68,6 @@
   },
   "devDependencies": {
     "@types/picomatch": "^4.0.2",
-    "@types/pluralize": "^0.0.29",
-    "typescript": "6.0.2"
+    "@types/pluralize": "^0.0.29"
   }
 }

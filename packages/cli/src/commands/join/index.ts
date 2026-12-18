@@ -134,23 +134,19 @@ export async function handleJoin({
 
   let oasVersion: SpecVersion | null = null;
   for (const document of documents) {
-    try {
-      const version = detectSpec(document.parsed);
-      collectSpecData?.(document);
-      if (version !== 'oas3_0' && version !== 'oas3_1' && version !== 'oas3_2') {
-        throw new HandledError(
-          `Only OpenAPI 3.0, 3.1, and 3.2 are supported: ${blue(document.source.absoluteRef)}.`
-        );
-      }
+    const version = detectSpec(document.parsed);
+    collectSpecData?.(document);
+    if (version !== 'oas3_0' && version !== 'oas3_1' && version !== 'oas3_2') {
+      throw new HandledError(
+        `Only OpenAPI 3.0, 3.1, and 3.2 are supported: ${blue(document.source.absoluteRef)}.`
+      );
+    }
 
-      oasVersion = oasVersion ?? version;
-      if (oasVersion !== version) {
-        throw new HandledError(
-          `All APIs must use the same OpenAPI version: ${blue(document.source.absoluteRef)}.`
-        );
-      }
-    } catch (e) {
-      throw new HandledError(`${e.message}: ${blue(document.source.absoluteRef)}.`);
+    oasVersion = oasVersion ?? version;
+    if (oasVersion !== version) {
+      throw new HandledError(
+        `All APIs must use the same OpenAPI version: ${blue(document.source.absoluteRef)}.`
+      );
     }
   }
 

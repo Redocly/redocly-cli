@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "import"],
-  "jsPlugins": ["./plugins/oxlint-redocly-plugin.js", "eslint-plugin-sonarjs"],
+  "jsPlugins": ["./plugins/oxlint-redocly-plugin.js", "./plugins/oxlint-sonarjs-plugin.js"],
   "categories": {
     "correctness": "error"
   },

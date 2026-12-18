@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import ts from 'typescript';
+import { API, flattenDiagnosticMessage } from 'typescript/sync';
 
 import { ejectedSkill } from './ejected-skill.mjs';
 
@@ -151,27 +151,33 @@ const GENERATORS = [
   { name: 'tanstack-query', run: "tanstackQueryGenerator('react')" },
 ];
 
-for (const { name, run, sample, docs } of GENERATORS) {
-  const sourceDir = join(pkgRoot, 'src', 'generators', name);
-  const assetDir = join(outDir, name);
-  mkdirSync(assetDir, { recursive: true });
-  for (const file of readdirSync(sourceDir).filter((entry) => entry.endsWith('.ts'))) {
-    // The source is the asset: it already imports the public package entries and its
-    // sibling stages by `.ts` extension, so the copy runs under Node's type stripping.
-    // Every file carries the provenance header — `--update` merges per file and reads
-    // the version from the file it is merging.
-    const source = readFileSync(join(sourceDir, file), 'utf-8');
-    const content =
-      provenanceHeader(name) +
-      source +
-      (file === 'index.ts' ? defaultExport(name, { run, sample, docs }) : '');
-    const checked = ts.transpileModule(content, { reportDiagnostics: true });
-    if (checked.diagnostics !== undefined && checked.diagnostics.length > 0) {
-      const message = ts.flattenDiagnosticMessageText(checked.diagnostics[0].messageText, '\n');
-      process.stderr.write(`eject asset ${name}/${file} does not parse: ${message}\n`);
-      process.exit(1);
+const api = new API();
+try {
+  generators: for (const { name, run, sample, docs } of GENERATORS) {
+    const sourceDir = join(pkgRoot, 'src', 'generators', name);
+    const assetDir = join(outDir, name);
+    mkdirSync(assetDir, { recursive: true });
+    for (const file of readdirSync(sourceDir).filter((entry) => entry.endsWith('.ts'))) {
+      // The source is the asset: it already imports the public package entries and its
+      // sibling stages by `.ts` extension, so the copy runs under Node's type stripping.
+      // Every file carries the provenance header — `--update` merges per file and reads
+      // the version from the file it is merging.
+      const source = readFileSync(join(sourceDir, file), 'utf-8');
+      const content =
+        provenanceHeader(name) +
+        source +
+        (file === 'index.ts' ? defaultExport(name, { run, sample, docs }) : '');
+      const checked = api.transpileModule(content, { reportDiagnostics: true });
+      if (checked.diagnostics !== undefined && checked.diagnostics.length > 0) {
+        const message = flattenDiagnosticMessage(checked.diagnostics[0], '\n');
+        process.stderr.write(`eject asset ${name}/${file} does not parse: ${message}\n`);
+        process.exitCode = 1;
+        break generators;
+      }
+      writeFileSync(join(assetDir, file), content);
     }
-    writeFileSync(join(assetDir, file), content);
+    writeSkill(name);
   }
-  writeSkill(name);
+} finally {
+  api.close();
 }

@@ -41,8 +41,7 @@
   ],
   "devDependencies": {
     "@types/json-pointer": "1.0.34",
-    "json-schema-to-ts": "^3.0.1",
-    "typescript": "6.0.2"
+    "json-schema-to-ts": "^3.0.1"
   },
   "dependencies": {
     "@faker-js/faker": "^10.6.0",

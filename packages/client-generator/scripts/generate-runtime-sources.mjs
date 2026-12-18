@@ -2,7 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { API } from 'typescript/sync';
 
 // Snapshot the runtime sources (src/generators/typescript/runtime/*.ts and the cli
 // engine at src/generators/cli/runtime/cli.ts) into a tracked TS module so the inline
@@ -32,6 +33,7 @@ const MODULES = [
 ];
 
 const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+const api = new API();
 const runtimeDir = join(pkgRoot, 'src', 'generators', 'typescript', 'runtime');
 const outFile = join(pkgRoot, 'src', 'runtime-sources', 'typescript.ts');
 
@@ -61,7 +63,7 @@ function declStartWithDocs(source, declaration) {
 /** The named type declarations of a contract module, verbatim and in source order. */
 function contractDeclarationsText(modulePath, names) {
   const source = readFileSync(modulePath, 'utf-8');
-  const file = ts.createSourceFile('__contract.ts', source, ts.ScriptTarget.Latest, true);
+  const file = api.createSourceFile('/__contract.ts', source).sourceFile;
   const wanted = new Set(names);
   const parts = [];
   for (const statement of file.statements) {
@@ -87,7 +89,7 @@ function contractDeclarationsText(modulePath, names) {
  * self-contained module.
  */
 function spliceContracts(source, modules = CONTRACT_MODULES) {
-  const file = ts.createSourceFile('__splice.ts', source, ts.ScriptTarget.Latest, true);
+  const file = api.createSourceFile('/__splice.ts', source).sourceFile;
   const edits = [];
   for (const statement of file.statements) {
     if (ts.isImportDeclaration(statement) && modules[statement.moduleSpecifier.text]) {
@@ -135,245 +137,243 @@ function toStringLiteral(source) {
   return `'${inner}'`;
 }
 
-const entries = MODULES.map((name) => {
-  const source = runtimeSource(name);
-  const line = `  '${name}.ts': ${toStringLiteral(source)},`;
-  // oxfmt (printWidth: 100) breaks an over-width property onto a continuation line.
-  return line.length <= 100 ? line : `  '${name}.ts':\n    ${toStringLiteral(source)},`;
-});
-
-// Top-level declared names of every runtime module, precomputed here (with the TS
-// parser, a devDependency) so the runtime-agnostic pipeline never needs `typescript`
-// to build the reserved-name set. Mirrors collectDeclaredName's rules.
-function declaredNames() {
-  const names = new Set();
-  for (const name of MODULES) {
+try {
+  const entries = MODULES.map((name) => {
     const source = runtimeSource(name);
-    const file = ts.createSourceFile(`${name}.ts`, source, ts.ScriptTarget.Latest, false);
-    for (const statement of file.statements) {
-      if (
-        (ts.isFunctionDeclaration(statement) ||
-          ts.isClassDeclaration(statement) ||
-          ts.isInterfaceDeclaration(statement) ||
-          ts.isTypeAliasDeclaration(statement) ||
-          ts.isEnumDeclaration(statement)) &&
-        statement.name !== undefined
-      ) {
-        names.add(statement.name.text);
-      } else if (ts.isVariableStatement(statement)) {
-        for (const declaration of statement.declarationList.declarations) {
-          if (ts.isIdentifier(declaration.name)) names.add(declaration.name.text);
+    const line = `  '${name}.ts': ${toStringLiteral(source)},`;
+    // oxfmt (printWidth: 100) breaks an over-width property onto a continuation line.
+    return line.length <= 100 ? line : `  '${name}.ts':\n    ${toStringLiteral(source)},`;
+  });
+
+  // Top-level declared names of every runtime module, precomputed here (with the TS
+  // parser, a devDependency) so the runtime-agnostic pipeline never needs `typescript`
+  // to build the reserved-name set. Mirrors collectDeclaredName's rules.
+  function declaredNames() {
+    const names = new Set();
+    for (const name of MODULES) {
+      const source = runtimeSource(name);
+      const file = api.createSourceFile(`/${name}.ts`, source).sourceFile;
+      for (const statement of file.statements) {
+        if (
+          (ts.isFunctionDeclaration(statement) ||
+            ts.isClassDeclaration(statement) ||
+            ts.isInterfaceDeclaration(statement) ||
+            ts.isTypeAliasDeclaration(statement) ||
+            ts.isEnumDeclaration(statement)) &&
+          statement.name !== undefined
+        ) {
+          names.add(statement.name.text);
+        } else if (ts.isVariableStatement(statement)) {
+          for (const declaration of statement.declarationList.declarations) {
+            if (ts.isIdentifier(declaration.name)) names.add(declaration.name.text);
+          }
         }
       }
     }
+    return [...names].sort();
   }
-  return [...names].sort();
-}
 
-// The Python runtime (src/generators/python/runtime/*.py) embeds the same way: hand-authored
-// once, stitched into every generated Python client by the python generator.
-const PYTHON_MODULES = [
-  '_errors',
-  '_auth',
-  '_url',
-  '_decode',
-  '_send',
-  '_paginate',
-  '_sse',
-  '_multipart',
-];
-const pythonDir = join(pkgRoot, 'src', 'generators', 'python', 'runtime');
-const pythonOut = join(pkgRoot, 'src', 'runtime-sources', 'python.ts');
-const pythonEntries = PYTHON_MODULES.map((name) => {
-  const source = readFileSync(join(pythonDir, `${name}.py`), 'utf-8');
-  const line = `  '${name}.py': ${toStringLiteral(source)},`;
-  return line.length <= 100 ? line : `  '${name}.py':\n    ${toStringLiteral(source)},`;
-});
-writeFileSync(
-  pythonOut,
-  [
+  // The Python runtime (src/generators/python/runtime/*.py) embeds the same way: hand-authored
+  // once, stitched into every generated Python client by the python generator.
+  const PYTHON_MODULES = [
+    '_errors',
+    '_auth',
+    '_url',
+    '_decode',
+    '_send',
+    '_paginate',
+    '_sse',
+    '_multipart',
+  ];
+  const pythonDir = join(pkgRoot, 'src', 'generators', 'python', 'runtime');
+  const pythonOut = join(pkgRoot, 'src', 'runtime-sources', 'python.ts');
+  const pythonEntries = PYTHON_MODULES.map((name) => {
+    const source = readFileSync(join(pythonDir, `${name}.py`), 'utf-8');
+    const line = `  '${name}.py': ${toStringLiteral(source)},`;
+    return line.length <= 100 ? line : `  '${name}.py':\n    ${toStringLiteral(source)},`;
+  });
+  writeFileSync(
+    pythonOut,
+    [
+      '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
+      'export const PYTHON_RUNTIME_SOURCES = {',
+      ...pythonEntries,
+      '} as const;',
+      '',
+      'export type PythonRuntimeModuleName = keyof typeof PYTHON_RUNTIME_SOURCES;',
+      '',
+    ].join('\n')
+  );
+
+  // The Go runtime embeds the same way (a single stdlib-only module).
+  const goDir = join(pkgRoot, 'src', 'generators', 'go', 'runtime');
+  const goOut = join(pkgRoot, 'src', 'runtime-sources', 'go.ts');
+  const goSource = readFileSync(join(goDir, 'runtime.go'), 'utf-8');
+  writeFileSync(
+    goOut,
+    [
+      '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
+      // oxfmt (printWidth 100) wraps the over-width const onto a continuation line.
+      `export const GO_RUNTIME_SOURCE =\n  ${toStringLiteral(goSource)};`,
+      '',
+    ].join('\n')
+  );
+
+  const EVENT_TYPE_MODULE =
+    '@redocly/cli-otel/lib/generated-async-redocly-cli/messages/SdkUsageAggregatedMessage.js';
+  // Not in RUNTIME_SOURCES, so `telemetry` and `flush` never become reserved names of every client.
+  const telemetrySource = spliceContracts(
+    readFileSync(
+      join(pkgRoot, 'src', 'generators', 'typescript', 'telemetry', 'telemetry.ts'),
+      'utf-8'
+    ),
+    {
+      [EVENT_TYPE_MODULE]: createRequire(import.meta.url).resolve(
+        EVENT_TYPE_MODULE.replace(/\.js$/, '.d.ts')
+      ),
+    }
+  );
+  writeFileSync(
+    join(pkgRoot, 'src', 'runtime-sources', 'telemetry.ts'),
+    [
+      '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
+      `export const TELEMETRY_RUNTIME_SOURCE =\n  ${toStringLiteral(telemetrySource)};`,
+      '',
+    ].join('\n')
+  );
+
+  // The Go, Python, and PHP telemetry modules embed the same way, each as one file.
+  // The Go and PHP modules share the package or namespace with the model types, so their
+  // exported declarations are also written out, for the reserved-name set.
+  const languageTelemetry = [
+    ['go', 'telemetry.go', 'GO_TELEMETRY', /^(?:type|func) ([A-Z]\w*)/gm],
+    ['python', 'telemetry.py', 'PYTHON_TELEMETRY', null],
+    ['php', 'telemetry.php', 'PHP_TELEMETRY', /^(?:final )?(?:class|function) (\w+)/gm],
+  ];
+  for (const [language, file, constPrefix, declarationPattern] of languageTelemetry) {
+    const source = readFileSync(
+      join(pkgRoot, 'src', 'generators', language, 'telemetry', file),
+      'utf-8'
+    );
+    const lines = [
+      '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
+      `export const ${constPrefix}_SOURCE =\n  ${toStringLiteral(source)};`,
+    ];
+    if (declarationPattern !== null) {
+      const names = [];
+      for (const match of source.matchAll(declarationPattern)) {
+        names.push(`'${match[1]}'`);
+      }
+      const line = `export const ${constPrefix}_DECLARED_NAMES = [${names.join(', ')}] as const;`;
+      // oxfmt (printWidth 100) puts each element of an over-width array on its own line.
+      if (line.length <= 100) {
+        lines.push('', line);
+      } else {
+        lines.push('', `export const ${constPrefix}_DECLARED_NAMES = [`);
+        for (const name of names) {
+          lines.push(`  ${name},`);
+        }
+        lines.push('] as const;');
+      }
+    }
+    lines.push('');
+    writeFileSync(
+      join(pkgRoot, 'src', 'runtime-sources', `${language}-telemetry.ts`),
+      lines.join('\n')
+    );
+  }
+
+  // The PHP runtime embeds the same way (a single curl-only module).
+  const phpDir = join(pkgRoot, 'src', 'generators', 'php', 'runtime');
+  const phpOut = join(pkgRoot, 'src', 'runtime-sources', 'php.ts');
+  const phpSource = readFileSync(join(phpDir, 'runtime.php'), 'utf-8');
+  writeFileSync(
+    phpOut,
+    [
+      '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
+      // oxfmt (printWidth 100) wraps the over-width const onto a continuation line.
+      `export const PHP_RUNTIME_SOURCE =\n  ${toStringLiteral(phpSource)};`,
+      '',
+    ].join('\n')
+  );
+
+  // The Java runtime embeds the same way (a single JDK-only class).
+  const javaDir = join(pkgRoot, 'src', 'generators', 'java', 'runtime');
+  const javaOut = join(pkgRoot, 'src', 'runtime-sources', 'java.ts');
+  const javaSource = readFileSync(join(javaDir, 'Runtime.java'), 'utf-8');
+  writeFileSync(
+    javaOut,
+    [
+      '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
+      // oxfmt (printWidth 100) wraps the over-width const onto a continuation line.
+      `export const JAVA_RUNTIME_SOURCE =\n  ${toStringLiteral(javaSource)};`,
+      '',
+    ].join('\n')
+  );
+
+  // Stripped variants for inline embedding (generators/typescript/inline-runtime.ts): imports dropped,
+  // `export` removed except on the kept surface — done HERE at prepare time so the embed
+  // path needs no TypeScript at generate time. Slices are AST-position-driven (no regexes),
+  // so comments and formatting survive byte-for-byte.
+  const KEEP_EXPORTS = {
+    'types.ts': () => true,
+    'errors.ts': (statement) =>
+      ts.isClassDeclaration(statement) ||
+      (ts.isFunctionDeclaration(statement) && statement.name?.text === 'unwrapResult'),
+    'retry.ts': (statement) =>
+      ts.isFunctionDeclaration(statement) && statement.name?.text === 'defaultRetryOn',
+    'setup.ts': () => true,
+  };
+
+  function stripModule(name, source) {
+    const file = api.createSourceFile('/__embed.ts', source).sourceFile;
+    const keeps = KEEP_EXPORTS[name];
+    const parts = [];
+    for (const statement of file.statements) {
+      if (ts.isImportDeclaration(statement)) continue;
+      const text = source.slice(statement.getFullStart(), statement.end);
+      const exportModifier = statement.modifiers?.find(
+        (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword
+      );
+      if (exportModifier && !keeps?.(statement)) {
+        const at = exportModifier.getStart() - statement.getFullStart();
+        parts.push(text.slice(0, at) + text.slice(at + 'export '.length));
+      } else {
+        parts.push(text);
+      }
+    }
+    return parts.join('').trim();
+  }
+
+  const strippedEntries = MODULES.map((name) => {
+    const source = runtimeSource(name);
+    const stripped = stripModule(`${name}.ts`, source);
+    const line = `  '${name}.ts': ${toStringLiteral(stripped)},`;
+    return line.length <= 100 ? line : `  '${name}.ts':\n    ${toStringLiteral(stripped)},`;
+  });
+
+  const content = [
     '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
-    'export const PYTHON_RUNTIME_SOURCES = {',
-    ...pythonEntries,
+    'export const RUNTIME_SOURCES = {',
+    ...entries,
     '} as const;',
     '',
-    'export type PythonRuntimeModuleName = keyof typeof PYTHON_RUNTIME_SOURCES;',
+    '/** Inline-embed variants: imports dropped, `export` stripped outside the kept surface. */',
+    'export const RUNTIME_SOURCES_STRIPPED = {',
+    ...strippedEntries,
+    '} as const;',
     '',
-  ].join('\n')
-);
-
-// The Go runtime embeds the same way (a single stdlib-only module).
-const goDir = join(pkgRoot, 'src', 'generators', 'go', 'runtime');
-const goOut = join(pkgRoot, 'src', 'runtime-sources', 'go.ts');
-const goSource = readFileSync(join(goDir, 'runtime.go'), 'utf-8');
-writeFileSync(
-  goOut,
-  [
-    '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
-    // oxfmt (printWidth 100) wraps the over-width const onto a continuation line.
-    `export const GO_RUNTIME_SOURCE =\n  ${toStringLiteral(goSource)};`,
+    'export type RuntimeModuleName = keyof typeof RUNTIME_SOURCES;',
     '',
-  ].join('\n')
-);
-
-const EVENT_TYPE_MODULE =
-  '@redocly/cli-otel/lib/generated-async-redocly-cli/messages/SdkUsageAggregatedMessage.js';
-// Not in RUNTIME_SOURCES, so `telemetry` and `flush` never become reserved names of every client.
-const telemetrySource = spliceContracts(
-  readFileSync(
-    join(pkgRoot, 'src', 'generators', 'typescript', 'telemetry', 'telemetry.ts'),
-    'utf-8'
-  ),
-  {
-    [EVENT_TYPE_MODULE]: createRequire(import.meta.url).resolve(
-      EVENT_TYPE_MODULE.replace(/\.js$/, '.d.ts')
-    ),
-  }
-);
-writeFileSync(
-  join(pkgRoot, 'src', 'runtime-sources', 'telemetry.ts'),
-  [
-    '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
-    `export const TELEMETRY_RUNTIME_SOURCE =\n  ${toStringLiteral(telemetrySource)};`,
+    '/** Top-level declared names of the runtime modules — precomputed so the pipeline',
+    ' * builds the reserved-name set without the TypeScript parser. */',
+    'export const RUNTIME_DECLARED_NAMES = [',
+    ...declaredNames().map((name) => `  '${name}',`),
+    '] as const;',
     '',
-  ].join('\n')
-);
+  ].join('\n');
 
-// The Go, Python, and PHP telemetry modules embed the same way, each as one file.
-// The Go and PHP modules share the package or namespace with the model types, so their
-// exported declarations are also written out, for the reserved-name set.
-const languageTelemetry = [
-  ['go', 'telemetry.go', 'GO_TELEMETRY', /^(?:type|func) ([A-Z]\w*)/gm],
-  ['python', 'telemetry.py', 'PYTHON_TELEMETRY', null],
-  ['php', 'telemetry.php', 'PHP_TELEMETRY', /^(?:final )?(?:class|function) (\w+)/gm],
-];
-for (const [language, file, constPrefix, declarationPattern] of languageTelemetry) {
-  const source = readFileSync(
-    join(pkgRoot, 'src', 'generators', language, 'telemetry', file),
-    'utf-8'
-  );
-  const lines = [
-    '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
-    `export const ${constPrefix}_SOURCE =\n  ${toStringLiteral(source)};`,
-  ];
-  if (declarationPattern !== null) {
-    const names = [];
-    for (const match of source.matchAll(declarationPattern)) {
-      names.push(`'${match[1]}'`);
-    }
-    const line = `export const ${constPrefix}_DECLARED_NAMES = [${names.join(', ')}] as const;`;
-    // oxfmt (printWidth 100) puts each element of an over-width array on its own line.
-    if (line.length <= 100) {
-      lines.push('', line);
-    } else {
-      lines.push('', `export const ${constPrefix}_DECLARED_NAMES = [`);
-      for (const name of names) {
-        lines.push(`  ${name},`);
-      }
-      lines.push('] as const;');
-    }
-  }
-  lines.push('');
-  writeFileSync(
-    join(pkgRoot, 'src', 'runtime-sources', `${language}-telemetry.ts`),
-    lines.join('\n')
-  );
+  writeFileSync(outFile, content);
+} finally {
+  api.close();
 }
-
-// The PHP runtime embeds the same way (a single curl-only module).
-const phpDir = join(pkgRoot, 'src', 'generators', 'php', 'runtime');
-const phpOut = join(pkgRoot, 'src', 'runtime-sources', 'php.ts');
-const phpSource = readFileSync(join(phpDir, 'runtime.php'), 'utf-8');
-writeFileSync(
-  phpOut,
-  [
-    '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
-    // oxfmt (printWidth 100) wraps the over-width const onto a continuation line.
-    `export const PHP_RUNTIME_SOURCE =\n  ${toStringLiteral(phpSource)};`,
-    '',
-  ].join('\n')
-);
-
-// The Java runtime embeds the same way (a single JDK-only class).
-const javaDir = join(pkgRoot, 'src', 'generators', 'java', 'runtime');
-const javaOut = join(pkgRoot, 'src', 'runtime-sources', 'java.ts');
-const javaSource = readFileSync(join(javaDir, 'Runtime.java'), 'utf-8');
-writeFileSync(
-  javaOut,
-  [
-    '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
-    // oxfmt (printWidth 100) wraps the over-width const onto a continuation line.
-    `export const JAVA_RUNTIME_SOURCE =\n  ${toStringLiteral(javaSource)};`,
-    '',
-  ].join('\n')
-);
-
-// Stripped variants for inline embedding (generators/typescript/inline-runtime.ts): imports dropped,
-// `export` removed except on the kept surface — done HERE at prepare time so the embed
-// path needs no TypeScript at generate time. Slices are AST-position-driven (no regexes),
-// so comments and formatting survive byte-for-byte.
-const KEEP_EXPORTS = {
-  'types.ts': () => true,
-  'errors.ts': (statement) =>
-    ts.isClassDeclaration(statement) ||
-    (ts.isFunctionDeclaration(statement) && statement.name?.text === 'unwrapResult'),
-  'retry.ts': (statement) =>
-    ts.isFunctionDeclaration(statement) && statement.name?.text === 'defaultRetryOn',
-  'setup.ts': () => true,
-};
-
-function stripModule(name, source) {
-  const file = ts.createSourceFile(
-    '__embed.ts',
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS
-  );
-  const keeps = KEEP_EXPORTS[name];
-  const parts = [];
-  for (const statement of file.statements) {
-    if (ts.isImportDeclaration(statement)) continue;
-    const text = source.slice(statement.getFullStart(), statement.end);
-    const exportModifier = ts
-      .getModifiers(statement)
-      ?.find((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
-    if (exportModifier && !keeps?.(statement)) {
-      const at = exportModifier.getStart() - statement.getFullStart();
-      parts.push(text.slice(0, at) + text.slice(at + 'export '.length));
-    } else {
-      parts.push(text);
-    }
-  }
-  return parts.join('').trim();
-}
-
-const strippedEntries = MODULES.map((name) => {
-  const source = runtimeSource(name);
-  const stripped = stripModule(`${name}.ts`, source);
-  const line = `  '${name}.ts': ${toStringLiteral(stripped)},`;
-  return line.length <= 100 ? line : `  '${name}.ts':\n    ${toStringLiteral(stripped)},`;
-});
-
-const content = [
-  '// GENERATED by scripts/generate-runtime-sources.mjs — do not edit. Regenerated on install (`prepare`); manually: `npm run prepare -w @redocly/client-generator`.',
-  'export const RUNTIME_SOURCES = {',
-  ...entries,
-  '} as const;',
-  '',
-  '/** Inline-embed variants: imports dropped, `export` stripped outside the kept surface. */',
-  'export const RUNTIME_SOURCES_STRIPPED = {',
-  ...strippedEntries,
-  '} as const;',
-  '',
-  'export type RuntimeModuleName = keyof typeof RUNTIME_SOURCES;',
-  '',
-  '/** Top-level declared names of the runtime modules — precomputed so the pipeline',
-  ' * builds the reserved-name set without the TypeScript parser. */',
-  'export const RUNTIME_DECLARED_NAMES = [',
-  ...declaredNames().map((name) => `  '${name}',`),
-  '] as const;',
-  '',
-].join('\n');
-
-writeFileSync(outFile, content);

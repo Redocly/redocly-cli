@@ -156,7 +156,7 @@ describe('handleJoin', () => {
         config: configFixture,
         version: 'cli-version',
       })
-    ).rejects.toThrow('Only OpenAPI 3.0, 3.1, and 3.2 are supported: undefined.');
+    ).rejects.toThrow(/^Only OpenAPI 3\.0, 3\.1, and 3\.2 are supported: undefined\.$/);
   });
 
   it('should throw if mixing OpenAPI 3.0 and 3.1', async () => {
@@ -173,7 +173,7 @@ describe('handleJoin', () => {
         config: configFixture,
         version: 'cli-version',
       })
-    ).rejects.toThrow('All APIs must use the same OpenAPI version: undefined.');
+    ).rejects.toThrow(/^All APIs must use the same OpenAPI version: undefined\.$/);
   });
 
   it('should call writeToFileByExtension function', async () => {
