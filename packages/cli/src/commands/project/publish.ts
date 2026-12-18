@@ -13,6 +13,7 @@ import {
 } from '@redocly/openapi-core';
 import {
   createPublish,
+  getPlatformCredentials,
   getPlatformUrl,
   getProjectStatus,
   PlatformApiError,
@@ -42,9 +43,9 @@ import {
   formatBuildError,
   loginRequired,
   projectField,
-  readCredentials,
   readMode,
   resolveInput,
+  sessionCheckFailure,
   type ErrorCode,
   type Failure,
   type OutputError,
@@ -172,7 +173,7 @@ async function publish(
   }
 
   const platformUrl = getPlatformUrl(config);
-  const credentials = await readCredentials(platformUrl, version);
+  const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
   if (!credentials) {
     return loginRequired(platformUrl);
   }

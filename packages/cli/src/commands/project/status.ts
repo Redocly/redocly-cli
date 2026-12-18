@@ -1,5 +1,6 @@
 import { AbortFlowError, logger, type Config } from '@redocly/openapi-core';
 import {
+  getPlatformCredentials,
   getPlatformUrl,
   getProjectStatus,
   PlatformApiError,
@@ -14,9 +15,9 @@ import {
   failure,
   formatBuildError,
   projectField,
-  readCredentials,
   readMode,
   resolveInput,
+  sessionCheckFailure,
   type OutputError,
   type ProjectField,
   type PublishInput,
@@ -86,7 +87,7 @@ async function readStatus(
   }
 
   const platformUrl = getPlatformUrl(config);
-  const credentials = await readCredentials(platformUrl, version);
+  const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
   if (credentials && 'ok' in credentials) {
     return credentials;
   }

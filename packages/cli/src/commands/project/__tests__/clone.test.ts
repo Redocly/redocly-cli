@@ -3,6 +3,7 @@ import {
   getPlatformCredentials,
   getPlatformUrl,
   resolveProjectIds,
+  SessionCheckError,
 } from '@redocly/platform-integration';
 
 import type { CommandArgv } from '../../../types.js';
@@ -101,6 +102,19 @@ describe('redocly project clone', () => {
       await expect(
         handleProjectClone(commandArgs<ProjectCloneArgv>({ project: 'acme/docs' }))
       ).rejects.toThrow('redocly login --residency http://localhost');
+      expect(runGit).not.toHaveBeenCalled();
+    });
+
+    it('fails without cloning, and does not ask the user to log in, when the login cannot be checked', async () => {
+      vi.mocked(getPlatformCredentials).mockRejectedValue(
+        new SessionCheckError('http://localhost cannot be reached to check your login.')
+      );
+
+      await expect(
+        handleProjectClone(commandArgs<ProjectCloneArgv>({ project: 'acme/docs' }))
+      ).rejects.toThrow(
+        new HandledError('http://localhost cannot be reached to check your login.')
+      );
       expect(runGit).not.toHaveBeenCalled();
     });
 

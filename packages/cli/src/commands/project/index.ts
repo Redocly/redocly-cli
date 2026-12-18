@@ -31,7 +31,7 @@ export async function handleProjectClone({ argv, config, version }: CommandArgs<
   const { organization, project } = projectRef;
 
   const platformUrl = getPlatformUrl(config, argv.residency);
-  const credentials = await getPlatformCredentials(platformUrl, version);
+  const credentials = await getPlatformCredentials(platformUrl, version).catch(asHandledError);
   if (!credentials) {
     throw new HandledError(notLoggedInMessage(platformUrl));
   }

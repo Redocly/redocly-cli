@@ -13,6 +13,7 @@ import type { HostedProject } from './hosted-project.js';
 import { retryUntilConditionMet } from './utils/retry-until-condition-met.js';
 
 const CREATE_ATTEMPTS = 3;
+const MAX_CREATE_RETRY_PAUSE_MS = 10_000;
 const POLL_INTERVAL_MS = 3000;
 const WAIT_TIMEOUT_MS = 10 * 60 * 1000;
 // The default quality, 11, takes seconds for each megabyte.
@@ -40,7 +41,8 @@ export function getProjectStatus({
 }
 
 // Sends the create call again after a `503` or a lost connection, at most 2 times: the same files on
-// an unchanged head return the same publish.
+// an unchanged head return the same publish. Before it sends the call again, waits for the
+// `Retry-After` of the `503`, at most 10 seconds.
 export async function createPublish({
   organization,
   project,
@@ -64,7 +66,8 @@ export async function createPublish({
       ) {
         throw error;
       }
-      await pause((isUnavailable ? (error.details.retryAfterSeconds ?? 0) : 0) * 1000);
+      const retryAfterMs = (isUnavailable ? (error.details.retryAfterSeconds ?? 0) : 0) * 1000;
+      await pause(Math.min(retryAfterMs, MAX_CREATE_RETRY_PAUSE_MS));
     }
   }
 }
