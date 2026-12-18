@@ -71,9 +71,13 @@ export function buildQueryString(
     .join('&');
 }
 
-/** Matches the media type without its parameters, such as `; charset=utf-8`. */
+/** Returns the media type without its parameters, such as `; charset=utf-8`. */
+export function getMediaType(contentType: string): string {
+  return contentType.split(';')[0].trim().toLowerCase();
+}
+
 export function isFormUrlencoded(mediaType: string): boolean {
-  return mediaType.split(';')[0].trim().toLowerCase() === 'application/x-www-form-urlencoded';
+  return getMediaType(mediaType) === 'application/x-www-form-urlencoded';
 }
 
 /**

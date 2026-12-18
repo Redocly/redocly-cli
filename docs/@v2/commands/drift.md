@@ -1,3 +1,9 @@
+---
+seo:
+  title: drift command in Redocly CLI v2
+  description: Detect drift between recorded HTTP traffic and an OpenAPI description, and measure API coverage with the Redocly CLI v2 drift command.
+---
+
 # `drift`
 
 The `drift` command detects drift between recorded HTTP traffic and an OpenAPI description.
