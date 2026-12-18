@@ -1,12 +1,10 @@
-import type { DocumentNode } from 'graphql';
-
 import type { GraphqlRule, GraphqlUserContext } from '../../graphql/visitor.js';
 
 export const Struct: GraphqlRule = () => {
   return {
     Document: {
-      enter: (_node: DocumentNode, ctx: GraphqlUserContext) => {
-        for (const error of ctx.schemaErrors) {
+      enter: (_node, ctx: GraphqlUserContext) => {
+        for (const error of ctx.getSchemaErrors()) {
           const loc = error.locations?.[0];
           ctx.report({
             message: error.message,

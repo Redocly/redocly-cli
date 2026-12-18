@@ -22,8 +22,8 @@ export type GraphqlUserContext = {
   config?: Config;
   // Ancestor AST nodes of the visited node, outermost (Document) first.
   ancestors: ASTNode[];
-  // Errors of building and validating the schema that the document defines.
-  schemaErrors: readonly GraphQLError[];
+  // Builds and validates the schema that the document defines, and returns the errors.
+  getSchemaErrors(): readonly GraphQLError[];
 };
 
 export type GraphqlVisitFunction = (node: any, ctx: GraphqlUserContext) => void;
@@ -43,7 +43,7 @@ type ContextOptions = {
   message?: string;
   source: Source;
   config?: Config;
-  schemaErrors: readonly GraphQLError[];
+  getSchemaErrors(): readonly GraphQLError[];
   problems: NormalizedProblem[];
 };
 
@@ -79,7 +79,7 @@ function makeContext(
   opts: ContextOptions,
   rawAncestors: (ASTNode | ASTNode[])[] = []
 ): GraphqlUserContext {
-  const { ruleId, severity, message, source, config, schemaErrors, problems } = opts;
+  const { ruleId, severity, message, source, config, getSchemaErrors, problems } = opts;
   const ancestors = rawAncestors.filter(
     (ancestor): ancestor is ASTNode => !Array.isArray(ancestor)
   );
@@ -87,7 +87,7 @@ function makeContext(
     source,
     config,
     ancestors,
-    schemaErrors,
+    getSchemaErrors,
     report(problem: GraphqlProblem) {
       const node = problem.node ?? currentNode;
       const loc = problem.loc ?? nodeToLoc(node);
