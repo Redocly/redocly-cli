@@ -8,7 +8,7 @@ import type { ClientConfig, OperationContext, ServerSentEvent, SseOptions } from
  * A frame delimiter: two consecutive line terminators (each CR, LF, or CRLF, per the SSE
  * spec — so mixed endings like `\n\r\n` are valid boundaries, not just matching pairs).
  */
-const FRAME_DELIMITER = /(?:\r\n|\r|\n){2}/;
+const FRAME_DELIMITER = /(?:\r\n|\r(?!\n)|\n){2}/;
 
 /**
  * A terminally malformed event stream — unparseable JSON `data` or an unbounded frame.
