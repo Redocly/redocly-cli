@@ -4,7 +4,25 @@ import { isNotEmptyArray } from '../../utils/is-not-empty-array.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { Async2Rule, Async3Rule, Arazzo1Rule, Oas2Rule, Oas3Rule } from '../../visitors.js';
 import type { ResolveResult, UserContext } from '../../walk.js';
-import { type AnySchema, resolveSchema, schemaHasProperty } from '../utils.js';
+import { type AnySchema, schemaHasProperty } from '../utils.js';
+
+type EnclosingSchema = { schema: AnySchema; propertyPath: string[] };
+
+// the property names from `parent` to a schema written in it;
+// a composition member has none, because it describes the same value
+const findPropertyPath = (parent: AnySchema, schema: AnySchema | OasRef): string[] | undefined => {
+  const isMember = (member: AnySchema) => member === schema;
+  if (
+    parent.allOf?.some(isMember) ||
+    parent.anyOf?.some(isMember) ||
+    parent.oneOf?.some(isMember)
+  ) {
+    return [];
+  }
+  const properties = parent.properties ?? {};
+  const propertyName = Object.keys(properties).find((name) => properties[name] === schema);
+  return propertyName === undefined ? undefined : [propertyName];
+};
 
 export const NoRequiredSchemaPropertiesUndefined:
   | Oas3Rule
@@ -15,6 +33,26 @@ export const NoRequiredSchemaPropertiesUndefined:
   const parents: AnySchema[] = [];
   const validatedRefNodes = new Set<unknown>();
 
+  // the schemas written around `schema` can define what it requires; a $ref ends the search,
+  // because the walker visits its target only once, from whichever usage comes first;
+  // under `not`, `required` names the properties that must be absent, so there is no result
+  const findEnclosingSchemas = (
+    schema: AnySchema | OasRef,
+    parentIndex = parents.length - 1,
+    propertyPath: string[] = []
+  ): EnclosingSchema[] | undefined => {
+    if (parentIndex < 0) return [];
+    const parent = parents[parentIndex];
+    if (parent.not === schema) return undefined;
+
+    const propertyPathFromParent = findPropertyPath(parent, schema);
+    if (propertyPathFromParent === undefined) return [];
+
+    const parentPropertyPath = [...propertyPathFromParent, ...propertyPath];
+    const outerSchemas = findEnclosingSchemas(parent, parentIndex - 1, parentPropertyPath);
+    return outerSchemas && [{ schema: parent, propertyPath: parentPropertyPath }, ...outerSchemas];
+  };
+
   const reportUndefinedRequired = (
     schema: AnySchema,
     schemaLocation: Location,
@@ -22,8 +60,22 @@ export const NoRequiredSchemaPropertiesUndefined:
   ) => {
     if (!isNotEmptyArray<string>(schema.required)) return;
 
+    const enclosingSchemas = findEnclosingSchemas(schema);
+    if (enclosingSchemas === undefined) return;
+
+    const searchedSchemas = [{ schema, propertyPath: [] }, ...enclosingSchemas];
     for (const [i, requiredProperty] of schema.required.entries()) {
-      if (!schemaHasProperty(schema, requiredProperty, ctx, new Set(), schemaLocation)) {
+      if (
+        !searchedSchemas.some((searched) =>
+          schemaHasProperty(
+            searched.schema,
+            [...searched.propertyPath, requiredProperty],
+            ctx,
+            new Set(),
+            schemaLocation
+          )
+        )
+      ) {
         ctx.report({
           message: `Required property '${requiredProperty}' is not defined.`,
           location: schemaLocation.child(['required', i]),
@@ -59,41 +111,8 @@ export const NoRequiredSchemaPropertiesUndefined:
         parents.pop();
       },
       enter(currentSchema: AnySchema, ctx: UserContext) {
+        reportUndefinedRequired(currentSchema, ctx.location, ctx);
         parents.push(currentSchema);
-        if (!isNotEmptyArray<string>(currentSchema.required)) return;
-
-        const isCompositionChild = (parent: AnySchema, child: AnySchema): boolean => {
-          const matchesChild = (s: AnySchema) => resolveSchema(s, ctx).schema === child;
-          return !!(
-            parent.allOf?.some(matchesChild) ||
-            parent.anyOf?.some(matchesChild) ||
-            parent.oneOf?.some(matchesChild)
-          );
-        };
-
-        const findCompositionRoot = (i: number, child: AnySchema): AnySchema | undefined => {
-          if (i < 0) return undefined;
-          const parent = parents[i];
-          return isCompositionChild(parent, child)
-            ? (findCompositionRoot(i - 1, parent) ?? parent)
-            : undefined;
-        };
-
-        const compositionRoot = findCompositionRoot(parents.length - 2, currentSchema);
-
-        for (const [i, requiredProperty] of currentSchema.required.entries()) {
-          if (
-            !schemaHasProperty(currentSchema, requiredProperty, ctx) &&
-            !schemaHasProperty(compositionRoot, requiredProperty, ctx)
-          ) {
-            ctx.report({
-              message: `Required property '${requiredProperty}' is not defined.`,
-              location: ctx.location.child(['required', i]),
-              reference:
-                'https://redocly.com/docs/cli/rules/common/no-required-schema-properties-undefined',
-            });
-          }
-        }
       },
     },
   };
