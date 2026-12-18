@@ -24,13 +24,12 @@ const API_KEY = 'sk_test-api-key';
 type RecordedRequest = {
   method: string;
   url: string;
-  receivedAt: number;
   userAgent?: string;
   contentType?: string;
   body: Buffer;
 };
 
-type Answer = { status: number; body: unknown; headers?: Record<string, string> };
+type Answer = { status: number; body: unknown };
 
 let server: Server;
 let platformUrl: string;
@@ -93,14 +92,13 @@ beforeAll(async () => {
     requests.push({
       method,
       url,
-      receivedAt: Date.now(),
       userAgent: request.headers['user-agent'],
       contentType: request.headers['content-type'],
       body: Buffer.concat(chunks),
     });
 
-    const { status, body, headers } = answer(method, new URL(url, platformUrl).pathname);
-    response.writeHead(status, { 'content-type': 'application/json', ...headers });
+    const { status, body } = answer(method, new URL(url, platformUrl).pathname);
+    response.writeHead(status, { 'content-type': 'application/json' });
     response.end(JSON.stringify(body));
   });
   // Refuses the tunnel that the telemetry asks a proxy for, so the tests send no usage data.
@@ -187,12 +185,14 @@ describe('project publish', () => {
     expect(output).not.toContain('publish');
   });
 
-  test('uploads a folder without the files of the .gitignore files and the files that are never published', async () => {
+  test('uploads a folder without the files of the .gitignore files, .git/info/exclude and the files that are never published', async () => {
     execFileSync('git', ['init', '-q', workspace]);
     writeFiles(workspace, {
+      '.git/info/exclude': 'notes.md\n',
       '.gitignore': '*.log\n',
       'docs/.gitignore': 'drafts/\n!.env\n',
       'docs/index.md': '# Cafe\n',
+      'docs/notes.md': '',
       'docs/debug.log': '',
       'docs/.env': 'TOKEN=secret\n',
       'docs/drafts/menu.md': '',
@@ -398,11 +398,9 @@ describe('project publish', () => {
     expect(output).toMatchSnapshot();
   });
 
-  test('with --wait, keeps polling after a 503 for the time in Retry-After', async () => {
+  test('with --wait, keeps polling after a 503', async () => {
     writeFiles(workspace, { 'index.md': '# Cafe\n' });
-    pollAnswers = [
-      { status: 503, body: { title: 'Service Unavailable' }, headers: { 'retry-after': '1' } },
-    ];
+    pollAnswers = [{ status: 503, body: { title: 'Service Unavailable' } }];
 
     const output = await runCli([
       'project',
@@ -416,8 +414,6 @@ describe('project publish', () => {
     expect(output).toMatchSnapshot();
     const polls = requests.filter(({ method, url }) => method === 'GET' && url === PUBLISH_PATH);
     expect(polls).toHaveLength(2);
-    // Retry-After and then the poll interval of 3 seconds.
-    expect(polls[1].receivedAt - polls[0].receivedAt).toBeGreaterThanOrEqual(3900);
   });
 
   test('with --wait, gives the publish id and the commit when polling fails', async () => {

@@ -50,7 +50,7 @@ import {
   type OutputError,
   type ProjectField,
 } from './publish-common.js';
-import { invalidProjectMessage, parseProject } from './utils.js';
+import { invalidProjectMessage, parseProject, runGit } from './utils.js';
 
 export type ProjectPublishArgv = {
   path?: string;
@@ -177,7 +177,7 @@ async function publish(
     return loginRequired(platformUrl);
   }
 
-  const upload = input.api ? await bundleApi(input.api, config) : readFolder(input.folder);
+  const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);
   if (!('files' in upload)) {
     return upload;
   }
@@ -237,6 +237,12 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
   if (document instanceof Error) {
     return bundleFailure(document.message);
   }
+  if (!isPlainObject(document.parsed)) {
+    return failure(
+      'BUNDLE_FAILED',
+      `${formatPath(api.path)} is not an OpenAPI, AsyncAPI or Arazzo description. To publish a docs folder, give the path of the folder.`
+    );
+  }
   try {
     if (detectSpec(document.parsed) === 'overlay1') {
       return failure(
@@ -245,14 +251,7 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
       );
     }
   } catch (error) {
-    // The other errors of `detectSpec` name the version that it does not support.
-    if (error.message !== 'Unsupported specification' && isPlainObject(document.parsed)) {
-      return bundleFailure(error.message);
-    }
-    return failure(
-      'BUNDLE_FAILED',
-      `${formatPath(api.path)} is not an OpenAPI, AsyncAPI or Arazzo description. To publish a docs folder, give the path of the folder.`
-    );
+    return bundleFailure(error.message);
   }
 
   const result = await bundle({
@@ -278,15 +277,26 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
   return { files: [{ path: BUNDLED_API_FILE, read: () => Buffer.from(content) }], skipped: [] };
 }
 
-// Leaves out what the `.gitignore` files exclude, from the repository root down, and NEVER_PUBLISHED.
-function readFolder(folder: string): Upload {
-  const root = findRepositoryRoot(folder) ?? folder;
+// Leaves out what the `.gitignore` files exclude, from the repository root down, what
+// `.git/info/exclude` excludes, and NEVER_PUBLISHED.
+async function readFolder(folder: string): Promise<Upload> {
+  const repositoryRoot = findRepositoryRoot(folder);
+  const root = repositoryRoot ?? folder;
   const rules = ignore().add(NEVER_PUBLISHED);
+  if (repositoryRoot) {
+    // Git resolves the path also in a worktree, where `.git` is a file.
+    const exclude = await runGit(['-C', root, 'rev-parse', '--git-path', 'info/exclude'], {
+      capture: true,
+    });
+    if (exclude.code === 0) {
+      addIgnoreFile(rules, path.resolve(root, exclude.output), '');
+    }
+  }
   const files: string[] = [];
   const skipped: string[] = [];
 
   const visit = (rootRelative: string, folderRelative: string) => {
-    addGitignore(rules, root, rootRelative);
+    addIgnoreFile(rules, path.join(root, rootRelative, '.gitignore'), rootRelative);
     for (const entry of readdirSync(path.join(root, rootRelative), { withFileTypes: true })) {
       const filePath = path.posix.join(folderRelative, entry.name);
       const rulePath = path.posix.join(rootRelative, entry.name);
@@ -304,7 +314,7 @@ function readFolder(folder: string): Upload {
   // The `.gitignore` files above the folder apply too.
   let rootRelative = '';
   for (const segment of path.relative(root, folder).split(path.sep).filter(Boolean)) {
-    addGitignore(rules, root, rootRelative);
+    addIgnoreFile(rules, path.join(root, rootRelative, '.gitignore'), rootRelative);
     rootRelative = path.posix.join(rootRelative, segment);
   }
   visit(rootRelative, '');
@@ -319,17 +329,17 @@ function readFolder(folder: string): Upload {
   };
 }
 
-function addGitignore(rules: Ignore, root: string, rootRelative: string) {
-  const file = path.join(root, rootRelative, '.gitignore');
+// `base` is the folder that the patterns of `file` are relative to, from the root of the rules.
+function addIgnoreFile(rules: Ignore, file: string, base: string) {
   if (!existsSync(file)) {
     return;
   }
 
-  // NEVER_PUBLISHED comes again after each `.gitignore`, so that no negation in it applies.
-  rules.add(scopePatterns(readFileSync(file, 'utf8'), rootRelative)).add(NEVER_PUBLISHED);
+  // NEVER_PUBLISHED comes again after each file, so that no negation in it applies.
+  rules.add(scopePatterns(readFileSync(file, 'utf8'), base)).add(NEVER_PUBLISHED);
 }
 
-// The patterns of the `.gitignore` in `base`, made relative to the root of the rules.
+// The patterns of an ignore file relative to `base`, made relative to the root of the rules.
 function scopePatterns(content: string, base: string): string[] {
   return content.split(/\r?\n/).map((line) => {
     if (!base || !line.trim() || line.startsWith('#')) {

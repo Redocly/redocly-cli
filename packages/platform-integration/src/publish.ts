@@ -69,9 +69,8 @@ export async function createPublish({
   }
 }
 
-// Polls every 3 seconds until the publish is not `building`. After a `503`, a `429` or a lost
-// connection, also waits for `Retry-After`, at most until the timeout, and polls again. After 10
-// minutes, resolves with the publish that is still `building`.
+// Polls every 3 seconds until the publish is not `building`. A `503`, a `429` or a lost connection
+// does not end the wait. After 10 minutes, resolves with the publish that is still `building`.
 export async function waitForPublish({
   organization,
   project,
@@ -92,9 +91,6 @@ export async function waitForPublish({
         if (!(isThrottled || error instanceof PlatformConnectionError)) {
           throw error;
         }
-        const retryAfterMs = (isThrottled ? (error.details.retryAfterSeconds ?? 0) : 0) * 1000;
-        const remainingMs = Math.max(0, WAIT_TIMEOUT_MS - (Date.now() - startTime));
-        await pause(Math.min(retryAfterMs, remainingMs));
       }
       return lastPublish;
     },
