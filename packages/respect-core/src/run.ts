@@ -79,7 +79,7 @@ async function runFile({
   const hasGlobalTimeoutError = executedWorkflows.some((workflow) => workflow.globalTimeoutError);
 
   if (totals.steps.failed > 0 || totals.steps.warnings > 0 || totals.steps.skipped > 0) {
-    displayErrors(executedWorkflows, options.logger);
+    displayErrors(executedWorkflows, options.logger, ctx);
   }
 
   displaySummary({ startedAt, workflows: executedWorkflows, options });

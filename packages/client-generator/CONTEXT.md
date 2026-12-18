@@ -59,7 +59,7 @@ A deep module that turns the IR into a set of files for one concern, selected by
 Each one lives in its OWN FOLDER under `generators/` — `index.ts` plus an `AGENTS.md` design skill that the code must match (change the skill first).
 The `python`, `go`, `php`, and `java` generators are self-contained single files, which is what makes them ejectable; the TypeScript-emitting ones are thin entries over the shared emitters.
 The `typescript` generator is the typed client (it delegates to the output-mode **Writer**).
-The `zod` generator emits a standalone `<stem>.zod.ts` **schema module** (one `export const <Name>Schema` per IR named schema) beside the client.
+The `zod` generator emits a `<stem>.zod.ts` **schema module** (one `export const <Name>Schema` per IR named schema) beside the client (it imports only the client's types, so it requires the `typescript` generator).
 The `tanstack-query` generator emits a TanStack Query v5 (React) module (`<stem>.tanstack.ts`) wrapping the sdk — per query op a `<op>QueryKey`/`<op>Options` (`queryOptions`) factory + query key, per mutation a `<op>Mutation` (`mutationKey`/`mutationFn`) factory (requires the `typescript` generator; the consumer installs `@tanstack/react-query`).
 The `transformers` generator emits a standalone `<stem>.transformers.ts` of `transform<Name>(data: <Name>): <Name>` functions — one per IR named schema that (recursively) carries a `date-time`/`date` field — that walk the value and rewrite wire ISO strings to `new Date(...)` in place, composing across refs (`transformPet` calls `transformOwner`); pair it with the **dateType** knob (`--date-type Date`) so the parsed value matches the type (it imports only the schema TYPES, so the client stays zero-dep).
 `generateClient` runs the configured generators (default `['typescript']`, selected via `--generator typescript --generator zod`) and merges their files.
@@ -68,7 +68,7 @@ _Avoid_: middleware (that's a runtime concept).
 
 **Schema module** (`zod` generator):
 The `<stem>.zod.ts` file the `zod` generator emits — `import { z } from 'zod/v4'` plus one `export const <Name>Schema = z.object(…)` per IR named schema.
-Output-mode-agnostic in phase 1 (one module regardless of how the sdk partitions its files); refs become `z.lazy(() => …)`.
+Output-mode-agnostic in phase 1 (one module regardless of how the sdk partitions its files); refs become `z.lazy((): z.ZodType<Sdk.<Name>, any> => <Name>Schema as z.ZodType<any, any>)`, typed with the client's type.
 Only the metadata refinements `.min`/`.max`/`.int`/`.gt`/`.lt`/`.regex` are emitted; format methods (`.email`/`.uuid`/`.url`) are skipped.
 The generated **sdk** client never imports zod — `zod` is the _consumer's_ peer (`^4.6.6`), installed only when validating (`PetSchema.parse(data)`) or deriving types (`z.infer<typeof PetSchema>`).
 _Avoid_: validation runtime, zod runtime (the sdk has no zod dependency).

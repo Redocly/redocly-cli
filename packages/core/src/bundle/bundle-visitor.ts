@@ -14,7 +14,14 @@ import {
 } from '../ref-utils.js';
 import { type ResolvedRefMap, type Document } from '../resolve.js';
 import { reportUnresolvedRef } from '../rules/common/no-unresolved-refs.js';
-import { type OasRef, type Oas3Discriminator, type Oas3Example } from '../typings/openapi.js';
+import { resolveSecuritySchemeUri } from '../rules/utils.js';
+import { SECURITY_SCHEME_TYPES } from '../types/oas3_1.js';
+import {
+  type OasRef,
+  type Oas3Discriminator,
+  type Oas3Example,
+  type Oas3SecurityRequirement,
+} from '../typings/openapi.js';
 import { componentNameFromTitle } from '../utils/component-name-from-title.js';
 import { dequal } from '../utils/dequal.js';
 import { effectiveRefTarget } from '../utils/effective-ref-target.js';
@@ -126,6 +133,12 @@ export function mapTypeToComponent(typeName: string, version: SpecMajorVersion) 
   }
 }
 
+function containsRefOrCycle(node: unknown, ancestors: unknown[] = []): boolean {
+  if (isRef(node) || ancestors.includes(node)) return true;
+  if (!isPlainObject(node) && !Array.isArray(node)) return false;
+  return Object.values(node).some((child) => containsRefOrCycle(child, [...ancestors, node]));
+}
+
 export function makeBundleVisitor({
   version,
   dereference,
@@ -149,6 +162,7 @@ export function makeBundleVisitor({
   const firstSchemaLocationByName = new Map<string, Location>();
   const componentRefByNode = new Map<unknown, string>();
   const circularRefs: Array<{ node: OasRef; target: ComponentTarget; ctx: UserContext }> = [];
+  const rootSecuritySchemeNames = new Map<string, string>();
 
   const schemaComponentType = mapTypeToComponent('Schema', version)!;
 
@@ -230,6 +244,18 @@ export function makeBundleVisitor({
         rootLocation = ctx.location;
         if (version === 'oas3') {
           components = root.components = root.components || {};
+          for (const [name, scheme] of Object.entries(components.securitySchemes ?? {})) {
+            const schemeLocation = isRef(scheme)
+              ? ctx.resolve(scheme).location
+              : ctx.location.child(['components', 'securitySchemes', name]);
+            // the name of the scheme itself takes priority over the name of a $ref to it
+            if (
+              schemeLocation &&
+              (!isRef(scheme) || !rootSecuritySchemeNames.has(schemeLocation.absolutePointer))
+            ) {
+              rootSecuritySchemeNames.set(schemeLocation.absolutePointer, name);
+            }
+          }
         } else if (version === 'oas2') {
           components = root;
         } else if (version === 'async2') {
@@ -295,6 +321,42 @@ export function makeBundleVisitor({
         },
       },
     };
+
+    visitor.SecurityRequirement = {
+      leave(requirement: Oas3SecurityRequirement, ctx: UserContext) {
+        if (!isPlainObject(requirement)) return;
+
+        for (const [name, scopes] of Object.entries(requirement)) {
+          delete requirement[name];
+          requirement[bundledSecuritySchemeName(name, ctx)] = scopes;
+        }
+      },
+    };
+  }
+
+  function bundledSecuritySchemeName(name: string, ctx: UserContext): string {
+    // a name that is identical to a component name is the component name
+    if (components.securitySchemes?.[name] !== undefined) return name;
+    if (keepUrlRefs && isAbsoluteUrl(name) && !isFileUrl(name)) return name;
+
+    const scheme = resolveSecuritySchemeUri(name, ctx);
+    if (!scheme) return name;
+
+    const rootName = rootSecuritySchemeNames.get(scheme.location.absolutePointer);
+    if (rootName !== undefined) return rootName;
+    // a target that is not a security scheme, such as a schema, is not copied to the components
+    if (!SECURITY_SCHEME_TYPES.includes(scheme.node.type)) return name;
+    // the references inside the scheme are relative to its file and are not bundled with it
+    if (containsRefOrCycle(scheme.node)) {
+      ctx.report({
+        message: `The security scheme \`${name}\` is not bundled, because it contains a $ref or a circular reference, so the security requirement keeps the URI. To bundle the security scheme, add it to \`components.securitySchemes\` of the root file.`,
+        location: ctx.location.child([name]).key(),
+        forceSeverity: 'warn',
+      });
+      return name;
+    }
+
+    return pointerBaseName(saveComponent('securitySchemes', scheme, ctx));
   }
 
   // Registers the rewritten pointer in the map with the same resolution the original ref had.
