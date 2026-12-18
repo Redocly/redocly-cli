@@ -1,0 +1,9 @@
+
+unknown format "uri" ignored in schema at path "#/properties/link"
+unknown format "uri" ignored in schema at path "#/properties/link"
+The recheck configuration is not valid:
+  recheck.rules.recheck/spelling.assertions.spelling.dictionary: "../outside-dictionary/custom" is outside the folder "./tests/e2e/recheck/config-paths-outside-root". Move the file inside this folder.
+  recheck.rules.recheck/front-matter-schema.assertions.front-matter.schemas.0.schemaFile: "../../../../tsconfig.json" is outside the folder "./tests/e2e/recheck/config-paths-outside-root". Move the file inside this folder.
+  recheck.markdoc.extend.tagsFile: "../../../../package.json" is outside the folder "./tests/e2e/recheck/config-paths-outside-root". Move the file inside this folder.
+
+Exit code: 1

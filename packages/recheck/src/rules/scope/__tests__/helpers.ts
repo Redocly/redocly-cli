@@ -27,6 +27,8 @@ export function buildWholeFileContext(content: string): ScopeRuleContext {
     segments: [wholeFileSegment(content)],
     content,
     tree: parseMarkdown(content),
+    configDir: '.',
+    root: '.',
   };
 }
 
@@ -38,7 +40,7 @@ export function buildScopedContext(
 ): ScopeRuleContext {
   const tree = parseMarkdown(content, options);
   const segments = extractScopes(tree, content).filter((segment) => scopeFilter(segment.scope));
-  return { segments, content, tree };
+  return { segments, content, tree, configDir: '.', root: '.' };
 }
 
 function validateOptions(assertionId: string, options: unknown) {

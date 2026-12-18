@@ -18,7 +18,7 @@ function buildScopedContext(
 ): ScopeRuleContext {
   const tree = parseMarkdown(content);
   const segments = extractScopes(tree, content).filter((segment) => scopeFilter(segment.scope));
-  return { segments, content, tree };
+  return { segments, content, tree, configDir: '.', root: '.' };
 }
 
 function capitalizationRule(options: CapitalizationAssertion): NormalizedRule {

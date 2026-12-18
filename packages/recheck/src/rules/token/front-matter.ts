@@ -2,7 +2,9 @@ import Ajv2020, { type ErrorObject, type ValidateFunction } from '@redocly/ajv/d
 import addFormats from 'ajv-formats';
 import * as yaml from 'js-yaml';
 import { readFileSync } from 'node:fs';
+import * as path from 'node:path';
 
+import { resolveProjectRoot, resolvePathInProjectRoot } from '../../core/project-root.js';
 import { REALM_FRONT_MATTER_SCHEMA } from '../../data/realm-front-matter-schema.js';
 import { filterByTypes } from '../../parser/index.js';
 import type { Token } from '../../parser/types.js';
@@ -29,20 +31,25 @@ type SchemaMapping = {
 };
 
 type ValidatorEntry = { validate: ValidateFunction } | { failure: string };
-const validatorCache = new WeakMap<object, ValidatorEntry>();
+const validatorCache = new WeakMap<
+  object,
+  { configDir: string; root: string; entry: ValidatorEntry }
+>();
 
 // A schema that cannot load or compile is reported at the rule's severity.
 // A thrown error would only be a warning and would not fail the run.
-function validatorFor(mapping: SchemaMapping): ValidatorEntry {
+// A cached validator serves only the config folder and the project root that it was built for,
+// because a `schemaFile` depends on both.
+function validatorFor(mapping: SchemaMapping, configDir: string, root: string): ValidatorEntry {
   const cached = validatorCache.get(mapping);
-  if (cached) return cached;
+  if (cached && cached.configDir === configDir && cached.root === root) return cached.entry;
 
-  const entry = buildValidator(mapping);
-  validatorCache.set(mapping, entry);
+  const entry = buildValidator(mapping, configDir, root);
+  validatorCache.set(mapping, { configDir, root, entry });
   return entry;
 }
 
-function buildValidator(mapping: SchemaMapping): ValidatorEntry {
+function buildValidator(mapping: SchemaMapping, configDir: string, root: string): ValidatorEntry {
   let schema: Record<string, unknown> | string | undefined = mapping.schema;
   if (typeof schema === 'string') {
     const builtIn = BUILT_IN_SCHEMAS[schema];
@@ -54,9 +61,23 @@ function buildValidator(mapping: SchemaMapping): ValidatorEntry {
     schema = builtIn;
   }
   if (schema === undefined && typeof mapping.schemaFile === 'string') {
+    // The path resolves from the folder of the config file, and the file must be inside the
+    // project root. The messages have no content of a file outside it.
+    const located = resolvePathInProjectRoot(
+      resolveProjectRoot(root),
+      path.resolve(configDir, mapping.schemaFile)
+    );
+    if (located.status === 'outside-root') {
+      return { failure: `schemaFile "${mapping.schemaFile}" is outside the project root` };
+    }
+    if (located.status === 'missing') {
+      return {
+        failure: `cannot read schemaFile "${mapping.schemaFile}" (the file does not exist)`,
+      };
+    }
     let raw: string;
     try {
-      raw = readFileSync(mapping.schemaFile, 'utf8');
+      raw = readFileSync(located.realPath, 'utf8');
     } catch (error) {
       return {
         failure: `cannot read schemaFile "${mapping.schemaFile}" (${error instanceof Error ? error.message : String(error)})`,
@@ -142,10 +163,12 @@ export const frontMatter: TokenRule = {
     if (!Array.isArray(schemas) || schemas.length === 0) return;
 
     const mapping = schemas.find(
-      (entry) => Array.isArray(entry.files) && fileMatchesAnyPattern(ctx.filePath, entry.files)
+      (entry) =>
+        Array.isArray(entry.files) &&
+        fileMatchesAnyPattern(ctx.filePath, entry.files, ctx.configDir)
     );
     if (!mapping) return;
-    const entry = validatorFor(mapping);
+    const entry = validatorFor(mapping, ctx.configDir, ctx.root);
     if ('failure' in entry) {
       ctx.onError({ line: 1, context: entry.failure });
       return;

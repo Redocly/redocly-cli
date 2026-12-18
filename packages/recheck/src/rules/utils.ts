@@ -50,16 +50,24 @@ function matchesFilePattern(pattern: string, basename: string, normalizedPath: s
   return false;
 }
 
-/** Whether `file` matches any pattern, with the same semantics as `exceptions.files`. */
-export function fileMatchesAnyPattern(file: string, patterns: string[]): boolean {
+/**
+ * Whether `file` matches any pattern, with the same semantics as `exceptions.files`.
+ * A pattern matches the path of the file relative to `configDir`.
+ */
+export function fileMatchesAnyPattern(
+  file: string,
+  patterns: string[],
+  configDir: string
+): boolean {
   const basename = path.basename(file);
-  const normalizedPath = path.relative(process.cwd(), file).replace(/\\/g, '/');
+  const normalizedPath = path.relative(configDir, file).replace(/\\/g, '/');
   return patterns.some((pattern) => matchesFilePattern(pattern, basename, normalizedPath));
 }
 
-export function shouldProcessFile(file: string, rule: NormalizedRule): boolean {
+/** Whether the rule applies to `file`. A pattern matches the path relative to `configDir`. */
+export function shouldProcessFile(file: string, rule: NormalizedRule, configDir: string): boolean {
   const basename = path.basename(file);
-  const relativePath = path.relative(process.cwd(), file);
+  const relativePath = path.relative(configDir, file);
   const normalizedPath = relativePath.replace(/\\/g, '/');
 
   // Check excludes with full path support

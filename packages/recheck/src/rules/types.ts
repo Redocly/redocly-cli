@@ -9,6 +9,12 @@ export interface ScopeRuleContext {
   content: string; // full file content
   tree: TokenTree;
   fileMetadata?: { images: Map<string, { path: string; size: number; exists: boolean }> };
+  /**
+   * The folder of the config file, and the project root. A rule that reads a file from the config
+   * resolves the path from `configDir`, and reads it only inside `root`.
+   */
+  configDir: string;
+  root: string;
 }
 
 export interface ScopeRule {
@@ -36,6 +42,10 @@ export interface TokenRuleContext {
   lines: string[];
   /** Path of the file under check, for rules that resolve relative link targets. */
   filePath: string;
+  /** The folder of the config file. A path or a file pattern from the config resolves from it. */
+  configDir: string;
+  /** The project root. A rule reads no file outside it. */
+  root: string;
   config: Record<string, unknown>;
   onError(info: TokenRuleOnErrorInfo): void;
   /**

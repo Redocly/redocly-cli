@@ -1,0 +1,27 @@
+recheck:
+  rules:
+    recheck/guide-front-matter:
+      severity: error
+      message: 'Front matter: %s'
+      assertions:
+        front-matter:
+          schemas:
+            - files: ['docs/guides/**']
+              schemaFile: schemas/guide.yaml
+
+    recheck/no-todo-in-guides:
+      severity: error
+      scope: paragraph
+      message: 'Remove the TODO note.'
+      appliesTo: ['docs/guides/**']
+      assertions:
+        pattern:
+          tokens: ['TODO']
+
+    recheck/no-broken-links:
+      severity: error
+      message: 'Broken link: %s'
+      assertions:
+        link-fragments:
+          crossFile: true
+          rootDir: docs

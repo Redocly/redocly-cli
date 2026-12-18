@@ -177,7 +177,7 @@ describe('spelling assertion', () => {
     await fs.writeFile(`${base}.dic`, dictionaryEn.dic);
 
     const content = 'This is a wrold of possibilities.\n';
-    const ctx = buildScopedContext(content, isProseScope);
+    const ctx = { ...buildScopedContext(content, isProseScope), configDir: dir, root: dir };
     const rule = spellingRule('Unknown word "%s"%s', { dictionary: base });
 
     const problems = await spelling.execute(rule, 'test.md', ctx);
@@ -186,26 +186,41 @@ describe('spelling assertion', () => {
     expect(problems[0].match).toBe('wrold');
   });
 
-  it('a custom dictionary path is resolved relative to process.cwd() when not absolute', async () => {
+  it('a custom dictionary path is resolved from the config folder when not absolute', async () => {
     const dictionaryEn = (await import('dictionary-en')).default;
     const dir = await makeTmpDir();
     await fs.writeFile(path.join(dir, 'custom.aff'), dictionaryEn.aff);
     await fs.writeFile(path.join(dir, 'custom.dic'), dictionaryEn.dic);
 
-    const originalCwd = process.cwd();
-    process.chdir(dir);
-    try {
-      const content = 'This is a wrold of possibilities.\n';
-      const ctx = buildScopedContext(content, isProseScope);
-      const rule = spellingRule('Unknown word "%s"%s', { dictionary: 'custom' });
+    const content = 'This is a wrold of possibilities.\n';
+    const ctx = { ...buildScopedContext(content, isProseScope), configDir: dir, root: dir };
+    const rule = spellingRule('Unknown word "%s"%s', { dictionary: 'custom' });
 
-      const problems = await spelling.execute(rule, 'test.md', ctx);
+    const problems = await spelling.execute(rule, 'test.md', ctx);
 
-      expect(problems).toHaveLength(1);
-      expect(problems[0].match).toBe('wrold');
-    } finally {
-      process.chdir(originalCwd);
-    }
+    expect(problems).toHaveLength(1);
+    expect(problems[0].match).toBe('wrold');
+  });
+
+  it('does not load a custom dictionary outside the project root, also from the cache', async () => {
+    const dictionaryEn = (await import('dictionary-en')).default;
+    const dir = await makeTmpDir();
+    const projectDir = path.join(dir, 'project');
+    await fs.mkdir(projectDir);
+    const base = path.join(dir, 'custom');
+    await fs.writeFile(`${base}.aff`, dictionaryEn.aff);
+    await fs.writeFile(`${base}.dic`, dictionaryEn.dic);
+
+    const content = 'This is a wrold of possibilities.\n';
+    const rule = spellingRule('Unknown word "%s"%s', { dictionary: base });
+    // The first run can read the dictionary, so the speller is in the cache for the second run.
+    const allowedCtx = { ...buildScopedContext(content, isProseScope), configDir: dir, root: dir };
+    await spelling.execute(rule, 'test.md', allowedCtx);
+
+    const confinedCtx = { ...allowedCtx, configDir: projectDir, root: projectDir };
+    await expect(spelling.execute(rule, 'test.md', confinedCtx)).rejects.toThrow(
+      'is outside the project root'
+    );
   });
 
   // The two `%s` slots are the word and the suggestion suffix, which is empty when there are no suggestions.
@@ -256,7 +271,7 @@ describe('spelling assertion', () => {
       // The .aff and .dic files are not written yet, so the first load fails.
 
       const content = 'This is a wrold of possibilities.\n';
-      const ctx = buildScopedContext(content, isProseScope);
+      const ctx = { ...buildScopedContext(content, isProseScope), configDir: dir, root: dir };
       const rule = spellingRule('Unknown word "%s"%s', { dictionary: base });
 
       // The first call must report the failure and not cache an empty result.
@@ -319,7 +334,8 @@ describe('spelling assertion', () => {
           dictionary: base,
           vocab: ['Redocly'],
           ignore: ['\\bAcme\\w*'],
-        })
+        }),
+        { configDir: dir }
       );
       expect(result.isValid).toBe(true);
       expect(result.errors).toEqual([]);
@@ -330,7 +346,7 @@ describe('spelling assertion', () => {
       const dir = await makeTmpDir();
       const base = path.join(dir, 'missing-custom');
 
-      const result = await validate(spellingRuleConfig({ dictionary: base }));
+      const result = await validate(spellingRuleConfig({ dictionary: base }), { configDir: dir });
 
       expect(result.isValid).toBe(false);
       const messages = result.errors.map((error) => error.message).join('\n');
@@ -338,22 +354,18 @@ describe('spelling assertion', () => {
       expect(messages).toContain(`${base}.dic`);
     });
 
-    // A relative dictionary path is resolved from process.cwd() both when validating and when running, not from the config file's directory.
-    it('resolves a relative dictionary path against process.cwd(), same as execute() does', async () => {
+    // A relative dictionary path resolves from the config folder both when validating and when running, not from the working directory.
+    it('resolves a relative dictionary path against the config folder, same as execute() does', async () => {
       const dictionaryEn = (await import('dictionary-en')).default;
       const dir = await makeTmpDir();
       await fs.writeFile(path.join(dir, 'custom.aff'), dictionaryEn.aff);
       await fs.writeFile(path.join(dir, 'custom.dic'), dictionaryEn.dic);
 
-      const originalCwd = process.cwd();
-      process.chdir(dir);
-      try {
-        const result = await validate(spellingRuleConfig({ dictionary: 'custom' }));
-        expect(result.isValid).toBe(true);
-        expect(result.errors).toEqual([]);
-      } finally {
-        process.chdir(originalCwd);
-      }
+      const result = await validate(spellingRuleConfig({ dictionary: 'custom' }), {
+        configDir: dir,
+      });
+      expect(result.isValid).toBe(true);
+      expect(result.errors).toEqual([]);
     });
   });
 });

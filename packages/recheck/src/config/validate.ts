@@ -4,6 +4,7 @@ import * as yaml from 'js-yaml';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 
+import { resolveProjectRoot, resolvePathInProjectRoot } from '../core/project-root.js';
 import {
   resolveMarkdocConfig,
   type MarkdocSchema,
@@ -12,7 +13,7 @@ import {
   type ResolvedExtend,
 } from '../parser/markdoc/schema.js';
 import { resolveAssertion } from '../rules/registry.js';
-import { resolveDictionaryPaths } from '../rules/scope/spelling.js';
+import { isDictionaryOutsideRoot, resolveDictionaryPaths } from '../rules/scope/spelling.js';
 import type { TokenRule } from '../rules/types.js';
 import { tokenizeSelector, wholeDocumentKeywordProblems } from '../scopes/selector.js';
 import { validateScopeSelector } from '../scopes/vocabulary.js';
@@ -861,7 +862,11 @@ function validateSwapOptions(rule: BaseRule, name: string, errors: ValidationErr
  * Checks that the optional `nspell` and `dictionary-en` packages are installed when `spelling`
  * is used, and that a custom `dictionary` points to readable `.aff` and `.dic` files.
  */
-async function checkSpellingPeerDependencies(rules: NormalizedRule[]): Promise<ValidationError[]> {
+async function checkSpellingPeerDependencies(
+  rules: NormalizedRule[],
+  configDir: string,
+  root: string
+): Promise<ValidationError[]> {
   const errors: ValidationError[] = [];
   const reportedMessages = new Set<string>();
   const reportedDictionaryPaths = new Set<string>();
@@ -906,7 +911,15 @@ async function checkSpellingPeerDependencies(rules: NormalizedRule[]): Promise<V
     // Report each path once.
     if (hasCustomDictionary && !reportedDictionaryPaths.has(dictionaryPath)) {
       reportedDictionaryPaths.add(dictionaryPath);
-      const { aff, dic } = resolveDictionaryPaths(dictionaryPath);
+      // The error for a dictionary outside the project root is the same when the files exist.
+      if (isDictionaryOutsideRoot(dictionaryPath, configDir, root)) {
+        errors.push({
+          message: outsideFolderMessage(dictionaryPath, root),
+          path: `${rule.name}.assertions.spelling.dictionary`,
+        });
+        continue;
+      }
+      const { aff, dic } = resolveDictionaryPaths(dictionaryPath, configDir);
       const unreadable: string[] = [];
       for (const filePath of [aff, dic]) {
         try {
@@ -926,6 +939,41 @@ async function checkSpellingPeerDependencies(rules: NormalizedRule[]): Promise<V
     }
   }
 
+  return errors;
+}
+
+/** The error for a path of the config that leaves `folder`. It has no content of a file. */
+export function outsideFolderMessage(pathInConfig: string, folder: string): string {
+  return `"${pathInConfig}" is outside the folder "${path.resolve(folder)}". Move the file inside this folder.`;
+}
+
+/**
+ * Reports each `schemaFile` of a `front-matter` assertion that is outside the project root.
+ * The error is the same when the file exists.
+ */
+function checkFrontMatterSchemaFiles(
+  rules: NormalizedRule[],
+  configDir: string,
+  root: string
+): ValidationError[] {
+  const errors: ValidationError[] = [];
+  for (const rule of rules) {
+    const options = rule.assertions?.['front-matter'];
+    if (!isPlainObject(options) || !Array.isArray(options.schemas)) continue;
+    for (const [index, mapping] of options.schemas.entries()) {
+      if (!isPlainObject(mapping) || typeof mapping.schemaFile !== 'string') continue;
+      const located = resolvePathInProjectRoot(
+        resolveProjectRoot(root),
+        path.resolve(configDir, mapping.schemaFile)
+      );
+      if (located.status === 'outside-root') {
+        errors.push({
+          message: outsideFolderMessage(mapping.schemaFile, root),
+          path: `${rule.name}.assertions.front-matter.schemas.${index}.schemaFile`,
+        });
+      }
+    }
+  }
   return errors;
 }
 
@@ -957,17 +1005,27 @@ function warnMarkdocRulesWithoutParsing(
 
 /**
  * Reads and checks `markdoc.extend.tagsFile`, relative to `configDir`. Returns the tags and any
- * errors. Does not touch the file system when there is no `tagsFile`.
+ * errors. Does not touch the file system when there is no `tagsFile`. A file outside the project
+ * root is not read: the error names the path and has no content of the file.
  */
 async function loadMarkdocTagsFile(
   raw: boolean | MarkdocUserConfig | undefined,
-  configDir: string
+  configDir: string,
+  root: string
 ): Promise<{ fileTags?: Record<string, MarkdocTagSchema>; errors: ValidationError[] }> {
   const tagsFile = isPlainObject<MarkdocUserConfig>(raw) ? raw.extend?.tagsFile : undefined;
   if (!tagsFile) return { errors: [] };
 
   const resolvedPath = path.resolve(configDir, tagsFile);
   const errors: ValidationError[] = [];
+
+  if (resolvePathInProjectRoot(resolveProjectRoot(root), resolvedPath).status === 'outside-root') {
+    errors.push({
+      path: '/markdoc/extend/tagsFile',
+      message: outsideFolderMessage(tagsFile, root),
+    });
+    return { errors };
+  }
 
   let content: string;
   try {
@@ -1235,12 +1293,13 @@ function tokenDefaultMessage(assertionId: string): string | undefined {
 }
 
 /**
- * Validates a config. `options.configDir` (default `process.cwd()`) is where a relative
- * `markdoc.extend.tagsFile` resolves from.
+ * Validates a config. `options.configDir` (default `process.cwd()`) is where a relative path of
+ * the config resolves from: `markdoc.extend.tagsFile`, a `schemaFile` and a `dictionary`.
+ * `options.root` (default `configDir`) is the project root: such a path outside it is an error.
  */
 export async function validate(
   config: any,
-  options?: { configDir?: string; warn?: (message: string) => void }
+  options?: { configDir?: string; root?: string; warn?: (message: string) => void }
 ): Promise<{
   isValid: boolean;
   errors: ValidationError[];
@@ -1250,6 +1309,8 @@ export async function validate(
   markdoc: { enabled: boolean; schema: MarkdocSchema | null };
 }> {
   const warn = options?.warn ?? (() => {});
+  const configDir = options?.configDir ?? process.cwd();
+  const root = options?.root ?? configDir;
 
   // Validation writes defaults into the rules, and core passes preset rules through by
   // reference, so work on a copy.
@@ -1290,7 +1351,8 @@ export async function validate(
   // The shape is valid by now, so it is safe to read `tagsFile`.
   const { fileTags, errors: tagsFileErrors } = await loadMarkdocTagsFile(
     rawMarkdoc,
-    options?.configDir ?? process.cwd()
+    configDir,
+    root
   );
   if (tagsFileErrors.length > 0) {
     // A broken tags file leaves no schema to check tags against, so turn markdoc off.
@@ -1329,9 +1391,10 @@ export async function validate(
       }))
     : validatedRules;
 
-  const peerErrors = await checkSpellingPeerDependencies(rules);
+  const peerErrors = await checkSpellingPeerDependencies(rules, configDir, root);
+  const schemaFileErrors = checkFrontMatterSchemaFiles(rules, configDir, root);
 
-  const errors = [...semanticErrors, ...peerErrors, ...tagsFileErrors];
+  const errors = [...semanticErrors, ...peerErrors, ...schemaFileErrors, ...tagsFileErrors];
   return {
     isValid: errors.length === 0,
     errors,

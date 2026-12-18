@@ -2,6 +2,7 @@ import * as fs from 'fs/promises';
 
 import { validate } from './config/validate.js';
 import { needsImageMetadata, loadImageMetadata, mapLimit } from './core/files.js';
+import { resolveProjectRoot, projectRootFor, readFileInProjectRoot } from './core/project-root.js';
 import { filterEnabledRules } from './core/rule-filters.js';
 import { runRules, runRulesUntilStable, type FileInput } from './core/runner.js';
 import type { MarkdocSchema } from './parser/markdoc/schema.js';
@@ -54,10 +55,11 @@ export type { MarkdocSchemaOptions, MarkdocSchemaResult } from './actions/markdo
 
 async function normalizeConfig(
   config: RecheckConfig,
-  configDir?: string,
+  configDir: string,
+  root: string | undefined,
   warn?: (message: string) => void
 ) {
-  const result = await validate(config, { configDir, warn });
+  const result = await validate(config, { configDir, root, warn });
   if (!result.isValid) {
     const messages = result.errors
       .map((error) => `${error.path ? `${error.path}: ` : ''}${error.message}`)
@@ -76,10 +78,16 @@ async function normalizeConfig(
 }
 
 /**
- * Lints a markdown string without reading any files.
+ * Lints a markdown string. It does not read `opts.filePath`.
  *
- * Rules that need file data, such as `max-image-size`, only work if you pass
- * the `metadata` yourself. `opts.warn` receives config warnings.
+ * The config can still name files to read: a `tagsFile`, a `schemaFile`, a `dictionary`, and the
+ * link targets of `link-fragments` with `crossFile`. Their paths resolve from `opts.configDir`
+ * (default `process.cwd()`), and they are read only inside `opts.root` (default `configDir`).
+ * `opts.filePath` does not widen the root: with a path outside it, the links to other files are
+ * not checked, and the result says so.
+ *
+ * `max-image-size` only works if you pass the `metadata` yourself. `opts.warn` receives config
+ * warnings.
  */
 export async function lintContent(
   content: string,
@@ -88,18 +96,22 @@ export async function lintContent(
     filePath?: string;
     metadata?: FileInput['metadata'];
     configDir?: string;
+    root?: string;
     warn?: (message: string) => void;
   }
 ): Promise<Problem[]> {
+  const configDir = opts?.configDir ?? process.cwd();
+  const root = opts?.root ?? configDir;
   const { rules, knownRuleNames, markdoc, markdocSchema } = await normalizeConfig(
     config,
-    opts?.configDir,
+    configDir,
+    root,
     opts?.warn
   );
   const { problems } = await runRules(
     [{ path: opts?.filePath ?? 'content.md', content, metadata: opts?.metadata }],
     rules,
-    { knownRuleNames, markdoc, markdocSchema }
+    { knownRuleNames, markdoc, markdocSchema, configDir, root }
   );
   return problems;
 }
@@ -119,8 +131,15 @@ export interface SkippedFile {
  *
  * Files that can't be read are skipped with a warning and listed in `skippedFiles`.
  *
- * `opts.root` is the folder that image paths must stay inside. Images outside it
- * are treated as missing. Defaults to `process.cwd()`.
+ * `opts.configDir` is the folder of the config file: a path or a file pattern in the config
+ * resolves from it. Defaults to `process.cwd()`.
+ *
+ * `opts.root` is the project root: no file outside it is read, also after symbolic links are
+ * followed. A linted file outside it is skipped, a config path outside it is a config error, an
+ * image outside it is treated as missing, and a link target outside it is not checked.
+ * Without it, the root is `configDir`, or the closest folder that holds `configDir` and every
+ * path in `paths`, and a config path must be inside `configDir`. Pass `opts.root` when the paths
+ * come from a source that you do not trust.
  *
  * `opts.maxProblems` stops linting further files once that many problems are found,
  * and sets `truncated`.
@@ -145,6 +164,8 @@ export async function lintFiles(
    */
   skippedFixes: Fix[];
 }> {
+  const configDir = opts?.configDir ?? process.cwd();
+  const root = resolveProjectRoot(opts?.root ?? projectRootFor(configDir, paths));
   // A `NormalizedRule[]` has no Markdoc settings, so Markdoc stays off here.
   // For Markdoc support, use `resolveRecheckConfig()` and pass its result on, as `runLint` does.
   const { rules, knownRuleNames, markdoc, markdocSchema } = Array.isArray(config)
@@ -154,7 +175,7 @@ export async function lintFiles(
         markdoc: false,
         markdocSchema: null as MarkdocSchema | null,
       }
-    : await normalizeConfig(config, opts?.configDir, opts?.warn);
+    : await normalizeConfig(config, configDir, opts?.root, opts?.warn);
   const loadImageMeta = needsImageMetadata(rules);
 
   const fileResults = await mapLimit(
@@ -163,14 +184,14 @@ export async function lintFiles(
     async (filePath): Promise<{ file: FileInput } | { skipped: SkippedFile }> => {
       let content: string;
       try {
-        content = await fs.readFile(filePath, 'utf8');
+        content = await readFileInProjectRoot(root, filePath);
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         opts?.warn?.(`recheck: could not read ${filePath}, skipping (${reason})`);
         return { skipped: { path: filePath, reason } };
       }
       const metadata = loadImageMeta
-        ? await loadImageMetadata(filePath, content, opts?.root)
+        ? await loadImageMetadata(filePath, content, root.path)
         : undefined;
       return { file: { path: filePath, content, metadata } };
     }
@@ -183,7 +204,14 @@ export async function lintFiles(
   }
 
   // With `fix`, repeat until no more fixes apply, because one fix can create a new problem.
-  const runnerOptions = { maxProblems: opts?.maxProblems, knownRuleNames, markdoc, markdocSchema };
+  const runnerOptions = {
+    maxProblems: opts?.maxProblems,
+    knownRuleNames,
+    markdoc,
+    markdocSchema,
+    configDir,
+    root: root.path,
+  };
   const result = opts?.fix
     ? await runRulesUntilStable(files, rules, runnerOptions)
     : await runRules(files, rules, runnerOptions);

@@ -3,6 +3,7 @@ import * as path from 'node:path';
 
 import { maskInlineCode } from '../../core/inline-code.js';
 import { newLineRe, offsetToLineColumn } from '../../core/line-endings.js';
+import { resolveProjectRoot, resolvePathInProjectRoot } from '../../core/project-root.js';
 import { TECHNICAL_PROPER_NOUNS } from '../../data/proper-nouns.js';
 import type { ScopedSegment } from '../../scopes/types.js';
 import type { NormalizedRule, Problem, SpellingAssertion } from '../../types/index.js';
@@ -30,41 +31,66 @@ const spellerCache = new Map<string, Promise<Speller>>();
 
 /**
  * Turns a `dictionary` path (without the `.aff`/`.dic` extension) into the two file paths.
- * Relative paths are resolved from `process.cwd()`.
+ * A relative path resolves from `configDir`, the folder of the config file.
  */
-export function resolveDictionaryPaths(dictionaryPath: string): { aff: string; dic: string } {
-  const resolved = path.isAbsolute(dictionaryPath)
-    ? dictionaryPath
-    : path.join(process.cwd(), dictionaryPath);
+export function resolveDictionaryPaths(
+  dictionaryPath: string,
+  configDir: string
+): { aff: string; dic: string } {
+  const resolved = path.resolve(configDir, dictionaryPath);
   return { aff: `${resolved}.aff`, dic: `${resolved}.dic` };
 }
 
+/** Whether a dictionary file is outside the project root after symbolic links are followed. */
+export function isDictionaryOutsideRoot(
+  dictionaryPath: string,
+  configDir: string,
+  root: string
+): boolean {
+  const { aff, dic } = resolveDictionaryPaths(dictionaryPath, configDir);
+  const projectRoot = resolveProjectRoot(root);
+  return (
+    resolvePathInProjectRoot(projectRoot, aff).status === 'outside-root' ||
+    resolvePathInProjectRoot(projectRoot, dic).status === 'outside-root'
+  );
+}
+
 /** Reads a custom Hunspell `.aff`/`.dic` pair from disk. */
-async function readCustomDictionary(dictionaryPath: string): Promise<DictionaryPair> {
-  const { aff: affPath, dic: dicPath } = resolveDictionaryPaths(dictionaryPath);
+async function readCustomDictionary(affPath: string, dicPath: string): Promise<DictionaryPair> {
   const [aff, dic] = await Promise.all([fs.readFile(affPath), fs.readFile(dicPath)]);
   return { aff, dic };
 }
 
-/** Loads the custom dictionary if `options.dictionary` is set, else the default English one. */
-async function loadDictionary(options: SpellingAssertion): Promise<DictionaryPair> {
-  if (options.dictionary) return readCustomDictionary(options.dictionary);
+async function loadDefaultDictionary(): Promise<DictionaryPair> {
   const mod = (await import('dictionary-en')) as { default: DictionaryPair };
   return mod.default;
 }
 
-function loadSpeller(options: SpellingAssertion): Promise<Speller> {
-  const cacheKey =
-    options.dictionary && options.dictionary.length > 0
-      ? options.dictionary
-      : DEFAULT_DICTIONARY_KEY;
+function loadSpeller(
+  options: SpellingAssertion,
+  configDir: string,
+  root: string
+): Promise<Speller> {
+  const dictionaryPath = options.dictionary ?? '';
+  let cacheKey = DEFAULT_DICTIONARY_KEY;
+  let loadDictionary = loadDefaultDictionary;
+  if (dictionaryPath.length > 0) {
+    // This check runs before the cache is read, so a dictionary that another run loaded is not
+    // served to a run whose project root does not hold it.
+    if (isDictionaryOutsideRoot(dictionaryPath, configDir, root)) {
+      throw new Error(`the dictionary "${dictionaryPath}" is outside the project root`);
+    }
+    const { aff, dic } = resolveDictionaryPaths(dictionaryPath, configDir);
+    cacheKey = aff;
+    loadDictionary = () => readCustomDictionary(aff, dic);
+  }
   const cached = spellerCache.get(cacheKey);
   if (cached) return cached;
 
   const loading = (async () => {
     const [{ default: nspell }, dictionary] = await Promise.all([
       import('nspell') as Promise<{ default: (dict: DictionaryPair) => Speller }>,
-      loadDictionary(options),
+      loadDictionary(),
     ]);
     return nspell(dictionary);
   })();
@@ -120,7 +146,7 @@ const execute = async (
 
   let speller: Speller;
   try {
-    speller = await loadSpeller(options);
+    speller = await loadSpeller(options, ctx.configDir, ctx.root);
   } catch (error) {
     // Config validation usually catches a missing peer or dictionary first. If it did
     // not, throw so the runner reports an error instead of silently finding nothing.

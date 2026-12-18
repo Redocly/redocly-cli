@@ -92,6 +92,7 @@ Rules of the shape:
 
 1. Fix the content.
 2. The top-level `excludes` list, or a rule's `excludes` or `appliesTo`, for generated or frozen content such as archives and vendored docs — with a comment naming the reason.
+   The globs, and each path in the `recheck` block, are relative to `redocly.yaml`, not to the working directory.
 3. `exceptions.lines` for a recurring true positive that must stay as written.
 4. An inline `<!-- recheck-disable-next-line rule-name -->` for a single line.
 

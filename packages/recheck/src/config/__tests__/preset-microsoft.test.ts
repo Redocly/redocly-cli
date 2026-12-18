@@ -506,6 +506,8 @@ describe('recheck/microsoft no-blank-table-cell: narrowed to em-dash only (Item 
       ],
       content,
       tree: { children: [], flat: [] },
+      configDir: '.',
+      root: '.',
     };
 
     const start = performance.now();

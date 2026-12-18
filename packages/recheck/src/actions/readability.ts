@@ -1,8 +1,8 @@
-import * as fs from 'fs/promises';
 import * as pathModule from 'path';
 
 import type { ResolvedRecheckConfig } from '../config/resolve.js';
 import { loadChangedFiles } from '../core/files.js';
+import { resolveProjectRoot, projectRootFor, readFileInProjectRoot } from '../core/project-root.js';
 import { computeDocumentReadability, type DocumentReadability } from '../core/readability.js';
 import { discoverFilesForRoots, toRoots } from './roots.js';
 
@@ -19,6 +19,8 @@ export interface ReadabilityRunResult {
   roots: string[];
   filesFound: number;
   unreadableFiles: string[];
+  // Linted paths that are outside the project root after symbolic links are followed.
+  pathsOutsideRoot: string[];
   rows: FileReadability[];
   summary: {
     files: number;
@@ -45,7 +47,9 @@ export async function runReadability(
 ): Promise<ReadabilityRunResult> {
   const roots = toRoots(paths);
 
-  let files = await discoverFilesForRoots(roots);
+  const projectRoot = resolveProjectRoot(projectRootFor(config.configDir, roots));
+  const discovered = await discoverFilesForRoots(roots, projectRoot);
+  let files = discovered.files;
   if (options.changedOnly) {
     const changed = await loadChangedFiles(options.changedListPath);
     const changedSet = new Set(
@@ -61,7 +65,7 @@ export async function runReadability(
   for (const file of files) {
     let content: string;
     try {
-      content = await fs.readFile(file, 'utf8');
+      content = await readFileInProjectRoot(projectRoot, file);
     } catch {
       unreadableFiles.push(file);
       continue;
@@ -81,5 +85,12 @@ export async function runReadability(
     ),
   };
 
-  return { roots, filesFound: files.length, unreadableFiles, rows, summary };
+  return {
+    roots,
+    filesFound: files.length,
+    unreadableFiles,
+    pathsOutsideRoot: discovered.pathsOutsideRoot,
+    rows,
+    summary,
+  };
 }

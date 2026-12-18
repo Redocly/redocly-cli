@@ -212,13 +212,13 @@ The accepted names match markdownlint's options for the rule with the same id.
 
 ### `link-fragments`
 
-| Option           | Type             | Default | Description                                                                                                                                                                                   |
-| ---------------- | ---------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ignoreCase`     | boolean          | `false` | Match fragments without regard to case.                                                                                                                                                       |
-| `ignoredPattern` | string           | `''`    | A regex. Fragments that match it are not checked.                                                                                                                                             |
-| `crossFile`      | boolean          | `false` | Also check links and images to other files. See [Cross-file links](#cross-file-links).                                                                                                        |
-| `rootDir`        | string or object | `''`    | With `crossFile`, the folder that site-root links such as `/guides/intro` resolve against. An object maps a source folder prefix to its root for monorepos; the longest matching prefix wins. |
-| `ignoredTargets` | [string]         | `[]`    | With `crossFile`, destination globs that are not checked, for routes a site generates from data.                                                                                              |
+| Option           | Type             | Default | Description                                                                                                                                                                                                               |
+| ---------------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ignoreCase`     | boolean          | `false` | Match fragments without regard to case.                                                                                                                                                                                   |
+| `ignoredPattern` | string           | `''`    | A regex. Fragments that match it are not checked.                                                                                                                                                                         |
+| `crossFile`      | boolean          | `false` | Also check links and images to other files. See [Cross-file links](#cross-file-links).                                                                                                                                    |
+| `rootDir`        | string or object | `''`    | With `crossFile`, the folder that site-root links such as `/guides/intro` resolve against, relative to `redocly.yaml`. An object maps a source folder prefix to its root for monorepos; the longest matching prefix wins. |
+| `ignoredTargets` | [string]         | `[]`    | With `crossFile`, destination globs that are not checked, for routes a site generates from data.                                                                                                                          |
 
 #### Cross-file links
 
@@ -231,6 +231,8 @@ With `crossFile: true`, the rule replaces an external link checker for links ins
 - Links to `<details>` sections resolve, with the id derived from the `<summary>` text when none is set.
 - Markdoc tags in a heading do not change its anchor.
 - External URLs and `mailto:` links are skipped.
+- A target outside the [project root](../commands/recheck.md#paths-and-the-project-root) is not checked, whether the file exists or not.
+- When `rootDir` is outside the project root, site-root links are not checked, and each file with such a link gets one finding.
 
 ```yaml
 recheck:
@@ -401,12 +403,12 @@ recheck:
 
 Each mapping takes these keys:
 
-| Key          | Type             | Description                                                                                           |
-| ------------ | ---------------- | ----------------------------------------------------------------------------------------------------- |
-| `files`      | [string]         | File globs the mapping applies to.                                                                    |
-| `schema`     | object or string | An inline JSON Schema, or the name of a built-in schema. `realm` is the only built-in schema.         |
-| `schemaFile` | string           | Path to a YAML or JSON schema file, relative to the working directory. Used when `schema` is not set. |
-| `strict`     | boolean          | Report keys the schema does not define. Default `false`.                                              |
+| Key          | Type             | Description                                                                                                          |
+| ------------ | ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `files`      | [string]         | File globs the mapping applies to.                                                                                   |
+| `schema`     | object or string | An inline JSON Schema, or the name of a built-in schema. `realm` is the only built-in schema.                        |
+| `schemaFile` | string           | Path to a YAML or JSON schema file, relative to `redocly.yaml` and inside its folder. Used when `schema` is not set. |
+| `strict`     | boolean          | Report keys the schema does not define. Default `false`.                                                             |
 
 A file with no front matter validates as an empty object, so the schema's `required` list decides whether front matter is mandatory.
 Each finding points at the line of the offending top-level key.

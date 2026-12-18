@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -158,13 +158,40 @@ describe('front-matter assertion', () => {
     expect(problems[0].message).toContain('YAML');
   });
 
-  it('loads a schema from schemaFile', async () => {
+  it('loads a schema from schemaFile, relative to the config folder', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'recheck-fm-'));
-    const schemaPath = join(dir, 'schema.yaml');
-    writeFileSync(schemaPath, 'type: object\nrequired: [title]\n');
-    const fileRule = rule({ schemas: [{ files: ['docs/**'], schemaFile: schemaPath }] });
-    expect(await lint('docs/page.md', '---\ntitle: X\n---\n', fileRule)).toEqual([]);
-    expect(await lint('docs/page.md', '---\nother: X\n---\n', fileRule)).toHaveLength(1);
+    writeFileSync(join(dir, 'schema.yaml'), 'type: object\nrequired: [title]\n');
+    const fileRule = rule({ schemas: [{ files: ['docs/**'], schemaFile: 'schema.yaml' }] });
+    const lintInDir = async (content: string) =>
+      (
+        await runRules([{ path: join(dir, 'docs', 'page.md'), content }], [fileRule], {
+          configDir: dir,
+        })
+      ).problems;
+    expect(await lintInDir('---\ntitle: X\n---\n')).toEqual([]);
+    expect(await lintInDir('---\nother: X\n---\n')).toHaveLength(1);
+  });
+
+  it('does not read a schemaFile outside the project root', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'recheck-fm-'));
+    const projectDir = join(dir, 'project');
+    mkdirSync(projectDir);
+    writeFileSync(join(dir, 'schema.yaml'), 'type: object\nrequired: [SECRET_TOKEN_123]\n');
+    const fileRule = rule({ schemas: [{ files: ['**'], schemaFile: '../schema.yaml' }] });
+    const page = { path: join(projectDir, 'page.md'), content: '---\ntitle: X\n---\n' };
+    // The first run can read the schema, so its validator is in the cache for the second run.
+    const allowed = await runRules([page], [fileRule], { configDir: projectDir, root: dir });
+    expect(allowed.problems.map((problem) => problem.message)).toEqual([
+      "Front matter: front matter must have required property 'SECRET_TOKEN_123'",
+    ]);
+
+    const confined = await runRules([page], [fileRule], {
+      configDir: projectDir,
+      root: projectDir,
+    });
+    expect(confined.problems.map((problem) => problem.message)).toEqual([
+      'Front matter: schemaFile "../schema.yaml" is outside the project root',
+    ]);
   });
 
   it('a missing schemaFile fails at the rule severity, not as an internal warning', async () => {

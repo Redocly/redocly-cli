@@ -1,0 +1,21 @@
+recheck:
+  markdoc:
+    schema: realm
+    extend:
+      tagsFile: ../../../../package.json
+  rules:
+    recheck/front-matter-schema:
+      severity: error
+      message: 'Front matter: %s'
+      assertions:
+        front-matter:
+          schemas:
+            - files: ['**']
+              schemaFile: ../../../../tsconfig.json
+
+    recheck/spelling:
+      severity: error
+      message: 'Unknown word "%s"%s'
+      assertions:
+        spelling:
+          dictionary: ../outside-dictionary/custom

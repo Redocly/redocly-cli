@@ -69,7 +69,7 @@ describe('swap assertion', () => {
     const content = '## Heading colour\n';
     const tree = parseMarkdown(content);
     const segments = extractScopes(tree, content).filter((s) => s.scope === 'heading.h2');
-    const context: ScopeRuleContext = { segments, content, tree };
+    const context: ScopeRuleContext = { segments, content, tree, configDir: '.', root: '.' };
 
     const problems = await swap.execute(
       swapRule({ pairs: { colour: 'color' } }, 'heading'),

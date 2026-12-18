@@ -49,6 +49,23 @@ async function readWrittenBaseline(outPath: string) {
   return parseBaseline(await fs.readFile(outPath, 'utf8'), outPath);
 }
 
+it('does not write the baseline through a symbolic link that leaves the project root', async () => {
+  const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'recheck-baseline-link-'));
+  const projectDir = path.join(baseDir, 'project');
+  await fs.mkdir(projectDir);
+  await fs.writeFile(path.join(projectDir, 'page.md'), `# Page\n\n${LONG_LINE}\n`);
+  await fs.writeFile(path.join(baseDir, 'notes.txt'), 'keep this text\n');
+  const config = await resolveConfig(projectDir, {}, ['recheck/markdown']);
+  // The link appears after the config check, which also refuses it.
+  await fs.symlink(path.join(baseDir, 'notes.txt'), path.join(projectDir, DEFAULT_BASELINE_FILE));
+
+  await expect(generateBaseline(projectDir, config)).rejects.toThrow(
+    'the file is outside the project root'
+  );
+  expect(await fs.readFile(path.join(baseDir, 'notes.txt'), 'utf8')).toBe('keep this text\n');
+  await fs.rm(baseDir, { recursive: true, force: true });
+});
+
 describe('generateBaseline', () => {
   const tempDirs: string[] = [];
 

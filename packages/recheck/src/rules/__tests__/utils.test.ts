@@ -10,6 +10,9 @@ import {
   shouldSkipLine,
 } from '../utils.js';
 
+// Patterns match the path relative to this folder, not relative to the working directory.
+const configDir = path.resolve('/project');
+
 describe('exceptions', () => {
   function createTestRule(exceptions?: { files?: string[]; lines?: string[] }): NormalizedRule {
     return {
@@ -26,44 +29,53 @@ describe('exceptions', () => {
 
   it('should skip a file matching an exceptions.files pattern and process one that does not', () => {
     const rule = createTestRule({ files: ['docs/*.md'] });
-    expect(shouldProcessFile(path.join(process.cwd(), 'docs/api-reference.md'), rule)).toBe(false);
-    expect(shouldProcessFile(path.join(process.cwd(), 'regular-doc.md'), rule)).toBe(true);
+    expect(shouldProcessFile(path.join(configDir, 'docs/api-reference.md'), rule, configDir)).toBe(
+      false
+    );
+    expect(shouldProcessFile(path.join(configDir, 'regular-doc.md'), rule, configDir)).toBe(true);
   });
 
   describe('excludes and appliesTo', () => {
-    const inDocs = path.join(process.cwd(), 'docs/page.md');
-    const inBlog = path.join(process.cwd(), 'blog/post.md');
+    const inDocs = path.join(configDir, 'docs/page.md');
+    const inBlog = path.join(configDir, 'blog/post.md');
 
     it('should skip files matching an excludes pattern', () => {
       const rule = { ...createTestRule(), excludes: ['blog/**'] };
-      expect(shouldProcessFile(inBlog, rule)).toBe(false);
-      expect(shouldProcessFile(inDocs, rule)).toBe(true);
+      expect(shouldProcessFile(inBlog, rule, configDir)).toBe(false);
+      expect(shouldProcessFile(inDocs, rule, configDir)).toBe(true);
     });
 
     it('should process only files matching an appliesTo pattern', () => {
       const rule = { ...createTestRule(), appliesTo: ['docs/**'] };
-      expect(shouldProcessFile(inDocs, rule)).toBe(true);
-      expect(shouldProcessFile(inBlog, rule)).toBe(false);
+      expect(shouldProcessFile(inDocs, rule, configDir)).toBe(true);
+      expect(shouldProcessFile(inBlog, rule, configDir)).toBe(false);
+    });
+
+    it('should match a pattern against the path relative to the config folder, not the working directory', () => {
+      const rule = { ...createTestRule(), appliesTo: ['docs/**'] };
+      expect(shouldProcessFile(inDocs, rule, configDir)).toBe(true);
+      // From the `docs` folder the path is `page.md`, which has no `docs` part.
+      expect(shouldProcessFile(inDocs, rule, path.join(configDir, 'docs'))).toBe(false);
     });
 
     it('should let excludes win over appliesTo', () => {
       const rule = { ...createTestRule(), appliesTo: ['docs/**'], excludes: ['docs/page.md'] };
-      expect(shouldProcessFile(inDocs, rule)).toBe(false);
+      expect(shouldProcessFile(inDocs, rule, configDir)).toBe(false);
     });
   });
 
   describe('fileMatchesAnyPattern', () => {
     it('should match when any pattern matches the basename, relative path, or a path suffix', () => {
-      const file = path.join(process.cwd(), 'docs/guides/intro.md');
-      expect(fileMatchesAnyPattern(file, ['nope.md', 'intro.md'])).toBe(true);
-      expect(fileMatchesAnyPattern(file, ['docs/**'])).toBe(true);
-      expect(fileMatchesAnyPattern(file, ['guides/*.md'])).toBe(true);
+      const file = path.join(configDir, 'docs/guides/intro.md');
+      expect(fileMatchesAnyPattern(file, ['nope.md', 'intro.md'], configDir)).toBe(true);
+      expect(fileMatchesAnyPattern(file, ['docs/**'], configDir)).toBe(true);
+      expect(fileMatchesAnyPattern(file, ['guides/*.md'], configDir)).toBe(true);
     });
 
     it('should not match when no pattern matches, or when the list is empty', () => {
-      const file = path.join(process.cwd(), 'docs/guides/intro.md');
-      expect(fileMatchesAnyPattern(file, ['blog/**', '*.mdx'])).toBe(false);
-      expect(fileMatchesAnyPattern(file, [])).toBe(false);
+      const file = path.join(configDir, 'docs/guides/intro.md');
+      expect(fileMatchesAnyPattern(file, ['blog/**', '*.mdx'], configDir)).toBe(false);
+      expect(fileMatchesAnyPattern(file, [], configDir)).toBe(false);
     });
   });
 
