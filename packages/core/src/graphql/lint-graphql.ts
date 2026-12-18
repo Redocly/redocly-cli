@@ -1,10 +1,11 @@
 import {
+  buildASTSchema,
   GraphQLError,
   parse,
   Source as GraphqlSource,
   type DocumentNode,
+  validateSchema,
   visitInParallel,
-  type ASTNode,
   visit,
 } from 'graphql';
 
@@ -72,16 +73,17 @@ type InitializedGraphqlRule = InitializedRule & {
 };
 
 function runGraphqlRules(opts: {
-  ast: ASTNode;
+  ast: DocumentNode;
   source: Source;
   config?: Config;
   rules: InitializedGraphqlRule[];
 }): NormalizedProblem[] {
   const { ast, source, config, rules } = opts;
   const problems: NormalizedProblem[] = [];
+  const schemaErrors = getSchemaErrors(ast);
 
   const astVisitors = rules.map(({ ruleId, severity, message, visitor }) =>
-    toAstVisitor(visitor, { ruleId, severity, message, source, config, problems })
+    toAstVisitor(visitor, { ruleId, severity, message, source, config, schemaErrors, problems })
   );
 
   if (astVisitors.length > 0) {
@@ -89,4 +91,21 @@ function runGraphqlRules(opts: {
   }
 
   return problems;
+}
+
+// Rules get the schema errors in their context instead of importing graphql, because the rules
+// load with every command and graphql loads only with this module.
+function getSchemaErrors(ast: DocumentNode): readonly GraphQLError[] {
+  try {
+    return validateSchema(buildASTSchema(ast, { assumeValidSDL: false }));
+  } catch (error) {
+    if (error instanceof GraphQLError) {
+      return [error];
+    }
+    if (error instanceof Error) {
+      // buildASTSchema aggregates SDL validation errors into a single Error.
+      return [new GraphQLError(error.message)];
+    }
+    throw error;
+  }
 }
