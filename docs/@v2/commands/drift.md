@@ -35,7 +35,7 @@ In that case the schema check reports extra keys instead, except when the server
 `encoding` objects on the media type are not supported yet.
 A `querystring` parameter without a `content` schema, or with more than one media type, triggers a warning when the description is loaded, because only the first media type is used.
 
-`drift` checks a request or response body against the schema of the `content` media type that matches its `Content-Type` header.
+`drift` checks a JSON request or response body against the schema of the `content` media type that matches its `Content-Type` header.
 The exact media type applies first, then one that differs only in its parameters, such as `charset`, then a `type/*` media type, and then `*/*`.
 For example, `drift` checks an `application/json` body against the `application/json; charset=utf-8` media type of the description.
 

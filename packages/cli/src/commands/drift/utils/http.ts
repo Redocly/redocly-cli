@@ -243,6 +243,15 @@ export function normalizeContentType(contentType: string | undefined): string {
   return contentType.split(';')[0]?.trim().toLowerCase() ?? '';
 }
 
+// The whitespace around `;` is optional in a content type, and the case does not matter.
+export function toComparableContentType(contentType: string): string {
+  return contentType
+    .split(';')
+    .map((part) => part.trim())
+    .join(';')
+    .toLowerCase();
+}
+
 export function isJsonMime(contentType: string | undefined): boolean {
   const mime = normalizeContentType(contentType);
   return mime === 'application/json' || mime.endsWith('+json');
@@ -259,14 +268,19 @@ export function pickSchemaByMime(
     mediaTypes.find((key) => normalizeContentType(key) === mediaType);
   const requestedMime = normalizeContentType(contentType);
 
-  if (!requestedMime) {
+  if (!contentType || !requestedMime) {
     const key = findByMediaType('application/json') ?? findByMediaType('*/*');
     return key === undefined ? undefined : contentMap[key];
   }
 
+  // The loader writes every content key with `toComparableContentType`.
+  const exactSchema = contentMap[toComparableContentType(contentType)];
+  if (exactSchema !== undefined) {
+    return exactSchema;
+  }
+
   const [type, subtype] = requestedMime.split('/');
   const key =
-    mediaTypes.find((mediaType) => mediaType === contentType?.toLowerCase()) ??
     findByMediaType(requestedMime) ??
     (type && subtype ? findByMediaType(`${type}/*`) : undefined) ??
     findByMediaType('*/*');

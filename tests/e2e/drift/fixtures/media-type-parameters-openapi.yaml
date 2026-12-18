@@ -23,6 +23,12 @@ paths:
         '201':
           description: Order placed successfully.
           content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalPrice:
+                    type: string
             application/json; charset=utf-8:
               schema:
                 type: object
