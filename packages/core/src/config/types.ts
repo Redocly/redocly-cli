@@ -346,3 +346,5 @@ export type ResolvedConfig = Omit<RawUniversalConfig, 'apis' | 'plugins'> &
   };
 
 export type IgnoreConfig = Record<string, Record<string, Set<string>>>;
+
+export type IgnoreFileContent = Record<string, Record<string, string[]>>;

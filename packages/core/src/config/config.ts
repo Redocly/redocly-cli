@@ -38,6 +38,7 @@ import type {
   RuleConfig,
   RuleSettings,
   IgnoreConfig,
+  IgnoreFileContent,
 } from './types.js';
 
 export class Config {
@@ -211,21 +212,21 @@ export class Config {
   saveIgnore() {
     const dir = this.configPath ? path.dirname(this.configPath) : process.cwd();
     const ignoreFile = path.join(dir, IGNORE_FILE);
-    const mapped: Record<string, any> = {};
+    const mapped: IgnoreFileContent = {};
     for (const absFileName of Object.keys(this.ignore)) {
       const mappedDefinitionName = isAbsoluteUrl(absFileName)
         ? absFileName
         : slash(path.relative(dir, absFileName));
-      const ignoredRules = (mapped[mappedDefinitionName] = this.ignore[absFileName]);
-
-      for (const ruleId of Object.keys(ignoredRules)) {
-        ignoredRules[ruleId] = Array.from(ignoredRules[ruleId]) as any;
+      const ignoredRules: Record<string, string[]> = {};
+      for (const ruleId of Object.keys(this.ignore[absFileName])) {
+        ignoredRules[ruleId] = Array.from(this.ignore[absFileName][ruleId]);
       }
+      mapped[mappedDefinitionName] = ignoredRules;
     }
     fs.writeFileSync(ignoreFile, IGNORE_BANNER + stringifyYaml(mapped));
   }
 
-  addIgnore(problem: NormalizedProblem) {
+  addIgnore(problem: Pick<NormalizedProblem, 'ruleId' | 'location'>) {
     const ignore = this.ignore;
     const loc = problem.location[0];
     if (loc.pointer === undefined) return;

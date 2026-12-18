@@ -14,9 +14,7 @@ import { findNameInOtherLetterCase } from '../utils/path-casing.js';
 import { resolveConfig } from './config-resolvers.js';
 import { Config } from './config.js';
 import { CONFIG_FILE_NAME, IGNORE_FILE } from './constants.js';
-import type { RawUniversalConfig, IgnoreConfig, Plugin } from './types.js';
-
-type IgnoreFileContent = Record<string, Record<string, string[]>>;
+import type { RawUniversalConfig, IgnoreConfig, IgnoreFileContent, Plugin } from './types.js';
 
 // A file in another letter case is found only on some operating systems, so it is not used on any of them.
 function warnAboutNameInOtherLetterCase(filePath: string): boolean {

@@ -2,7 +2,6 @@ import {
   formatProblems,
   getTotals,
   bundle,
-  isAbsoluteUrl,
   logger,
   type Oas2Definition,
   type Oas3Definition,
@@ -14,14 +13,13 @@ import {
 } from '@redocly/openapi-core';
 import { blue, gray, green, yellow } from 'colorette';
 import { writeFileSync } from 'fs';
-import { resolve } from 'path';
 import { performance } from 'perf_hooks';
 
 import { type OutputExtension, type Totals } from '../types.js';
 import {
   dumpBundle,
   getExecutionTime,
-  getConfigDirectory,
+  getAliasOverlays,
   getFallbackApisOrExit,
   getOutputFileName,
   handleError,
@@ -66,7 +64,6 @@ export async function handleBundle({
 }: CommandArgs<BundleArgv>) {
   const apis = await getFallbackApisOrExit(argv.apis, config);
   const totals: Totals = { errors: 0, warnings: 0, ignored: 0 };
-  const configDir = getConfigDirectory(config);
   if (argv.metafile && apis.length > 1) {
     logger.warn(
       `[WARNING] "--metafile" works with one API only, so the metafile is not written. Bundle one API to write it.\n`
@@ -80,11 +77,7 @@ export async function handleBundle({
       const aliasConfig = config.forAlias(alias);
       aliasConfig.skipPreprocessors(argv['skip-preprocessor']);
       aliasConfig.skipDecorators(argv['skip-decorator']);
-      const overlays =
-        argv.overlay ??
-        aliasConfig.resolvedConfig.overlays?.map((overlay) =>
-          isAbsoluteUrl(overlay) ? overlay : resolve(configDir, overlay)
-        );
+      const overlays = argv.overlay ?? getAliasOverlays(aliasConfig);
       if (overlays?.length) {
         bundleTelemetry.bundle_overlays_count =
           (bundleTelemetry.bundle_overlays_count ?? 0) + overlays.length;
