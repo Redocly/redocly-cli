@@ -26,7 +26,7 @@ import type {
   WorkflowExecutionResult,
 } from '../../types.js';
 import { isJsonContentType } from '../../utils/api-fetcher.js';
-import { isFormUrlencoded } from '../../utils/url-encoding.js';
+import { getMediaType, isFormUrlencoded } from '../../utils/url-encoding.js';
 import {
   contentTypeMatchesPattern,
   getOperationFromDescriptionBySource,
@@ -323,7 +323,7 @@ function recordStep(
   const requestPaths = isJsonContentType(requestContentType)
     ? getValuePropertyPaths(
         request.body,
-        getRequestBodySchema(requestContentType, operation),
+        getRequestBodySchema(String(request.header['content-type']), operation),
         'request'
       )
     : isFormContentType(requestContentType)
@@ -342,7 +342,7 @@ function recordStep(
   if (response.contentType && isJsonContentType(response.contentType)) {
     const responseSchema = getResponseSchema({
       statusCode: response.statusCode,
-      contentType: response.contentType,
+      contentType: response.header['content-type'] ?? response.contentType,
       descriptionResponses: operation.responses,
     });
     for (const path of getValuePropertyPaths(response.body, responseSchema, 'response')) {
@@ -353,7 +353,10 @@ function recordStep(
 
 // A media type range, such as `*/*` or `application/*`, describes the JSON bodies too.
 function describesJson(mediaType: string): boolean {
-  return isJsonContentType(mediaType) || contentTypeMatchesPattern('application/json', mediaType);
+  return (
+    isJsonContentType(getMediaType(mediaType)) ||
+    contentTypeMatchesPattern('application/json', mediaType)
+  );
 }
 
 function isFormContentType(mediaType: string): boolean {
