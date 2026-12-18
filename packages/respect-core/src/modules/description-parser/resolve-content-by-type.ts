@@ -30,7 +30,7 @@ export function resolveContentByType(
 ): Oas3MediaType | undefined {
   if (!content) return undefined;
   const exactKey = Object.keys(content).find(
-    (key) => key.toLowerCase() === contentType.toLowerCase()
+    (key) => toComparableContentType(key) === toComparableContentType(contentType)
   );
   if (exactKey) return content[exactKey];
 
@@ -40,4 +40,13 @@ export function resolveContentByType(
     .sort((left, right) => left.split('*').length - right.split('*').length);
 
   return content[mostSpecificPattern];
+}
+
+// The whitespace around `;` is optional in a content type, and the case does not matter.
+function toComparableContentType(contentType: string): string {
+  return contentType
+    .split(';')
+    .map((part) => part.trim())
+    .join(';')
+    .toLowerCase();
 }
