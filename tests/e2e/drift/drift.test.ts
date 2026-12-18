@@ -57,6 +57,20 @@ describe('drift - validate mode', () => {
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-schema-mismatch.txt'));
   });
 
+  test('content keys with media type parameters are matched by their media type', async () => {
+    const args = getParams(indexEntryPoint, [
+      'drift',
+      'traffic-media-type-parameters.ndjson',
+      '--api',
+      'media-type-parameters-openapi.yaml',
+      '--rules',
+      'schema-consistency',
+      '--coverage',
+    ]);
+    const output = getDriftOutput(args);
+    await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-media-type-parameters.txt'));
+  });
+
   test('missing authentication is reported against a secured spec', async () => {
     const args = getParams(indexEntryPoint, [
       'drift',

@@ -1,5 +1,23 @@
 # @redocly/client-generator
 
+## 0.12.8
+
+### Patch Changes
+
+- Fixed an issue where the `zod` module of the `generate-client` command did not pass `tsc` for long chains of references or large cycles.
+  Each reference now has the type of the TypeScript client, so the `zod` generator also selects the `typescript` generator and writes the client.
+  With `--date-type Date`, `z.infer` gives `Date` for a date in a referenced schema, while the schema parses the string.
+- Changed the `zod` generator of the `generate-client` command.
+  A schema that refers only to itself in a property keeps its full type, so `z.infer` matches the generated client type.
+- Updated @redocly/openapi-core to v2.96.0.
+
+## 0.12.7
+
+### Patch Changes
+
+- Improved the `zod` generator of the `generate-client` command to report only the failing fields of the matching member when a discriminated union fails validation.
+- Updated @redocly/openapi-core to v2.95.1.
+
 ## 0.12.6
 
 ### Patch Changes

@@ -101,6 +101,8 @@ export {
 export { detectSpec, getMajorSpecVersion } from './detect-spec.js';
 export { getTypes, type SpecVersion, type SpecMajorVersion } from './oas-types.js';
 export { isGraphqlRef } from './graphql/detect-graphql.js';
+export { isProtoRef } from './grpc/detect-grpc.js';
+export { createProtoReader, type ProtoReader } from './grpc/create-proto-reader.js';
 export { parseRuntimeExpression } from './runtime-expressions/index.js';
 export {
   normalizeVisitors,
