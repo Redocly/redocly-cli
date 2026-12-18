@@ -1,16 +1,16 @@
-import { RedoclyOAuthClient } from '../oauth-client.js';
-import { getPlatformCredentials } from '../platform-credentials.js';
+import { RedoclyOAuthClient, type AuthState } from '../oauth-client.js';
+import { getPlatformCredentials, SessionCheckError } from '../platform-credentials.js';
 
 vi.mock('../oauth-client.js');
 
 describe('getPlatformCredentials', () => {
-  const getAccessToken = vi.fn();
+  const getAuthState = vi.fn<(platformUrl: string) => Promise<AuthState>>();
 
   beforeEach(() => {
     vi.stubEnv('REDOCLY_AUTHORIZATION', '');
-    getAccessToken.mockResolvedValue('token');
+    getAuthState.mockResolvedValue({ status: 'authorized', token: 'token' });
     vi.mocked(RedoclyOAuthClient).mockImplementation(function (this: any) {
-      this.getAccessToken = getAccessToken;
+      this.getAuthState = getAuthState;
     } as any);
   });
 
@@ -24,7 +24,7 @@ describe('getPlatformCredentials', () => {
     await expect(getPlatformCredentials('https://app.cloud.redocly.com', '2.0.0')).resolves.toEqual(
       { apiKey: 'sk_1' }
     );
-    expect(getAccessToken).not.toHaveBeenCalled();
+    expect(getAuthState).not.toHaveBeenCalled();
   });
 
   it('falls back to the login token of the platform URL', async () => {
@@ -32,14 +32,31 @@ describe('getPlatformCredentials', () => {
       { accessToken: 'token' }
     );
     expect(RedoclyOAuthClient).toHaveBeenCalledWith('2.0.0');
-    expect(getAccessToken).toHaveBeenCalledWith('https://app.cloud.redocly.com');
+    expect(getAuthState).toHaveBeenCalledWith('https://app.cloud.redocly.com');
   });
 
-  it('is undefined without an API key or a login', async () => {
-    getAccessToken.mockResolvedValue(null);
+  it.each<AuthState>([{ status: 'signed-out' }, { status: 'session-expired' }])(
+    'is undefined without an API key when the login is $status',
+    async (authState) => {
+      getAuthState.mockResolvedValue(authState);
 
-    await expect(
-      getPlatformCredentials('https://app.cloud.redocly.com', '2.0.0')
-    ).resolves.toBeUndefined();
+      await expect(
+        getPlatformCredentials('https://app.cloud.redocly.com', '2.0.0')
+      ).resolves.toBeUndefined();
+    }
+  );
+
+  it('throws a SessionCheckError when the platform cannot be reached to check the login', async () => {
+    getAuthState.mockResolvedValue({ status: 'offline' });
+
+    const error = await getPlatformCredentials('https://app.cloud.redocly.com', '2.0.0').catch(
+      (error: unknown) => error
+    );
+
+    expect(error).toBeInstanceOf(SessionCheckError);
+    expect(error).toHaveProperty(
+      'message',
+      'https://app.cloud.redocly.com cannot be reached to check your login. Run this command again.'
+    );
   });
 });
