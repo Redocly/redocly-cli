@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import type * as fs from 'node:fs';
@@ -441,6 +442,116 @@ describe('handleSkills', () => {
       expect(existsSync(join(skillDir, 'folder.md'))).toBe(true);
       expect(existsSync(join(skillDir, 'no\u00a0break.md'))).toBe(true);
       expect(existsSync(join(skillDir, 'references/a.md'))).toBe(true);
+    });
+
+    function installArchive(entries: ArchiveEntry[], argv: SkillsArgv = {}) {
+      const archive = createArchive([{ path: 'SKILL.md', content: SKILL }, ...entries]);
+      serveSkills([archiveEntry('archive-skill', archive)], {
+        [`${SITE}/archive-skill.tar.gz`]: archive,
+      });
+      return runSkills(argv);
+    }
+
+    it('does not remove a listed file in a linked folder', async () => {
+      const outsideDir = join(project, 'outside');
+      mkdirSync(outsideDir);
+      writeFileSync(join(outsideDir, 'b.md'), 'mine');
+      await installArchive([{ path: 'references/a.md', content: 'a' }]);
+      const skillDir = join(project, '.agents/skills/archive-skill');
+      symlinkSync(outsideDir, join(skillDir, 'linked'));
+      writeFileSync(join(skillDir, '.redocly-skill-files'), 'references/a.md\nlinked/b.md\n');
+      const warn = vi.spyOn(logger, 'warn');
+      await installArchive([{ path: 'references/a.md', content: 'a' }]);
+
+      expect(warn).not.toHaveBeenCalled();
+      expect(readFileSync(join(outsideDir, 'b.md'), 'utf-8')).toBe('mine');
+    });
+
+    it.each([
+      {
+        problem: 'a file path that is a symbolic link',
+        path: 'references/guide.md',
+        link: (outsideDir: string, skillDir: string) => {
+          mkdirSync(join(skillDir, 'references'), { recursive: true });
+          symlinkSync(join(outsideDir, 'file.md'), join(skillDir, 'references/guide.md'));
+        },
+      },
+      {
+        problem: 'a folder on the way that is a symbolic link',
+        path: 'references/guide.md',
+        link: (outsideDir: string, skillDir: string) => {
+          mkdirSync(skillDir, { recursive: true });
+          symlinkSync(outsideDir, join(skillDir, 'references'));
+        },
+      },
+      {
+        problem: 'a list file that is a symbolic link',
+        path: '.redocly-skill-files',
+        link: (outsideDir: string, skillDir: string) => {
+          mkdirSync(skillDir, { recursive: true });
+          symlinkSync(join(outsideDir, 'file.md'), join(skillDir, '.redocly-skill-files'));
+        },
+      },
+    ])('does not write through $problem', async ({ path, link }) => {
+      const outsideDir = join(project, 'outside');
+      mkdirSync(outsideDir);
+      writeFileSync(join(outsideDir, 'file.md'), 'mine');
+      link(outsideDir, join(project, '.agents/skills/archive-skill'));
+      const warn = vi.spyOn(logger, 'warn');
+
+      await expect(
+        installArchive([{ path: 'references/guide.md', content: 'guide' }])
+      ).rejects.toThrow(new HandledError('Could not install these skills: archive-skill.'));
+      expect(warn).toHaveBeenCalledWith(
+        `Could not install the archive-skill skill in .agents/skills: The path ${path} goes through a symbolic link.\n`
+      );
+      expect(readdirSync(outsideDir)).toEqual(['file.md']);
+      expect(readFileSync(join(outsideDir, 'file.md'), 'utf-8')).toBe('mine');
+      expect(existsSync(join(project, '.agents/skills/redocly-cli/SKILL.md'))).toBe(true);
+    });
+
+    it('installs and removes files when the skills folder and the skill folder are links', async () => {
+      const claudeSkillsDir = join(project, 'claude-skills');
+      const sharedSkillDir = join(project, 'shared-skill');
+      mkdirSync(claudeSkillsDir);
+      mkdirSync(sharedSkillDir);
+      mkdirSync(join(project, '.claude'));
+      symlinkSync(claudeSkillsDir, join(project, '.claude/skills'));
+      mkdirSync(join(project, '.agents/skills'), { recursive: true });
+      symlinkSync(sharedSkillDir, join(project, '.agents/skills/archive-skill'));
+
+      await installArchive(
+        [
+          { path: 'references/a.md', content: 'a' },
+          { path: 'references/old/b.md', content: 'b' },
+        ],
+        { agent: ['claude'] }
+      );
+      await installArchive([{ path: 'references/a.md', content: 'a' }], { agent: ['claude'] });
+
+      for (const skillDir of [join(claudeSkillsDir, 'archive-skill'), sharedSkillDir]) {
+        expect(readdirSync(skillDir, { recursive: true }).sort()).toEqual([
+          '.redocly-skill-files',
+          'SKILL.md',
+          'references',
+          join('references', 'a.md'),
+        ]);
+      }
+    });
+
+    it('reads a list file with CRLF line ends', async () => {
+      await installArchive([
+        { path: 'references/a.md', content: 'a' },
+        { path: 'references/b.md', content: 'b' },
+      ]);
+      const skillDir = join(project, '.agents/skills/archive-skill');
+      writeFileSync(
+        join(skillDir, '.redocly-skill-files'),
+        'references/a.md\r\nreferences/b.md\r\n'
+      );
+      await installArchive([{ path: 'references/a.md', content: 'a' }]);
+
+      expect(readdirSync(join(skillDir, 'references'))).toEqual(['a.md']);
     });
 
     it.each([
