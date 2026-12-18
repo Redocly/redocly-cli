@@ -81,6 +81,7 @@ export class GitRevisionResolver extends BaseResolver {
       const body = await runGit(['cat-file', 'blob', absoluteRef], absoluteRef);
       return new Source(absoluteRef, body.replace(/\r\n/g, '\n'));
     } catch (error) {
+      if (!(error instanceof Error)) throw error;
       throw new ResolveError(error);
     }
   }
@@ -115,10 +116,12 @@ async function runGit(args: string[], revisionFile: string): Promise<string> {
 
     return stdout;
   } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    const stderr = 'stderr' in error && typeof error.stderr === 'string' ? error.stderr : '';
     const reason =
-      error.code === 'ENOENT'
+      'code' in error && error.code === 'ENOENT'
         ? 'git is not installed or not on PATH.'
-        : (error.stderr || error.message).trim();
+        : (stderr || error.message).trim();
 
     throw new HandledError(`Cannot read ${revisionFile} from Git as <revision>:<path>. ${reason}`);
   }

@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 
 import { isAbsoluteUrl } from '../ref-utils.js';
-import { type BaseResolver, type ResolveError, type Source } from '../resolve.js';
+import { ResolveError, type BaseResolver, type Source } from '../resolve.js';
 
 export type ProtoReader = {
   /** Path of the entry file. All paths are relative to the folder that contains every import path. */
@@ -45,6 +45,7 @@ export function createProtoReader({
       try {
         return (await resolver.loadExternalRef(ref)).body;
       } catch (error) {
+        if (!(error instanceof ResolveError)) throw error;
         if (!isNotFound(error)) {
           loadErrors.set(file, error.message);
         }

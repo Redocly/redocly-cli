@@ -97,6 +97,7 @@ export function makeDocumentFromString<T = unknown>(
       parsed: parseYaml(sourceString, { filename: absoluteRef }) as T,
     };
   } catch (e) {
+    if (!(e instanceof Error)) throw e;
     throw new YamlParseError(e, source);
   }
 }
@@ -141,6 +142,7 @@ export class BaseResolver {
         return new Source(absoluteRef, content.replace(/\r\n/g, '\n'));
       }
     } catch (error) {
+      if (!(error instanceof Error)) throw error;
       error.message = error.message.replace(', lstat', '');
       throw new ResolveError(error);
     }
@@ -170,6 +172,7 @@ export class BaseResolver {
         parsed: parseYaml(source.body, { filename: source.absoluteRef }),
       };
     } catch (e) {
+      if (!(e instanceof Error)) throw e;
       throw new YamlParseError(e, source);
     }
   }
@@ -480,6 +483,7 @@ export async function resolveDocument(opts: {
             )) as Document)
           : document;
       } catch (error) {
+        if (!(error instanceof ResolveError || error instanceof YamlParseError)) throw error;
         const resolvedRef = {
           resolved: false as const,
           isRemote,
