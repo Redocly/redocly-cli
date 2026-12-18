@@ -4,6 +4,7 @@ import type { UserContext } from '../../walk.js';
 export const PathsKebabCase: Oas3Rule | Oas2Rule = () => {
   return {
     PathItem(_path: object, { report, key }: UserContext) {
+      if (!(key as string).startsWith('/')) return;
       const segments = (key as string)
         .substr(1)
         .split('/')
