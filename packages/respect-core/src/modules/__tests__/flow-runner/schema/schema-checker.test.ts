@@ -338,6 +338,38 @@ describe('checkSchema', () => {
     `);
   });
 
+  it('should check a response against the content key with the same parameters', () => {
+    const result = checkSchema({
+      stepCallCtx: {
+        $response: {
+          body: { status: 401 },
+          statusCode: 200,
+          header: { 'content-type': 'application/json; charset=utf-8' },
+          contentType: 'application/json',
+        },
+      } as unknown as StepCallContext,
+      descriptionOperation: {
+        descriptionName: 'cats',
+        responses: {
+          '200': {
+            description: 'Successful operation.',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { status: { type: 'string' } } },
+              },
+              'application/json; charset=UTF-8': {
+                schema: { type: 'object', properties: { status: { type: 'integer' } } },
+              },
+            },
+          },
+        },
+      },
+      ctx,
+    });
+
+    expect(result.find(({ name }) => name === CHECKS.SCHEMA_CHECK)?.passed).toBe(true);
+  });
+
   it('should check a response against a recursive schema', () => {
     // A dereferenced `$ref` is a copy of its target, so the copy shares `properties` with the target.
     const properties = {
