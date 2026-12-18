@@ -3,7 +3,7 @@ import { filterByTypes } from '../../parser/index.js';
 // (https://github.com/DavidAnson/markdownlint, MIT © David Anson).
 import type { Token } from '../../parser/types.js';
 import type { TokenRule } from '../types.js';
-import { allPunctuation, getDescendantsByType } from './helpers.js';
+import { allPunctuation, escapeForRegExp, getDescendantsByType } from './helpers.js';
 
 const emphasisTypes: [string, string][] = [
   ['emphasis', 'emphasisText'],
@@ -23,7 +23,7 @@ export const noEmphasisAsHeading: TokenRule = {
   },
   check(ctx) {
     const punctuation = String(ctx.config.punctuation ?? allPunctuation);
-    const punctuationRe = new RegExp(`[${punctuation}]$`);
+    const punctuationRe = new RegExp(`[${escapeForRegExp(punctuation)}]$`);
     // Like upstream, match paragraphs that are top-level or inside a top-level htmlFlow.
     const paragraphTokens = filterByTypes(ctx.tree, ['paragraph'], true).filter(
       (token) =>

@@ -25,6 +25,11 @@ describe('list-length', () => {
     expect(problems[0].message).toBe('List has 8 item(s) (maximum 7)');
   });
 
+  it('reads a max without a value as no upper limit', async () => {
+    const hMaxEmpty = tokenRuleHarness('list-length', { max: null });
+    expect(await hMaxEmpty.lint('- a\n- b\n- c\n')).toEqual([]);
+  });
+
   it('does not flag a list at exactly max', async () => {
     const hMax = tokenRuleHarness('list-length', { max: 7 });
     const md = '- 1\n- 2\n- 3\n- 4\n- 5\n- 6\n- 7\n';

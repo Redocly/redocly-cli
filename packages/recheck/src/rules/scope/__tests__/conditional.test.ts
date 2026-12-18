@@ -269,6 +269,11 @@ describe('conditional assertion', () => {
         { first: 'TODO', second: 'DONE', ignoreCase: 'yes' },
         'ignoreCase',
       ],
+      [
+        'a "second" that is not a regex',
+        { first: 'TODO', second: '(DONE' },
+        'not a valid regular expression',
+      ],
     ])('rejects %s', async (_label, options, mention) => {
       await expectInvalidOptions('conditional', options, mention);
     });

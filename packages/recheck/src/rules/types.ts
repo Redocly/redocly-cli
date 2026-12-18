@@ -2,7 +2,23 @@ import type { MarkdocPairing } from '../parser/markdoc/pairing.js';
 import type { MarkdocSchema } from '../parser/markdoc/schema.js';
 import type { TokenTree } from '../parser/types.js';
 import type { ScopedSegment } from '../scopes/types.js';
-import type { Fix, NormalizedRule, Problem, RuleSeverity } from '../types/index.js';
+import type {
+  Fix,
+  NormalizedRule,
+  Problem,
+  RuleSeverity,
+  ValidationError,
+} from '../types/index.js';
+
+/** JSON schema of one option. `errorMessage` is the config error for a value that does not match. */
+export type OptionSchema = Record<string, unknown> & { errorMessage: string };
+
+/**
+ * Checks of the options that the option schemas do not make: a check of two options together,
+ * such as `min` above `max`, or a check whose message names one entry of a list.
+ * `path` is the config path of the options, for the `path` of each error.
+ */
+export type ValidateOptions = (options: Record<string, unknown>, path: string) => ValidationError[];
 
 export interface ScopeRuleContext {
   segments: ScopedSegment[]; // all segments matching the rule's scope
@@ -14,6 +30,13 @@ export interface ScopeRuleContext {
 export interface ScopeRule {
   id: string; // assertion id, e.g. 'swap'
   fixable: boolean;
+  /** JSON schema of each option that the assertion accepts. Any other option is a config error. */
+  optionSchemas?: Record<string, OptionSchema>;
+  /** The options that the config must set. */
+  requiredOptions?: string[];
+  /** Text to add to the config error for an unknown option. */
+  unknownOptionHint?: string;
+  validateOptions?: ValidateOptions;
   execute(rule: NormalizedRule, file: string, ctx: ScopeRuleContext): Promise<Problem[]>;
   fix?(rule: NormalizedRule, file: string, ctx: ScopeRuleContext): Promise<Fix[]>;
 }
@@ -56,5 +79,12 @@ export interface TokenRule {
   tags: string[];
   fixable: boolean;
   defaults: Record<string, unknown>;
+  /**
+   * JSON schemas of the options whose check the default value does not give: an option with
+   * the default `undefined`, an option that accepts two types, a list with a rule for its items,
+   * or an option with a config error of its own.
+   */
+  optionSchemas?: Record<string, OptionSchema>;
+  validateOptions?: ValidateOptions;
   check(ctx: TokenRuleContext): void;
 }

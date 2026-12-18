@@ -14,6 +14,12 @@ export const requiredHeadings: TokenRule = {
     // Declared as `undefined` so it is an accepted option.
     headings: undefined,
   },
+  optionSchemas: {
+    headings: {
+      type: 'array',
+      errorMessage: 'Option "headings" for assertion "required-headings" must be an array',
+    },
+  },
   check(ctx) {
     const requiredHeadingsList = ctx.config.headings;
     if (!Array.isArray(requiredHeadingsList)) {

@@ -50,8 +50,8 @@ export function registerTokenRules(rules: TokenRule[]): void {
 }
 
 export function resolveAssertion(id: string): ResolvedAssertion {
-  const scopeRule = scopeRules[id];
-  if (scopeRule) return { kind: 'scope', rule: scopeRule };
+  // `scopeRules` is a plain object, so a name such as `toString` must not find an inherited member.
+  if (Object.hasOwn(scopeRules, id)) return { kind: 'scope', rule: scopeRules[id] };
   const rule = tokenRulesByName.get(id);
   if (rule) return { kind: 'token', rule };
   throw new Error(`Unknown assertion: ${id}`);

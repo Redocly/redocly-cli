@@ -5,9 +5,15 @@ import { maskInlineCode } from '../../core/inline-code.js';
 import { newLineRe, offsetToLineColumn } from '../../core/line-endings.js';
 import { TECHNICAL_PROPER_NOUNS } from '../../data/proper-nouns.js';
 import type { ScopedSegment } from '../../scopes/types.js';
-import type { NormalizedRule, Problem, SpellingAssertion } from '../../types/index.js';
+import type {
+  NormalizedRule,
+  Problem,
+  SpellingAssertion,
+  ValidationError,
+} from '../../types/index.js';
+import { checkRegex } from '../option-checks.js';
 import { formatTemplate } from '../token/messages.js';
-import type { ScopeRule, ScopeRuleContext } from '../types.js';
+import type { OptionSchema, ScopeRule, ScopeRuleContext, ValidateOptions } from '../types.js';
 import { isAllCapsWord } from './title-case.js';
 
 // `nspell` and `dictionary-en` are optional peer dependencies, so they are only
@@ -182,4 +188,41 @@ const execute = async (
   return problems;
 };
 
-export const spelling: ScopeRule = { id: 'spelling', fixable: false, execute };
+const optionSchemas: Record<string, OptionSchema> = {
+  builtinVocabulary: {
+    type: 'boolean',
+    errorMessage: 'Spelling option "builtinVocabulary" must be a boolean',
+  },
+  dictionary: {
+    type: 'string',
+    minLength: 1,
+    errorMessage: 'Spelling option "dictionary" must be a non-empty string',
+  },
+  vocab: {
+    type: 'array',
+    items: { type: 'string', minLength: 1 },
+    errorMessage: 'Spelling option "vocab" must be an array of non-empty strings',
+  },
+  ignore: {
+    type: 'array',
+    items: { type: 'string', minLength: 1 },
+    errorMessage: 'Spelling option "ignore" must be an array of non-empty strings',
+  },
+};
+
+const validateOptions: ValidateOptions = (options, path) => {
+  const errors: ValidationError[] = [];
+  if (!Array.isArray(options.ignore)) return errors;
+  for (const ignorePattern of options.ignore) {
+    errors.push(...checkRegex(ignorePattern, 'Spelling "ignore" entry', `${path}.ignore`));
+  }
+  return errors;
+};
+
+export const spelling: ScopeRule = {
+  id: 'spelling',
+  fixable: false,
+  optionSchemas,
+  validateOptions,
+  execute,
+};

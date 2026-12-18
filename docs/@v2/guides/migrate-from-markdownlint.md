@@ -123,7 +123,9 @@ Each file becomes one entry in `recheck.rules`, and the Vale `extends` type beco
 | `spelling`       | `spelling`                                              |
 | `sequence`       | No equivalent. These rules need part-of-speech tagging. |
 
-The other Vale keys map one to one: `message` stays `message`, `level` becomes `severity` (`suggestion` becomes `info`), `scope` stays `scope`, `link` stays `link`, `ignorecase` becomes `ignoreCase`, and `nonword` stays `nonword`.
+The other Vale keys map one to one: `message` stays `message`, `level` becomes `severity` (`suggestion` becomes `info`), `scope` stays `scope`, `link` stays `link`, and `ignorecase` becomes `ignoreCase`.
+Vale matches whole words unless a rule sets `nonword: true`, and Recheck matches a token at any position.
+For a Vale rule without `nonword: true`, add `\b` around each `pattern` token, and set `wordBoundary: true` for `swap`.
 Vale's `swap`, `tokens`, and `either` keys move under the assertion.
 
 For example, this Vale rule in `styles/Acme/BritishEnglish.yml`:

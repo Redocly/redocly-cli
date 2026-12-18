@@ -2,7 +2,7 @@ import { filterByTypes } from '../../parser/index.js';
 // Ported from markdownlint's lib/md001.mjs
 // (https://github.com/DavidAnson/markdownlint, MIT © David Anson).
 import type { TokenRule } from '../types.js';
-import { frontMatterHasTitle, getHeadingLevel } from './helpers.js';
+import { frontMatterHasTitle, getHeadingLevel, validateFrontMatterTitle } from './helpers.js';
 
 export const headingIncrement: TokenRule = {
   name: 'heading-increment',
@@ -12,6 +12,7 @@ export const headingIncrement: TokenRule = {
     message: 'Heading levels should only increment by one level at a time.',
     frontMatterTitle: '^"?title"?\\s*[:=]',
   },
+  validateOptions: validateFrontMatterTitle,
   check(ctx) {
     // A front matter title counts as an h1.
     let previous = frontMatterHasTitle(ctx.tree, ctx.config.frontMatterTitle) ? 1 : 0;

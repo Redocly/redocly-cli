@@ -29,6 +29,10 @@ That's the only registration step needed. Assertion-id validation (`src/config/v
 - Implement and export a `ScopeRule` (from [`types.ts`](types.ts)):
   - `id` — the assertion id used in config under `assertions:` (e.g., `'swap'`).
   - `fixable` — declare fixability here, not in config; set it to `true` only when the rule implements `fix()`.
+  - `optionSchemas` (optional) — a JSON schema for each option, with the config error for a wrong value in `errorMessage`. An option without a schema is an unknown option.
+  - `requiredOptions` (optional) — the options that the config must set.
+  - `unknownOptionHint` (optional) — text to add to the config error for an unknown option.
+  - `validateOptions(options, path)` (optional) — the checks that the schemas do not make, such as `min` above `max`.
   - `execute(rule, file, ctx): Promise<Problem[]>`
   - `fix(rule, file, ctx): Promise<Fix[]>` (optional)
 - Define an options interface in `src/types/assertions.ts` (e.g., `NoDoubleSpacesAssertion`).
@@ -91,6 +95,8 @@ You never decide which parts of a file match the rule's scope — you iterate th
 - Each assertion has a typed options shape in `src/types/assertions.ts` (e.g., `SwapAssertion`).
 - The JSON Schema in `src/config/schema.ts` validates the rule envelope (`severity`, `message`, `scope`, and so on) and accepts any `assertions` object.
 - Assertion ids themselves are validated in `src/config/validate.ts` by resolving them through the registry (see [Where to add your assertion](#where-to-add-your-assertion) above) — registering your rule in `registry.ts` is what makes its id pass validation, nothing further to add in `validate.ts` itself.
+- Assertion options are validated in `src/config/validate.ts` from the rule itself: `optionSchemas`, `requiredOptions` and `validateOptions` of a scope rule; `defaults`, `optionSchemas` and `validateOptions` of a token rule.
+  Check each regex option with `checkRegex` from [`option-checks.ts`](option-checks.ts), so a pattern that does not compile is a configuration error.
 
 ## Testing
 
@@ -188,7 +194,19 @@ const fix = async (rule: NormalizedRule, file: string, ctx: ScopeRuleContext): P
   return fixes;
 };
 
-export const noDoubleSpaces: ScopeRule = { id: 'no-double-spaces', fixable: true, execute, fix };
+export const noDoubleSpaces: ScopeRule = {
+  id: 'no-double-spaces',
+  fixable: true,
+  // One schema for each option of `NoDoubleSpacesAssertion`.
+  optionSchemas: {
+    includeCode: {
+      type: 'boolean',
+      errorMessage: 'No-double-spaces option "includeCode" must be a boolean',
+    },
+  },
+  execute,
+  fix,
+};
 ```
 
 ## Porting/adding a token rule
@@ -201,6 +219,9 @@ Token rules are markdownlint-style structural rules (headings, lists, links, tab
    - `tags` — markdownlint-style tag strings (used by computed presets like `recheck/markdown-relaxed` to turn off a whole tag at once).
    - `fixable` — `true` only if `check()` ever populates `onError`'s `fixInfo`.
    - `defaults` — a plain object of this rule's own option names and default values. **Always include `message`** here — this is what a config entry falls back to when it omits its own `message` (see `formatTokenMessage` in `rules/token/messages.ts`), and it's also what preset registration derives the rule's preset message from (see `defaultMessageFor` in `config/presets/markdown.ts`) — no hand-maintained message map needed for token rules.
+     Config validation rejects an option that is not in `defaults`, and a value whose type differs from the type of its default.
+   - `optionSchemas` (optional) — a JSON schema, with an `errorMessage`, for an option whose check the default does not give: a default of `undefined`, two accepted types, or a rule for the items of a list.
+   - `validateOptions(options, path)` (optional) — other checks of the options, such as a regex that must compile.
    - `check(ctx)` — read options off `ctx.config` (already merged: `{...defaults, ...userOptions}`), walk `ctx.tree`/`ctx.lines`, and call `ctx.onError({ line, column?, detail?, context?, fixInfo?, severity? })` per violation.
      - `severity` is optional and exists for the rare rule whose own violation classes genuinely differ in severity from each other. `markdoc-attributes` is the one example: its missing-required, enum, wrong-type, and duplicate reports use whatever severity the config gives the rule, but its unknown-attribute reports are always `warn`. Leave `severity` unset for every other rule, so the config's rule-level severity applies uniformly.
      - When set, it wins over the config's severity for that one report (`core/runner.ts` resolves `info.severity ?? rule.severity`). It can only lower a report's effective severity, never raise it, and `severity: 'off'` in the config still disables the rule entirely.
@@ -239,6 +260,7 @@ Token rules are markdownlint-style structural rules (headings, lists, links, tab
 - [ ] Problems and fixes are reported in source coordinates (`segment.startLine`/`startColumn` mapping).
 - [ ] Registered in `src/rules/registry.ts` (scope rules: added to the `scopeRules` map; token rules: added to the `allTokenRules` barrel in `src/rules/token/index.ts`, which `registry.ts` registers automatically).
 - [ ] Token rules only: added to `MARKDOWN_PRESET_RULES` in `src/config/presets/markdown.ts` so `extends: [recheck/markdown]` picks it up.
+- [ ] Scope rules only: each option has a schema in `optionSchemas`, because an option without one is a config error for the user.
 - [ ] Scope rules only: options interface added to `src/types/assertions.ts` (if the assertion has options). Token rules don't need one — their options are typed by the permissive `TokenRuleOptions` escape hatch already in `AssertionConfig`, and their real shape lives in the rule's own `defaults` object.
 - [ ] Tests added and passing.
 - [ ] If fixable: `fixable: true` is set, `execute` and `fix` agree, and fixing converges (re-running on fixed content finds nothing).
