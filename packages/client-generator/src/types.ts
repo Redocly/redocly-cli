@@ -1,21 +1,16 @@
-import type {
-  CollectSpecData,
-  Config as RedoclyConfig,
-  Document,
-  detectSpec,
-} from '@redocly/openapi-core';
+import type { Document, NormalizedProblem } from '@redocly/openapi-core';
 
-import type { ArgsStyle, CustomGenerator, OutputMode } from './generators/types.js';
+import type { ArgsStyle, CustomGenerator, GeneratedFile, OutputMode } from './generators/types.js';
 import type { PaginationConfig } from './pagination.js';
 
 export type GenerateClientOptions = {
-  /** Path or URL to the OpenAPI description (or an `apis:` alias from `redocly.yaml`). */
-  api: string;
-  output: string;
-  /** Resolved Redocly config for spec loading. */
-  config?: RedoclyConfig;
-  /** Receives the loaded API description; the `redocly` CLI reports its spec version in telemetry. */
-  collectSpecData?: CollectSpecData;
+  /**
+   * The API description. To apply a Redocly configuration to it, pass the result of `bundle`
+   * from `@redocly/openapi-core`.
+   */
+  api: Document;
+  /** The name of the entry file, without a folder. The other files are named after it. */
+  outputFileName: string;
   /**
    * How the generated client is partitioned across files. Defaults to `single`
    * (one self-contained file).
@@ -67,28 +62,20 @@ export type GenerateClientOptions = {
   telemetry?: 'on' | 'off';
   /**
    * Generators to run, in order. Defaults to `['typescript']`. Each entry is a built-in name
-   * (`typescript`/`zod`/`tanstack-query`/`swr`/`transformers`/`mock`), the `name` of an inline
-   * `customGenerators` entry, or an import specifier (a path or package) for a custom generator.
+   * (`BUILTIN_GENERATOR_NAMES`) or the `name` of a `customGenerators` entry.
    */
   generators?: string[];
   /**
-   * Inline custom generators (the experimental plugin API), registered before resolution so they
-   * can be selected in `generators` by `name`. Authored with `defineGenerator` from
-   * `@redocly/client-generator`. Path/package specifiers in `generators` don't need this.
+   * Custom generators (the experimental plugin API), selected in `generators` by `name`.
+   * Authored with `defineGenerator` from `@redocly/client-generator`.
    */
   customGenerators?: CustomGenerator[];
   /**
-   * Directory that relative-path generator specifiers resolve against (typically the config file's
-   * location). Defaults to the current working directory.
-   */
-  configDir?: string;
-  /**
-   * Path to a publisher setup module (a file default-exporting `{ config, middleware }`)
+   * The source text of a publisher setup module (a default export of `{ config, middleware }`)
    * that gets included into the generated client — pre-configures defaults such as the
-   * server URL, retries, headers, and middleware. Resolved against `configDir`. Works
-   * across all output modes.
+   * server URL, retries, headers, and middleware. Works across all output modes.
    */
-  setup?: string;
+  setupSource?: string;
   /** Runtime distribution: `'inline'` (default) embeds the runtime in the generated
    * file; `'module'` writes it as real files in a `runtime/` folder beside the client. */
   runtime?: 'inline' | 'module';
@@ -98,12 +85,6 @@ export type GenerateClientOptions = {
   importExt?: 'js' | 'ts';
   /** Package clause of the `go` generator's output. Defaults to `client`. */
   goPackage?: string;
-  /**
-   * Path of a COMPOSED cli entry spanning every api that selects the `cli` generator —
-   * one binary, each api behind its alias as a namespace. Read by the `redocly` CLI
-   * across apis (top-level `client` block only); `generateClient(...)` itself ignores it.
-   */
-  cliOutput?: string;
   /**
    * Per-generator options, keyed by generator name — validated against the schema the
    * generator declares (`GeneratorOptionsSchema`) before it runs. Config-only, like
@@ -135,8 +116,6 @@ export type GenerateClientOptions = {
    * fails generation.
    */
   pagination?: PaginationConfig;
-  /** Receives each warning of the run when it is logged. */
-  onFinding?: (finding: GenerateClientFinding) => void;
 };
 
 /**
@@ -160,31 +139,23 @@ export type GenerateClientFinding = {
   operations: string[];
 };
 
-/**
- * A partial generation config: the shape of a `redocly.yaml` `client` block or a set
- * of CLI flag overrides. `mergeConfig` (config-file.ts) layers these onto each other,
- * and the caller supplies `api`/`output` when invoking `generateClient(...)`.
- */
-export type GenerateClientConfig = Partial<GenerateClientOptions>;
-
 export type GenerateClientResult = {
-  /** The `--output` anchor path (the entry file in multi-file modes). */
-  outputPath: string;
-  /** Total bytes written across every generated file. */
-  bytes: number;
-  /** Every file written to disk (single-element in `single` mode). */
-  files: Array<{ path: string; bytes: number }>;
+  /**
+   * The generated files. Each path is relative to the folder of the entry file and uses
+   * forward slashes.
+   */
+  files: GeneratedFile[];
+  /**
+   * The problems of the description: the ones the bundler reports, such as a `$ref` that does
+   * not resolve, and the ones of the `struct` rule. `files` is empty when one is an error.
+   */
+  problems: NormalizedProblem[];
+  /** The warnings of the run. */
+  findings: GenerateClientFinding[];
   /**
    * Every operation of the API. `id` is the operationId, or the generated name when the
    * description has none; findings and telemetry events name an operation by it. `name` is the
    * identifier in the TypeScript client, which the other generators derive their names from.
    */
   operations: Array<{ id: string; name: string }>;
-};
-
-export type LoadResult = {
-  /** The bundled description, with its `$ref`s kept. */
-  document: Document;
-  /** The detected input spec version (e.g. 'oas2', 'oas3_0', 'oas3_1', 'oas3_2'). */
-  version: ReturnType<typeof detectSpec>;
 };

@@ -1,13 +1,17 @@
 // `tanstack-query` skips the operations it cannot wrap, reports them, and still emits a
 // module that compiles together with the sdk.
 import { generateClient } from '@redocly/client-generator';
-import { logger } from '@redocly/openapi-core';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expectStrictTscPasses, repoRoot } from '../../helpers/helpers.js';
+import {
+  expectStrictTscPasses,
+  readDescription,
+  repoRoot,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const generators = ['typescript', 'tanstack-query'];
@@ -22,13 +26,13 @@ describe('tanstack-query skips operations it cannot wrap', () => {
   });
 
   it('skips SSE operations, reports them, and still emits the rest', async () => {
-    const warn = vi.spyOn(logger, 'warn');
-    await generateClient({
-      api: join(__dirname, '../../fixtures/sse.yaml'),
-      output: join(dir, 'client.ts'),
+    const client = await generateClient({
+      api: await readDescription(join(__dirname, '../../fixtures/sse.yaml')),
+      outputFileName: 'client.ts',
       generators,
     });
-    expect(warn).toHaveBeenCalledWith(
+    writeGeneratedFiles(dir, client);
+    expect(client.findings.map((finding) => finding.message)).toContainEqual(
       expect.stringMatching(/tanstack-query skipped \d+ server-sent-events operation/)
     );
     const tanstack = readFileSync(join(dir, 'client.tanstack.ts'), 'utf-8');
@@ -38,13 +42,13 @@ describe('tanstack-query skips operations it cannot wrap', () => {
 
   it('skips an op whose <Op>Variables collides with a schema; the tree still compiles', async () => {
     // The `GetUserVariables` schema collides with the variables alias of the `getUser` operation.
-    const warn = vi.spyOn(logger, 'warn');
-    await generateClient({
-      api: join(__dirname, 'openapi.yaml'),
-      output: join(dir, 'client.ts'),
+    const client = await generateClient({
+      api: await readDescription(join(__dirname, 'openapi.yaml')),
+      outputFileName: 'client.ts',
       generators,
     });
-    expect(warn).toHaveBeenCalledWith(
+    writeGeneratedFiles(dir, client);
+    expect(client.findings.map((finding) => finding.message)).toContainEqual(
       expect.stringMatching(
         /tanstack-query skipped \d+ operation\(s\) whose variables type name collides/
       )

@@ -9,10 +9,10 @@
 import { generateClient } from '@redocly/client-generator';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expectStrictTscPasses } from '../helpers/helpers.js';
+import { expectStrictTscPasses, readDescription, writeGeneratedFiles } from '../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -26,11 +26,14 @@ describe('generate-client error mode', () => {
   it('single-file result mode: typed error alias + Result terminal, strict tsc passes', async () => {
     dir = mkdtempSync(join(tmpdir(), 'ots-errmode-single-'));
     const out = join(dir, 'client.ts');
-    await generateClient({
-      api: join(__dirname, '../fixtures', 'error-mode.yaml'),
-      output: out,
-      errorMode: 'result',
-    });
+    writeGeneratedFiles(
+      dirname(out),
+      await generateClient({
+        api: await readDescription(join(__dirname, '../fixtures', 'error-mode.yaml')),
+        outputFileName: basename(out),
+        errorMode: 'result',
+      })
+    );
     expect(existsSync(out)).toBe(true);
 
     const generated = readFileSync(out, 'utf-8');
@@ -47,12 +50,15 @@ describe('generate-client error mode', () => {
     dir = mkdtempSync(join(tmpdir(), 'ots-errmode-split-'));
     // Split mode takes a `.ts` entry path; the schemas file is written beside it.
     const entry = join(dir, 'client.ts');
-    await generateClient({
-      api: join(__dirname, '../fixtures', 'error-mode.yaml'),
-      output: entry,
-      errorMode: 'result',
-      outputMode: 'split',
-    });
+    writeGeneratedFiles(
+      dirname(entry),
+      await generateClient({
+        api: await readDescription(join(__dirname, '../fixtures', 'error-mode.yaml')),
+        outputFileName: basename(entry),
+        errorMode: 'result',
+        outputMode: 'split',
+      })
+    );
 
     expect(readdirSync(dir).sort()).toEqual(['client.schemas.ts', 'client.ts']);
 

@@ -18,12 +18,10 @@ import type { Arguments } from 'yargs';
 
 import { bundleTelemetry } from './commands/bundle.js';
 import { loadAndCheckConfig } from './commands/check-config.js';
+import { ejectGeneratorTelemetry } from './commands/eject-generator.js';
+import { generateClientTelemetry } from './commands/generate-client/telemetry.js';
 import { introspectMcpTelemetry } from './commands/introspect-mcp/telemetry.js';
 import type { CommandArgv, VerifyConfigOptions } from './types.js';
-import {
-  ejectGeneratorTelemetry,
-  generateClientTelemetry,
-} from './utils/client-generator-telemetry.js';
 import { printUnexpectedError, type ExitCode } from './utils/miscellaneous.js';
 import { version } from './utils/package.js';
 import {

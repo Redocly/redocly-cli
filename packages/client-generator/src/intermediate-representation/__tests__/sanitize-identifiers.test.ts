@@ -1,5 +1,4 @@
-import { logger } from '@redocly/openapi-core';
-
+import { collectFindings } from '../../findings.js';
 import type { ApiModel, OperationModel, SchemaModel } from '../model.js';
 import { assertSafeIdentifiers, sanitizeIdentifiers } from '../sanitize-identifiers.js';
 
@@ -332,18 +331,13 @@ describe('assertSafeIdentifiers', () => {
 });
 
 describe('rename warnings name the cause and the fix', () => {
-  function warningsFor(build: () => void): string {
-    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
-    try {
-      build();
-      return warn.mock.calls.map(([message]) => message).join('');
-    } finally {
-      warn.mockRestore();
-    }
+  async function warningsFor(build: () => void): Promise<string> {
+    const { findings } = await collectFindings(build);
+    return findings.map((finding) => finding.message).join('');
   }
 
-  it('says the description has a duplicate operationId — the only real fix', () => {
-    const messages = warningsFor(() =>
+  it('says the description has a duplicate operationId — the only real fix', async () => {
+    const messages = await warningsFor(() =>
       sanitizeIdentifiers(
         model([], [op({ name: 'patchCreditMemo' }), op({ name: 'patchCreditMemo' })])
       )
@@ -355,8 +349,8 @@ describe('rename warnings name the cause and the fix', () => {
     expect(messages).not.toContain('is not a valid TypeScript identifier');
   });
 
-  it('says which reserved name a schema clashed with', () => {
-    const messages = warningsFor(() =>
+  it('says which reserved name a schema clashed with', async () => {
+    const messages = await warningsFor(() =>
       sanitizeIdentifiers(model([{ name: 'Error', schema: { kind: 'unknown' } }]))
     );
     expect(messages).toContain('schema "Error"');
@@ -366,14 +360,14 @@ describe('rename warnings name the cause and the fix', () => {
     expect(messages).toContain('spans every target language');
   });
 
-  it('says a name was not a usable identifier when that is the actual cause', () => {
-    const messages = warningsFor(() =>
+  it('says a name was not a usable identifier when that is the actual cause', async () => {
+    const messages = await warningsFor(() =>
       sanitizeIdentifiers(model([{ name: 'not a name!', schema: { kind: 'unknown' } }]))
     );
     expect(messages).toContain('is not a usable identifier');
   });
-  it('says an operation collided with a schema of the same name — the common real case', () => {
-    const messages = warningsFor(() =>
+  it('says an operation collided with a schema of the same name — the common real case', async () => {
+    const messages = await warningsFor(() =>
       sanitizeIdentifiers(
         model(
           [{ name: 'PatchCreditMemo', schema: { kind: 'unknown' } }],

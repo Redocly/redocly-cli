@@ -223,7 +223,7 @@ export function createParentDirectory(filePath: string) {
   }
 }
 
-export function saveBundle(filename: string, output: string) {
+export function saveFile(filename: string, output: string) {
   createParentDirectory(filename);
   fs.writeFileSync(filename, output);
 }

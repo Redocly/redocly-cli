@@ -1,7 +1,7 @@
-import { logger, makeDocumentFromString } from '@redocly/openapi-core';
+import { makeDocumentFromString } from '@redocly/openapi-core';
 import { outdent } from 'outdent';
 
-import { findingListener } from '../../findings.js';
+import { collectFindings } from '../../findings.js';
 import { normalizeSwagger2 } from '../../normalize-swagger2.js';
 import type { GenerateClientFinding } from '../../types.js';
 import { buildApiModel } from '../build.js';
@@ -11,18 +11,11 @@ import type { ApiModel } from '../model.js';
 async function build(
   description: string
 ): Promise<{ model: ApiModel; findings: GenerateClientFinding[] }> {
-  const findings: GenerateClientFinding[] = [];
-  const model = await findingListener.run(
-    (finding) => findings.push(finding),
-    () => buildApiModel(makeDocumentFromString(description, 'cafe.yaml'))
+  const { result: model, findings } = await collectFindings(() =>
+    buildApiModel(makeDocumentFromString(description, 'cafe.yaml'))
   );
   return { model, findings };
 }
-
-beforeEach(() => {
-  // A finding is also logged as a warning.
-  vi.spyOn(logger, 'warn').mockImplementation(() => {});
-});
 
 describe('buildApiModel: info and servers', () => {
   it('reads the title, the version, and the description of the API', async () => {

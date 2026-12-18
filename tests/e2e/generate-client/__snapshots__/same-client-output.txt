@@ -1,0 +1,8 @@
+
+
+❌  Two APIs write to the same path: <project>/dupe.ts.
+   Give each api a distinct `clientOutput`.
+
+
+
+Exit code: 1

@@ -21,19 +21,41 @@ This README covers using the package programmatically.
 
 ### Generate a client
 
+`generateClient` takes the API description that `bundle` from `@redocly/openapi-core` returns, and returns the files without writing them.
+The following script generates a client and writes its files to `./src/api`:
+
 ```ts
 import { generateClient } from '@redocly/client-generator';
+import { bundle, loadConfig } from '@redocly/openapi-core';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
-const result = await generateClient({
-  api: './openapi.yaml', // file path or URL; OpenAPI 3.0/3.1/3.2 or Swagger 2.0
-  output: './src/api/client.ts',
+// A file path or a URL; OpenAPI 3.0/3.1/3.2 or Swagger 2.0.
+// `loadConfig` reads `redocly.yaml`, and `bundle` applies its decorators to the description.
+const { bundle: api } = await bundle({ ref: './openapi.yaml', config: await loadConfig() });
+
+const { files, problems } = await generateClient({
+  api,
+  outputFileName: 'client.ts',
   generators: ['typescript', 'zod'],
 });
+const errors = problems.filter((problem) => problem.severity === 'error');
+if (errors.length > 0) {
+  throw new Error(errors.map((problem) => problem.message).join('\n'));
+}
 
-console.log(`Wrote ${result.files.length} file(s), ${result.bytes} bytes.`);
+for (const file of files) {
+  const path = join('./src/api', file.path);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, file.content);
+}
 ```
 
 Every `redocly.yaml` `client` option is accepted with the same name and default — see the [`client` configuration reference](https://redocly.com/docs/cli/configuration/reference/client).
+Three options differ.
+The `setup` option is `setupSource`, and it takes the text of the module instead of its path.
+The `generators` option takes only names, and a custom generator goes in `customGenerators`.
+Only the `generate-client` command reads the `cliOutput` option.
 For type-safe authoring of a standalone options object, annotate it with `satisfies GenerateClientOptions`.
 
 ### Build extra client instances
@@ -83,51 +105,61 @@ export default defineGenerator({
 ```
 
 For a trivial artifact, returning a plain string as `content` works too — no toolkit required.
-Select the generator in `generators` by import specifier (a path or a package name), or register it inline via `customGenerators` and select it by `name`.
+Register the generator in `customGenerators` and select it in `generators` by its `name`.
+In `redocly.yaml`, select it by import specifier (a path or a package name), and the command imports it.
 A custom generator never adds dependencies to the generated client.
 See [Custom generators](https://redocly.com/docs/cli/guides/customize-client-generation#custom-generators).
 
 ### Pre-configure a published SDK
 
-The `setup` option takes a module that default-exports a `{ config, middleware }` object (optionally wrapped in `defineClientSetup` for editor typing); its defaults are included in the generated client so a published SDK ships them built in, and consumers can still override.
+The `setupSource` option takes the text of a module that default-exports a `{ config, middleware }` object (optionally wrapped in `defineClientSetup` for editor typing); its defaults are included in the generated client so a published SDK ships them built in, and consumers can still override.
 See [Publisher defaults](https://redocly.com/docs/cli/guides/customize-client-generation#publisher-defaults).
 
 ## API
 
 ### `generateClient`
 
-Loads the description, builds the client, and writes the files.
+Builds the client from the API description and returns the files.
 
 ```ts
 async function generateClient(options: GenerateClientOptions): Promise<GenerateClientResult>;
 
 type GenerateClientResult = {
-  outputPath: string; // the `output` anchor path (the entry file in multi-file modes)
-  bytes: number; // total bytes written
-  files: Array<{ path: string; bytes: number }>; // every file written to disk
+  files: Array<{ path: string; content: string }>; // each path is relative to the folder of the entry file
+  problems: NormalizedProblem[]; // the problems of the description; `files` is empty when one is an error
+  findings: Array<{ kind: string; message: string; operations: string[] }>; // the warnings of the run
   operations: Array<{ id: string; name: string }>; // the operationId (or the generated name) and the generated name
 };
 ```
 
-`GenerateClientOptions` is the options type ([`src/types.ts`](https://github.com/Redocly/redocly-cli/blob/main/packages/client-generator/src/types.ts)) (`api` and `output` required; `outputMode`, `runtime`, `importExt`, `argsStyle`, `errorMode`, `dateType`, `serverUrl`, `mockData`, `mockSeed`, `generators`, `customGenerators`, `options`, `setup`, `pagination`, `queryKeyPrefix`, `goPackage`, `cliOutput`, `codeSamples`, `docs`, `docsFrontmatter`, `telemetry` optional) plus an optional resolved Redocly `config` used to load the description.
-`onFinding`, when set, receives each warning of the run as `{ kind, message, operations }`, besides the printed text.
+`GenerateClientOptions` is the options type ([`src/types.ts`](https://github.com/Redocly/redocly-cli/blob/main/packages/client-generator/src/types.ts)) (`api` and `outputFileName` required; `outputMode`, `runtime`, `importExt`, `argsStyle`, `errorMode`, `dateType`, `serverUrl`, `mockData`, `mockSeed`, `generators`, `customGenerators`, `options`, `setupSource`, `pagination`, `queryKeyPrefix`, `goPackage`, `codeSamples`, `docs`, `docsFrontmatter`, `telemetry` optional).
+`api` is the description that `bundle` from `@redocly/openapi-core` returns, and `outputFileName` is the name of the entry file, such as `client.ts`.
 
 ### `collectGeneratedFiles`
 
-Runs the configured generators against a built model and returns the files in memory, without writing to disk.
+Runs the configured generators against a built model and returns the files.
 Imported from `@redocly/client-generator/generate` — the generation-time entry; the package root stays a small authoring surface:
 
 ```ts
 function collectGeneratedFiles(
   model: ApiModel,
   options: {
-    outputPath: string;
+    outputFileName: string;
     outputMode: OutputMode;
     emit: EmitOptions;
     generators: string[];
     registry?: Map<string, GeneratorDescriptor>; // defaults to the built-ins
   }
 ): GeneratedFile[];
+```
+
+`generateClient` returns the warnings of its run in `findings`.
+To get the warnings of a direct `collectGeneratedFiles` call, run the call inside `collectFindings` from the same entry:
+
+```ts
+const { result: files, findings } = await collectFindings(() =>
+  collectGeneratedFiles(model, options)
+);
 ```
 
 ### `defineGenerator`

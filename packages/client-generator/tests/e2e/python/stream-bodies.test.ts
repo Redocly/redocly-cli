@@ -2,7 +2,7 @@ import { generateClient } from '@redocly/client-generator';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { copyConsumer } from '../helpers/helpers.js';
+import { copyConsumer, readDescription, writeGeneratedFiles } from '../helpers/helpers.js';
 import type { MockServer } from '../helpers/mock-server.js';
 import {
   replayableRows,
@@ -21,11 +21,14 @@ describe('generate-client stream bodies, Python', () => {
 
   beforeAll(async () => {
     workDir = copyConsumer(streamConsumer);
-    await generateClient({
-      api: streamFixture,
-      output: join(workDir, 'client/client.ts'),
-      generators: ['python'],
-    });
+    writeGeneratedFiles(
+      join(workDir, 'client'),
+      await generateClient({
+        api: await readDescription(streamFixture),
+        outputFileName: 'client.ts',
+        generators: ['python'],
+      })
+    );
     server = await startStreamServer();
   });
 

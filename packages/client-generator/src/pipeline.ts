@@ -1,4 +1,4 @@
-// The generation pipeline: loadSpec → IR → resolve generators → run → write.
+// The generation pipeline: loadSpec → IR → resolve generators → run.
 // This module must stay free of static `typescript` imports (pinned by
 // pipeline-ts-free.test.ts): built-in generators load lazily through
 // generators/meta.js, and the TS-specific setup baking loads on demand — so a
@@ -7,16 +7,16 @@
 // layers the sync TS toolkit on top.
 
 import {
+  detectSpec,
   isRef,
   stringifyYaml,
   unescapePointerFragment,
+  type Document,
   type Oas3Definition,
 } from '@redocly/openapi-core';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, parse, resolve, sep } from 'node:path';
+import { basename, normalize, parse, sep } from 'node:path';
 
-import { NotSupportedError } from './errors.js';
-import { findingListener, reportFinding } from './findings.js';
+import { collectFindings, reportFinding } from './findings.js';
 import { validateSelection } from './generators/meta.js';
 import { resolveGeneratorOptions } from './generators/options.js';
 import { resolveGenerators } from './generators/resolve.js';
@@ -38,11 +38,6 @@ import { normalizeSwagger2 } from './normalize-swagger2.js';
 import { resolveModelPagination, type ModelPagination } from './pagination.js';
 import type { GenerateClientOptions, GenerateClientResult } from './types.js';
 
-/**
- * Run each generator of a fully-loaded registry against the IR and concatenate
- * their files. Throws on a duplicate output path so two generators can't
- * silently clobber each other. Validation is the caller's job (`validateSelection`).
- */
 // The generated-by banner, comment-marker-free — each generator prepends it in its own
 // comment syntax (the TypeScript family's HEADER renders these same lines with `//`).
 const BANNER_LINES = [
@@ -50,10 +45,26 @@ const BANNER_LINES = [
   'Source: OpenAPI description. Re-run `redocly generate-client` to update.',
 ];
 
+function assertOutputFileName(outputFileName: string): void {
+  const isFileName =
+    basename(outputFileName) === outputFileName &&
+    !outputFileName.includes('\\') &&
+    !['', '.', '..'].includes(outputFileName);
+  if (!isFileName) {
+    throw new Error(`outputFileName must be a file name without a folder, got "${outputFileName}"`);
+  }
+}
+
+/**
+ * Run each generator of a fully-loaded registry against the IR and concatenate
+ * their files. Throws on a duplicate output path so two generators can't
+ * silently clobber each other. Validation is the caller's job (`validateSelection`).
+ */
 export function runGenerators(
   model: ApiModel,
   options: {
-    outputPath: string;
+    /** The name of the entry file, without a folder. */
+    outputFileName: string;
     outputMode: OutputMode;
     emit: EmitOptions;
     /** Pagination resolved once for the whole run (see `GeneratorInput.pagination`). */
@@ -64,21 +75,21 @@ export function runGenerators(
     generatorOptions?: Map<string, Record<string, unknown>>;
   }
 ): GeneratedFile[] {
+  const { outputFileName } = options;
+
+  assertOutputFileName(outputFileName);
+
   const files: GeneratedFile[] = [];
   const seen = new Set<string>();
-  // Every emitted path must stay under the --output directory: generator modules are
-  // user-chosen code, but a stray `../` or absolute path must not write elsewhere.
-  const outputRoot = resolve(dirname(options.outputPath));
-  const { dir, name: stem, ext } = parse(options.outputPath);
-  const output = { path: options.outputPath, dir, stem, ext };
-  const banner = BANNER_LINES;
+  const { dir, name: stem, ext } = parse(outputFileName);
+  const output = { path: outputFileName, dir, stem, ext };
   let documented = false;
   for (const name of options.generators) {
     const generator = options.registry.get(name)!;
     const input = {
       model,
       output,
-      banner,
+      banner: BANNER_LINES,
       reportFinding,
       outputMode: options.outputMode,
       emit: options.emit,
@@ -112,19 +123,12 @@ export function runGenerators(
       );
     }
     for (const file of generated) {
-      const resolved = resolve(outputRoot, file.path);
-      if (resolved !== outputRoot && !resolved.startsWith(outputRoot + sep)) {
-        throw new Error(
-          `Generator "${name}" failed: file path escapes the output directory: ${file.path}`
-        );
-      }
-      if (seen.has(resolved)) {
+      const relativePath = normalize(file.path);
+      if (seen.has(relativePath)) {
         throw new Error(`Generator conflict: ${file.path} already emitted by an earlier generator`);
       }
-      seen.add(resolved);
-      // Carry the resolved path forward so the write goes where the guard looked —
-      // a relative `file.path` would otherwise resolve against the cwd at write time.
-      files.push({ path: resolved, content: file.content });
+      seen.add(relativePath);
+      files.push({ path: relativePath.split(sep).join('/'), content: file.content });
     }
   }
   // Asking for documentation and getting none is worth saying: `zod` and the framework
@@ -185,7 +189,7 @@ function codeSamplesOverlay(
   emit: EmitOptions,
   selected: string[],
   registry: Map<string, GeneratorDescriptor>,
-  outputPath: string,
+  outputFileName: string,
   pagination?: ModelPagination
 ): string | undefined {
   const actions = [];
@@ -196,7 +200,9 @@ function codeSamplesOverlay(
     if (targets.has(target)) continue;
     targets.add(target);
     const samples = selected
-      .map((name) => registry.get(name)?.sample?.(op, { model, emit, outputPath, pagination }))
+      .map((name) =>
+        registry.get(name)?.sample?.(op, { model, emit, outputPath: outputFileName, pagination })
+      )
       .filter((sample): sample is CodeSample => sample !== undefined);
     if (samples.length > 0) {
       actions.push({ target, update: { 'x-codeSamples': samples } });
@@ -225,64 +231,41 @@ function operationTarget(document: Oas3Definition, path: string, method: string)
 export async function generateClient(
   options: GenerateClientOptions
 ): Promise<GenerateClientResult> {
-  return findingListener.run(options.onFinding, () => generate(options));
+  assertOutputFileName(options.outputFileName);
+
+  const { document, problems } = await loadSpec(options.api);
+
+  if (problems.some((problem) => problem.severity === 'error')) {
+    return { files: [], problems, findings: [], operations: [] };
+  }
+
+  const { result: generated, findings } = await collectFindings(() => generate(document, options));
+
+  return { ...generated, problems, findings };
 }
 
-async function generate(options: GenerateClientOptions): Promise<GenerateClientResult> {
-  // A path segment that is literally "undefined"/"null" is the telltale of an
-  // interpolation bug in the caller (`\`${dir}/client.ts\`` with `dir` unset) — reject
-  // it instead of silently creating an `undefined/` directory.
-  if (
-    options.output.split(/[\\/]/).some((segment) => segment === 'undefined' || segment === 'null')
-  ) {
-    throw new Error(
-      `output path "${options.output}" contains a literal "undefined" or "null" segment — this looks like an interpolation bug in the caller`
-    );
-  }
-  // Setup is a LOCAL module (its code is baked into the generated client) — reject
-  // URL-ish specifiers upfront, before any spec loading, instead of failing later as
-  // an unreadable file path. Two+ letter scheme, so Windows drive paths don't match.
-  if (options.setup && /^[a-z][a-z0-9+.-]+:/i.test(options.setup)) {
-    throw new NotSupportedError(
-      `setup must be a local file path — remote setup modules are not supported (got: ${options.setup})`
-    );
-  }
-  const outputPath = resolve(options.output);
-  const { document, version } = await loadSpec(
-    options.api,
-    options.config,
-    options.collectSpecData
-  );
+async function generate(
+  document: Document,
+  options: GenerateClientOptions
+): Promise<Pick<GenerateClientResult, 'files' | 'operations'>> {
   const model = await buildApiModel(
-    version === 'oas2' ? { ...document, parsed: normalizeSwagger2(document.parsed) } : document
+    detectSpec(document.parsed) === 'oas2'
+      ? { ...document, parsed: normalizeSwagger2(document.parsed) }
+      : document
   );
   warnRepeatedParamNames(model);
 
-  // A publisher `--setup` module is read, validated, and transformed into the neutral setup
-  // expression baked into the client. Applied across all output modes by the emitter.
-  // Baking parses TypeScript, so the module loads only when setup is actually used.
+  // Baking parses TypeScript, so the module loads only for a run with a setup.
   let setupBlock: string | undefined;
-  if (options.setup) {
+  if (options.setupSource !== undefined) {
     const { bakeSetup } = await import('./setup-bake.js');
-    // A relative setup path resolves against `configDir` (cwd when absent), like
-    // generator specifiers. The CLI pre-resolves its inputs, so they arrive absolute.
-    const setupPath = resolve(options.configDir ?? process.cwd(), options.setup);
-    setupBlock = bakeSetup(await readFile(setupPath, 'utf-8'));
+    setupBlock = bakeSetup(options.setupSource);
   }
 
-  // Resolve the selection into a registry: built-in names load lazily, inline
-  // `customGenerators` register, and any other entry is imported as a plugin
-  // specifier (path/package). An empty list (e.g. `generators: []` in config, or
-  // no `--generator` flags) means "unspecified" — fall back to the default
-  // typescript client rather than emitting nothing.
+  // An empty list means "unspecified": the default is the typescript client.
   const requested = options.generators?.length ? options.generators : ['typescript'];
-  const { selected, registry } = await resolveGenerators(requested, {
-    customGenerators: options.customGenerators,
-    configDir: options.configDir,
-  });
+  const { selected, registry } = await resolveGenerators(requested, options.customGenerators);
 
-  // ONE pagination resolution for the run: fit-verified, pointers resolved, errors
-  // reported before any generator writes a file.
   const pagination = resolveModelPagination(model, options.pagination);
   const emit: EmitOptions = {
     serverUrl: options.serverUrl,
@@ -301,13 +284,12 @@ async function generate(options: GenerateClientOptions): Promise<GenerateClientR
     docs: options.docs,
     docsFrontmatter: options.docsFrontmatter,
   };
-  // Fail fast on an incompatible selection (missing prerequisite, unsupported
-  // error-mode/date-type/runtime) before producing any file, and warn about options a
-  // selected generator can't apply.
   validateSelection(selected, emit, registry, options.outputMode);
+
   const generatorOptions = resolveGeneratorOptions(selected, registry, options.options);
+
   const files = runGenerators(model, {
-    outputPath,
+    outputFileName: options.outputFileName,
     outputMode: options.outputMode ?? 'single',
     emit,
     pagination,
@@ -318,26 +300,24 @@ async function generate(options: GenerateClientOptions): Promise<GenerateClientR
 
   if (options.codeSamples === true) {
     const overlay = codeSamplesOverlay(
-      // The `struct` check in `loadSpec` has validated the document, and the overlay reads
-      // only its `paths`, which Swagger 2 shapes the same way.
+      // `struct` has validated the document, and Swagger 2 shapes its `paths` the same way.
       document.parsed as Oas3Definition,
       model,
       emit,
       selected,
       registry,
-      outputPath,
+      options.outputFileName,
       pagination
     );
     if (overlay !== undefined) {
-      files.push({ path: outputPath.replace(/\.[^.]+$/, '.code-samples.yaml'), content: overlay });
-    }
-  }
+      const path = `${parse(options.outputFileName).name}.code-samples.yaml`;
 
-  const written: GenerateClientResult['files'] = [];
-  for (const file of files) {
-    await mkdir(dirname(file.path), { recursive: true });
-    await writeFile(file.path, file.content, 'utf-8');
-    written.push({ path: file.path, bytes: Buffer.byteLength(file.content, 'utf-8') });
+      if (files.some((file) => file.path === path)) {
+        throw new Error(`Generator conflict: ${path} is the path of the code samples file`);
+      }
+
+      files.push({ path, content: overlay });
+    }
   }
 
   const operations = allOperations(model.services).map((operation) => ({
@@ -345,10 +325,5 @@ async function generate(options: GenerateClientOptions): Promise<GenerateClientR
     name: operation.name,
   }));
 
-  return {
-    outputPath,
-    bytes: written.reduce((sum, file) => sum + file.bytes, 0),
-    files: written,
-    operations,
-  };
+  return { files, operations };
 }
