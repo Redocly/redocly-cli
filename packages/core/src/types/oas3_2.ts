@@ -55,6 +55,16 @@ const Server: NodeType = {
   description: 'An object representing a Server.',
 };
 
+const SecurityRequirement: NodeType = {
+  ...Oas3_1Types.SecurityRequirement,
+  additionalProperties: (_scopes: unknown, name: string) => ({
+    type: 'array',
+    items: { type: 'string' },
+    // a name that is a reference is the URI of a Security Scheme Object
+    ...(isMappingRef(name) && { directResolveKeyAs: 'SecurityScheme' }),
+  }),
+};
+
 const SecurityScheme: NodeType = {
   ...Oas3_1Types.SecurityScheme,
   properties: {
@@ -371,6 +381,7 @@ export const Oas3_2Types = {
   Root,
   Tag,
   Server,
+  SecurityRequirement,
   SecurityScheme,
   OAuth2Flows,
   DeviceAuthorization,

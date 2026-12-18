@@ -10,6 +10,21 @@ seo:
 
 <!-- do-not-remove -->
 
+## 2.95.1 (2026-12-17)
+
+### Patch Changes
+
+- Fixed an issue where the `preview` command of the standalone binary failed to start.
+- Fixed an issue where Respect lost values in `application/x-www-form-urlencoded` request bodies.
+  All values of a repeated name in a string payload are sent, an array field is sent once per item instead of comma-joined, and a nested object is sent as JSON instead of `[object Object]`.
+- Fixed an issue where Respect sent a JSON request body as `[object Object]` when the request content type had a parameter, such as `application/json; charset=utf-8`.
+  With such content types, Respect also sent `multipart/form-data` files as text, split `application/x-www-form-urlencoded` input values at `&`, and didn't mask passwords in the `--verbose` output.
+- Updated @redocly/client-generator to v0.12.7.
+- Updated @redocly/openapi-core to v2.95.1.
+- Updated @redocly/platform-integration to v2.95.1.
+- Updated @redocly/respect-core to v2.95.1.
+- Improved the `zod` generator of the `generate-client` command to report only the failing fields of the matching member when a discriminated union fails validation.
+
 ## 2.95.0 (2026-12-17)
 
 ### Minor Changes
