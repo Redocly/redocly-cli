@@ -243,6 +243,15 @@ export function normalizeContentType(contentType: string | undefined): string {
   return contentType.split(';')[0]?.trim().toLowerCase() ?? '';
 }
 
+// The whitespace around `;` is optional in a content type, and the case does not matter.
+export function toComparableContentType(contentType: string): string {
+  return contentType
+    .split(';')
+    .map((part) => part.trim())
+    .join(';')
+    .toLowerCase();
+}
+
 export function isJsonMime(contentType: string | undefined): boolean {
   const mime = normalizeContentType(contentType);
   return mime === 'application/json' || mime.endsWith('+json');
@@ -252,25 +261,31 @@ export function pickSchemaByMime(
   contentMap: Record<string, unknown>,
   contentType: string | undefined
 ): unknown | undefined {
+  const mediaTypes = Object.keys(contentMap);
+  // A content key can have parameters, such as `application/json; charset=utf-8`,
+  // so after the exact key, a key matches by its media type alone.
+  const findByMediaType = (mediaType: string) =>
+    mediaTypes.find((key) => normalizeContentType(key) === mediaType);
   const requestedMime = normalizeContentType(contentType);
 
-  if (!requestedMime) {
-    return contentMap['application/json'] ?? contentMap['*/*'];
+  if (!contentType || !requestedMime) {
+    const key = findByMediaType('application/json') ?? findByMediaType('*/*');
+    return key === undefined ? undefined : contentMap[key];
   }
 
-  if (contentMap[requestedMime] !== undefined) {
-    return contentMap[requestedMime];
+  // The loader writes every content key with `toComparableContentType`.
+  const exactSchema = contentMap[toComparableContentType(contentType)];
+  if (exactSchema !== undefined) {
+    return exactSchema;
   }
 
   const [type, subtype] = requestedMime.split('/');
-  if (type && subtype) {
-    const wildcardSubtype = `${type}/*`;
-    if (contentMap[wildcardSubtype] !== undefined) {
-      return contentMap[wildcardSubtype];
-    }
-  }
+  const key =
+    findByMediaType(requestedMime) ??
+    (type && subtype ? findByMediaType(`${type}/*`) : undefined) ??
+    findByMediaType('*/*');
 
-  return contentMap['*/*'];
+  return key === undefined ? undefined : contentMap[key];
 }
 
 export interface HeaderIgnoreList {
