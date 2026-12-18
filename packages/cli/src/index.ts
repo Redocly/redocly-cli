@@ -979,6 +979,9 @@ cli
           graphql: {
             describe: 'Redoc configuration. Use dot notation, e.g. graphql.showBuiltInScalars',
           },
+          grpc: {
+            describe: 'Redoc configuration. Use dot notation, e.g. grpc.importPaths',
+          },
           inlineBundle: {
             describe:
               'Embed the Redoc scripts into the output file instead of loading them from the Redocly CDN.',
