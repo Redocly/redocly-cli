@@ -52,12 +52,7 @@ export { Overlay1Types } from './types/overlay.js';
 export { OpenRpcTypes } from './types/openrpc.js';
 export { ConfigTypes, createConfigTypes } from './types/redocly-yaml.js';
 export { createEntityTypes } from './types/entity.js';
-export {
-  getUriReferenceKind,
-  normalizeTypes,
-  type NormalizedNodeType,
-  type NodeType,
-} from './types/index.js';
+export { normalizeTypes, type NormalizedNodeType, type NodeType } from './types/index.js';
 export { StatsOAS, StatsAsync2, StatsAsync3 } from './rules/other/stats.js';
 export {
   loadConfig,

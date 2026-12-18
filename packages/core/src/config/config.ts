@@ -45,6 +45,9 @@ export class Config {
   configPath?: string;
   document?: Document;
   resolvedRefMap?: ResolvedRefMap;
+  /** The local config files outside the folder of the root config whose relative paths were rewritten from their own folder, as absolute refs. */
+  // FIXME: remove with the config paths warning of Redocly CLI.
+  filesWithRewrittenPaths: ReadonlySet<string>;
   resolve: ResolveConfig;
   _alias?: string;
 
@@ -67,6 +70,7 @@ export class Config {
       configPath?: string;
       document?: Document;
       resolvedRefMap?: ResolvedRefMap;
+      filesWithRewrittenPaths?: ReadonlySet<string>;
       alias?: string;
       plugins?: Plugin[];
       ignore?: IgnoreConfig;
@@ -76,6 +80,7 @@ export class Config {
     this.configPath = opts.configPath;
     this.document = opts.document;
     this.resolvedRefMap = opts.resolvedRefMap;
+    this.filesWithRewrittenPaths = opts.filesWithRewrittenPaths ?? new Set();
     this.resolve = getResolveConfig(this.resolvedConfig.resolve);
     this._alias = opts.alias;
 
@@ -189,6 +194,7 @@ export class Config {
         configPath: this.configPath,
         document: this.document,
         resolvedRefMap: this.resolvedRefMap,
+        filesWithRewrittenPaths: this.filesWithRewrittenPaths,
         alias,
         plugins: this.plugins,
         ignore: this.ignore,

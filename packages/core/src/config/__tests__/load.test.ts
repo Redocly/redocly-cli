@@ -3150,6 +3150,25 @@ describe('loadConfig', () => {
 
       expect(resolvedConfig.apis?.valueOf).toMatchObject({ root: './openapi.yaml' });
     });
+
+    it('should list the referenced files in another folder whose paths it rewrites', async () => {
+      const { filesWithRewrittenPaths } = await loadConfig({
+        configPath: path.join(fixtureDir, 'redocly.yaml'),
+      });
+
+      expect([...filesWithRewrittenPaths].sort()).toEqual([
+        path.join(fixtureDir, 'nested/config.yaml'),
+        path.join(fixtureDir, 'nested/deep/config.yaml'),
+      ]);
+    });
+
+    it('should list no file for a referenced file in the folder of the root config', async () => {
+      const { filesWithRewrittenPaths } = await loadConfig({
+        configPath: path.join(__dirname, './fixtures/resolve-refs-in-config/config-with-refs.yaml'),
+      });
+
+      expect(filesWithRewrittenPaths.size).toBe(0);
+    });
   });
 });
 

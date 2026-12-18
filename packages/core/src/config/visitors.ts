@@ -76,6 +76,7 @@ export type ConfigBundlerVisitorData = {
   rootRef: string;
   // the nodes whose paths are rewritten: a node is visited once per node type it is reached as
   rewrittenNodes: WeakSet<object>;
+  filesWithRewrittenPaths: Set<string>;
 };
 
 function bundlerHandleNode(node: unknown, ctx: UserContext) {
@@ -127,7 +128,8 @@ function getReferencedLocalDir(sourceRef: string, rootRef: string): string | und
 // every reader of the config resolves paths from the root config folder, so a path from a referenced
 // file is rewritten relative to that folder
 function rewriteUriReferenceProperties(node: unknown, ctx: UserContext) {
-  const { rewrittenNodes, rootRef } = ctx.getVisitorData() as ConfigBundlerVisitorData;
+  const { rewrittenNodes, rootRef, filesWithRewrittenPaths } =
+    ctx.getVisitorData() as ConfigBundlerVisitorData;
   const { properties, additionalProperties } = ctx.type;
   if (!isPlainObject(node) || rewrittenNodes.has(node)) {
     return;
@@ -146,9 +148,15 @@ function rewriteUriReferenceProperties(node: unknown, ctx: UserContext) {
       continue;
     }
     rewrittenNodes.add(node);
-    const sourceDir = location && getReferencedLocalDir(location.source.absoluteRef, rootRef);
-    if (value !== undefined && sourceDir !== undefined) {
-      node[field] = rewritePaths(value, sourceDir, kind);
+    const sourceRef = location?.source.absoluteRef;
+    const sourceDir =
+      sourceRef === undefined ? undefined : getReferencedLocalDir(sourceRef, rootRef);
+    if (value !== undefined && sourceRef !== undefined && sourceDir !== undefined) {
+      const rewritten = rewritePaths(value, sourceDir, kind);
+      if (sourceDir && JSON.stringify(rewritten) !== JSON.stringify(value)) {
+        filesWithRewrittenPaths.add(sourceRef);
+      }
+      node[field] = rewritten;
     }
   }
 }
