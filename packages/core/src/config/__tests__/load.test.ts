@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { replaceSourceWithRef } from '../../../__tests__/utils.js';
 import { lintConfig } from '../../lint.js';
@@ -3142,6 +3142,19 @@ describe('loadConfig', () => {
 
       expect(resolvedConfig.recheck).toMatchObject({
         markdoc: { extend: { tagsFile: slash(path.join(fixtureDir, 'nested/tags.js')) } },
+      });
+    });
+
+    it('should resolve the paths of a file that a file URL $ref points to from the folder of that file', async () => {
+      const apiConfig = pathToFileURL(path.join(fixtureDir, 'nested/config.yaml')).href;
+      const { resolvedConfig } = await createConfig(`apis:\n  main:\n    $ref: ${apiConfig}#/api`, {
+        configPath: path.join(fixtureDir, 'redocly.yaml'),
+        externalRefResolver: new BaseResolver(),
+      });
+
+      expect(resolvedConfig.apis?.main).toMatchObject({
+        root: 'nested/openapi.yaml',
+        output: 'nested/dist/openapi.yaml',
       });
     });
 
