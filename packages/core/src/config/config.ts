@@ -38,6 +38,7 @@ import type {
   RuleConfig,
   RuleSettings,
   IgnoreConfig,
+  IgnoreFileContent,
 } from './types.js';
 
 export class Config {
@@ -205,7 +206,7 @@ export class Config {
   saveIgnore() {
     const dir = this.configPath ? path.dirname(this.configPath) : process.cwd();
     const ignoreFile = path.join(dir, IGNORE_FILE);
-    const mapped: Record<string, Record<string, string[]>> = {};
+    const mapped: IgnoreFileContent = {};
     for (const absFileName of Object.keys(this.ignore)) {
       const mappedDefinitionName = isAbsoluteUrl(absFileName)
         ? absFileName
