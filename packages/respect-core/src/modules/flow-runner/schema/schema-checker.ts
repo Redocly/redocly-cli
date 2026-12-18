@@ -24,6 +24,7 @@ import {
   getResponseKeyByStatusCode,
   getResponseSchema,
 } from '../../description-parser/index.js';
+import { conditionallyMaskSecrets } from '../../logger-output/mask-secrets.js';
 
 // The options are the ones of the lint rules that check examples.
 const createAjvByDialect = (options?: AjvOptions) => ({
@@ -122,9 +123,16 @@ function checkSchemaFromDescription({
       checks.push({
         name: CHECKS.SCHEMA_CHECK,
         passed: validate.call(ajvContext, body),
+        // The code frame cuts long lines, so a secret is masked before its line is cut.
         message: validate.errors
           ? printAjvErrors(
-              isBinary ? `[Binary: ${resultBody.byteLength} bytes]` : body,
+              isBinary
+                ? `[Binary: ${resultBody.byteLength} bytes]`
+                : conditionallyMaskSecrets({
+                    value: body,
+                    noSecretsMasking: ctx.noSecretsMasking,
+                    secretsSet: ctx.secretsSet,
+                  }),
               validate.errors
             )
           : '',
@@ -275,7 +283,16 @@ function checkResponseHeadersFromDescription({
       };
       validate(data);
       if (validate.errors) {
-        headerErrors.push(printAjvErrors(data, validate.errors));
+        headerErrors.push(
+          printAjvErrors(
+            conditionallyMaskSecrets({
+              value: data,
+              noSecretsMasking: ctx.noSecretsMasking,
+              secretsSet: ctx.secretsSet,
+            }),
+            validate.errors
+          )
+        );
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
