@@ -5,7 +5,7 @@ import { DEFAULT_BASELINE_FILE, type ResolvedRecheckConfig } from '../config/res
 import { buildBaseline, serializeBaseline, baselineKeyMapper } from '../core/baseline.js';
 import { needsImageMetadata, loadImageMetadata } from '../core/files.js';
 import { filterEnabledRules } from '../core/rule-filters.js';
-import { runRules, type FileInput } from '../core/runner.js';
+import { INTERNAL_ERROR_RULE, runRules, type FileInput } from '../core/runner.js';
 import type { Problem } from '../types/index.js';
 import { lintEmbeddedInputs, type EmbeddedInput } from './embedded.js';
 import { discoverFilesForRoots, rootForFile, toRoots } from './roots.js';
@@ -70,12 +70,16 @@ export async function generateBaseline(
       markdoc: config.markdoc,
       markdocSchema: config.markdocSchema,
     });
-    problems.push(...embedded.problems);
+    for (const problem of embedded.problems) problems.push(problem);
   }
 
   const isIgnored = options.isIgnored;
   const kept = isIgnored ? problems.filter((problem) => !isIgnored(problem)) : problems;
-  const errors = kept.filter((problem) => problem.severity === 'error');
+  // A rule crash is not a finding of the content. It stays out of the baseline, so each run
+  // reports it.
+  const errors = kept.filter(
+    (problem) => problem.severity === 'error' && problem.ruleName !== INTERNAL_ERROR_RULE
+  );
   const baseline = buildBaseline(errors, baselineKeyMapper(configDir));
   const outPath = pathModule.resolve(configDir, DEFAULT_BASELINE_FILE);
   await fs.writeFile(outPath, serializeBaseline(baseline), 'utf8');

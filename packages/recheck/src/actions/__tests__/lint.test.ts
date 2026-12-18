@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
+import { registerManyFindingsRule } from '../../__tests__/many-findings-rule.js';
 import { presetBlock } from '../../__tests__/preset-block.js';
 import {
   DEFAULT_BASELINE_FILE,
@@ -11,6 +12,8 @@ import {
 } from '../../config/resolve.js';
 import type { Problem } from '../../types/index.js';
 import { runLint, type LintRunReport, type LintRunResult } from '../lint.js';
+
+registerManyFindingsRule();
 
 // A prose line longer than the `recheck/line-length` limit of 80 characters.
 const LONG_LINE = 'word '.repeat(30).trim();
@@ -514,6 +517,25 @@ describe('runLint with embedded inputs', () => {
     expect(result.apiDescriptionCount).toBe(1);
     expect(result.scannedFileCount).toBe(1);
     expect(result.scannedDescriptionFileCount).toBe(1);
+  });
+
+  it('reports every finding of an API description with 130,000 findings', async () => {
+    const dir = await makeTempDir();
+    const config = await resolveConfig(dir, {
+      rules: {
+        'local/many': {
+          severity: 'error',
+          message: 'Many.',
+          assertions: { 'test-many-findings': {} },
+        },
+      },
+    });
+    const result = completed(
+      await runLint([], config, {
+        embeddedInputs: [embedded(path.join(dir, 'openapi.yaml'), 'Fine.\n')],
+      })
+    );
+    expect(result.problems).toHaveLength(130_000);
   });
 
   it('lints embedded inputs with no Markdown roots', async () => {

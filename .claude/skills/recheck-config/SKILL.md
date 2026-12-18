@@ -58,7 +58,7 @@ Rules of the shape:
    npx @redocly/cli check-config
    ```
 
-   The `recheck` command reports configuration errors before it lints anything, and `check-config` validates the block's shape.
+   The `recheck` command reports configuration errors before it lints anything and exits with code 2, and `check-config` validates the block's shape.
 
 2. Add prose presets deliberately, not wholesale.
    `recheck/prose` is a small starter at `warn`.

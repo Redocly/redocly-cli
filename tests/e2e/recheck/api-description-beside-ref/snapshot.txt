@@ -7,7 +7,7 @@ line-length               ./tests/e2e/recheck/api-description-beside-ref/openapi
 
    3 error(s)
 
-🏃 Running recheck on: ., 7 API description(s)
+🏃 Running recheck on: ., 7 description(s) in 1 API description(s)
 
 🔧 Running 53 rule(s)...
    Found 0 markdown file(s)

@@ -39,6 +39,8 @@ interface WalkedApi {
 
 export interface EmbeddedInputs {
   inputs: EmbeddedInput[];
+  // The local API descriptions that the run read.
+  walkedApiCount: number;
   failureCount: number;
   apiFiles: string[];
   unreadableFiles: string[];
@@ -159,6 +161,7 @@ export async function collectEmbeddedInputs(
   const seen = new Set<string>();
   const apiFiles = new Set<string>();
   const failedFiles = new Set<string>();
+  let walkedApiCount = 0;
   let failureCount = 0;
   let remoteSkipped = 0;
   for (const apiPath of apiPaths) {
@@ -185,6 +188,7 @@ export async function collectEmbeddedInputs(
       continue;
     }
 
+    walkedApiCount++;
     for (const message of walked.unresolvedPointers) {
       logger.warn(`${message}\n`);
     }
@@ -217,5 +221,5 @@ export async function collectEmbeddedInputs(
   for (const file of failedFiles) {
     if (!apiFiles.has(file)) unreadableFiles.push(file);
   }
-  return { inputs, failureCount, apiFiles: [...apiFiles], unreadableFiles };
+  return { inputs, walkedApiCount, failureCount, apiFiles: [...apiFiles], unreadableFiles };
 }

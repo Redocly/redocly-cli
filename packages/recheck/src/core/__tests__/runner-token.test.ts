@@ -244,6 +244,28 @@ describe('runner token-rule dispatch', () => {
     });
     const { problems } = await runRules([{ path: 'a.md', content: '# H\n' }], [crashing]);
     expect(problems[0].ruleName).toBe('recheck/internal-error');
+    expect(problems[0].severity).toBe('error');
     expect(problems[0].message).toContain('boom');
   });
+
+  it(
+    'reports and fixes every finding in a file with 130,000 trailing-space lines',
+    { timeout: 60_000 },
+    async () => {
+      const trailingSpaces = rule({
+        name: 'recheck/no-trailing-spaces',
+        shortName: 'no-trailing-spaces',
+        assertions: { 'no-trailing-spaces': {} },
+      });
+      const { problems, fixes, fixedFiles } = await runRules(
+        [{ path: 'a.md', content: 'word   \n'.repeat(130_000) }],
+        [trailingSpaces],
+        { fix: true }
+      );
+      expect(problems).toHaveLength(130_000);
+      expect(problems[0].ruleName).toBe('recheck/no-trailing-spaces');
+      expect(fixes).toHaveLength(130_000);
+      expect(fixedFiles.get('a.md')).toBe('word\n'.repeat(130_000));
+    }
+  );
 });

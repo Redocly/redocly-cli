@@ -2,7 +2,7 @@
 🎉 No issues found!
 
 Could not read API description ./tests/e2e/recheck/shared-file-keeps-baseline/shop.yaml: Could not resolve $ref ./missing.yaml#/Pet from ./tests/e2e/recheck/shared-file-keeps-baseline/shop.yaml: ENOENT: no such file or directory './tests/e2e/recheck/shared-file-keeps-baseline/missing.yaml'
-🏃 Running recheck on: ., 2 API description(s)
+🏃 Running recheck on: ., 2 description(s) in 1 API description(s)
 
 🔧 Running 53 rule(s)...
    Found 0 markdown file(s)

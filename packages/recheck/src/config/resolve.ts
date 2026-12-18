@@ -56,16 +56,34 @@ function toEngineConfig(block: Record<string, unknown>): Record<string, unknown>
   return engineConfig;
 }
 
+// Merges one rule object of `apiDescriptions.rules` on top of the rule entry. The object
+// sets its own fields and merges `assertions` by id, as a rule entry merges on a preset rule.
+function mergeRuleOverride(
+  entry: unknown,
+  override: Record<string, unknown>
+): Record<string, unknown> {
+  if (!isPlainObject(entry)) return override;
+  const merged: Record<string, unknown> = { ...entry, ...override };
+  if (isPlainObject(entry.assertions) && isPlainObject(override.assertions)) {
+    merged.assertions = { ...entry.assertions, ...override.assertions };
+  }
+  return merged;
+}
+
 // Applies `apiDescriptions.rules` on top of the effective rules. A severity
-// string sets the severity; an object merges its fields. Every key must name
-// a rule that is in effect.
-function applyDescriptionOverrides(
+// string sets the severity; an object merges its fields, and the merged rule
+// gets the checks of a page rule. Every key must name a rule that is in effect.
+async function applyDescriptionOverrides(
   rules: NormalizedRule[],
-  overrides: unknown
-): { rules: NormalizedRule[]; errors: ValidationError[] } {
+  overrides: unknown,
+  // The config of the page rules in the engine shape, and the options of its validation.
+  engineConfig: Record<string, unknown>,
+  options: { configDir: string; warn: (message: string) => void }
+): Promise<{ rules: NormalizedRule[]; errors: ValidationError[] }> {
   if (!isPlainObject(overrides)) return { rules, errors: [] };
   const errors: ValidationError[] = [];
   const byName = new Map(rules.map((rule) => [rule.name, rule]));
+  const mergedEntries: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(overrides)) {
     const path = `recheck.apiDescriptions.rules.${name}`;
     const rule = byName.get(name);
@@ -94,14 +112,31 @@ function applyDescriptionOverrides(
       }
       continue;
     }
-    byName.set(name, { ...rule, ...(value as Partial<NormalizedRule>) });
+    mergedEntries[name] = mergeRuleOverride(engineConfig[name], value);
+  }
+  if (errors.length > 0 || Object.keys(mergedEntries).length === 0) {
+    return { rules: [...byName.values()], errors };
+  }
+
+  // The global `excludes` go with the merged rules, as they go with the page rules. The first
+  // validation checked the `markdoc` setting, and `markdoc: true` keeps this one from a
+  // second warning about it.
+  const validation = await validate(
+    { excludes: engineConfig.excludes, markdoc: true, ...mergedEntries },
+    options
+  );
+  for (const error of validation.errors) {
+    errors.push({ ...error, path: toBlockPath(error.path, 'recheck.apiDescriptions.rules') });
+  }
+  for (const rule of validation.rules) {
+    byName.set(rule.name, rule);
   }
   return { rules: [...byName.values()], errors };
 }
 
 // The engine validates the flat shape (rule keys at the top level). The block
 // nests them under `rules`, so the reported path must say where the user wrote it.
-function toBlockPath(enginePath: string | undefined): string {
+function toBlockPath(enginePath: string | undefined, rulesPath = 'recheck.rules'): string {
   if (!enginePath || enginePath === '/') return 'recheck';
   // Schema errors give a JSON pointer.
   // The engine's own checks give `<rule key>.<option>`.
@@ -113,7 +148,7 @@ function toBlockPath(enginePath: string | undefined): string {
     : [enginePath];
   return ENGINE_SETTINGS.has(segments[0])
     ? `recheck.${segments.join('.')}`
-    : `recheck.rules.${segments.join('.')}`;
+    : `${rulesPath}.${segments.join('.')}`;
 }
 
 export async function resolveRecheckConfig(input: RecheckBlockInput): Promise<ResolveResult> {
@@ -179,10 +214,16 @@ export async function resolveRecheckConfig(input: RecheckBlockInput): Promise<Re
     }
     if (errors.length > 0) return { success: false, errors };
   }
-  const validation = await validate(toEngineConfig(block), {
-    configDir: input.configDir,
-    warn: input.warn,
-  });
+  // The description rules are validated in a second call, so a warning can come two times.
+  const warnedMessages = new Set<string>();
+  const warnOnce = (message: string) => {
+    if (warnedMessages.has(message)) return;
+    warnedMessages.add(message);
+    input.warn?.(message);
+  };
+  const engineConfig = toEngineConfig(block);
+  const validationOptions = { configDir: input.configDir, warn: warnOnce };
+  const validation = await validate(engineConfig, validationOptions);
   if (!validation.isValid) {
     return {
       success: false,
@@ -190,7 +231,12 @@ export async function resolveRecheckConfig(input: RecheckBlockInput): Promise<Re
     };
   }
   const apiDescriptions = isPlainObject(block.apiDescriptions) ? block.apiDescriptions : undefined;
-  const overrides = applyDescriptionOverrides(validation.rules, apiDescriptions?.rules);
+  const overrides = await applyDescriptionOverrides(
+    validation.rules,
+    apiDescriptions?.rules,
+    engineConfig,
+    validationOptions
+  );
   if (overrides.errors.length > 0) {
     return { success: false, errors: overrides.errors };
   }

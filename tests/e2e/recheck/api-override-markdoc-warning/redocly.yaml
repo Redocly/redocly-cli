@@ -1,0 +1,7 @@
+extends:
+  - recheck/markdoc
+recheck:
+  apiDescriptions:
+    rules:
+      recheck/markdoc-syntax:
+        severity: warn
