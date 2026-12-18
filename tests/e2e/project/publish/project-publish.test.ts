@@ -332,6 +332,46 @@ describe('project publish', () => {
     expect(requests).toEqual([]);
   });
 
+  test('names the version of an API description that it does not support', async () => {
+    writeFiles(workspace, { 'openapi.yaml': 'openapi: 4.0.0\ninfo:\n  title: Cafe\n' });
+
+    const output = await runCli([
+      'project',
+      'publish',
+      'openapi.yaml',
+      '--project',
+      'acme/docs',
+      '--prod',
+    ]);
+
+    expect(output).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
+  test('refuses an Overlay', async () => {
+    writeFiles(workspace, {
+      'overlay.yaml': outdent`
+        overlay: 1.0.0
+        info:
+          title: Cafe overlay
+          version: 1.0.0
+        actions: []
+      `,
+    });
+
+    const output = await runCli([
+      'project',
+      'publish',
+      'overlay.yaml',
+      '--project',
+      'acme/docs',
+      '--prod',
+    ]);
+
+    expect(output).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
   test('with --wait, gives the build errors of a failed build', async () => {
     writeFiles(workspace, { 'index.md': '# Cafe\n' });
     polledPublish = publish({

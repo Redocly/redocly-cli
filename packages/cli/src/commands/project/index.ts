@@ -7,8 +7,14 @@ import {
 } from '@redocly/platform-integration';
 
 import type { CommandArgs } from '../../wrapper.js';
-import { invalidProjectMessage, parseProject } from './publish-common.js';
-import { asHandledError, getCredentialHelperConfig, notLoggedInMessage, runGit } from './utils.js';
+import {
+  asHandledError,
+  getCredentialHelperConfig,
+  invalidProjectMessage,
+  notLoggedInMessage,
+  parseProject,
+  runGit,
+} from './utils.js';
 
 export type ProjectCloneArgv = {
   project: string;

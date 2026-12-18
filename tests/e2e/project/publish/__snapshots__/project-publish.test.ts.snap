@@ -39,6 +39,13 @@ components:
 }
 `;
 
+exports[`project publish > names the version of an API description that it does not support 1`] = `
+"
+openapi.yaml does not bundle: Unsupported OpenAPI version: 4.0.0
+
+Exit code: 1"
+`;
+
 exports[`project publish > prints each problem of an API description that does not bundle 1`] = `
 "{"ok":false,"error":{"code":"BUNDLE_FAILED","message":"openapi.yaml does not bundle: 2 errors, printed above with their locations."}}
 
@@ -86,6 +93,13 @@ Exit code: 1"
 exports[`project publish > refuses a file that is not an API description 1`] = `
 "
 index.md is not an OpenAPI, AsyncAPI or Arazzo description. To publish a docs folder, give the path of the folder.
+
+Exit code: 1"
+`;
+
+exports[`project publish > refuses an Overlay 1`] = `
+"
+overlay.yaml is an Overlay, not an OpenAPI, AsyncAPI or Arazzo description.
 
 Exit code: 1"
 `;

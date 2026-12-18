@@ -5,6 +5,7 @@ import {
   detectSpec,
   formatProblems,
   getTotals,
+  isPlainObject,
   logger,
   pluralize,
   type Config,
@@ -40,9 +41,7 @@ import {
   failure,
   findRepositoryRoot,
   formatBuildError,
-  invalidProjectMessage,
   loginRequired,
-  parseProject,
   projectField,
   readMode,
   resolveInput,
@@ -51,6 +50,7 @@ import {
   type OutputError,
   type ProjectField,
 } from './publish-common.js';
+import { invalidProjectMessage, parseProject } from './utils.js';
 
 export type ProjectPublishArgv = {
   path?: string;
@@ -238,8 +238,17 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
     return bundleFailure(document.message);
   }
   try {
-    detectSpec(document.parsed);
-  } catch {
+    if (detectSpec(document.parsed) === 'overlay1') {
+      return failure(
+        'BUNDLE_FAILED',
+        `${formatPath(api.path)} is an Overlay, not an OpenAPI, AsyncAPI or Arazzo description.`
+      );
+    }
+  } catch (error) {
+    // The other errors of `detectSpec` name the version that it does not support.
+    if (error.message !== 'Unsupported specification' && isPlainObject(document.parsed)) {
+      return bundleFailure(error.message);
+    }
     return failure(
       'BUNDLE_FAILED',
       `${formatPath(api.path)} is not an OpenAPI, AsyncAPI or Arazzo description. To publish a docs folder, give the path of the folder.`

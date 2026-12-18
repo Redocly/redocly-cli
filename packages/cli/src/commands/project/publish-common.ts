@@ -77,20 +77,6 @@ export function failure(code: ErrorCode, message: string, humanAction?: HumanAct
   return { ok: false, error: { code, message }, humanAction };
 }
 
-// `<organization>/<project>`, as `project clone` takes it; undefined for any other value.
-export function parseProject(value: string) {
-  const [organization, project, ...rest] = value.split('/');
-  if (!organization || !project || rest.length > 0) {
-    return undefined;
-  }
-
-  return { organization, project };
-}
-
-export function invalidProjectMessage(value: string) {
-  return `Specify the project as \`<organization>/<project>\`, for example \`acme/developer-portal\`. Got: \`${value}\`.`;
-}
-
 // Undefined when the path does not exist.
 export function resolveInput(inputPath: string, config: Config): PublishInput | undefined {
   if (config.resolvedConfig.apis?.[inputPath]) {

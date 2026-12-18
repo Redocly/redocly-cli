@@ -14,8 +14,6 @@ import {
   apiFailure,
   failure,
   formatBuildError,
-  invalidProjectMessage,
-  parseProject,
   projectField,
   readMode,
   resolveInput,
@@ -23,6 +21,7 @@ import {
   type ProjectField,
   type PublishInput,
 } from './publish-common.js';
+import { invalidProjectMessage, parseProject } from './utils.js';
 
 export type ProjectStatusArgv = {
   path?: string;
