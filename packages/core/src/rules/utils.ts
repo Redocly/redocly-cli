@@ -3,7 +3,6 @@ import { distance as levenshtein } from 'fastest-levenshtein';
 
 import { isMappingRef, isRef, Location } from '../ref-utils.js';
 import type { ResolvedRefChainHop } from '../resolve.js';
-import { SECURITY_SCHEME_TYPES } from '../types/oas3_1.js';
 import type { Parameter, SourceDescription, Step, Workflow } from '../typings/arazzo.js';
 import type { Async2Operation, Async2OperationTrait } from '../typings/asyncapi2.js';
 import type { Async3Operation, Async3OperationTrait } from '../typings/asyncapi3.js';
@@ -158,9 +157,7 @@ export function resolveSecuritySchemeUri(
   if (specVersion !== 'oas3_2' || !isMappingRef(name)) return undefined;
 
   const { node, location } = resolve<Oas3SecurityScheme>({ $ref: name });
-  if (!location || !isPlainObject(node) || !SECURITY_SCHEME_TYPES.includes(node.type)) {
-    return undefined;
-  }
+  if (!location || !isPlainObject(node)) return undefined;
   return { node, location };
 }
 

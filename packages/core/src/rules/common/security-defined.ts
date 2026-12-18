@@ -1,5 +1,6 @@
 import { COMPONENT_NAME_CHARS } from '../../oas-types.js';
 import { isMappingRef, type Location } from '../../ref-utils.js';
+import { SECURITY_SCHEME_TYPES } from '../../types/oas3_1.js';
 import type {
   Oas3Definition,
   Oas3_1Definition,
@@ -81,7 +82,8 @@ export const SecurityDefined: Oas3Rule | Oas2Rule = (opts: {
     },
     SecurityRequirement(requirements, ctx) {
       for (const requirement of Object.keys(requirements)) {
-        if (resolveSecuritySchemeUri(requirement, ctx)) continue;
+        const schemeByUri = resolveSecuritySchemeUri(requirement, ctx);
+        if (schemeByUri && SECURITY_SCHEME_TYPES.includes(schemeByUri.node.type)) continue;
         const authScheme = referencedSchemes.get(requirement);
         const requirementLocation = ctx.location.child([requirement]);
         if (!authScheme) {
