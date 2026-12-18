@@ -273,6 +273,8 @@ apis:
         - '@acme/openapi-valibot' # published package
 ```
 
+The command looks for a package in the `node_modules` folder of the project first.
+
 Or register a generator **inline** with the programmatic API and select it by name:
 
 ```ts
