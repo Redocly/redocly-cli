@@ -75,7 +75,8 @@ function tryCreateLock(lockPath: string, owner: string): LockState {
     writeFileSync(lockPath, owner, { flag: 'wx' });
     return 'locked';
   } catch (error) {
-    if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) {
+    const lockExists = error instanceof Error && 'code' in error && error.code === 'EEXIST';
+    if (!lockExists) {
       return 'unavailable';
     }
   }

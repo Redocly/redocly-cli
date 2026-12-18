@@ -11,6 +11,21 @@ function foreignModuleError(moduleName: string): NotSupportedError {
   );
 }
 
+function parseSetup(source: string) {
+  try {
+    return parse(source, {
+      sourceType: 'module',
+      plugins: ['typescript', 'decorators', 'decoratorAutoAccessors'],
+      // Without it `export default (a, b)` loses its parentheses.
+      createParenthesizedExpressions: true,
+    }).program.body;
+  } catch (error) {
+    throw new NotSupportedError(
+      `The --setup file is not valid TypeScript: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+}
+
 /**
  * Transform a publisher `--setup` module into the neutral **setup expression** the emitter splices
  * into a client as `const __redoclySetup = <expr>` — merged into the client's config via
@@ -29,27 +44,13 @@ export function bakeSetup(source: string): string {
   const textOf = (node: { start?: number | null; end?: number | null }) =>
     source.slice(node.start!, node.end!);
 
-  let statements;
-  try {
-    statements = parse(source, {
-      sourceType: 'module',
-      plugins: ['typescript'],
-      // Without it `export default (a, b)` loses its parentheses.
-      createParenthesizedExpressions: true,
-    }).program.body;
-  } catch (error) {
-    throw new NotSupportedError(
-      `The --setup file is not valid TypeScript: ${error instanceof Error ? error.message : String(error)}`
-    );
-  }
-
   const kept: string[] = [];
   let argText: string | undefined;
   // The local name `defineClientSetup` is imported as (it may be aliased:
   // `import { defineClientSetup as setup }`), so the unwrapping below matches the right callee.
   let defineClientSetupLocal = 'defineClientSetup';
 
-  for (const statement of statements) {
+  for (const statement of parseSetup(source)) {
     if (statement.type === 'ImportDeclaration') {
       if (statement.source.value !== SETUP_IMPORT) throw foreignModuleError(statement.source.value);
       for (const specifier of statement.specifiers) {
@@ -78,7 +79,18 @@ export function bakeSetup(source: string): string {
       if (statement.source) throw foreignModuleError(statement.source.value);
       // `export` is invalid inside the IIFE the helpers are wrapped in — keep the declaration only.
       // A local `export { … }` list has no declaration: the declarations themselves are kept.
-      if (statement.declaration) kept.push(textOf(statement.declaration));
+      const declaration = statement.declaration;
+      if (declaration?.type === 'ClassDeclaration' && declaration.start === statement.start) {
+        // `@decorator export class`: the class starts at its decorators, so `export` is inside
+        // it, after the last decorator. A class without decorators starts after `export`.
+        const lastDecorator = declaration.decorators!.at(-1)!;
+        kept.push(
+          textOf({ start: declaration.start, end: lastDecorator.end }) +
+            textOf({ start: lastDecorator.end, end: declaration.end }).replace(/^\s*export\b/, '')
+        );
+      } else if (declaration) {
+        kept.push(textOf(declaration));
+      }
       continue;
     }
     kept.push(textOf(statement));

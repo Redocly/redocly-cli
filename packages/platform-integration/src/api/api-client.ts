@@ -77,9 +77,8 @@ export class PlatformApiClient implements BaseApiClient {
           continue;
         }
 
-        let errorMessage = `Failed to fetch. Caused by ${
-          reason instanceof Error ? reason.message || reason.name : String(reason)
-        }.`;
+        const cause = reason instanceof Error ? reason.message || reason.name : String(reason);
+        let errorMessage = `Failed to fetch. Caused by ${cause}.`;
 
         if (typeof code === 'string') {
           errorMessage += ` Code: ${code}`;

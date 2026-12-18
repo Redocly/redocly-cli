@@ -28,6 +28,15 @@ describe('bakeSetup', () => {
     );
   });
 
+  it('keeps a helper class with decorators', () => {
+    const out = bakeSetup(
+      `function log(value: unknown) { return value; }
+       @log export class Counter { @log accessor count = 0; }
+       export default { config: { headers: { 'X-Count': String(new Counter().count) } } };`
+    );
+    expect(out).toContain('@log class Counter { @log accessor count = 0; }');
+  });
+
   it('rejects a setup file that is not valid TypeScript', () => {
     expect(() => bakeSetup(`export default {`)).toThrow(/not valid TypeScript: .*\(1:16\)/);
   });
