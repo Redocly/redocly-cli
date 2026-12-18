@@ -260,6 +260,15 @@ mockServer:
   $ref: ./mockserver.yaml
 ```
 
+File paths in a referenced file are relative to that file.
+This covers the paths that Redocly CLI reads, such as the `root` and `output` of an API.
+The options of decorators and preprocessors and the paths to custom generators are an exception: they stay relative to the root `redocly.yaml`.
+Glob patterns, the paths that are relative to the working directory and the paths in a file referenced by URL stay as written.
+A value that starts with `/` or with `{{`, such as an environment variable, also stays as written.
+
+Redocly projects read more file paths from `redocly.yaml`, such as the pages of the navigation, the logo and the favicon.
+The [configuration options of Redocly projects](https://redocly.com/docs/realm/config#paths-in-a-referenced-file) describe how those paths are resolved.
+
 {% admonition type="info" %}
 When using the `push` command with a config file that includes `$ref`s, all referenced files are explicitly uploaded using the `--files` option.
 {% /admonition %}

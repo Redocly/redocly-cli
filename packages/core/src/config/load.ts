@@ -94,7 +94,7 @@ export async function loadConfig(
     throw rawConfigDocument;
   }
 
-  const { resolvedConfig, resolvedRefMap, plugins } = await resolveConfig({
+  const { resolvedConfig, resolvedRefMap, plugins, filesWithRewrittenPaths } = await resolveConfig({
     rawConfigDocument: rawConfigDocument ? cloneConfigDocument(rawConfigDocument) : undefined,
     customExtends,
     configPath,
@@ -109,6 +109,7 @@ export async function loadConfig(
     configPath,
     document: rawConfigDocument,
     resolvedRefMap: resolvedRefMap,
+    filesWithRewrittenPaths,
     plugins,
     ignore,
   });
@@ -146,7 +147,7 @@ export async function createConfig(
     rawConfigDocument.parsed = config;
   }
 
-  const { resolvedConfig, resolvedRefMap, plugins } = await resolveConfig({
+  const { resolvedConfig, resolvedRefMap, plugins, filesWithRewrittenPaths } = await resolveConfig({
     rawConfigDocument: cloneConfigDocument(rawConfigDocument),
     configPath,
     externalRefResolver,
@@ -157,6 +158,7 @@ export async function createConfig(
     configPath,
     document: rawConfigDocument,
     resolvedRefMap,
+    filesWithRewrittenPaths,
     plugins,
     ignore,
   });
