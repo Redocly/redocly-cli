@@ -142,6 +142,7 @@ describe('checkSchema', () => {
       logger,
     },
     $sourceDescriptions: { cats: { openapi: '3.1.0' } },
+    secretsSet: new Set<string>(),
   } as unknown as TestContext;
 
   it('should check expectation from test case description', () => {
@@ -292,6 +293,50 @@ describe('checkSchema', () => {
 
     return result.find(({ name }) => name === CHECKS.SCHEMA_CHECK);
   }
+
+  it('should mask a long secret in the code frame before its line is cut', () => {
+    const token = `eyJhbGciOiJIUzI1NiJ9.${'a'.repeat(200)}`;
+    const result = checkSchema({
+      stepCallCtx: {
+        $response: {
+          body: { token, status: 401 },
+          statusCode: 200,
+          header: { 'content-type': 'application/json' },
+          contentType: 'application/json',
+        },
+      } as unknown as StepCallContext,
+      descriptionOperation: {
+        descriptionName: 'cats',
+        responses: {
+          '200': {
+            description: 'Successful operation.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: { token: { type: 'string' }, status: { type: 'string' } },
+                },
+              },
+            },
+          },
+        },
+      },
+      ctx: { ...ctx, secretsSet: new Set([token]) },
+    });
+
+    const schemaCheck = result.find(({ name }) => name === CHECKS.SCHEMA_CHECK);
+    expect(cleanColors(schemaCheck?.message ?? '')).toMatchInlineSnapshot(`
+      "
+      TYPE must be string
+
+      1 | {
+      2 |   "token": "********",
+      3 |   "status": 401
+        |             ^^^
+      4 | }
+      "
+    `);
+  });
 
   it('should check a response against a recursive schema', () => {
     // A dereferenced `$ref` is a copy of its target, so the copy shares `properties` with the target.
