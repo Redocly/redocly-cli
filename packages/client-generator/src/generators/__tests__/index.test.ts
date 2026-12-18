@@ -23,15 +23,11 @@ describe('validateGenerators', () => {
     expect(() => validateGenerators(['typescript'], {})).not.toThrow();
   });
 
-  it('accepts zod alone — it requires nothing', () => {
-    expect(() => validateGenerators(['zod'], {})).not.toThrow();
-  });
-
   it('accepts sdk + tanstack-query with the default error-mode', () => {
     expect(() => validateGenerators(['typescript', 'tanstack-query'], {})).not.toThrow();
   });
 
-  it.each(['tanstack-query', 'transformers', 'swr', 'mock'] as const)(
+  it.each(['zod', 'tanstack-query', 'transformers', 'swr', 'mock'] as const)(
     'rejects %s without typescript, naming the fix',
     (generator) => {
       expect(() => validateGenerators([generator], {})).toThrow(
@@ -138,7 +134,7 @@ describe('validateGenerators', () => {
 
   it('reports `telemetry` when no selected generator writes a telemetry module', async () => {
     const { findings } = await collectFindings(() =>
-      validateGenerators(['zod'], { telemetry: 'on' })
+      validateGenerators(['java'], { telemetry: 'on' })
     );
 
     expect(findings).toMatchInlineSnapshot(`

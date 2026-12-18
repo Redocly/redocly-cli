@@ -39,6 +39,8 @@ Some generators need specific options:
 
 - `cli`, `go`, `php`, and `java` work only with `--error-mode throw` (the default).
 - `transformers` works only with `--date-type Date`.
+- `zod` imports the types of the TypeScript client, so the command also selects `typescript` and writes the client.
+  With `--date-type Date`, the zod schemas parse dates as strings, but `z.infer` gives `Date` for a date in a referenced schema.
 
 For sample output, see the [`zod`](https://github.com/Redocly/redocly-cli/tree/main/packages/client-generator/examples/zod), [`tanstack-query`](https://github.com/Redocly/redocly-cli/tree/main/packages/client-generator/examples/tanstack-query), and [`mock`](https://github.com/Redocly/redocly-cli/tree/main/packages/client-generator/examples/mock) examples.
 
