@@ -99,6 +99,11 @@ security:
   - './security.yaml#/components/securitySchemes/JWT': []
 ```
 
+The undefined-scheme check is also available on its own as [spec-no-undefined-security-schemes](./spec-no-undefined-security-schemes.md).
+The `spec` ruleset enables that rule and disables `security-defined` for OpenAPI 3.x.
+The `recommended` rulesets keep `security-defined` enabled and disable the standalone check.
+This makes `security-defined` report an undefined scheme only once.
+
 ## Related rules
 
 - [configurable rules](../configurable-rules.md)
