@@ -430,9 +430,8 @@ export class ApiFetcher implements IFetcher {
       throw new Error('Failed to fetch, no result received');
     }
 
-    const [responseContentType] = fetchResult.headers.get('content-type')?.split(';') || [
-      'application/json',
-    ];
+    const contentTypeHeader = fetchResult.headers.get('content-type');
+    const [responseContentType] = contentTypeHeader?.split(';') || ['application/json'];
 
     if (isBinaryContentType(responseContentType)) {
       responseBody = await fetchResult.arrayBuffer();
@@ -448,7 +447,7 @@ export class ApiFetcher implements IFetcher {
       : {};
     const responseSchema = getResponseSchema({
       statusCode: fetchResult.status,
-      contentType: responseContentType,
+      contentType: contentTypeHeader ?? responseContentType,
       descriptionResponses: openapiOperation?.responses,
     });
 

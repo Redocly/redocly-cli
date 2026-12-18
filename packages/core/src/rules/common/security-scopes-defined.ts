@@ -3,7 +3,7 @@ import type { Oas3SecurityScheme, Referenced } from '../../typings/openapi.js';
 import type { Oas2SecurityScheme } from '../../typings/swagger.js';
 import type { Oas2Rule, Oas3Rule } from '../../visitors.js';
 import type { ResolveFn, UserContext } from '../../walk.js';
-import { getSuggest } from '../utils.js';
+import { getSuggest, resolveSecuritySchemeUri } from '../utils.js';
 
 // AsyncAPI 2 OAuth2 schemes share the `flows.*.scopes` shape with OAS3.
 type SecurityScheme = Oas2SecurityScheme | Oas3SecurityScheme;
@@ -36,14 +36,33 @@ function getDefinedScopes(
 }
 
 export const SecurityScopesDefined: Oas3Rule | Oas2Rule = (opts: { requireScopes?: boolean }) => {
-  const definedSchemes = new Map<string, { type: string; definedScopes: string[] }>();
-  const usedScopes: Array<{ schemeName: string; scopes: string[]; location: Location }> = [];
+  type DefinedScheme = { type: string; definedScopes: string[] };
+  const definedSchemes = new Map<string, DefinedScheme>();
+  const usedScopes: Array<{
+    schemeName: string;
+    scopes: string[];
+    location: Location;
+    schemeByUri?: DefinedScheme;
+  }> = [];
+
+  function getDefinedScheme(
+    scheme: SecurityScheme,
+    resolve: ResolveFn,
+    schemeLocation: Location
+  ): DefinedScheme {
+    return {
+      type: scheme.type,
+      definedScopes:
+        scheme.type === 'oauth2' ? getDefinedScopes(scheme, resolve, schemeLocation) : [],
+    };
+  }
 
   return {
     Root: {
       leave(_root: unknown, { report }: UserContext) {
-        for (const { schemeName, scopes, location } of usedScopes) {
-          const scheme = definedSchemes.get(schemeName);
+        for (const { schemeName, scopes, location, schemeByUri } of usedScopes) {
+          // a name that is identical to a component name is the component name
+          const scheme = definedSchemes.get(schemeName) ?? schemeByUri;
 
           // Undefined schemes are reported by `security-defined`;
           // other scheme types don't declare scopes that can be checked statically.
@@ -73,20 +92,17 @@ export const SecurityScopesDefined: Oas3Rule | Oas2Rule = (opts: { requireScopes
       },
     },
     SecurityScheme(scheme: SecurityScheme, { key, resolve, location }: UserContext) {
-      definedSchemes.set(key.toString(), {
-        type: scheme.type,
-        definedScopes: scheme.type === 'oauth2' ? getDefinedScopes(scheme, resolve, location) : [],
-      });
+      definedSchemes.set(key.toString(), getDefinedScheme(scheme, resolve, location));
     },
-    SecurityRequirement(
-      requirement: Record<string, string[] | undefined>,
-      { location }: UserContext
-    ) {
+    SecurityRequirement(requirement: Record<string, string[] | undefined>, ctx: UserContext) {
       for (const [schemeName, scopes] of Object.entries(requirement)) {
+        const schemeByUri = resolveSecuritySchemeUri(schemeName, ctx);
         usedScopes.push({
           schemeName,
           scopes: scopes || [],
-          location: location.child([schemeName]),
+          location: ctx.location.child([schemeName]),
+          schemeByUri:
+            schemeByUri && getDefinedScheme(schemeByUri.node, ctx.resolve, schemeByUri.location),
         });
       }
     },
