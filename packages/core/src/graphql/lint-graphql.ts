@@ -80,10 +80,17 @@ function runGraphqlRules(opts: {
 }): NormalizedProblem[] {
   const { ast, source, config, rules } = opts;
   const problems: NormalizedProblem[] = [];
-  const schemaErrors = getSchemaErrors(ast);
 
   const astVisitors = rules.map(({ ruleId, severity, message, visitor }) =>
-    toAstVisitor(visitor, { ruleId, severity, message, source, config, schemaErrors, problems })
+    toAstVisitor(visitor, {
+      ruleId,
+      severity,
+      message,
+      source,
+      config,
+      getSchemaErrors: () => getSchemaErrors(ast),
+      problems,
+    })
   );
 
   if (astVisitors.length > 0) {
