@@ -214,6 +214,77 @@ describe('ApiFetcher', () => {
       );
     });
 
+    it('should repeat the name of an array field in a form-urlencoded request body', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi.fn(
+        async () => new Response('{}', { headers: { 'content-type': 'application/json' } })
+      );
+      const ctx = {
+        options: { logger, fetch, maxFetchTimeout: 1000 },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as any;
+      const requestData = {
+        serverUrl: { url: 'https://api.example.com' },
+        path: '/orders',
+        method: 'post' as OperationMethod,
+        parameters: [
+          {
+            in: 'header' as const,
+            name: 'content-type',
+            value: 'application/x-www-form-urlencoded; charset=utf-8',
+          },
+        ],
+        requestBody: { tag: ['a', 'b'], filter: { size: 'large' }, limit: 1 },
+      };
+
+      await apiFetcher.fetchResult({ ctx, step: {} as any, requestData, workflowId: 'test' });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.example.com/orders',
+        expect.objectContaining({
+          body: 'tag=a&tag=b&filter=%7B%22size%22%3A%22large%22%7D&limit=1',
+        })
+      );
+    });
+
+    it('should send a JSON request body when the content type has parameters', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi.fn(
+        async () => new Response('{}', { headers: { 'content-type': 'application/json' } })
+      );
+      const ctx = {
+        options: { logger, fetch, maxFetchTimeout: 1000 },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as unknown as TestContext;
+      const requestData = {
+        serverUrl: { url: 'https://api.cafe.redocly.com' },
+        path: '/orders',
+        method: 'post' as OperationMethod,
+        parameters: [
+          {
+            in: 'header' as const,
+            name: 'content-type',
+            value: 'application/json; charset=utf-8',
+          },
+        ],
+        requestBody: { customerName: 'Mary Ann' },
+      };
+
+      await apiFetcher.fetchResult({ ctx, step: {} as Step, requestData, workflowId: 'test' });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.cafe.redocly.com/orders',
+        expect.objectContaining({
+          headers: expect.objectContaining({ 'content-type': 'application/json; charset=utf-8' }),
+          body: '{"customerName":"Mary Ann"}',
+        })
+      );
+    });
+
     it('should resolve path parameters in the host of the response verbose logs', async () => {
       const apiFetcher = new ApiFetcher({});
       const ctx = {

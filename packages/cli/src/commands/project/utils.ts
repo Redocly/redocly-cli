@@ -10,6 +10,20 @@ export function notLoggedInMessage(platformUrl: string): string {
   return `You are not logged in to ${platformUrl}. Run \`redocly login --residency ${platformUrl}\` or set the REDOCLY_AUTHORIZATION environment variable.`;
 }
 
+// `<organization>/<project>`, as `project clone` takes it; undefined for any other value.
+export function parseProject(value: string) {
+  const [organization, project, ...rest] = value.split('/');
+  if (!organization || !project || rest.length > 0) {
+    return undefined;
+  }
+
+  return { organization, project };
+}
+
+export function invalidProjectMessage(value: string) {
+  return `Specify the project as \`<organization>/<project>\`, for example \`acme/developer-portal\`. Got: \`${value}\`.`;
+}
+
 // Git config entries that make `redocly project git-credentials` the only credential helper
 // for the Redocly platform host. The empty entry clears the helpers configured for all hosts.
 export function getCredentialHelperConfig(platformUrl: string, version: string): string[] {
