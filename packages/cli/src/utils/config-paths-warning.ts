@@ -3,7 +3,7 @@ import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export function warnAboutConfigPaths({ filesWithRewrittenPaths }: Config) {
-  if (!filesWithRewrittenPaths.size) {
+  if (process.env.REDOCLY_SUPPRESS_NOTIFICATIONS === 'true' || !filesWithRewrittenPaths.size) {
     return;
   }
   const files = [...filesWithRewrittenPaths].map((ref) =>
