@@ -1,3 +1,9 @@
+---
+seo:
+  title: score command in Redocly CLI v2
+  description: Analyze an OpenAPI description with the Redocly CLI v2 score command to measure Agent Readiness, inspect hotspots, and rank edits.
+---
+
 # `score`
 
 ## Introduction
