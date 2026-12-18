@@ -2,6 +2,7 @@ import { isAbsoluteUrl, type Config } from '@redocly/openapi-core';
 import {
   parseProjectGitUrl,
   PlatformApiError,
+  RedoclyOAuthClient,
   type BuildErrorResponse,
   type PlatformConnectionError,
   type PlatformCredentials,
@@ -160,6 +161,28 @@ export function apiFailure(
       retryAfterSeconds,
     },
   };
+}
+
+// The API key from `REDOCLY_AUTHORIZATION`, otherwise the `redocly login` session; undefined when
+// there is no usable session, `SERVICE_UNAVAILABLE` when the platform cannot be reached to check it.
+export async function readCredentials(
+  platformUrl: string,
+  version: string
+): Promise<PlatformCredentials | Failure | undefined> {
+  const apiKey = process.env.REDOCLY_AUTHORIZATION;
+  if (apiKey) {
+    return { apiKey };
+  }
+
+  const authState = await new RedoclyOAuthClient(version).getAuthState(platformUrl);
+  if (authState.status === 'offline') {
+    return failure(
+      'SERVICE_UNAVAILABLE',
+      `${platformUrl} cannot be reached to check your login. Run this command again.`
+    );
+  }
+
+  return authState.status === 'authorized' ? { accessToken: authState.token } : undefined;
 }
 
 export function loginRequired(platformUrl: string): Failure {

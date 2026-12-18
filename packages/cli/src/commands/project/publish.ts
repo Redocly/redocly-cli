@@ -13,7 +13,6 @@ import {
 } from '@redocly/openapi-core';
 import {
   createPublish,
-  getPlatformCredentials,
   getPlatformUrl,
   getProjectStatus,
   PlatformApiError,
@@ -43,6 +42,7 @@ import {
   formatBuildError,
   loginRequired,
   projectField,
+  readCredentials,
   readMode,
   resolveInput,
   type ErrorCode,
@@ -172,9 +172,12 @@ async function publish(
   }
 
   const platformUrl = getPlatformUrl(config);
-  const credentials = await getPlatformCredentials(platformUrl, version);
+  const credentials = await readCredentials(platformUrl, version);
   if (!credentials) {
     return loginRequired(platformUrl);
+  }
+  if ('ok' in credentials) {
+    return credentials;
   }
 
   const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);

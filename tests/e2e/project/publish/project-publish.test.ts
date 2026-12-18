@@ -40,6 +40,8 @@ let requests: RecordedRequest[];
 let polledPublish: Record<string, unknown>;
 // The answers to the first polls, before `polledPublish`.
 let pollAnswers: Answer[];
+// The answer to the session check of `redocly login` credentials; `reset` closes the connection.
+let sessionAnswer: 'valid' | 'expired' | 'reset';
 
 function publish(fields: Record<string, unknown> = {}) {
   return {
@@ -78,6 +80,30 @@ function answer(method: string, path: string): Answer {
   if (method === 'GET' && path === PUBLISH_PATH) {
     return pollAnswers.shift() ?? { status: 200, body: polledPublish };
   }
+  if (method === 'POST' && path === '/api/device-authorize') {
+    return {
+      status: 200,
+      body: {
+        device_code: 'device-code',
+        user_code: 'CAFE-CODE',
+        verification_uri: 'redocly-test:device',
+        verification_uri_complete: 'redocly-test:device?user_code=CAFE-CODE',
+        interval: 0,
+        expires_in: 30,
+      },
+    };
+  }
+  if (method === 'POST' && path === '/api/device-token') {
+    return {
+      status: 200,
+      body: { access_token: 'session-token', refresh_token: 'refresh-token', expires_in: 3600 },
+    };
+  }
+  if (method === 'GET' && path === '/api/session') {
+    return sessionAnswer === 'valid'
+      ? { status: 200, body: { user: { id: 'usr_cafe' } } }
+      : { status: 401, body: { title: 'Unauthorized' } };
+  }
   return { status: 404, body: { title: 'Not Found' } };
 }
 
@@ -97,7 +123,12 @@ beforeAll(async () => {
       body: Buffer.concat(chunks),
     });
 
-    const { status, body } = answer(method, new URL(url, platformUrl).pathname);
+    const path = new URL(url, platformUrl).pathname;
+    if (path === '/api/session' && sessionAnswer === 'reset') {
+      request.socket.destroy();
+      return;
+    }
+    const { status, body } = answer(method, path);
     response.writeHead(status, { 'content-type': 'application/json' });
     response.end(JSON.stringify(body));
   });
@@ -116,6 +147,7 @@ afterAll(() => {
 beforeEach(() => {
   requests = [];
   pollAnswers = [];
+  sessionAnswer = 'valid';
   polledPublish = publish({ status: 'succeeded', buildUrl: BUILD_URL });
   home = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-home-')));
   workspace = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-')));
@@ -155,6 +187,16 @@ async function runCli(args: string[], env: Record<string, string> = {}) {
 
   expect(output).not.toContain(API_KEY);
   return output.replaceAll(platformUrl, 'http://127.0.0.1:<port>');
+}
+
+// Stores the session of `redocly login` in the test home folder.
+async function logIn() {
+  const output = await runCli(['login', '--residency', platformUrl], {
+    REDOCLY_AUTHORIZATION: '',
+    REDOCLY_TELEMETRY: 'off',
+  });
+  expect(output).toContain('Logged in');
+  requests = [];
 }
 
 // The decompressed files of the create call.
@@ -446,6 +488,33 @@ describe('project publish', () => {
     expect(requests).toEqual([]);
   });
 
+  test('asks a person to log in when the session expired', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+    await logIn();
+    sessionAnswer = 'expired';
+
+    const output = await runCli(
+      ['project', 'publish', '--project', 'acme/docs', '--prod', '--format', 'json'],
+      { REDOCLY_AUTHORIZATION: '', REDOCLY_TELEMETRY: 'off' }
+    );
+
+    expect(output).toMatchSnapshot();
+  });
+
+  test('does not ask a person to log in when the session cannot be checked', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+    await logIn();
+    sessionAnswer = 'reset';
+
+    const output = await runCli(
+      ['project', 'publish', '--project', 'acme/docs', '--prod', '--format', 'json'],
+      { REDOCLY_AUTHORIZATION: '', REDOCLY_TELEMETRY: 'off' }
+    );
+
+    expect(output).toMatchSnapshot();
+    expect(requests.map(({ url }) => url)).not.toContain(STATUS_PATH);
+  });
+
   test('refuses a --project value that is not <organization>/<project>', async () => {
     const output = await runCli(['project', 'publish', '--project', 'docs', '--prod']);
 
@@ -485,6 +554,18 @@ describe('project status', () => {
 
     expect(output).toMatchSnapshot();
     expect(requests.map(({ method, url }) => `${method} ${url}`)).toEqual([`GET ${STATUS_PATH}`]);
+  });
+
+  test('fails, and does not report a logout, when the session cannot be checked', async () => {
+    await logIn();
+    sessionAnswer = 'reset';
+
+    const output = await runCli(
+      ['project', 'status', '--project', 'acme/docs', '--format', 'json'],
+      { REDOCLY_AUTHORIZATION: '', REDOCLY_TELEMETRY: 'off' }
+    );
+
+    expect(output).toMatchSnapshot();
   });
 
   test('does not check Git for an API alias with a URL root', async () => {

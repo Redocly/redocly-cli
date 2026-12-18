@@ -1,5 +1,12 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`project publish > asks a person to log in when the session expired 1`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+
+
+Exit code: 1"
+`;
+
 exports[`project publish > asks a person to log in when there are no credentials 1`] = `
 "{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
 
@@ -37,6 +44,13 @@ components:
       type: array
 ",
 }
+`;
+
+exports[`project publish > does not ask a person to log in when the session cannot be checked 1`] = `
+"{"ok":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"http://127.0.0.1:<port> cannot be reached to check your login. Run this command again."}}
+
+
+Exit code: 1"
 `;
 
 exports[`project publish > names the version of an API description that it does not support 1`] = `
@@ -145,6 +159,13 @@ exports[`project status > does not check Git for an API alias with a URL root 1`
 
 
 Exit code: 0"
+`;
+
+exports[`project status > fails, and does not report a logout, when the session cannot be checked 1`] = `
+"{"ok":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"http://127.0.0.1:<port> cannot be reached to check your login. Run this command again."}}
+
+
+Exit code: 1"
 `;
 
 exports[`project status > reads the state of production in a clone of the project 1`] = `
