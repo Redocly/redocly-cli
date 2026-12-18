@@ -24,7 +24,14 @@ import { isBinaryContentType } from './binary-content-type-checker.js';
 import { generateDigestAuthHeader } from './digest-auth/generate-digest-auth-header.js';
 import { parseWwwAuthenticateHeader } from './digest-auth/parse-www-authenticate-header.js';
 import { isEmpty } from './is-empty.js';
-import { buildQueryString, encodePathValue, encodeQuerystring } from './url-encoding.js';
+import {
+  buildQueryString,
+  encodeFormFields,
+  encodePathValue,
+  encodeQuerystring,
+  getMediaType,
+  isFormUrlencoded,
+} from './url-encoding.js';
 
 interface IFetcher {
   verboseLogs?: VerboseLog;
@@ -220,9 +227,11 @@ export class ApiFetcher implements IFetcher {
     }
 
     let encodedBody;
-    if (contentType === 'application/x-www-form-urlencoded') {
-      encodedBody = new URLSearchParams(requestBody).toString();
-    } else if (isJsonContentType(contentType || '')) {
+    if (isFormUrlencoded(contentType)) {
+      encodedBody = isPlainObject(requestBody)
+        ? encodeFormFields(requestBody)
+        : new URLSearchParams(requestBody).toString();
+    } else if (isJsonContentType(getMediaType(contentType))) {
       encodedBody = JSON.stringify(requestBody);
     } else if (isXmlContentType(contentType)) {
       encodedBody = requestBody;
@@ -272,7 +281,7 @@ export class ApiFetcher implements IFetcher {
         }
       }
       maskedBody = maskedFormData;
-    } else if (isJsonContentType(contentType) && encodedBody) {
+    } else if (isJsonContentType(getMediaType(contentType)) && encodedBody) {
       maskedBody = conditionallyMaskSecrets({
         value: JSON.parse(encodedBody),
         noSecretsMasking: ctx.noSecretsMasking,

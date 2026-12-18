@@ -12,6 +12,7 @@
 import {
   allOperations,
   type ApiModel,
+  type DiscriminatorModel,
   type PropertyModel,
   type ScalarKind,
   type SchemaMetadata,
@@ -72,7 +73,7 @@ function baseExpression(
     case 'enum':
       return enumExpression(schema.values);
     case 'union':
-      return unionExpression(schema.members, byName, indent, cycleRefs);
+      return unionExpression(schema.members, schema.discriminator, byName, indent, cycleRefs);
     case 'intersection':
       return schema.members
         .map((member) => schemaToZodExpression(member, byName, indent, cycleRefs))
@@ -132,16 +133,94 @@ function enumExpression(values: Array<string | number | boolean>): string {
   return `z.union([${values.map((value) => `z.literal(${codeLiteral(value)})`).join(', ')}])`;
 }
 
-/** `z.union([…])`; a single member collapses to that member's expression. */
+/** `z.discriminatedUnion(…)` or `z.union([…])`; a single member collapses to that member's expression. */
 function unionExpression(
   members: SchemaModel[],
+  discriminator: DiscriminatorModel | undefined,
   byName: SchemaByName,
   indent: string,
   cycleRefs: SchemaNames
 ): string {
   const exprs = members.map((member) => schemaToZodExpression(member, byName, indent, cycleRefs));
   if (exprs.length === 1) return exprs[0];
-  return `z.union([${exprs.join(', ')}])`;
+  return (
+    discriminatedUnionExpression(members, discriminator, byName, cycleRefs) ??
+    `z.union([${exprs.join(', ')}])`
+  );
+}
+
+/**
+ * `z.discriminatedUnion(…)` when the discriminator mapping covers exactly the members and
+ * every member pins the discriminator as a required literal or enum with exactly its
+ * mapped values. Otherwise `undefined`, and the union stays `z.union`.
+ * zod cannot read the discriminant through an `allOf` intersection, so each option pipes
+ * a loose object with the literal values into the member schema. `.pipe()` compiles only
+ * when the member accepts the same values, so a member in `cycleRefs` is typed with an
+ * `any` input.
+ */
+function discriminatedUnionExpression(
+  members: SchemaModel[],
+  discriminator: DiscriminatorModel | undefined,
+  byName: SchemaByName,
+  cycleRefs: SchemaNames
+): string | undefined {
+  if (!discriminator?.mapping.length) return undefined;
+  const valuesByMember = new Map<string, string[]>();
+  for (const member of members) {
+    if (member.kind !== 'ref' || valuesByMember.has(member.name)) return undefined;
+    valuesByMember.set(member.name, []);
+  }
+  for (const entry of discriminator.mapping) {
+    const values = valuesByMember.get(entry.schemaName);
+    if (!values) return undefined;
+    values.push(entry.value);
+  }
+  for (const [name, values] of valuesByMember) {
+    if (!values.length) return undefined;
+    const target = byName.get(name);
+    const pinned = target && pinnedValues(target, discriminator.propertyName);
+    if (
+      !pinned ||
+      pinned.length !== values.length ||
+      !values.every((value) => pinned.includes(value))
+    )
+      return undefined;
+  }
+
+  const key = propertyKeyText(discriminator.propertyName);
+  const options = [...valuesByMember].map(([name, values]) => {
+    const literal =
+      values.length === 1
+        ? codeLiteral(values[0])
+        : `[${values.map((value) => codeLiteral(value)).join(', ')}]`;
+    const returnType = cycleRefs.has(name) ? ': z.ZodType<unknown, any>' : '';
+    return `z.looseObject({ ${key}: z.literal(${literal}) }).pipe(z.lazy(()${returnType} => ${schemaConstName(name)}))`;
+  });
+  return `z.discriminatedUnion(${codeLiteral(discriminator.propertyName)}, [${options.join(', ')}])`;
+}
+
+/**
+ * The values a schema pins a required property to (a literal or an enum), looking at its
+ * inline object and the inline objects of an `allOf` intersection. Refs are not followed.
+ */
+function pinnedValues(
+  schema: SchemaModel,
+  propertyName: string
+): Array<string | number | boolean> | undefined {
+  if (schema.kind === 'object') {
+    const property = schema.properties.find((prop) => prop.name === propertyName);
+    if (!property?.required) return undefined;
+    if (property.schema.kind === 'literal') return [property.schema.value];
+    if (property.schema.kind === 'enum') return property.schema.values;
+    return undefined;
+  }
+  if (schema.kind === 'intersection') {
+    for (const member of schema.members) {
+      const values = pinnedValues(member, propertyName);
+      if (values) return values;
+    }
+  }
+  return undefined;
 }
 
 /**

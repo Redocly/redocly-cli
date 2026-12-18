@@ -10,6 +10,36 @@ seo:
 
 <!-- do-not-remove -->
 
+## 2.95.1 (2026-12-17)
+
+### Patch Changes
+
+- Fixed an issue where the `preview` command of the standalone binary failed to start.
+- Fixed an issue where Respect lost values in `application/x-www-form-urlencoded` request bodies.
+  All values of a repeated name in a string payload are sent, an array field is sent once per item instead of comma-joined, and a nested object is sent as JSON instead of `[object Object]`.
+- Fixed an issue where Respect sent a JSON request body as `[object Object]` when the request content type had a parameter, such as `application/json; charset=utf-8`.
+  With such content types, Respect also sent `multipart/form-data` files as text, split `application/x-www-form-urlencoded` input values at `&`, and didn't mask passwords in the `--verbose` output.
+- Updated @redocly/client-generator to v0.12.7.
+- Updated @redocly/openapi-core to v2.95.1.
+- Updated @redocly/platform-integration to v2.95.1.
+- Updated @redocly/respect-core to v2.95.1.
+- Improved the `zod` generator of the `generate-client` command to report only the failing fields of the matching member when a discriminated union fails validation.
+
+## 2.95.0 (2026-12-17)
+
+### Minor Changes
+
+- Updated Redocly CLI to treat `$ref` file paths as case-sensitive on every operating system, as Linux does.
+  The same applies to the paths in `extends`, in `externalValue`, and in the `url` of an Arazzo source description.
+
+  **Warning:** A path whose letter case differs from the name on disk no longer resolves on macOS and Windows, and the message displays the name to use.
+  A configuration file named in another letter case, such as `Redocly.yaml`, is ignored with a warning.
+  Check the letter case of these paths, and name the configuration file `redocly.yaml`.
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.95.0.
+
 ## 2.94.1 (2026-12-17)
 
 ### Patch Changes

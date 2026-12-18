@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import { isBrowser } from '../env.js';
+import { logger } from '../logger.js';
 import { isAbsoluteUrl, getDir, resolvePath } from '../ref-utils.js';
 import {
   BaseResolver,
@@ -9,12 +10,21 @@ import {
   type Document,
   type ResolvedRefMap,
 } from '../resolve.js';
+import { findNameInOtherLetterCase } from '../utils/path-casing.js';
 import { resolveConfig } from './config-resolvers.js';
 import { Config } from './config.js';
 import { CONFIG_FILE_NAME, IGNORE_FILE } from './constants.js';
 import type { RawUniversalConfig, IgnoreConfig, Plugin } from './types.js';
 
 type IgnoreFileContent = Record<string, Record<string, string[]>>;
+
+// A file in another letter case is found only on some operating systems, so it is not used on any of them.
+function warnAboutNameInOtherLetterCase(filePath: string): boolean {
+  const nameOnDisk = findNameInOtherLetterCase(filePath);
+  if (nameOnDisk === undefined) return false;
+  logger.warn(`Found ${nameOnDisk}. Rename it to ${path.basename(filePath)} to use it.\n`);
+  return true;
+}
 
 function resolveIgnore(content: IgnoreFileContent, dir: string): IgnoreConfig {
   const ignore: IgnoreConfig = Object.create(null);
@@ -41,7 +51,11 @@ export async function loadIgnoreConfig(
   const configDir = configPath ? getDir(configPath) : isBrowser ? '' : process.cwd();
   const ignorePath = configDir ? resolvePath(configDir, IGNORE_FILE) : IGNORE_FILE;
 
-  if (fs?.existsSync && !isAbsoluteUrl(ignorePath) && !fs.existsSync(ignorePath)) {
+  if (
+    fs?.existsSync &&
+    !isAbsoluteUrl(ignorePath) &&
+    (warnAboutNameInOtherLetterCase(ignorePath) || !fs.existsSync(ignorePath))
+  ) {
     return {};
   }
 
@@ -107,6 +121,7 @@ export async function loadConfig(
 export function findConfig(dir?: string): string | undefined {
   if (!fs?.existsSync) return;
   const configPath = dir ? path.resolve(dir, CONFIG_FILE_NAME) : CONFIG_FILE_NAME;
+  if (warnAboutNameInOtherLetterCase(configPath)) return;
   return fs.existsSync(configPath) ? configPath : undefined;
 }
 
