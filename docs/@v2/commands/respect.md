@@ -166,6 +166,7 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 
   - `SUCCESS_CRITERIA_CHECK`: Verifies if the success criteria defined in the provided Arazzo description has been met.
   - `CONTENT_TYPE_CHECK`: Verifies if the `Content-Type` matches what is defined in the provided OpenAPI description.
+    The check ignores media type parameters, such as `charset`, so an `application/json` response matches the `application/json; charset=utf-8` media type of the description.
   - `RESPONSE_HEADER_CHECK`: Verifies if the response includes the headers marked as `required` in the provided OpenAPI description.
     It also verifies if each described header in the response matches its schema.
     A header described as an array is read as a comma-separated list, as the `simple` style serializes it.
