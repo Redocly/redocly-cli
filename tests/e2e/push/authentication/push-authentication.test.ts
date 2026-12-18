@@ -22,6 +22,7 @@ let server: Server;
 let port: number;
 let home: string;
 let exchangeResponse: 'ok' | 'forbidden' | 'redirect' = 'forbidden';
+let acceptsPush = false;
 const requests: Request[] = [];
 
 async function readBody(request: IncomingMessage) {
@@ -78,6 +79,38 @@ beforeAll(async () => {
       return;
     }
 
+    if (acceptsPush && request.url?.startsWith('/api/orgs/cafe/projects/docs/')) {
+      const route = `${request.method} ${request.url.replace('/api/orgs/cafe/projects/docs/', '')}`;
+      const answers: Record<string, [number, unknown]> = {
+        'GET sources': [
+          200,
+          { object: 'list', page: {}, data: [{ branchName: 'main', contentPath: '' }] },
+        ],
+        'POST remotes': [201, { id: 'remote_1', mountPath: 'docs/cafe', mountBranchName: 'main' }],
+        'POST pushes': [201, { id: 'push_1' }],
+        'GET pushes/push_1': [
+          200,
+          {
+            id: 'push_1',
+            isMainBranch: false,
+            isOutdated: false,
+            hasChanges: true,
+            commit: {},
+            status: {
+              preview: {
+                deploy: { url: 'https://preview.test', status: 'success' },
+                scorecard: [],
+              },
+            },
+          },
+        ],
+      };
+      const [status, body] = answers[route] ?? [404, {}];
+
+      sendJson(response, status, body);
+      return;
+    }
+
     if (request.url === '/api/device-authorize') {
       sendJson(response, 200, {
         device_code: 'device-code',
@@ -124,6 +157,7 @@ afterAll(() => {
 beforeEach(() => {
   requests.length = 0;
   exchangeResponse = 'forbidden';
+  acceptsPush = false;
   home = mkdtempSync(join(tmpdir(), 'redocly-push-authentication-'));
 });
 
@@ -131,7 +165,7 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-function runCli(args: string[], { inGitHubActions = false } = {}) {
+function runCli(args: string[], { inGitHubActions = false, idToken = '' } = {}) {
   const indexEntryPoint = join(process.cwd(), 'packages/cli/lib/index.js');
 
   return runCommandAsync('node', getParams(indexEntryPoint, args), {
@@ -143,6 +177,7 @@ function runCli(args: string[], { inGitHubActions = false } = {}) {
         ? `http://127.0.0.1:${port}/token?api-version=2`
         : '',
       ACTIONS_ID_TOKEN_REQUEST_TOKEN: inGitHubActions ? 'runner-token' : '',
+      REDOCLY_ID_TOKEN: idToken,
       REDOCLY_TELEMETRY: 'off',
       NO_PROXY: '',
       no_proxy: '',
@@ -150,7 +185,7 @@ function runCli(args: string[], { inGitHubActions = false } = {}) {
   });
 }
 
-function runPush(options?: { inGitHubActions?: boolean }) {
+function runPush(options?: { inGitHubActions?: boolean; idToken?: string; extraArgs?: string[] }) {
   return runCli(
     [
       'push',
@@ -169,6 +204,7 @@ function runPush(options?: { inGitHubActions?: boolean }) {
       'Redocly <cafe@redocly.com>',
       '--message',
       'Push the Cafe API',
+      ...(options?.extraArgs ?? []),
     ],
     options
   );
@@ -210,6 +246,35 @@ describe('push', () => {
     });
   }, 30_000);
 
+  test('exchanges the token of REDOCLY_ID_TOKEN once for the upload and the deployment wait', async () => {
+    exchangeResponse = 'ok';
+    acceptsPush = true;
+
+    const output = await runPush({
+      idToken: 'gitlab-jwt',
+      extraArgs: ['--wait-for-deployment'],
+    });
+
+    expect(output).toContain('Preview deploy success.');
+    expect(requests.filter(({ url }) => url?.endsWith('/oidc-credentials'))).toEqual([
+      {
+        method: 'POST',
+        url: '/api/orgs/cafe/projects/docs/oidc-credentials',
+        authorization: undefined,
+        cookie: undefined,
+        body: JSON.stringify({ idToken: 'gitlab-jwt' }),
+      },
+    ]);
+    expect(requests.map(({ method, url }) => `${method} ${url}`)).toContain(
+      'GET /api/orgs/cafe/projects/docs/pushes/push_1'
+    );
+    expect(
+      requests
+        .filter(({ url }) => url?.startsWith('/api/orgs/') && !url.endsWith('/oidc-credentials'))
+        .every(({ authorization }) => authorization === 'Bearer sk_oidc.a.b')
+    ).toBe(true);
+  }, 30_000);
+
   test('exchanges the GitHub Actions OIDC token and shows why the platform refused it', async () => {
     const output = await runPush({ inGitHubActions: true });
 
@@ -222,7 +287,7 @@ describe('push', () => {
 
     const output = await runPush({ inGitHubActions: true });
 
-    expect(output).toContain('Failed to exchange the GitHub OIDC token for an API key.');
+    expect(output).toContain('Failed to exchange the OIDC token for an API key.');
     expect(requests.map(({ url }) => url)).not.toContain('/elsewhere');
   }, 30_000);
 

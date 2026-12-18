@@ -2,9 +2,13 @@ import { OidcCredentialsApi, PlatformApiClient, PlatformApiError } from '../api/
 import { DEFAULT_FETCH_TIMEOUT } from '../utils/constants.js';
 import type { PlatformCredentialsOptions } from './types.js';
 
-// A short-lived API key for the project, which the OIDC token of the GitHub Actions job is
-// exchanged for; undefined outside a job that can request the token (`id-token: write`).
-export async function exchangeGitHubActionsToken({
+const ONE_EXCHANGE_HINT =
+  'A token from REDOCLY_ID_TOKEN works for one command. Use `push --wait-for-deployment`, or run `push-status` in another job.';
+
+// A short-lived API key for the project, which an OIDC token of the CI job is exchanged for: the
+// token in `REDOCLY_ID_TOKEN`, or the token that a GitHub Actions job requests (`id-token: write`).
+// Undefined outside such a job.
+export async function exchangeOidcToken({
   platformUrl,
   version,
   organization,
@@ -13,6 +17,21 @@ export async function exchangeGitHubActionsToken({
 }: PlatformCredentialsOptions & { platformUrl: string; version: string }): Promise<
   string | undefined
 > {
+  const client = new PlatformApiClient(command, version);
+  const exchange = (idToken: string) =>
+    new OidcCredentialsApi(client, platformUrl, {}).exchange(organization, project, idToken);
+
+  const providedToken = process.env.REDOCLY_ID_TOKEN?.trim();
+  if (providedToken) {
+    try {
+      return (await exchange(providedToken)).apiKey;
+    } catch (err) {
+      throw err instanceof PlatformApiError && err.status === 401
+        ? new PlatformApiError(`${err.message} ${ONE_EXCHANGE_HINT}`, err.status)
+        : err;
+    }
+  }
+
   const requestUrl = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
   const requestToken = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
 
@@ -20,16 +39,10 @@ export async function exchangeGitHubActionsToken({
     return undefined;
   }
 
-  const client = new PlatformApiClient(command, version);
   const audience = new URL(platformUrl).origin;
   const idToken = await requestGitHubIdToken(client, requestUrl, requestToken, audience);
-  const { apiKey } = await new OidcCredentialsApi(client, platformUrl, {}).exchange(
-    organization,
-    project,
-    idToken
-  );
 
-  return apiKey;
+  return (await exchange(idToken)).apiKey;
 }
 
 async function requestGitHubIdToken(

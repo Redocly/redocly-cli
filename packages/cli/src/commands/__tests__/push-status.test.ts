@@ -96,6 +96,16 @@ describe('handlePushStatus()', () => {
     });
   });
 
+  it('uses the credentials it is given instead of getting new ones', async () => {
+    vi.mocked(getPushStatus).mockResolvedValue(pushResponseStub);
+
+    await handlePushStatus({ argv, config, version, credentials: { apiKey: 'given-api-key' } });
+
+    expect(getPushStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ apiKey: 'given-api-key' })
+    );
+  });
+
   it('prints the preview and production statuses for a main branch push', async () => {
     vi.mocked(getPushStatus).mockResolvedValue({ ...pushResponseStub, isMainBranch: true });
 

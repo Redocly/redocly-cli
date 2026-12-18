@@ -102,6 +102,25 @@ describe('handlePush()', () => {
     );
   });
 
+  it('waits for the deployment with the credentials of the push', async () => {
+    vi.mocked(pushFiles).mockImplementation(async () => {
+      process.env.REDOCLY_AUTHORIZATION = 'other-api-key';
+      return { pushId: 'test-id', organizationId: 'test-org', projectId: 'test-project' };
+    });
+    vi.mocked(waitForDeployment).mockResolvedValue({
+      isMainBranch: false,
+      isOutdated: false,
+      hasChanges: true,
+      status: { preview: { deploy: { status: 'success', url: null }, scorecard: [] } },
+    } as unknown as PushResponse);
+
+    await handlePush({ argv: { ...argv, 'wait-for-deployment': true }, config, version });
+
+    expect(waitForDeployment).toHaveBeenCalledWith(
+      expect.objectContaining({ apiKey: 'test-api-key' })
+    );
+  });
+
   it('passes the replace flag to the push', async () => {
     await handlePush({ argv: { ...argv, replace: true }, config, version });
 

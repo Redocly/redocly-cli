@@ -1,5 +1,5 @@
 /**
- * @deprecated Use `getPlatformCredentials`, which also gets a key in a GitHub Actions workflow without one.
+ * @deprecated Use `getPlatformCredentials`, which also gets a key in a CI job with an OIDC token without one.
  */
 export function getApiKeys() {
   if (process.env.REDOCLY_AUTHORIZATION) {

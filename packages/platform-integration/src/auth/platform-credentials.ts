@@ -1,11 +1,12 @@
 import type { PlatformCredentials } from '../api/auth-headers.js';
-import { exchangeGitHubActionsToken } from './github-actions-oidc.js';
 import { RedoclyOAuthClient } from './oauth-client.js';
+import { exchangeOidcToken } from './oidc-exchange.js';
 import type { PlatformCredentialsOptions } from './types.js';
 
-// The API key from `REDOCLY_AUTHORIZATION` when it is set. When a project is given, in a GitHub
-// Actions job that can request an OIDC token, a short-lived key for that project. Otherwise the
-// `redocly login` token; undefined when there is none.
+// The API key from `REDOCLY_AUTHORIZATION` when it is set. When a project is given, a short-lived
+// key for that project in exchange for the OIDC token of the CI job: the token in
+// `REDOCLY_ID_TOKEN`, else the token a GitHub Actions job requests. Otherwise the `redocly login`
+// token; undefined when there is none.
 export async function getPlatformCredentials(
   platformUrl: string,
   version: string,
@@ -17,7 +18,7 @@ export async function getPlatformCredentials(
   }
 
   if (options) {
-    const projectKey = await exchangeGitHubActionsToken({ platformUrl, version, ...options });
+    const projectKey = await exchangeOidcToken({ platformUrl, version, ...options });
     if (projectKey) {
       return { apiKey: projectKey };
     }

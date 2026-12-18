@@ -5,6 +5,7 @@ import {
   getPlatformCredentials,
   pushFiles,
   type FileToUpload,
+  type PlatformCredentials,
   type SunsetWarning,
 } from '@redocly/platform-integration';
 import { green } from 'colorette';
@@ -54,6 +55,7 @@ export async function handlePush({
   const domain = argv.domain || getDomain();
 
   let files: FileToUpload[];
+  let credentials: PlatformCredentials;
   let pushId: string;
   let organizationId: string;
   let projectId: string;
@@ -68,12 +70,14 @@ export async function handlePush({
       return printExecutionTime('push', startedAt, `No files to upload`);
     }
 
+    credentials = requireCredentials(
+      domain,
+      await getPlatformCredentials(domain, version, { organization, project, command: 'push' })
+    );
+
     const push = await pushFiles({
       domain,
-      ...requireCredentials(
-        domain,
-        await getPlatformCredentials(domain, version, { organization, project, command: 'push' })
-      ),
+      ...credentials,
       organization,
       project,
       mountPath,
@@ -131,6 +135,7 @@ export async function handlePush({
       },
       config,
       version,
+      credentials,
     });
   }
   if (verbose) {

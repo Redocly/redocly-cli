@@ -173,7 +173,7 @@ abstract class ResourceApi {
 }
 
 export class OidcCredentialsApi extends ResourceApi {
-  // Needs no auth headers: the GitHub Actions OIDC token in the body is the credential.
+  // Needs no auth headers: the OIDC token in the body is the credential.
   exchange(
     organization: string,
     project: string,
@@ -187,7 +187,7 @@ export class OidcCredentialsApi extends ResourceApi {
         timeout: DEFAULT_FETCH_TIMEOUT,
         redirect: 'error',
       },
-      'Failed to exchange the GitHub OIDC token for an API key'
+      'Failed to exchange the OIDC token for an API key'
     );
   }
 }

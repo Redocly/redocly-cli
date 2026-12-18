@@ -27,15 +27,28 @@ Use the `REDOCLY_AUTHORIZATION` environment variable to set the API key.
 See the [Manage API keys](https://redocly.com/docs/platform/organization/api-keys) page in the documentation for details on how to get your API key in the Redocly platform.
 Without an API key, the command uses the session of the [`login`](./login.md) command.
 
-## Authenticate from GitHub Actions without an API key
+## Authenticate from CI without an API key
 
-A GitHub Actions workflow can run the `push` command without a stored API key.
-The command exchanges the GitHub OIDC token of the workflow for a short-lived credential that works for one project.
+A GitHub Actions workflow or a GitLab CI/CD job can run the `push` command without a stored API key.
+The command exchanges the OIDC token of the job for a short-lived credential that works for one project.
 
-1. In the project, navigate to **Remote content** > **CI/CD access** tab and trust the GitHub repository.
+1. In the project, navigate to **Remote content** > **CI/CD access** tab and trust the repository.
    This feature is available on the Enterprise plan and in the Scale plan add-on.
-2. Grant the job the `id-token: write` permission.
+2. Give the job an OIDC token.
+   In GitHub Actions, grant the job the `id-token: write` permission.
+   In GitLab CI/CD, declare the token in `id_tokens` with the variable name `REDOCLY_ID_TOKEN`.
+   Set `aud` to the origin of the Redocly platform, for example `https://app.cloud.redocly.com`.
 3. Run the command without setting `REDOCLY_AUTHORIZATION`.
+
+The command uses the first of these that it finds:
+
+1. The API key in `REDOCLY_AUTHORIZATION`.
+2. The OIDC token in `REDOCLY_ID_TOKEN`.
+3. The OIDC token that a GitHub Actions job requests.
+4. The session of the [`login`](./login.md) command.
+
+{% tabs %}
+{% tab label="GitHub Actions" %}
 
 ```yaml
 permissions:
@@ -47,10 +60,47 @@ steps:
   - run: npx @redocly/cli push docs/museum.yaml --organization <organizationId> --project <projectId> --mount-path docs/museum --branch "$GITHUB_REF_NAME" --author "$GITHUB_ACTOR <$GITHUB_ACTOR@users.noreply.github.com>" --message "Update the docs"
 ```
 
-If you set `REDOCLY_AUTHORIZATION`, the command uses it instead of the OIDC token.
+{% /tab %}
+{% tab label="GitLab CI/CD" %}
+
+```yaml
+push-to-redocly:
+  image:
+    name: redocly/cli
+    entrypoint: ['']
+  stage: deploy
+  id_tokens:
+    REDOCLY_ID_TOKEN:
+      aud: https://app.cloud.redocly.com
+  rules:
+    - if: $CI_COMMIT_BRANCH == 'main'
+  script:
+    - |-
+      redocly push docs \
+        --organization <organizationId> \
+        --project <projectId> \
+        --mount-path docs/museum \
+        --default-branch "$CI_DEFAULT_BRANCH" \
+        --branch "$CI_COMMIT_BRANCH" \
+        --author "$CI_COMMIT_AUTHOR" \
+        --commit-sha "$CI_COMMIT_SHA" \
+        --commit-url "$CI_PROJECT_URL/-/commit/$CI_COMMIT_SHA" \
+        --repository "$CI_PROJECT_ID" \
+        --created-at "$CI_COMMIT_TIMESTAMP" \
+        --message "$CI_COMMIT_TITLE" \
+        --wait-for-deployment
+```
+
+{% /tab %}
+{% /tabs %}
 
 The credential lasts 60 minutes.
-With `--wait-for-deployment`, the wait gets a new credential, so a wait that runs longer than 60 minutes fails.
+The wait of `--wait-for-deployment` uses the same credential as the upload, so the push and the wait must finish within 60 minutes.
+
+A GitLab CI/CD job gets its token once, when the job starts, and the Redocly platform accepts each token for one exchange.
+A token from `REDOCLY_ID_TOKEN` therefore works for one command.
+Use `push --wait-for-deployment` to upload and wait in one command.
+To run `push-status` in the same pipeline, run it in another job, which gets its own token.
 
 ## Command usage
 
