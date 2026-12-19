@@ -4,7 +4,7 @@ ARG BUILD_ENV
 
 WORKDIR /build
 COPY . .
-RUN apk add --no-cache jq git && \
+RUN apk add --no-cache jq git tini && \
     npm ci --ignore-scripts && \
     npm run prepare && \
     npm run pack:prepare && \
@@ -13,6 +13,6 @@ RUN apk add --no-cache jq git && \
     npm cache clean --force && rm -rf /build
 
 WORKDIR /spec
-ENTRYPOINT ["redocly"]
+ENTRYPOINT ["/sbin/tini", "--", "redocly"]
 ENV REDOCLY_ENVIRONMENT=docker
 ENV REDOCLY_SUPPRESS_NOTIFICATIONS=true
