@@ -4,6 +4,7 @@ import {
   logger,
   keysOf,
   type Referenced,
+  type Oas3Operation,
   type Oas3PathItem,
   type Oas3Server,
   type Oas3Parameter,
@@ -64,7 +65,18 @@ export function collectPaths({
 
       for (const field of keysOf(pathItem)) {
         if (operationsSet.has(field as Oas3Method)) {
-          collectPathOperation(pathItem, path, field as Oas3Method);
+          collectPathOperation(pathItem[field as Oas3Method], path, field, joinedDef.paths[path]);
+        }
+        if (field === 'additionalOperations') {
+          for (const [name, operation] of Object.entries(pathItem.additionalOperations ?? {})) {
+            joinedDef.paths[path].additionalOperations ??= {};
+            collectPathOperation(
+              operation as Oas3Operation,
+              path,
+              name,
+              joinedDef.paths[path].additionalOperations
+            );
+          }
         }
         if (field === 'parameters') {
           collectPathParameters(pathItem, path);
@@ -156,17 +168,16 @@ export function collectPaths({
   }
 
   function collectPathOperation(
-    pathItem: Oas3PathItem,
+    pathOperation: Oas3Operation | undefined,
     path: string | number,
-    operation: Oas3Method
+    operation: string,
+    joinedOperations: Record<string, Oas3Operation>
   ) {
-    const pathOperation = pathItem[operation];
-
     if (!pathOperation) {
       return;
     }
 
-    joinedDef.paths[path][operation] = pathOperation;
+    joinedOperations[operation] = pathOperation;
     potentialConflicts.paths[path][operation] = [
       ...(potentialConflicts.paths[path][operation] || []),
       api,
@@ -184,10 +195,10 @@ export function collectPaths({
       ];
     }
 
-    const { tags, security } = joinedDef.paths[path][operation];
+    const { tags, security } = pathOperation;
 
     if (tags) {
-      joinedDef.paths[path][operation].tags = tags.map((tag: string) => addPrefix(tag, tagsPrefix));
+      pathOperation.tags = tags.map((tag: string) => addPrefix(tag, tagsPrefix));
       populateTags({
         joinedDef,
         withoutXTagGroups,
@@ -203,7 +214,7 @@ export function collectPaths({
         },
       });
     } else {
-      joinedDef.paths[path][operation]['tags'] = [addPrefix('other', tagsPrefix || apiFilename)];
+      pathOperation['tags'] = [addPrefix('other', tagsPrefix || apiFilename)];
       populateTags({
         joinedDef,
         withoutXTagGroups,
@@ -220,15 +231,9 @@ export function collectPaths({
       });
     }
     if (!security && openapi.hasOwnProperty('security')) {
-      joinedDef.paths[path][operation]['security'] = addSecurityPrefix(
-        openapi.security,
-        componentsPrefix!
-      );
+      pathOperation['security'] = addSecurityPrefix(openapi.security, componentsPrefix!);
     } else if (pathOperation.security) {
-      joinedDef.paths[path][operation].security = addSecurityPrefix(
-        pathOperation.security,
-        componentsPrefix!
-      );
+      pathOperation.security = addSecurityPrefix(pathOperation.security, componentsPrefix!);
     }
   }
 }
