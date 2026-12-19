@@ -21,9 +21,8 @@ This rule checks Links in responses and `components.links`.
 It recognizes operations in paths, callbacks, webhooks, and referenced documents.
 In OpenAPI 3.2, it also recognizes `query` and `additionalOperations` operations.
 
-Redocly CLI resolves same-document and relative `operationRef` values, and [no-unresolved-refs](../common/no-unresolved-refs.md) reports a value that cannot be resolved.
-This rule does not check what the `operationRef` points to.
-An absolute URL is not fetched or checked, so linting does not make a network request for it.
+The rule reports a relative `operationRef` that cannot be resolved.
+A value with a URI scheme or a leading `//` is not fetched or checked.
 
 Relative references resolve from the source file location.
 The rule does not adjust resolution for an OpenAPI 3.2 `$self` URI that differs from that location.
@@ -73,7 +72,6 @@ paths:
 ## Related rules
 
 - [operation-operationId-unique](./operation-operationId-unique.md)
-- [no-unresolved-refs](../common/no-unresolved-refs.md)
 
 ## Resources
 

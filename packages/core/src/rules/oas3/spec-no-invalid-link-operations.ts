@@ -1,4 +1,4 @@
-import type { Location } from '../../ref-utils.js';
+import { isRelativeUriReference, type Location } from '../../ref-utils.js';
 import type { Oas3Link, Oas3Operation } from '../../typings/openapi.js';
 import type { Oas3Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
@@ -26,7 +26,7 @@ export const SpecNoInvalidLinkOperations: Oas3Rule = () => {
     Operation(operation: Oas3Operation) {
       if (operation.operationId) operationIds.add(operation.operationId);
     },
-    Link(link: Oas3Link, { report, location }: UserContext) {
+    Link(link: Oas3Link, { report, location, resolve }: UserContext) {
       if (link.operationRef === undefined && link.operationId === undefined) {
         report({
           message: 'A Link Object must specify either `operationRef` or `operationId`.',
@@ -41,6 +41,15 @@ export const SpecNoInvalidLinkOperations: Oas3Rule = () => {
         });
       } else if (typeof link.operationId === 'string') {
         linkOperationIds.push({ operationId: link.operationId, location });
+      } else if (isRelativeUriReference(link.operationRef)) {
+        const resolved = resolve({ $ref: link.operationRef });
+        if (resolved.node === undefined) {
+          report({
+            message: `Can't resolve operationRef \`${link.operationRef}\`${resolved.error ? ': ' + resolved.error.message : ''}.`,
+            location: location.child('operationRef'),
+            reference,
+          });
+        }
       }
     },
   };

@@ -17,6 +17,7 @@ import {
   isAnchor,
   isFileUrl,
   isExternalValue,
+  isRelativeUriReference,
   isRefWithSiblings,
   Location,
 } from './ref-utils.js';
@@ -436,6 +437,13 @@ export async function resolveDocument(opts: {
       if (isExternalValue(node)) {
         resolvePromises.push(
           followRef(rootNodeDocument, { $ref: node.externalValue }, { prev: null, node })
+        );
+      }
+
+      // a relative Link operationRef is a reference, but its target is not walked as a node
+      if (type.name === 'Link' && isRelativeUriReference(node.operationRef)) {
+        resolvePromises.push(
+          followRef(rootNodeDocument, { $ref: node.operationRef }, { prev: null, node })
         );
       }
     }

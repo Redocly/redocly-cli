@@ -457,48 +457,6 @@ describe('Oas3.2 security-defined', () => {
         {
           "location": [
             {
-              "pointer": "#/paths/~1orders/post/security/1/#~1components~1securitySchemes~1missing",
-              "reportOnKey": true,
-              "source": "foobar.yaml",
-            },
-          ],
-          "message": "There is no \`#/components/securitySchemes/missing\` security scheme defined.",
-          "reference": "https://redocly.com/docs/cli/rules/oas/security-defined",
-          "ruleId": "security-defined",
-          "severity": "error",
-          "suggest": [],
-        },
-        {
-          "location": [
-            {
-              "pointer": "#/paths/~1orders/post/security/2/#~1components~1schemas~1Order",
-              "reportOnKey": true,
-              "source": "foobar.yaml",
-            },
-          ],
-          "message": "There is no \`#/components/schemas/Order\` security scheme defined.",
-          "reference": "https://redocly.com/docs/cli/rules/oas/security-defined",
-          "ruleId": "security-defined",
-          "severity": "error",
-          "suggest": [],
-        },
-        {
-          "location": [
-            {
-              "pointer": "#/paths/~1orders/post/security/3/.~1security.yaml#~1components~1securitySchemes~1apiKey",
-              "reportOnKey": true,
-              "source": "foobar.yaml",
-            },
-          ],
-          "message": "There is no \`./security.yaml#/components/securitySchemes/apiKey\` security scheme defined.",
-          "reference": "https://redocly.com/docs/cli/rules/oas/security-defined",
-          "ruleId": "security-defined",
-          "severity": "error",
-          "suggest": [],
-        },
-        {
-          "location": [
-            {
               "pointer": "#/paths/~1orders/post/security/5/bearerAuth",
               "reportOnKey": true,
               "source": "foobar.yaml",

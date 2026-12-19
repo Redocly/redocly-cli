@@ -27,6 +27,8 @@ describe('spec-no-invalid-link-operations', () => {
                       operationId: getOrderById
                     unknown:
                       operationId: fetchOrder
+                    unresolved:
+                      operationRef: '#/paths/~1missing/get'
         components:
           links:
             UnknownOrder:
@@ -66,6 +68,20 @@ describe('spec-no-invalid-link-operations', () => {
             },
           ],
           "message": "\`operationRef\` and \`operationId\` are mutually exclusive.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-invalid-link-operations",
+          "ruleId": "spec-no-invalid-link-operations",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1orders~1{orderId}/get/responses/200/links/unresolved/operationRef",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Can't resolve operationRef \`#/paths/~1missing/get\`.",
           "reference": "https://redocly.com/docs/cli/rules/oas/spec-no-invalid-link-operations",
           "ruleId": "spec-no-invalid-link-operations",
           "severity": "error",
@@ -126,6 +142,8 @@ describe('spec-no-invalid-link-operations', () => {
                       operationRef: '#/paths/~1menu/get'
                     externalFile:
                       operationRef: './link-operation-target.yaml#/get'
+                    urn:
+                      operationRef: 'urn:example:api#/paths/~1x/get'
           /orders/{orderId}:
             get:
               operationId: getOrderById
