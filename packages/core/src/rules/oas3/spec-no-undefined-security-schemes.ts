@@ -1,5 +1,5 @@
 import type { Oas3Rule } from '../../visitors.js';
-import { createUndefinedSecuritySchemesVisitor } from '../common/utils/undefined-security-schemes.js';
+import { createUndefinedSecuritySchemesVisitor } from '../utils.js';
 
 const reference = 'https://redocly.com/docs/cli/rules/oas/spec-no-undefined-security-schemes';
 
