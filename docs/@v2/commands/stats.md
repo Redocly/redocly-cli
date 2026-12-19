@@ -1,3 +1,9 @@
+---
+seo:
+  title: stats command in Redocly CLI v2
+  description: Generate structural metrics for OpenAPI 3.x and AsyncAPI descriptions in stylish, JSON, or Markdown formats with the Redocly CLI v2 stats command.
+---
+
 # `stats`
 
 ## Introduction
