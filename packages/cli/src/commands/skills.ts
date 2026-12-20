@@ -143,11 +143,16 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
 }
 
 function installSkill(skill: Skill, skillDir: string, shownSkillDir: string): number {
+  const extraFiles = [...skill.files.keys()].filter((filePath) => filePath !== 'SKILL.md');
+  for (const filePath of [INSTALLED_FILES_LIST, ...extraFiles]) {
+    if (passesSymbolicLink(skillDir, filePath)) {
+      throw new Error(`The path ${filePath} goes through a symbolic link.`);
+    }
+  }
   // Remove first: on a case-insensitive file system, a stale `Guide.md` is a new `guide.md`.
   let changed = removeStaleFiles(skill, skillDir, shownSkillDir);
   // The list comes before the files, so that a later run can remove what a failed run wrote.
   const listPath = join(skillDir, INSTALLED_FILES_LIST);
-  const extraFiles = [...skill.files.keys()].filter((filePath) => filePath !== 'SKILL.md');
   if (extraFiles.length > 0) {
     mkdirSync(skillDir, { recursive: true });
     writeFileSync(listPath, `${extraFiles.join('\n')}\n`, { mode: 0o644 });
@@ -181,7 +186,7 @@ function installSkill(skill: Skill, skillDir: string, shownSkillDir: string): nu
 function removeStaleFiles(skill: Skill, skillDir: string, shownSkillDir: string): number {
   const listPath = join(skillDir, INSTALLED_FILES_LIST);
   const installedFiles = existsSync(listPath)
-    ? readFileSync(listPath, 'utf-8').split('\n').filter(Boolean)
+    ? readFileSync(listPath, 'utf-8').split(/\r?\n/).filter(Boolean)
     : [];
   let removed = 0;
   for (const filePath of installedFiles) {
@@ -189,6 +194,7 @@ function removeStaleFiles(skill: Skill, skillDir: string, shownSkillDir: string)
     if (
       skill.files.has(filePath) ||
       !isSafeSkillPath(filePath) ||
+      passesSymbolicLink(skillDir, filePath) ||
       !lstatSync(staleFile, { throwIfNoEntry: false })?.isFile()
     ) {
       continue;
@@ -204,6 +210,14 @@ function removeStaleFiles(skill: Skill, skillDir: string, shownSkillDir: string)
     logger.output(`${red('removed'.padEnd(10))}${join(shownSkillDir, filePath)}\n`);
   }
   return removed;
+}
+
+function passesSymbolicLink(skillDir: string, filePath: string): boolean {
+  let path = skillDir;
+  return filePath.split('/').some((segment) => {
+    path = join(path, segment);
+    return lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+  });
 }
 
 async function getSkills(cliOnly?: boolean): Promise<Skill[]> {

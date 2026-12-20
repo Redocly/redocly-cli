@@ -1,3 +1,18 @@
+import { isPlainObject } from '@redocly/openapi-core';
+
+// Without an Encoding Object, OpenAPI repeats the name of an array property for each item,
+// and serializes an object, or an array inside an array, as JSON.
+export function encodeFormFields(fields: Record<string, unknown>): string {
+  return new URLSearchParams(
+    Object.entries(fields).flatMap(([name, value]) =>
+      (Array.isArray(value) ? value : [value]).map((item) => [
+        name,
+        isPlainObject(item) || Array.isArray(item) ? JSON.stringify(item) : String(item),
+      ])
+    )
+  ).toString();
+}
+
 const RESERVED_CHARS = ":/?#[]@!$&'()*+,;=";
 const EXPLICITLY_ENCODED_CHARS = new Set(['!', "'", '(', ')', '*']);
 
@@ -56,9 +71,13 @@ export function buildQueryString(
     .join('&');
 }
 
-/** Matches the media type without its parameters, such as `; charset=utf-8`. */
+/** Returns the media type without its parameters, such as `; charset=utf-8`. */
+export function getMediaType(contentType: string): string {
+  return contentType.split(';')[0].trim().toLowerCase();
+}
+
 export function isFormUrlencoded(mediaType: string): boolean {
-  return mediaType.split(';')[0].trim().toLowerCase() === 'application/x-www-form-urlencoded';
+  return getMediaType(mediaType) === 'application/x-www-form-urlencoded';
 }
 
 /**

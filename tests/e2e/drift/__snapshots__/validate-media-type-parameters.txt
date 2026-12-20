@@ -1,0 +1,55 @@
+┏━ Drift Report
+┃ Run: <uuid>
+┃ Spec: ./tests/e2e/drift/fixtures/media-type-parameters-openapi.yaml
+┃ Traffic: ./tests/e2e/drift/fixtures/traffic-media-type-parameters.ndjson
+┃ Match mode: strict-host
+┃ Traffic format: auto (auto-detect)
+┃ Exchanges: total=1 documented=1 undocumented=0
+┃ Findings: total=2 error=2 warning=0 info=0
+┗ Problems: total=2
+
+Types (1)
+  • schema-consistency: 2 problems / 2 findings
+
+Problems by type (showing first 2 of 2)
+
+◉ schema-consistency (2 problems shown / 2 total, 2 findings)
+✖ ERROR #1 → Request field "customerName" must be string.
+  ↳ sample exchange=0 POST /orders (201) createOrder
+
+    https://api.cafe.redocly.com/orders
+
+    spec: media-type-parameters-openapi.yaml
+    schemaPath= #/properties/customerName/type
+    dataPath= /customerName
+
+    schema: Request field "customerName" must be string.
+    path: /customerName
+    expected: type "string"
+    actual: 42
+
+✖ ERROR #2 → Response field "totalPrice" must be integer.
+  ↳ sample exchange=0 POST /orders (201) createOrder
+
+    https://api.cafe.redocly.com/orders
+
+    spec: media-type-parameters-openapi.yaml
+    schemaPath= #/properties/totalPrice/type
+    dataPath= /totalPrice
+
+    schema: Response field "totalPrice" must be integer.
+    path: /totalPrice
+    expected: type "integer"
+    actual: "200"
+
+API coverage
+  operations         ████████████████████  100%    1/1
+  parameters         ░░░░░░░░░░░░░░░░░░░░   n/a    0/0
+  schema properties  ████████████████████  100%    4/4
+  response codes     ████████████████████  100%    1/1
+
+
+media-type-parameters-openapi.yaml: drift processed in <test>ms
+
+
+Exit code: 1

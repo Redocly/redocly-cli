@@ -5,6 +5,7 @@ import {
   getPlatformCredentials,
   getPushStatus,
   PlatformApiError,
+  SessionCheckError,
   waitForDeployment,
   type BuildType,
   type DeploymentStatus,
@@ -67,7 +68,7 @@ export async function handlePushStatus({
         organization,
         project,
         command: 'push-status',
-      })
+      }).catch(noSessionWhenUnchecked)
     );
     const statusOptions = {
       domain,
@@ -144,6 +145,14 @@ export function requireCredentials(
   throw new Error(
     `${notLoggedInMessage(domain)} In a GitHub Actions workflow, you can also grant the job \`permissions: id-token: write\` and trust the repository on the CI/CD access tab of Remote content in the project.`
   );
+}
+
+// `push` and `push-status` report a session that cannot be checked as no session.
+export function noSessionWhenUnchecked(error: unknown): undefined {
+  if (error instanceof SessionCheckError) {
+    return undefined;
+  }
+  throw error;
 }
 
 export function handlePlatformError(

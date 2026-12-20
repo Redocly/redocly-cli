@@ -130,6 +130,179 @@ describe('build-docs', () => {
       const output = readFileSync(join(testPath, 'redoc-static.html'), 'utf8');
       expect(output).toContain('type Query');
     });
+
+    test('loads a schema whose URL has a query', async () => {
+      const args = getParams(indexEntryPoint, [
+        'build-docs',
+        `${schemaUrl}?ref=main`,
+        '--graphql={"info":{"title":"Cafe GraphQL API"}}',
+      ]);
+      const result = await runCommandAsync('node', args, { testPath });
+      await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'query-snapshot.txt'));
+
+      const output = readFileSync(join(testPath, 'redoc-static.html'), 'utf8');
+      expect(output).toContain('<title>Cafe GraphQL API</title>');
+    });
+  });
+
+  test('build docs for a gRPC description using the grpc config options', async () => {
+    const testPath = join(folderPath, 'grpc-build-docs');
+    const args = getParams(indexEntryPoint, ['build-docs', 'protos/cafe/v1/cafe.proto']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+
+    const output = readFileSync(join(testPath, 'redoc-static.html'), 'utf8');
+    expect(output).toContain('<title>Cafe API</title>');
+    expect(output).toContain('"entry":"protos/cafe/v1/cafe.proto"');
+    expect(output).toContain('"path":"third_party/shop/v1/money.proto"');
+    expect(output).toContain(
+      'const __redoc_options = {"info":{"title":"Cafe API","version":"v1"},"servers":[{"url":"grpcs://grpc.cafe.example.com:443","description":"Production"}],"skipBundle":true,"disableTelemetry":true};'
+    );
+  });
+
+  test('rejects a gRPC description with an import that is not found', async () => {
+    const testPath = join(folderPath, 'grpc-build-docs');
+    const args = getParams(indexEntryPoint, ['build-docs', 'missing-import.proto']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(
+      join(testPath, 'missing-import-snapshot.txt')
+    );
+  });
+
+  test('rejects grpc.importPaths that is not a string or an array of strings', async () => {
+    const testPath = join(folderPath, 'grpc-build-docs');
+    const args = getParams(indexEntryPoint, [
+      'build-docs',
+      'protos/cafe/v1/cafe.proto',
+      '--grpc={"importPaths":{"a":"third_party"}}',
+    ]);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(
+      join(testPath, 'invalid-import-paths-snapshot.txt')
+    );
+  });
+
+  test('resolves --grpc.importPaths from the current folder when --config is in another folder', async () => {
+    const testPath = join(folderPath, 'grpc-build-docs', 'protos');
+    const args = getParams(indexEntryPoint, [
+      'build-docs',
+      'cafe/v1/cafe.proto',
+      '--config=../redocly.yaml',
+      '--grpc.importPaths=../third_party',
+    ]);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(
+      join(folderPath, 'grpc-build-docs', 'import-paths-option-snapshot.txt')
+    );
+  });
+
+  describe('build docs for a remote gRPC description', () => {
+    const testPath = join(folderPath, 'remote-grpc-build-docs');
+    let server: Server;
+    let entryUrl: string;
+    const requests: string[] = [];
+    const cleanupPort = (output: string) =>
+      cleanupOutput(output).replaceAll(new URL(entryUrl).host, '127.0.0.1:<port>');
+
+    beforeAll(async () => {
+      const files = new Map(
+        [
+          'protos/cafe/v1/cafe.proto',
+          'protos/cafe/v1/menu.proto',
+          'third_party/shop/v1/money.proto',
+        ].map((path) => [`/${path}`, readFileSync(join(folderPath, 'grpc-build-docs', path))])
+      );
+      const localFile = join(folderPath, 'grpc-build-docs/third_party/shop/v1/money.proto');
+      files.set(
+        '/local-import.proto',
+        Buffer.from(`syntax = "proto3";\nimport "file:${localFile}";\n`)
+      );
+      server = createServer((request, response) => {
+        requests.push(request.url ?? '');
+        const { pathname } = new URL(request.url ?? '', 'http://127.0.0.1');
+        const file = files.get(pathname);
+        if (file) {
+          response.end(file);
+        } else {
+          response.writeHead(pathname.startsWith('/private/') ? 403 : 404).end();
+        }
+      });
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
+      entryUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/protos/cafe/v1/cafe.proto`;
+    });
+
+    afterAll(() => {
+      server.close();
+    });
+
+    test('loads the imports over HTTP from the import paths', async () => {
+      const args = getParams(indexEntryPoint, [
+        'build-docs',
+        entryUrl,
+        '--grpc.importPaths=../../../third_party',
+      ]);
+      const result = await runCommandAsync('node', args, { testPath });
+      await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+
+      const output = readFileSync(join(testPath, 'redoc-static.html'), 'utf8');
+      expect(output).toContain('"path":"third_party/shop/v1/money.proto"');
+    });
+
+    test('keeps the query of the entry URL for the entry and its imports', async () => {
+      const args = getParams(indexEntryPoint, ['build-docs', `${entryUrl}?ref=main`]);
+      const result = await runCommandAsync('node', args, { testPath });
+      await expect(cleanupPort(result)).toMatchFileSnapshot(
+        join(testPath, 'missing-import-snapshot.txt')
+      );
+
+      expect(requests).toContain('/protos/cafe/v1/cafe.proto?ref=main');
+      expect(requests).toContain('/protos/cafe/v1/cafe/v1/menu.proto?ref=main');
+    });
+
+    test('reports why the entry file did not load', async () => {
+      const privateUrl = entryUrl.replace('/protos/', '/private/');
+      const args = getParams(indexEntryPoint, ['build-docs', privateUrl]);
+      const result = await runCommandAsync('node', args, { testPath });
+      await expect(cleanupPort(result)).toMatchFileSnapshot(
+        join(testPath, 'entry-error-snapshot.txt')
+      );
+    });
+
+    test('does not read a local file that a remote description imports', async () => {
+      const args = getParams(indexEntryPoint, [
+        'build-docs',
+        new URL('/local-import.proto', entryUrl).href,
+      ]);
+      const result = await runCommandAsync('node', args, { testPath });
+      await expect(cleanupPort(result)).toMatchFileSnapshot(
+        join(testPath, 'local-import-snapshot.txt')
+      );
+    });
+
+    test('continues the import search after a load error', async () => {
+      const args = getParams(indexEntryPoint, [
+        'build-docs',
+        entryUrl,
+        '--grpc={"importPaths":["../../../private","../../../third_party"]}',
+      ]);
+      const result = await runCommandAsync('node', args, { testPath });
+      await expect(cleanupPort(result)).toMatchFileSnapshot(
+        join(testPath, 'continued-search-snapshot.txt')
+      );
+    });
+
+    test('reports why an import did not load when no import path has it', async () => {
+      const args = getParams(indexEntryPoint, [
+        'build-docs',
+        entryUrl,
+        '--grpc.importPaths=../../../private',
+      ]);
+      const result = await runCommandAsync('node', args, { testPath });
+      await expect(cleanupPort(result)).toMatchFileSnapshot(
+        join(testPath, 'import-error-snapshot.txt')
+      );
+    });
   });
 
   test('build docs for a Swagger 2.0 description', async () => {

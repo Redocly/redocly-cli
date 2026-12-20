@@ -1046,6 +1046,23 @@ describe('storeSecretValues', () => {
     expect(ctx.secretsSet).toEqual(new Set(['code-1', 'code-2', 'token-1', 'token-2']));
   });
 
+  it('should collect each value of a repeated password field', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      properties: {
+        password: { type: 'string', format: 'password' },
+      },
+    };
+
+    collectSecretValues(ctx, schema, { password: ['firstSecret1', 'secondSecret2'] });
+
+    expect(ctx.secretsSet).toEqual(new Set(['firstSecret1', 'secondSecret2']));
+  });
+
   it('should skip a boolean subschema', () => {
     const ctx = {
       secretsSet: new Set<string>(),
