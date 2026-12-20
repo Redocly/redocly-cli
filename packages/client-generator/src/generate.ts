@@ -12,7 +12,7 @@ import type {
   GeneratorDescriptor,
   OutputMode,
 } from './generators/types.js';
-import type { ApiModel } from './intermediate-representation/model.js';
+import type { ApiModel } from './intermediate-representation/index.js';
 import { runGenerators } from './pipeline.js';
 
 // --- Codegen toolkit: build TypeScript the same way the built-in generators do -----------------

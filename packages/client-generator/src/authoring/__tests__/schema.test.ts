@@ -1,4 +1,4 @@
-import type { ApiModel, SchemaModel } from '../../intermediate-representation/model.js';
+import type { ApiModel, SchemaModel } from '../../intermediate-representation/index.js';
 import {
   discriminatorCases,
   schemaAtPointer,
@@ -309,28 +309,29 @@ describe('liftInlineAllOf', () => {
     expect(names.indexOf('OrderDiscount')).toBeLessThan(orderIdx);
     expect(names.indexOf('OrderLinesItem')).toBeLessThan(orderIdx);
     expect(names.indexOf('OrderAdjustmentsValue')).toBeLessThan(orderIdx);
-    if (liftedOrder.kind === 'object') {
-      expect(liftedOrder.properties.find((p) => p.name === 'total')?.schema).toEqual({
-        kind: 'ref',
-        name: 'OrderTotal2',
-      });
-      expect(liftedOrder.properties.find((p) => p.name === 'discount')?.schema).toEqual({
-        kind: 'union',
-        members: [{ kind: 'ref', name: 'OrderDiscount' }, { kind: 'null' }],
-      });
-      expect(liftedOrder.properties.find((p) => p.name === 'lines')?.schema).toEqual({
-        kind: 'array',
-        items: { kind: 'ref', name: 'OrderLinesItem' },
-      });
-      expect(liftedOrder.properties.find((p) => p.name === 'adjustments')?.schema).toEqual({
-        kind: 'record',
-        value: { kind: 'ref', name: 'OrderAdjustmentsValue' },
-      });
-      // Non-flattenable intersections remain untouched rather than lifting half-broken models.
-      expect(liftedOrder.properties.find((p) => p.name === 'mixed')?.schema.kind).toBe(
-        'intersection'
-      );
+    if (liftedOrder.kind !== 'object') {
+      throw new Error('expected lifted Order schema to be an object');
     }
+    expect(liftedOrder.properties.find((p) => p.name === 'total')?.schema).toEqual({
+      kind: 'ref',
+      name: 'OrderTotal2',
+    });
+    expect(liftedOrder.properties.find((p) => p.name === 'discount')?.schema).toEqual({
+      kind: 'union',
+      members: [{ kind: 'ref', name: 'OrderDiscount' }, { kind: 'null' }],
+    });
+    expect(liftedOrder.properties.find((p) => p.name === 'lines')?.schema).toEqual({
+      kind: 'array',
+      items: { kind: 'ref', name: 'OrderLinesItem' },
+    });
+    expect(liftedOrder.properties.find((p) => p.name === 'adjustments')?.schema).toEqual({
+      kind: 'record',
+      value: { kind: 'ref', name: 'OrderAdjustmentsValue' },
+    });
+    // Non-flattenable intersections remain untouched rather than lifting half-broken models.
+    expect(liftedOrder.properties.find((p) => p.name === 'mixed')?.schema.kind).toBe(
+      'intersection'
+    );
 
     const op = lifted.services[0].operations[0];
     expect(op.queryParams[0].schema).toEqual({ kind: 'ref', name: 'CreateOrderFilter' });

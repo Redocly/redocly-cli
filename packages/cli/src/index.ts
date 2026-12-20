@@ -57,14 +57,8 @@ const cli = yargs(hideBin(process.argv));
 // eslint-disable-next-line @typescript-eslint/no-unused-expressions
 cli
   .scriptName('redocly')
-  .version(false)
-  .option('version', { type: 'boolean', description: 'Show version number.', global: false })
-  .middleware((argv) => {
-    if (argv.version && argv._.length === 0) {
-      logger.output(`${version}\n`);
-      process.exit(0);
-    }
-  }, true)
+  .version(version)
+  .option('version', { description: 'Show version number.', global: false })
   .help('help', 'Show help.')
   .parserConfiguration({ 'greedy-arrays': false, 'boolean-negation': false })
   .command(
@@ -816,6 +810,66 @@ cli
           commandWrapper(handleProjectClone)(argv);
         }
       )
+      .command(
+        'publish [path]',
+        false,
+        (yargs) =>
+          yargs
+            .positional('path', {
+              description:
+                'Docs folder, API description file or API alias to publish. Defaults to the current folder.',
+              type: 'string',
+            })
+            .options({
+              prod: {
+                description: 'Publish to production.',
+                type: 'boolean',
+              },
+              project: {
+                description: 'Project to publish to, as `<organization>/<project>`.',
+                type: 'string',
+              },
+              wait: {
+                description: 'Wait until the site is live or the build fails.',
+                type: 'boolean',
+              },
+              format: {
+                description: 'Use a specific output format.',
+                choices: ['stylish', 'json'] as const,
+                default: 'stylish' as const,
+              },
+            }),
+        async (argv) => {
+          const { handleProjectPublish } = await import('./commands/project/publish.js');
+          commandWrapper(handleProjectPublish)(argv);
+        }
+      )
+      .command(
+        'status [path]',
+        false,
+        (yargs) =>
+          yargs
+            .positional('path', {
+              description:
+                'Docs folder, API description file or API alias. Defaults to the current folder.',
+              type: 'string',
+            })
+            .options({
+              project: {
+                description: 'Project, as `<organization>/<project>`.',
+                type: 'string',
+              },
+              format: {
+                description: 'Use a specific output format.',
+                choices: ['stylish', 'json'] as const,
+                default: 'stylish' as const,
+              },
+            }),
+        async (argv) => {
+          const { handleProjectStatus } = await import('./commands/project/status.js');
+          commandWrapper(handleProjectStatus)(argv);
+        }
+      )
       .command('pr', 'Work with the pull requests of a cloned project.', (yargs) =>
         yargs
           .command(
@@ -890,7 +944,7 @@ cli
         async (argv) => {
           const { handleProjectGitCredentials } =
             await import('./commands/project/git-credentials.js');
-          process.stdout.write(
+          logger.output(
             await handleProjectGitCredentials({
               operation: argv.operation,
               input: process.stdin,
@@ -984,6 +1038,9 @@ cli
           },
           graphql: {
             describe: 'Redoc configuration. Use dot notation, e.g. graphql.showBuiltInScalars',
+          },
+          grpc: {
+            describe: 'Redoc configuration. Use dot notation, e.g. grpc.importPaths',
           },
           inlineBundle: {
             describe:
@@ -1183,6 +1240,12 @@ cli
           coverage: {
             describe:
               'Show how much of the OpenAPI source descriptions the executed steps covered. With --verbose, show the coverage of every operation and what is not covered in it [experimental].',
+            type: 'boolean',
+            default: false,
+          },
+          'allow-additional-properties': {
+            describe:
+              'Accept response properties that the schema does not describe in the schema check.',
             type: 'boolean',
             default: false,
           },

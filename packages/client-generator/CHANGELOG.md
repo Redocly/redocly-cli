@@ -1,5 +1,72 @@
 # @redocly/client-generator
 
+## 0.12.9
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.97.0.
+
+## 0.12.8
+
+### Patch Changes
+
+- Fixed an issue where the `zod` module of the `generate-client` command did not pass `tsc` for long chains of references or large cycles.
+  Each reference now has the type of the TypeScript client, so the `zod` generator also selects the `typescript` generator and writes the client.
+  With `--date-type Date`, `z.infer` gives `Date` for a date in a referenced schema, while the schema parses the string.
+- Changed the `zod` generator of the `generate-client` command.
+  A schema that refers only to itself in a property keeps its full type, so `z.infer` matches the generated client type.
+- Updated @redocly/openapi-core to v2.96.0.
+
+## 0.12.7
+
+### Patch Changes
+
+- Improved the `zod` generator of the `generate-client` command to report only the failing fields of the matching member when a discriminated union fails validation.
+- Updated @redocly/openapi-core to v2.95.1.
+
+## 0.12.6
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.95.0.
+
+## 0.12.5
+
+### Patch Changes
+
+- Fixed the `zod` generator of the `generate-client` command.
+  The generated module passes `tsc` when a schema refers to itself, directly or through other schemas.
+  In such a schema, the property that closes the cycle is inferred as `unknown`, so `z.infer` of the schema does not match the generated client type.
+- Updated @redocly/openapi-core to v2.94.1.
+
+## 0.12.4
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.94.0.
+
+## 0.12.3
+
+### Patch Changes
+
+- Changed the order in which the `generate-client` command lists the operations of one path.
+  The operations follow the order of the Path Item fields: `get`, `put`, `post`, `delete`, `options`, `head`, `patch`.
+- Fixed an issue where the `generate-client` command did not follow a `$ref` to a response, a parameter, or a request body in `components` that itself was a `$ref` to another one.
+- Fixed an issue where the `generate-client` command generated a type that does not exist for a `$ref` to a part of a schema, such as `#/components/schemas/Order/properties/customerName`.
+- Fixed an issue where the `generate-client` command left out a `trace` operation, a `query` operation, or an operation in `additionalOperations` without a warning.
+- Fixed an issue where the `generate-client` command failed when a `const` or an `enum` held an object or an array.
+- Fixed an issue where the `generate-client` command failed with the `Cannot resolve $ref` error on a percent-encoded `$ref`.
+- Fixed an issue where the `generate-client` command failed on a schema with `const: null`.
+  The generated client uses the `null` type for such a schema.
+- Added a warning to the `generate-client` command for a schema outside `components.schemas` that contains itself.
+- Updated @redocly/openapi-core to v2.93.0.
+
+## 0.12.2
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.92.0.
+
 ## 0.12.1
 
 ### Patch Changes

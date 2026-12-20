@@ -1,4 +1,5 @@
 import type { ReadStream } from 'node:fs';
+import { STATUS_CODES } from 'node:http';
 import type { Readable } from 'node:stream';
 import { FormData } from 'undici';
 
@@ -8,11 +9,14 @@ import { getRedoclyEnvironment } from '../utils/redocly-environment.js';
 import { createAuthHeaders, type PlatformCredentials } from './auth-headers.js';
 import type {
   CreatePullRequestPayload,
+  OidcCredentialResponse,
   OrganizationResponse,
   ProjectBuildResponse,
   ProjectResponse,
   ProjectSourcesListResponse,
+  ProjectStatusResponse,
   PullRequestCheck,
+  PublishResponse,
   PullRequestResponse,
   PushResponse,
   UpsertRemoteResponse,
@@ -25,21 +29,35 @@ type CommandOption = 'push' | 'push-status' | 'project clone';
 export type SunsetWarning = { sunsetDate: Date; isSunsetExpired: boolean };
 export type SunsetWarningsBuffer = SunsetWarning[];
 
+const RETRIED_ERROR_CODES = new Set(['UND_ERR_SOCKET', 'ECONNRESET']);
+
+export type PlatformApiErrorDetails = {
+  // The `code` of the problem, for the problems a client branches on.
+  code?: string;
+  // From the `Retry-After` header.
+  retryAfterSeconds?: number;
+};
+
 export class PlatformApiError extends Error {
   constructor(
     message: string,
-    public status: number
+    public status: number,
+    public details: PlatformApiErrorDetails = {}
   ) {
     super(message);
   }
 }
+
+// The request got no response: the connection failed or closed.
+export class PlatformConnectionError extends Error {}
 
 export class PlatformApiClient implements BaseApiClient {
   public sunsetWarnings: SunsetWarningsBuffer = [];
 
   constructor(
     protected command: string,
-    protected version: string = DEFAULT_CLI_VERSION
+    protected version: string = DEFAULT_CLI_VERSION,
+    private readonly fetch?: typeof globalThis.fetch
   ) {}
 
   public async request(url: string, options: FetchWithTimeoutOptions) {
@@ -49,24 +67,34 @@ export class PlatformApiClient implements BaseApiClient {
       'user-agent': `redocly-cli/${this.version} ${this.command}${environment ? ` ${environment}` : ''}`,
     };
 
-    try {
-      const response = await fetchWithTimeout(url, {
-        ...options,
-        headers,
-      });
+    // A GET request has no side effects. The client sends it again when the connection closes.
+    // The client does not retry a timeout. The command must fail within the fetch timeout.
+    const attempts = options.method === 'GET' ? 3 : 1;
 
-      this.collectSunsetWarning(response);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await fetchWithTimeout(url, {
+          ...options,
+          headers,
+          fetch: this.fetch,
+        });
 
-      return response;
-    } catch (err) {
-      const reason = err.cause ?? err;
-      let errorMessage = `Failed to fetch. Caused by ${reason.message || reason.name}.`;
+        this.collectSunsetWarning(response);
 
-      if (typeof reason.code === 'string') {
-        errorMessage += ` Code: ${reason.code}`;
+        return response;
+      } catch (err) {
+        const reason = err.cause ?? err;
+
+        if (attempt < attempts && RETRIED_ERROR_CODES.has(reason.code)) continue;
+
+        let errorMessage = `Failed to fetch. Caused by ${reason.message || reason.name}.`;
+
+        if (typeof reason.code === 'string') {
+          errorMessage += ` Code: ${reason.code}`;
+        }
+
+        throw new PlatformConnectionError(errorMessage);
       }
-
-      throw new Error(errorMessage);
     }
   }
 
@@ -127,7 +155,11 @@ abstract class ResourceApi {
     try {
       const response = await this.client.request(url, {
         ...options,
-        headers: { 'Content-Type': 'application/json', ...this.authHeaders },
+        headers: {
+          // undici sets the multipart content type with its boundary.
+          ...(!(options.body instanceof FormData) && { 'Content-Type': 'application/json' }),
+          ...this.authHeaders,
+        },
       });
 
       return await this.getParsedResponse<T>(response);
@@ -135,7 +167,11 @@ abstract class ResourceApi {
       const message = `${failure}. ${err.message}`;
 
       if (err instanceof PlatformApiError) {
-        throw new PlatformApiError(message, err.status);
+        throw new PlatformApiError(message, err.status, err.details);
+      }
+
+      if (err instanceof PlatformConnectionError) {
+        throw new PlatformConnectionError(message);
       }
 
       throw new Error(message);
@@ -143,15 +179,40 @@ abstract class ResourceApi {
   }
 
   protected async getParsedResponse<T>(response: Response): Promise<T> {
-    const responseBody = await response.json();
-
     if (response.ok) {
-      return responseBody as T;
+      return (await response.json()) as T;
     }
 
-    throw new PlatformApiError(
-      `${responseBody.title || response.statusText || 'Unknown error'}.`,
-      response.status
+    // A proxy in front of the platform can answer an error without a JSON body.
+    const responseBody = await response.json().catch(() => ({}));
+    const message = `${responseBody.title || response.statusText || 'Unknown error'}.`;
+    // The platform puts the status text in `detail` when the error has nothing more to say.
+    const detail = responseBody.detail !== STATUS_CODES[response.status] && responseBody.detail;
+    const retryAfterSeconds = Number(response.headers?.get('retry-after')) || undefined;
+
+    throw new PlatformApiError(detail ? `${message} ${detail}` : message, response.status, {
+      code: responseBody.code,
+      retryAfterSeconds,
+    });
+  }
+}
+
+export class OidcCredentialsApi extends ResourceApi {
+  // Needs no auth headers: the GitHub Actions OIDC token in the body is the credential.
+  exchange(
+    organization: string,
+    project: string,
+    idToken: string
+  ): Promise<OidcCredentialResponse> {
+    return this.fetchJson(
+      `${this.projectUrl(organization, project)}/oidc-credentials`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ idToken }),
+        timeout: DEFAULT_FETCH_TIMEOUT,
+        redirect: 'error',
+      },
+      'Failed to exchange the GitHub OIDC token for an API key'
     );
   }
 }
@@ -197,6 +258,44 @@ export class ProjectsApi extends ResourceApi {
 
       throw new Error(message);
     }
+  }
+}
+
+export class PublishesApi extends ResourceApi {
+  // Replaces the whole tree of the default branch with `files`, whose content is compressed with brotli.
+  create(
+    organization: string,
+    project: string,
+    files: { path: string; content: Blob }[]
+  ): Promise<PublishResponse> {
+    const formData = new FormData();
+
+    formData.append('filesContentEncoding', 'br');
+    for (const file of files) {
+      formData.append(`files[${file.path}]`, file.content, file.path);
+    }
+
+    return this.fetchJson(
+      `${this.projectUrl(organization, project)}/publishes?target=production`,
+      { method: 'POST', body: formData },
+      'Failed to publish'
+    );
+  }
+
+  get(organization: string, project: string, publishId: string): Promise<PublishResponse> {
+    return this.fetchJson(
+      `${this.projectUrl(organization, project)}/publishes/${encodeURIComponent(publishId)}`,
+      { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
+      'Failed to get the publish'
+    );
+  }
+
+  getProjectStatus(organization: string, project: string): Promise<ProjectStatusResponse> {
+    return this.fetchJson(
+      `${this.projectUrl(organization, project)}/status`,
+      { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
+      'Failed to get the project status'
+    );
   }
 }
 

@@ -26,7 +26,7 @@ export async function handleLogin({ argv, config, version }: CommandArgs<LoginAr
     if (argv.verbose) {
       logger.error(`Residency: ${argv.residency}.\n`);
       logger.error(`Login URL: ${platformUrl}.\n`);
-      logger.error(error.stack || error.message);
+      logger.error(`${error.stack || error.message}\n`);
     }
 
     if (argv.residency) {

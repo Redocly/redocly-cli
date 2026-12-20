@@ -25,7 +25,11 @@ import type {
   OpenApiServer,
 } from '../types/index.js';
 import { listOpenApiFiles } from '../utils/files.js';
-import { compileOpenApiPath, normalizeContentType } from '../utils/http.js';
+import {
+  compileOpenApiPath,
+  normalizeContentType,
+  toComparableContentType,
+} from '../utils/http.js';
 import { ensureLeadingSlash, resolveServerUrl, type ServerVariable } from '../utils/openapi.js';
 import { buildFormQuerystringSchema, FORM_URLENCODED } from '../utils/parameters.js';
 
@@ -144,7 +148,7 @@ function extractMediaSchemas(content: unknown): Record<string, unknown> {
 
   for (const [mime, mediaTypeObject] of Object.entries(content)) {
     if (isPlainObject(mediaTypeObject) && 'schema' in mediaTypeObject) {
-      output[mime.toLowerCase()] = mediaTypeObject.schema;
+      output[toComparableContentType(mime)] = mediaTypeObject.schema;
     }
   }
 
@@ -224,6 +228,7 @@ function normalizeSecurity(value: unknown): Record<string, string[]>[] | undefin
 
 function createIndexVisitor(
   specSource: string,
+  specVersion: SpecVersion,
   operationsByMethod: Map<string, OpenApiOperation[]>
 ): Oas3Visitor {
   let rootServers: unknown;
@@ -300,6 +305,7 @@ function createIndexVisitor(
               security: normalizeSecurity(operation.security) ?? normalizeSecurity(rootSecurity),
               securitySchemes,
               specSource,
+              specVersion,
             };
 
             const methodOperations = operationsByMethod.get(method) ?? [];
@@ -330,7 +336,7 @@ function indexDocument(
       {
         severity: 'warn',
         ruleId: 'drift-index',
-        visitor: createIndexVisitor(specSource, operationsByMethod),
+        visitor: createIndexVisitor(specSource, specVersion, operationsByMethod),
       },
     ],
     types

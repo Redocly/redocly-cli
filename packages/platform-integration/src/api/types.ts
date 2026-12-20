@@ -126,3 +126,49 @@ export type ProjectBuildResponse = {
   url: string;
   deploymentStatus: 'NOT_STARTED' | 'SKIPPED' | 'IN_PROGRESS' | 'SUCCESS' | 'FAILED';
 };
+
+export type OidcCredentialResponse = { apiKey: string; expiresAt: string };
+
+export type BuildErrorResponse = {
+  // Path in the published folder; null for an error with no file.
+  file: string | null;
+  line: number | null;
+  message: string;
+  code: string;
+};
+
+export type PublishResponse = {
+  id: string;
+  target: 'production';
+  // `building` is the only state that is not final.
+  status: 'building' | 'succeeded' | 'failed' | 'superseded';
+  // Present only when `status` is `failed`.
+  failure?: { reason: 'build' | 'checks' | 'deployment'; message: string };
+  hasChanges: boolean;
+  commitSha: string;
+  siteUrl: string;
+  buildUrl: string | null;
+  buildErrors?: BuildErrorResponse[];
+  // The number of errors before `buildErrors` was cut to 100.
+  buildErrorCount?: number;
+};
+
+export type ProjectStatusResponse = {
+  projectId: string;
+  projectSlug: string;
+  organizationId: string;
+  organizationSlug: string;
+  // The project source is GitHub, GitLab, Bitbucket or Azure DevOps, so a publish is refused.
+  gitConnected: boolean;
+  // Present when `gitConnected` is `true`.
+  repositoryUrl?: string;
+  // A production publish from this caller would pass the role and source checks.
+  canPublishProd: boolean;
+  publishState: 'unpublished' | 'building' | 'failed' | 'published';
+  siteUrl: string;
+  // Absent when `publishState` is `unpublished`.
+  commitSha?: string;
+  buildUrl?: string;
+  buildErrors?: BuildErrorResponse[];
+  buildErrorCount?: number;
+};

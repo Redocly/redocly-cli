@@ -9,7 +9,7 @@
     ║                                                                            ║
     ╚════════════════════════════════════════════════════════════════════════════╝
 
-build-docs renders OpenAPI, AsyncAPI, and GraphQL. This file is Arazzo.
+build-docs renders OpenAPI, AsyncAPI, GraphQL, and gRPC. This file is Arazzo.
 
 
 Exit code: 1

@@ -4,7 +4,7 @@ import type {
   ApiModel,
   OperationModel,
   SchemaModel,
-} from '../intermediate-representation/model.js';
+} from '../intermediate-representation/index.js';
 import {
   type PaginationRule,
   resolveModelPagination,

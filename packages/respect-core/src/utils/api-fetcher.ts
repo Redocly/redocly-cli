@@ -24,7 +24,14 @@ import { isBinaryContentType } from './binary-content-type-checker.js';
 import { generateDigestAuthHeader } from './digest-auth/generate-digest-auth-header.js';
 import { parseWwwAuthenticateHeader } from './digest-auth/parse-www-authenticate-header.js';
 import { isEmpty } from './is-empty.js';
-import { buildQueryString, encodeQuerystring } from './url-encoding.js';
+import {
+  buildQueryString,
+  encodeFormFields,
+  encodePathValue,
+  encodeQuerystring,
+  getMediaType,
+  isFormUrlencoded,
+} from './url-encoding.js';
 
 interface IFetcher {
   verboseLogs?: VerboseLog;
@@ -156,6 +163,7 @@ export class ApiFetcher implements IFetcher {
     const headers: Record<string, string> = {};
     const searchParams = [];
     const pathParams: Record<string, string | number | boolean> = {};
+    const encodedPathParams: Record<string, string> = {};
     const cookies: Record<string, string> = {};
 
     for (const param of parameters) {
@@ -172,6 +180,7 @@ export class ApiFetcher implements IFetcher {
           break;
         case 'path':
           pathParams[param.name] = String(param.value);
+          encodedPathParams[param.name] = encodePathValue(param.value, param.allowReserved);
           break;
         case 'cookie':
           cookies[param.name] = String(param.value);
@@ -196,8 +205,9 @@ export class ApiFetcher implements IFetcher {
         .join('; ');
     }
 
-    const resolvedPath = resolvePath(path, pathParams) || '';
+    const resolvedPath = resolvePath(path, encodedPathParams) || '';
     const pathWithSearchParams = `${resolvedPath}${queryString ? `?${queryString}` : ''}`;
+    // A server variable holds a part of the URL, such as a host with a port, so it is not encoded.
     const resolvedServerUrl = resolvePath(serverUrl.url, pathParams) || '';
     const urlToFetch = `${trimTrailingSlash(resolvedServerUrl)}${pathWithSearchParams}`;
 
@@ -217,9 +227,11 @@ export class ApiFetcher implements IFetcher {
     }
 
     let encodedBody;
-    if (contentType === 'application/x-www-form-urlencoded') {
-      encodedBody = new URLSearchParams(requestBody).toString();
-    } else if (isJsonContentType(contentType || '')) {
+    if (isFormUrlencoded(contentType)) {
+      encodedBody = isPlainObject(requestBody)
+        ? encodeFormFields(requestBody)
+        : new URLSearchParams(requestBody).toString();
+    } else if (isJsonContentType(getMediaType(contentType))) {
       encodedBody = JSON.stringify(requestBody);
     } else if (isXmlContentType(contentType)) {
       encodedBody = requestBody;
@@ -269,7 +281,7 @@ export class ApiFetcher implements IFetcher {
         }
       }
       maskedBody = maskedFormData;
-    } else if (isJsonContentType(contentType) && encodedBody) {
+    } else if (isJsonContentType(getMediaType(contentType)) && encodedBody) {
       maskedBody = conditionallyMaskSecrets({
         value: JSON.parse(encodedBody),
         noSecretsMasking: ctx.noSecretsMasking,
@@ -418,9 +430,8 @@ export class ApiFetcher implements IFetcher {
       throw new Error('Failed to fetch, no result received');
     }
 
-    const [responseContentType] = fetchResult.headers.get('content-type')?.split(';') || [
-      'application/json',
-    ];
+    const contentTypeHeader = fetchResult.headers.get('content-type');
+    const [responseContentType] = contentTypeHeader?.split(';') || ['application/json'];
 
     if (isBinaryContentType(responseContentType)) {
       responseBody = await fetchResult.arrayBuffer();
@@ -436,7 +447,7 @@ export class ApiFetcher implements IFetcher {
       : {};
     const responseSchema = getResponseSchema({
       statusCode: fetchResult.status,
-      contentType: responseContentType,
+      contentType: contentTypeHeader ?? responseContentType,
       descriptionResponses: openapiOperation?.responses,
     });
 

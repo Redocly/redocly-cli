@@ -141,6 +141,8 @@ describe('checkSchema', () => {
     options: {
       logger,
     },
+    $sourceDescriptions: { cats: { openapi: '3.1.0' } },
+    secretsSet: new Set<string>(),
   } as unknown as TestContext;
 
   it('should check expectation from test case description', () => {
@@ -278,6 +280,7 @@ describe('checkSchema', () => {
         },
       } as unknown as StepCallContext,
       descriptionOperation: {
+        descriptionName: 'cats',
         responses: {
           '200': {
             description: 'Successful operation.',
@@ -290,6 +293,82 @@ describe('checkSchema', () => {
 
     return result.find(({ name }) => name === CHECKS.SCHEMA_CHECK);
   }
+
+  it('should mask a long secret in the code frame before its line is cut', () => {
+    const token = `eyJhbGciOiJIUzI1NiJ9.${'a'.repeat(200)}`;
+    const result = checkSchema({
+      stepCallCtx: {
+        $response: {
+          body: { token, status: 401 },
+          statusCode: 200,
+          header: { 'content-type': 'application/json' },
+          contentType: 'application/json',
+        },
+      } as unknown as StepCallContext,
+      descriptionOperation: {
+        descriptionName: 'cats',
+        responses: {
+          '200': {
+            description: 'Successful operation.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: { token: { type: 'string' }, status: { type: 'string' } },
+                },
+              },
+            },
+          },
+        },
+      },
+      ctx: { ...ctx, secretsSet: new Set([token]) },
+    });
+
+    const schemaCheck = result.find(({ name }) => name === CHECKS.SCHEMA_CHECK);
+    expect(cleanColors(schemaCheck?.message ?? '')).toMatchInlineSnapshot(`
+      "
+      TYPE must be string
+
+      1 | {
+      2 |   "token": "********",
+      3 |   "status": 401
+        |             ^^^
+      4 | }
+      "
+    `);
+  });
+
+  it('should check a response against the content key with the same parameters', () => {
+    const result = checkSchema({
+      stepCallCtx: {
+        $response: {
+          body: { status: 401 },
+          statusCode: 200,
+          header: { 'content-type': 'application/json; charset=utf-8' },
+          contentType: 'application/json',
+        },
+      } as unknown as StepCallContext,
+      descriptionOperation: {
+        descriptionName: 'cats',
+        responses: {
+          '200': {
+            description: 'Successful operation.',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { status: { type: 'string' } } },
+              },
+              'application/json; charset=UTF-8': {
+                schema: { type: 'object', properties: { status: { type: 'integer' } } },
+              },
+            },
+          },
+        },
+      },
+      ctx,
+    });
+
+    expect(result.find(({ name }) => name === CHECKS.SCHEMA_CHECK)?.passed).toBe(true);
+  });
 
   it('should check a response against a recursive schema', () => {
     // A dereferenced `$ref` is a copy of its target, so the copy shares `properties` with the target.
@@ -310,13 +389,12 @@ describe('checkSchema', () => {
       "
       TYPE must be string
 
-        4 |     "title": "Invalid item",
-        5 |     "cause": {
-      > 6 |       "title": 404
-          |                ^^^ 👈🏽  type must be string
-        7 |     }
-        8 |   }
-        9 | }
+      4 |   "title": "Invalid item",
+      5 |   "cause": {
+      6 |     "title": 404
+        |              ^^^
+      7 |   }
+      8 | }
       "
     `);
   });
@@ -355,13 +433,12 @@ describe('checkSchema', () => {
       "
       TYPE must be array
 
-         7 |         {
-         8 |           "kind": "section",
-      >  9 |           "entries": "none"
-           |                      ^^^^^^ 👈🏽  type must be array
-        10 |         }
-        11 |       ]
-        12 |     }
+       7 |   {
+       8 |     "kind": "section",
+       9 |     "entries": "none"
+         |                ^^^^^^
+      10 |   }
+      11 | ]
       "
     `);
   });
@@ -380,10 +457,10 @@ describe('checkSchema', () => {
       "
       TYPE must be string
 
-        1 | {
-      > 2 |   "name": 42
-          |           ^^ 👈🏽  type must be string
-        3 | }
+      1 | {
+      2 |   "name": 42
+        |           ^^
+      3 | }
       "
     `);
   });
@@ -477,21 +554,16 @@ describe('checkSchema', () => {
       "
       TYPE must be integer
 
-        2 |   "category": "beverage",
-        3 |   "name": "Espresso",
-      > 4 |   "volume": "small"
-          |             ^^^^^^^ 👈🏽  type must be integer
-        5 | }
+      2 |   "category": "beverage",
+      3 |   "name": "Espresso",
+      4 |   "volume": "small"
+        |             ^^^^^^^
+      5 | }
       "
     `);
   });
 
-  it('should catch ajvStrict.compile error', () => {
-    // oxlint-disable-next-line typescript/no-require-imports
-    vi.spyOn(require('@redocly/ajv/dist/2020').prototype, 'compile').mockImplementationOnce(() => {
-      throw new Error('ajvStrict.compile error');
-    });
-
+  it('should report a schema that Ajv cannot compile', () => {
     const result = checkSchema({
       stepCallCtx: {
         $request: {
@@ -526,7 +598,15 @@ describe('checkSchema', () => {
         },
         $outputs: {},
       } as unknown as StepCallContext,
-      descriptionOperation,
+      descriptionOperation: {
+        ...descriptionOperation,
+        responses: {
+          '200': {
+            description: 'successful operation',
+            content: { 'application/json': { schema: { type: 'array', minItems: 'one' } } },
+          },
+        },
+      },
       ctx,
       ajvContext: { apiContext: 'response' },
     });
@@ -548,7 +628,7 @@ describe('checkSchema', () => {
         severity: 'error',
       },
       {
-        message: 'Ajv error: ajvStrict.compile error',
+        message: 'Ajv error: minItems value must be ["number"]',
         name: CHECKS.SCHEMA_CHECK,
         passed: false,
         severity: 'error',
@@ -874,6 +954,53 @@ describe('checkSchema', () => {
       const check = checkBody({ email: 'not-an-email' });
       expect(check?.passed).toBe(false);
       expect(check?.message).toContain('email');
+    });
+  });
+
+  describe('binary body', () => {
+    const checkPhoto = (schema: Record<string, unknown>, octets: number[]) =>
+      checkSchema({
+        stepCallCtx: {
+          $response: {
+            body: new Uint8Array(octets).buffer,
+            statusCode: 200,
+            header: { 'content-type': 'image/png' },
+            contentType: 'image/png',
+          },
+        } as unknown as StepCallContext,
+        descriptionOperation: {
+          descriptionName: 'cats',
+          responses: {
+            '200': {
+              description: 'Menu item photo retrieved successfully.',
+              content: { 'image/png': { schema } },
+            },
+          },
+        },
+        ctx,
+      }).find(({ name }) => name === CHECKS.SCHEMA_CHECK);
+
+    it('accepts a binary body described as a binary string', () => {
+      // The PNG signature, which is not valid UTF-8.
+      const check = checkPhoto({ type: 'string', format: 'binary' }, [0x89, 0x50, 0x4e, 0x47]);
+      expect(check?.passed).toBe(true);
+    });
+
+    it('counts octets for maxLength and prints the size instead of the bytes', () => {
+      // `€` is 3 octets, but 1 character in UTF-8.
+      const check = checkPhoto(
+        { type: 'string', format: 'binary', maxLength: 2 },
+        [0xe2, 0x82, 0xac]
+      );
+      expect(check?.passed).toBe(false);
+      expect(cleanColors(check?.message ?? '')).toMatchInlineSnapshot(`
+        "
+        MAXLENGTH must NOT have more than 2 characters
+
+        1 | "[Binary: 3 bytes]"
+          | ^^^^^^^^^^^^^^^^^^^
+        "
+      `);
     });
   });
 

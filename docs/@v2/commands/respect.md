@@ -2,6 +2,9 @@
 slug:
   - /docs/cli/commands/respect
   - /docs/respect/commands/respect
+seo:
+  title: respect command in Redocly CLI v2
+  description: Execute API tests described in an Arazzo description with the Redocly CLI respect command.
 ---
 
 # `respect`
@@ -26,7 +29,7 @@ AsyncAPI source descriptions are not supported either; if you need them, upvote 
 ## Usage
 
 ```sh
-npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--severity] [--no-secrets-masking] [--coverage]
+npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--severity] [--no-secrets-masking] [--coverage] [--allow-additional-properties]
 ```
 
 ## Options
@@ -144,6 +147,9 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   The following checks can be configured:
   - `STATUS_CODE_CHECK`: Verifies if the status code returned with API responses matches the statuses described in the provided OpenAPI description.
   - `SCHEMA_CHECK`: Verifies if the response body schema matches what is defined in the provided OpenAPI description.
+    The check also fails when the response has a property that the schema does not describe, unless the schema allows it with `additionalProperties` or `unevaluatedProperties`.
+    To accept such properties, use the `--allow-additional-properties` option.
+    For an OpenAPI 3.0 description, the check reads the schemas as JSON Schema draft 4, as the lint rules do.
     Respect also validates the `format` keyword, with the same formats as the lint rules:
 
     - date and time: `date`, `time`, `date-time`, `iso-time`, `iso-date-time`, `duration`
@@ -154,11 +160,13 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
     - other strings: `byte`, `regex`, `uuid`
 
     `float`, `double`, `password` and `binary` accept any value, and formats that are not in this list are ignored.
-    Unlike the lint rules, the `url` format accepts any URL with a host, so a URL on `localhost` or a private host is valid.
+    A binary response body, such as an image, is checked as a string of octets: it matches `type: string`, and `maxLength` limits its size in bytes.
+    The `url` format accepts any URL with a host, so a URL on `localhost` or a private host is valid.
     In OpenAPI 3.1 and 3.2, JSON Schema treats `format` as an annotation by default, so this check is stricter than plain JSON Schema validation.
 
   - `SUCCESS_CRITERIA_CHECK`: Verifies if the success criteria defined in the provided Arazzo description has been met.
   - `CONTENT_TYPE_CHECK`: Verifies if the `Content-Type` matches what is defined in the provided OpenAPI description.
+    The check ignores media type parameters, such as `charset`, so an `application/json` response matches the `application/json; charset=utf-8` media type of the description.
   - `RESPONSE_HEADER_CHECK`: Verifies if the response includes the headers marked as `required` in the provided OpenAPI description.
     It also verifies if each described header in the response matches its schema.
     A header described as an array is read as a comma-separated list, as the `simple` style serializes it.
@@ -246,6 +254,27 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 
   `npx @redocly/cli@latest respect test-file.yaml --coverage --verbose`
 
+---
+
+- --allow-additional-properties
+- boolean
+- Accepts response properties that the schema does not describe.
+  By default, `SCHEMA_CHECK` accepts only the properties that the schema describes, as the [`no-invalid-media-type-examples`](../rules/oas/no-invalid-media-type-examples.md) rule does by default.
+  A failure means that the API returns properties that its description doesn't list.
+  A schema that sets `additionalProperties` or `unevaluatedProperties` keeps its own setting.
+
+  With this option, the check follows the JSON Schema default and accepts such properties.
+  A schema that sets `additionalProperties: false` or `unevaluatedProperties: false` rejects them with or without the option.
+  The option applies to every workflow of the run.
+
+  For example, the following command accepts response properties that the schema doesn't describe:
+
+  `npx @redocly/cli@latest respect test-file.yaml --allow-additional-properties`
+
+  You can also set the option with an environment variable, as in the following example:
+
+  `REDOCLY_CLI_RESPECT_ALLOW_ADDITIONAL_PROPERTIES=true npx @redocly/cli@latest respect test-file.yaml`
+
 {% /table %}
 
 ## Request data from the API description
@@ -272,6 +301,13 @@ A step that lists any `parameters` takes no parameters from the description.
 List every required parameter in that step.
 {% /admonition %}
 
+## Path parameter values
+
+`respect` percent-encodes a path parameter value, so `seasonal/iced tea` goes out as `seasonal%2Ficed%20tea`.
+A parameter with `allowReserved: true` in the OpenAPI description keeps its reserved characters, such as `:`, except `/`, `?`, and `#`.
+`x-allowReserved` on the parameter in the Arazzo description overrides the value from the OpenAPI description.
+`respect` sends a value that fills a server variable or the URL of an `x-operation` as written.
+
 ## Parameters with `in: querystring`
 
 A parameter with `in: querystring` sets the whole query string of the request.
@@ -294,6 +330,7 @@ If the OpenAPI description declares a media type other than `application/x-www-f
 A step without `parameters` takes a required `querystring` parameter from the OpenAPI description.
 The value comes from the examples of the parameter, then from the examples or the schema of its media type.
 For `application/x-www-form-urlencoded`, an array property repeats its name for each item, and an object is sent as JSON.
+A request body in `application/x-www-form-urlencoded` follows the same rule.
 `respect` does not apply the `encoding` field of a media type, for a `querystring` parameter or for a request body.
 
 The parameters that a workflow or a step sets take priority.

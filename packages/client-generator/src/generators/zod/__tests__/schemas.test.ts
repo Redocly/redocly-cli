@@ -1,10 +1,19 @@
 import { apiModel, operation, response } from '../../../__tests__/fixtures.js';
-import type { NamedSchemaModel, SchemaModel } from '../../../intermediate-representation/model.js';
+import type { NamedSchemaModel, SchemaModel } from '../../../intermediate-representation/index.js';
 import { renderZodModule, schemaToZodExpression } from '../schemas.js';
+
+function render(model: Parameters<typeof renderZodModule>[0]): string {
+  return renderZodModule(model, { sdkModule: './client.js' });
+}
+
+/** The emitted ref to the PascalCase named schema `name`. */
+function refTo(name: string): string {
+  return `z.lazy((): z.ZodType<Sdk.${name}, any> => ${name}Schema as z.ZodType<any, any>)`;
+}
 
 /** Print a single expression by wrapping it in a throwaway const. */
 function expr(schema: SchemaModel): string {
-  return renderZodModule(apiModel({ schemas: [{ name: 'X', schema }] }))
+  return render(apiModel({ schemas: [{ name: 'X', schema }] }))
     .split('= ')[1]
     .replace(/;$/, '');
 }
@@ -75,8 +84,10 @@ describe('schemaToZodExpression — composites', () => {
     );
   });
 
-  it('ref → z.lazy(() => <Name>Schema)', () => {
-    expect(expr({ kind: 'ref', name: 'pet' })).toBe('z.lazy(() => PetSchema)');
+  it('ref → z.lazy typed with the client type', () => {
+    expect(expr({ kind: 'ref', name: 'pet' })).toBe(
+      'z.lazy((): z.ZodType<Sdk.pet, any> => PetSchema as z.ZodType<any, any>)'
+    );
   });
 
   it('omit → <Base>Schema.omit({ k: true })', () => {
@@ -128,6 +139,134 @@ describe('schemaToZodExpression — unions and intersections', () => {
     ).toBe('z.union([z.string(), z.number()])');
   });
 
+  /** Render `X` next to the `Beverage` and `Dessert` members and return its expression. */
+  function unionExpr(
+    union: SchemaModel,
+    category: { beverage?: SchemaModel; dessert?: SchemaModel } = {}
+  ): string {
+    const member = (schema: SchemaModel): SchemaModel => ({
+      kind: 'intersection',
+      members: [
+        {
+          kind: 'object',
+          properties: [{ name: 'category', schema, required: true }],
+        },
+        { kind: 'ref', name: 'MenuBaseItem' },
+      ],
+    });
+    const out = render(
+      apiModel({
+        schemas: [
+          { name: 'MenuBaseItem', schema: { kind: 'object', properties: [] } },
+          {
+            name: 'Beverage',
+            schema: member(
+              category.beverage ?? { kind: 'enum', scalar: 'string', values: ['beverage', 'drink'] }
+            ),
+          },
+          {
+            name: 'Dessert',
+            schema: member(category.dessert ?? { kind: 'literal', value: 'dessert' }),
+          },
+          { name: 'X', schema: union },
+        ],
+      })
+    );
+    return out
+      .split('\n')
+      .find((line) => line.startsWith('export const XSchema = '))!
+      .replace('export const XSchema = ', '')
+      .replace(/;$/, '');
+  }
+
+  const refs: SchemaModel[] = [
+    { kind: 'ref', name: 'Beverage' },
+    { kind: 'ref', name: 'Dessert' },
+  ];
+  const fullMapping = [
+    { value: 'beverage', schemaName: 'Beverage' },
+    { value: 'drink', schemaName: 'Beverage' },
+    { value: 'dessert', schemaName: 'Dessert' },
+  ];
+
+  it('discriminator pinned as required in every member → z.discriminatedUnion, one option per member', () => {
+    expect(
+      unionExpr({
+        kind: 'union',
+        members: refs,
+        discriminator: { propertyName: 'category', mapping: fullMapping },
+      })
+    ).toBe(
+      'z.discriminatedUnion("category", [' +
+        `z.looseObject({ category: z.literal(["beverage", "drink"]) }).pipe(${refTo('Beverage')}), ` +
+        `z.looseObject({ category: z.literal("dessert") }).pipe(${refTo('Dessert')})])`
+    );
+  });
+
+  it('discriminator mapping that misses a member stays z.union', () => {
+    expect(
+      unionExpr({
+        kind: 'union',
+        members: refs,
+        discriminator: {
+          propertyName: 'category',
+          mapping: [{ value: 'beverage', schemaName: 'Beverage' }],
+        },
+      })
+    ).toBe(`z.union([${refTo('Beverage')}, ${refTo('Dessert')}])`);
+  });
+
+  it('member that does not pin the discriminator to a literal or enum stays z.union', () => {
+    expect(
+      unionExpr(
+        {
+          kind: 'union',
+          members: refs,
+          discriminator: { propertyName: 'category', mapping: fullMapping },
+        },
+        { dessert: { kind: 'scalar', scalar: 'string' } }
+      )
+    ).toMatch(/^z\.union\(/);
+  });
+
+  it('member whose enum allows more values than its mapping stays z.union', () => {
+    expect(
+      unionExpr(
+        {
+          kind: 'union',
+          members: refs,
+          discriminator: { propertyName: 'category', mapping: fullMapping },
+        },
+        { dessert: { kind: 'enum', scalar: 'string', values: ['beverage', 'dessert'] } }
+      )
+    ).toMatch(/^z\.union\(/);
+  });
+
+  it('inline member stays z.union', () => {
+    expect(
+      unionExpr({
+        kind: 'union',
+        members: [
+          { kind: 'ref', name: 'Beverage' },
+          { kind: 'object', properties: [] },
+        ],
+        discriminator: {
+          propertyName: 'category',
+          mapping: [{ value: 'beverage', schemaName: 'Beverage' }],
+        },
+      })
+    ).toMatch(/^z\.union\(/);
+  });
+
+  it('union without a discriminator stays z.union, even when its members pin a shared literal', () => {
+    expect(
+      unionExpr(
+        { kind: 'union', members: refs },
+        { beverage: { kind: 'literal', value: 'beverage' } }
+      )
+    ).toBe(`z.union([${refTo('Beverage')}, ${refTo('Dessert')}])`);
+  });
+
   it('single-member union collapses to the member', () => {
     expect(expr({ kind: 'union', members: [{ kind: 'scalar', scalar: 'boolean' }] })).toBe(
       'z.boolean()'
@@ -139,12 +278,12 @@ describe('schemaToZodExpression — unions and intersections', () => {
       expr({
         kind: 'intersection',
         members: [
-          { kind: 'ref', name: 'a' },
-          { kind: 'ref', name: 'b' },
-          { kind: 'ref', name: 'c' },
+          { kind: 'ref', name: 'A' },
+          { kind: 'ref', name: 'B' },
+          { kind: 'ref', name: 'C' },
         ],
       })
-    ).toBe('z.lazy(() => ASchema).and(z.lazy(() => BSchema)).and(z.lazy(() => CSchema))');
+    ).toBe(`${refTo('A')}.and(${refTo('B')}).and(${refTo('C')})`);
   });
 });
 
@@ -240,7 +379,7 @@ describe('schemaToZodExpression — refinements', () => {
 
 describe('renderZodModule', () => {
   it('returns empty string when there is nothing to emit', () => {
-    expect(renderZodModule(apiModel())).toBe('');
+    expect(render(apiModel())).toBe('');
   });
 
   it('emits the z import and one export const per schema', () => {
@@ -256,7 +395,7 @@ describe('renderZodModule', () => {
         },
       },
     ];
-    const out = renderZodModule(apiModel({ schemas }));
+    const out = render(apiModel({ schemas }));
     expect(out).toContain('import { z } from "zod/v4";');
     expect(out).toContain('export const PetSchema = z.object({');
     // No operation has a JSON body -> no validation surface.
@@ -265,12 +404,199 @@ describe('renderZodModule', () => {
   });
 });
 
+describe('renderZodModule — refs', () => {
+  const string: SchemaModel = { kind: 'scalar', scalar: 'string' };
+  const ref = (name: string): SchemaModel => ({ kind: 'ref', name });
+  const literal = (value: string): SchemaModel => ({ kind: 'literal', value });
+  const categoryAndTag: NamedSchemaModel[] = [
+    {
+      name: 'Category',
+      schema: {
+        kind: 'object',
+        properties: [
+          { name: 'parent', schema: ref('Category'), required: false },
+          {
+            name: 'subcategories',
+            schema: { kind: 'array', items: ref('Category') },
+            required: false,
+          },
+          { name: 'tag', schema: ref('Tag'), required: true },
+        ],
+      },
+    },
+    {
+      name: 'Tag',
+      schema: {
+        kind: 'object',
+        properties: [{ name: 'category', schema: ref('Category'), required: false }],
+      },
+    },
+  ];
+
+  it('types every ref with the client type of its schema', () => {
+    const out = render(apiModel({ schemas: categoryAndTag }));
+    expect(out).toContain(
+      'parent: z.lazy((): z.ZodType<Sdk.Category, any> => CategorySchema as z.ZodType<any, any>).optional()'
+    );
+    expect(out).toContain(
+      'subcategories: z.array(z.lazy((): z.ZodType<Sdk.Category, any> => CategorySchema as z.ZodType<any, any>)).optional()'
+    );
+    expect(out).toContain(
+      'tag: z.lazy((): z.ZodType<Sdk.Tag, any> => TagSchema as z.ZodType<any, any>)'
+    );
+    expect(out).toContain(
+      'category: z.lazy((): z.ZodType<Sdk.Category, any> => CategorySchema as z.ZodType<any, any>).optional()'
+    );
+    expect(out).not.toContain('get ');
+    expect(out).not.toContain('z.ZodType =>');
+  });
+
+  it('refers to the client type by the schema name', () => {
+    const out = render(
+      apiModel({
+        schemas: [
+          {
+            name: 'root',
+            schema: {
+              kind: 'object',
+              properties: [{ name: 'child', schema: ref('root'), required: false }],
+            },
+          },
+        ],
+      })
+    );
+    expect(out).toContain('export const RootSchema = z.object({');
+    expect(out).toContain(
+      'child: z.lazy((): z.ZodType<Sdk.root, any> => RootSchema as z.ZodType<any, any>).optional()'
+    );
+  });
+
+  it('imports the client types once when a ref is emitted', () => {
+    const out = render(apiModel({ schemas: categoryAndTag }));
+    expect(out).toContain(
+      'import { z } from "zod/v4";\nimport type * as Sdk from "./client.js";\n'
+    );
+    expect(out.match(/import type \* as Sdk/g)).toHaveLength(1);
+  });
+
+  it('does not import the client types without a ref', () => {
+    const out = render(
+      apiModel({
+        schemas: [{ name: 'Name', schema: string }],
+        services: [
+          {
+            name: 'Default',
+            operations: [
+              operation({
+                name: 'getName',
+                successResponses: [
+                  response({
+                    schema: {
+                      kind: 'object',
+                      properties: [{ name: 'name', schema: string, required: true }],
+                    },
+                  }),
+                ],
+              }),
+            ],
+          },
+        ],
+      })
+    );
+    expect(out).toContain('operationSchemas');
+    expect(out).not.toContain('Sdk');
+  });
+
+  it('types a discriminated union member with its client type so that pipe compiles', () => {
+    const out = render(
+      apiModel({
+        schemas: [
+          {
+            name: 'Folder',
+            schema: {
+              kind: 'object',
+              properties: [
+                { name: 'kind', schema: literal('folder'), required: true },
+                { name: 'entries', schema: { kind: 'array', items: ref('Entry') }, required: true },
+              ],
+            },
+          },
+          {
+            name: 'File',
+            schema: {
+              kind: 'object',
+              properties: [{ name: 'kind', schema: literal('file'), required: true }],
+            },
+          },
+          {
+            name: 'Entry',
+            schema: {
+              kind: 'union',
+              members: [ref('File'), ref('Folder')],
+              discriminator: {
+                propertyName: 'kind',
+                mapping: [
+                  { value: 'file', schemaName: 'File' },
+                  { value: 'folder', schemaName: 'Folder' },
+                ],
+              },
+            },
+          },
+        ],
+      })
+    );
+    expect(out).toContain(
+      'export const EntrySchema = z.discriminatedUnion("kind", [' +
+        'z.looseObject({ kind: z.literal("file") }).pipe(z.lazy((): z.ZodType<Sdk.File, any> => FileSchema as z.ZodType<any, any>)), ' +
+        'z.looseObject({ kind: z.literal("folder") }).pipe(z.lazy((): z.ZodType<Sdk.Folder, any> => FolderSchema as z.ZodType<any, any>))]);'
+    );
+  });
+
+  it('renders a long chain of refs without a cycle', () => {
+    const length = 20000;
+    const schemas: NamedSchemaModel[] = Array.from({ length }, (_, index) => ({
+      name: `Link${index}`,
+      schema: index === length - 1 ? string : ref(`Link${index + 1}`),
+    }));
+    const out = render(apiModel({ schemas }));
+    expect(out).toContain(`export const Link0Schema = ${refTo('Link1')};`);
+    expect(out).toContain(`export const Link19998Schema = ${refTo('Link19999')};`);
+  });
+
+  it('types the refs of an operation body', () => {
+    const out = render(
+      apiModel({
+        schemas: [{ name: 'Link0', schema: string }],
+        services: [
+          {
+            name: 'Default',
+            operations: [
+              operation({
+                name: 'getLinks',
+                successResponses: [
+                  response({
+                    schema: {
+                      kind: 'object',
+                      properties: [{ name: 'data', schema: ref('Link0'), required: false }],
+                    },
+                  }),
+                ],
+              }),
+            ],
+          },
+        ],
+      })
+    );
+    expect(out).toContain(`data: ${refTo('Link0')}.optional()`);
+  });
+});
+
 describe('renderZodModule — operation validation surface', () => {
   const model = (op: Parameters<typeof operation>[0]) =>
     apiModel({ services: [{ name: 'Default', operations: [operation(op)] }] });
 
   it('maps a JSON request body and response by operationId and emits the middleware', () => {
-    const out = renderZodModule(
+    const out = render(
       model({
         name: 'createOrder',
         method: 'post',
@@ -284,7 +610,7 @@ describe('renderZodModule — operation validation surface', () => {
     );
     expect(out).toContain('export const operationSchemas: {');
     expect(out).toContain(
-      'createOrder: { request: z.lazy(() => OrderInputSchema), response: z.lazy(() => OrderSchema) }'
+      `createOrder: { request: ${refTo('OrderInput')}, response: ${refTo('Order')} }`
     );
     expect(out).toContain('export function zodValidation(');
     expect(out).toContain('export class ZodValidationError extends Error {');
@@ -294,7 +620,7 @@ describe('renderZodModule — operation validation surface', () => {
     // The middleware looks entries up by `ctx.operation.id`, which is the spec's
     // operationId — a sanitized-away name (`list-orders` → `list_orders`) must not leak
     // into the keys or every lookup for that operation misses.
-    const out = renderZodModule(
+    const out = render(
       model({
         name: 'list_orders',
         specName: 'list-orders',
@@ -302,12 +628,12 @@ describe('renderZodModule — operation validation surface', () => {
         successResponses: [response({ schema: { kind: 'ref', name: 'Order' } })],
       })
     );
-    expect(out).toContain('"list-orders": { response: z.lazy(() => OrderSchema) }');
+    expect(out).toContain(`"list-orders": { response: ${refTo('Order')} }`);
     expect(out).not.toContain('list_orders:');
   });
 
   it('annotates the map with z.ZodType so declaration emit stays small (TS7056)', () => {
-    const out = renderZodModule(
+    const out = render(
       model({
         name: 'createOrder',
         method: 'post',
@@ -325,7 +651,7 @@ describe('renderZodModule — operation validation surface', () => {
   });
 
   it('distributes a readOnly omit into an allOf intersection instead of calling .omit on it', () => {
-    const out = renderZodModule(
+    const out = render(
       apiModel({
         schemas: [
           {
@@ -382,7 +708,7 @@ describe('renderZodModule — operation validation surface', () => {
   });
 
   it('renders an inline (non-ref) body schema in place', () => {
-    const out = renderZodModule(
+    const out = render(
       model({
         name: 'ping',
         successResponses: [
@@ -401,7 +727,7 @@ describe('renderZodModule — operation validation surface', () => {
   });
 
   it('skips SSE operations and non-JSON bodies', () => {
-    const out = renderZodModule(
+    const out = render(
       apiModel({
         schemas: [{ name: 'Keep', schema: { kind: 'scalar', scalar: 'string' } }],
         services: [
@@ -445,7 +771,7 @@ describe('schemaToZodExpression — direct export', () => {
 describe('erasable TypeScript', () => {
   // The generated CLI imports this module and runs under `node
   // --experimental-strip-types`, which rejects anything needing a transform.
-  const out = renderZodModule(
+  const out = render(
     apiModel({
       schemas: [
         {

@@ -1,11 +1,184 @@
 ---
 toc:
   maxDepth: 2
+seo:
+  title: Redocly CLI v2 changelog
+  description: See release notes, new features, and bug fixes for Redocly CLI v2 releases.
 ---
 
 # Redocly CLI changelog
 
 <!-- do-not-remove -->
+
+## 2.97.0 (2026-12-18)
+
+### Minor Changes
+
+- Relative file paths in a config file included with `$ref` are now resolved from that file instead of from the root `redocly.yaml`.
+
+  **Warning:** If a config file included with `$ref` is in another folder than the root `redocly.yaml`, rewrite its paths relative to that file.
+
+### Patch Changes
+
+- Fixed an issue where the `push` and `push-status` commands displayed a JSON parse error instead of the HTTP status when Reunite answered with an error page that is not JSON, such as a `502 Bad Gateway` page.
+- Updated @redocly/openapi-core to v2.97.0.
+- Updated @redocly/platform-integration to v2.97.0.
+
+## 2.96.0 (2026-12-18)
+
+### Minor Changes
+
+- Added support for gRPC descriptions (`.proto` files) to the `build-docs` command.
+  Without `--title`, the title of a gRPC or GraphQL page now comes from `info.title` in the `grpc` or `graphql` options.
+- Added checks to the `spec-no-invalid-parameter-combinations` rule for header names that aren't valid HTTP field names and for `allowReserved` where it has no effect.
+
+### Patch Changes
+
+- Fixed an issue where the `drift` and `proxy` commands didn't check a request or response body against its schema when the OpenAPI description declared the media type with a parameter, such as `application/json; charset=utf-8`.
+  For these media types, `drift --coverage` also didn't count the schema properties of the body as covered.
+- Fixed an issue where a GraphQL schema was read as YAML when its URL had a query, for example `schema.graphql?ref=main`.
+- Fixed an issue where Respect displayed password values in the messages of failed checks, such as the part of the response body that a failed schema check quotes.
+- Fixed an issue where Respect failed the content-type check when the OpenAPI description declared a media type with a parameter, such as `application/json; charset=utf-8`.
+  For these media types, Respect also skipped the schema check, didn't mask password fields, and left the schema properties out of `--coverage`.
+- Fixed an issue where `bundle` kept the URI of a security scheme in a security requirement of an OpenAPI 3.2 description unchanged, so the URI did not point to the scheme in the bundled file, and `--remove-unused-components` removed the scheme.
+  `bundle` replaces the URI with the name of the bundled security scheme.
+- Fixed an issue where the `security-defined`, `security-scopes-defined`, and `no-unused-components` rules did not resolve a security requirement that names a security scheme by its URI in OpenAPI 3.2 descriptions.
+  The `security-defined` rule reports a URI that does not resolve, `security-scopes-defined` checks the scopes of the scheme that the URI points to, and `no-unused-components` treats that scheme as used.
+- Updated @redocly/client-generator to v0.12.8.
+- Updated @redocly/openapi-core to v2.96.0.
+- Updated @redocly/platform-integration to v2.96.0.
+- Updated @redocly/respect-core to v2.96.0.
+- Fixed an issue where the `zod` module of the `generate-client` command did not pass `tsc` for long chains of references or large cycles.
+  Each reference now has the type of the TypeScript client, so the `zod` generator also selects the `typescript` generator and writes the client.
+  With `--date-type Date`, `z.infer` gives `Date` for a date in a referenced schema, while the schema parses the string.
+- Changed the `zod` generator of the `generate-client` command.
+  A schema that refers only to itself in a property keeps its full type, so `z.infer` matches the generated client type.
+
+## 2.95.1 (2026-12-17)
+
+### Patch Changes
+
+- Fixed an issue where the `preview` command of the standalone binary failed to start.
+- Fixed an issue where Respect lost values in `application/x-www-form-urlencoded` request bodies.
+  All values of a repeated name in a string payload are sent, an array field is sent once per item instead of comma-joined, and a nested object is sent as JSON instead of `[object Object]`.
+- Fixed an issue where Respect sent a JSON request body as `[object Object]` when the request content type had a parameter, such as `application/json; charset=utf-8`.
+  With such content types, Respect also sent `multipart/form-data` files as text, split `application/x-www-form-urlencoded` input values at `&`, and didn't mask passwords in the `--verbose` output.
+- Updated @redocly/client-generator to v0.12.7.
+- Updated @redocly/openapi-core to v2.95.1.
+- Updated @redocly/platform-integration to v2.95.1.
+- Updated @redocly/respect-core to v2.95.1.
+- Improved the `zod` generator of the `generate-client` command to report only the failing fields of the matching member when a discriminated union fails validation.
+
+## 2.95.0 (2026-12-17)
+
+### Minor Changes
+
+- Updated Redocly CLI to treat `$ref` file paths as case-sensitive on every operating system, as Linux does.
+  The same applies to the paths in `extends`, in `externalValue`, and in the `url` of an Arazzo source description.
+
+  **Warning:** A path whose letter case differs from the name on disk no longer resolves on macOS and Windows, and the message displays the name to use.
+  A configuration file named in another letter case, such as `Redocly.yaml`, is ignored with a warning.
+  Check the letter case of these paths, and name the configuration file `redocly.yaml`.
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.95.0.
+
+## 2.94.1 (2026-12-17)
+
+### Patch Changes
+
+- Updated redoc to v3.4.1.
+- Fixed an issue where the response schema check in Respect left out some errors or failed with a `Cannot read properties of null` error.
+  Updated the response schema and header checks to print each message once and to shorten a failing value that takes many lines.
+- Updated @redocly/client-generator to v0.12.5.
+- Updated @redocly/respect-core to v2.94.1.
+- Fixed the `zod` generator of the `generate-client` command.
+  The generated module passes `tsc` when a schema refers to itself, directly or through other schemas.
+  In such a schema, the property that closes the cycle is inferred as `unknown`, so `z.infer` of the schema does not match the generated client type.
+
+## 2.94.0 (2026-12-15)
+
+### Patch Changes
+
+- Fixed an issue where two processes that refreshed the same login at once could both end the session, so the user had to log in again.
+  Processes that share the credentials file refresh the token one at a time.
+- Fixed an issue where a session check that could not reach Redocly still refreshed the access token.
+  The token is refreshed only when Redocly rejects it.
+- Fixed an issue where the `struct` rule did not check the `x-tagGroups` extension in OpenAPI 3.1 and 3.2 descriptions.
+- Fixed an issue where the `drift` and `proxy` commands skipped the `schema-consistency` rule with the `compare is not a function` warning when a schema used `formatMinimum` or another format comparison keyword.
+  These keywords are ignored because they are not part of JSON Schema.
+- Fixed an issue where the `drift` and `proxy` commands reported `Schema compilation failed` for an OpenAPI 3.0 description that used a boolean `exclusiveMinimum` or `exclusiveMaximum`.
+  The commands check the schemas of an OpenAPI 3.0 description as JSON Schema draft 4, as the lint rules and Respect do.
+  An OpenAPI 3.0 description that uses the numeric `exclusiveMinimum` or `exclusiveMaximum` of OpenAPI 3.1 fails the schema check: use the boolean form, or change the description to OpenAPI 3.1.
+- Fixed an issue where the `drift` and `proxy` commands reported `Schema compilation failed` instead of checking the value when a schema had a mistake in a keyword that the check does not use, such as `examples` written as a map.
+- Fixed an issue where the `drift` and `proxy` commands printed an `unknown format ... ignored in schema` line for every schema with a format that the schema check does not know, such as `ulid`.
+- Fixed an issue where the `drift` and `proxy` commands reported a URL on `localhost` or a private host as not matching the `url` format.
+  The format accepts any URL with a host, as the lint rules and Respect do.
+- Fixed an issue where `getPlatformUrl`, and with it the `login`, `project`, and `scorecard-classic` commands, ignored `scorecardClassic.fromProjectUrl`, so a project outside the US region resolved to the US platform.
+  `scorecard-classic` also logs in to the platform of the `--project-url` project when no `residency` is configured.
+- Fixed an issue where fetching a remote scorecard or its plugins could wait without limit when Redocly did not answer.
+  A plugins download that does not finish in 30 seconds is skipped, and the scorecard runs without the plugins.
+- Updated @redocly/openapi-core to v2.94.0.
+- Updated @redocly/platform-integration to v2.94.0.
+
+## 2.93.0 (2026-12-15)
+
+### Minor Changes
+
+- Added the `--allow-additional-properties` option to the `respect` command, and the `allowAdditionalProperties` option to the `run` function of `@redocly/respect-core`.
+  With the option, the schema check accepts response properties that the schema doesn't describe.
+
+### Patch Changes
+
+- Fixed an issue where the `stats` command counted an API description with a `$ref` that didn't resolve, leaving out the target of that `$ref`.
+  The command fails with an error that shows each such `$ref`.
+- Changed the order in which the `generate-client` command lists the operations of one path.
+  The operations follow the order of the Path Item fields: `get`, `put`, `post`, `delete`, `options`, `head`, `patch`.
+- Fixed an issue where `lint` and `bundle` followed the `$ref`s inside an `example` or `externalValue` file, and could send requests to an API without end.
+- Fixed an issue where the `login` and `scorecard-classic` commands with the `--verbose` option printed `undefined` instead of the reason why the login failed.
+- Fixed an issue where the `generate-client` command did not follow a `$ref` to a response, a parameter, or a request body in `components` that itself was a `$ref` to another one.
+- Fixed an issue where the rules that check examples and the `schema` assertion failed with `compare is not a function` on keywords such as `formatMinimum`.
+  The rules and the assertion ignore these keywords, as Respect does.
+- Fixed an issue where the rules that check examples and the `schema` assertion reported a `url` value on `localhost` or a private host as invalid.
+- Fixed an issue where the `generate-client` command generated a type that does not exist for a `$ref` to a part of a schema, such as `#/components/schemas/Order/properties/customerName`.
+- Fixed an issue where the `generate-client` command left out a `trace` operation, a `query` operation, or an operation in `additionalOperations` without a warning.
+- Fixed an issue where the `push` and `push-status` commands sometimes failed with a `fetch failed` network error.
+- Fixed an issue where the `generate-client` command failed when a `const` or an `enum` held an object or an array.
+- Fixed an issue where the Respect response schema check failed with `Ajv error` for OpenAPI 3.0 descriptions that used a boolean `exclusiveMinimum` or `exclusiveMaximum`.
+  If an OpenAPI 3.0 description uses the numeric form of these keywords, use the boolean form or update the description to OpenAPI 3.1.
+- Fixed an issue where the `generate-client` command failed with the `Cannot resolve $ref` error on a percent-encoded `$ref`.
+- Fixed an issue where the `generate-client` command failed on a schema with `const: null`.
+  The generated client uses the `null` type for such a schema.
+- Updated @redocly/client-generator to v0.12.3.
+- Updated @redocly/openapi-core to v2.93.0.
+- Updated @redocly/platform-integration to v2.93.0.
+- Updated @redocly/respect-core to v2.93.0.
+- Added a warning to the `generate-client` command for a schema outside `components.schemas` that contains itself.
+
+## 2.92.0 (2026-12-14)
+
+### Minor Changes
+
+- Added authentication of the `push` and `push-status` commands in GitHub Actions without an API key, using the GitHub OIDC token of the workflow.
+- Added support for a `redocly login` session in the `push` and `push-status` commands.
+
+### Patch Changes
+
+- Fixed an issue where Respect left `multipart/form-data` request bodies out of its HAR output.
+  `drift` reported "Missing required request body" for multipart uploads.
+  The HAR records the form fields as `postData.params`, a file by its name and type, and `drift` reads them as the request body.
+- Fixed the `semantic-line-breaks` assertion in `recheck` rules so that it skips front matter: it no longer reports a front matter value with two sentences, and `--fix` no longer splits the value into lines that are not valid YAML.
+- Fixed an issue where the response schema check in Respect failed with `type must be string` for a binary response body.
+  For example, the check failed on an `image/png` image described with `type: string` and `format: binary`.
+- Fixed an issue where Respect did not mask a secret in the request URL when the secret contained `*`, or a space together with `!`, `'`, `(`, or `)`.
+- Fixed the encoding of parameter values in Respect.
+  Path parameter values are percent-encoded, and `allowReserved` from the OpenAPI description applies to the values that a step sets.
+  `x-allowReserved` of a reusable parameter is no longer ignored.
+- Updated @redocly/openapi-core to v2.92.0.
+- Updated @redocly/platform-integration to v2.92.0.
+- Updated @redocly/recheck to v2.92.0.
+- Updated @redocly/respect-core to v2.92.0.
 
 ## 2.91.0 (2026-12-11)
 

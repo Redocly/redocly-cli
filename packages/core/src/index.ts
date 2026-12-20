@@ -11,6 +11,17 @@ export { pause } from './utils/pause.js';
 export { pluralize } from './utils/pluralize.js';
 export { isPropertyExcludedFromTarget, toAjvSchema } from './utils/to-ajv-schema.js';
 export {
+  createAjv,
+  getAjvDialect,
+  type AjvContext,
+  type AjvDialect,
+  type AjvErrorObject,
+  type AjvInstance,
+  type AjvOptions,
+  type AjvValidateFunction,
+  type JSONSchemaType,
+} from './utils/create-ajv.js';
+export {
   getSchemaPropertyNames,
   getSchemaPropertyPaths,
   getValuePropertyPaths,
@@ -90,6 +101,8 @@ export {
 export { detectSpec, getMajorSpecVersion } from './detect-spec.js';
 export { getTypes, type SpecVersion, type SpecMajorVersion } from './oas-types.js';
 export { isGraphqlRef } from './graphql/detect-graphql.js';
+export { isProtoRef } from './grpc/detect-grpc.js';
+export { createProtoReader, type ProtoReader } from './grpc/create-proto-reader.js';
 export { parseRuntimeExpression } from './runtime-expressions/index.js';
 export {
   normalizeVisitors,

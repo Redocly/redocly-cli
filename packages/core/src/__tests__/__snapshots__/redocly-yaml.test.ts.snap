@@ -213,12 +213,14 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "feedback": "Feedback",
       "fieldExpandLevel": {
+        "minimum": 0,
         "type": "number",
       },
       "hideReplay": {
         "type": "boolean",
       },
       "jsonSamplesDepth": {
+        "minimum": 0,
         "type": "number",
       },
       "layout": {
@@ -230,6 +232,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "navigation": "ApiNavigation",
       "samplesMaxInlineArgs": {
+        "minimum": 0,
         "type": "number",
       },
     },
@@ -295,6 +298,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         ],
       },
       "cliOutput": {
+        "format": "uri-reference",
         "type": "string",
       },
       "codeSamples": {
@@ -367,6 +371,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "setup": {
+        "format": "uri-reference",
         "type": "string",
       },
       "telemetry": {
@@ -526,7 +531,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
   },
   "ConfigApisProperties": {
     "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
+    "deprecatedProperties": {
+      "theme": {
+        "replacement": undefined,
+      },
+    },
     "description": undefined,
     "documentationLink": undefined,
     "items": undefined,
@@ -546,6 +555,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "asyncapi": "AsyncApi",
       "client": "Client",
       "clientOutput": {
+        "format": "uri-reference",
         "type": "string",
       },
       "decorators": "Decorators",
@@ -580,6 +590,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "openrpc1Preprocessors": "Preprocessors",
       "openrpc1Rules": "Rules",
       "output": {
+        "format": "uri-reference",
         "pattern": "(.ya?ml|.json)$",
         "type": "string",
       },
@@ -588,6 +599,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "overlay1Rules": "Rules",
       "overlays": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -595,6 +607,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "preprocessors": "Preprocessors",
       "rbac": "RbacScopeItems",
       "root": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -706,12 +719,8 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "asyncapi": "AsyncApi",
       "banner": "rootRedoclyConfigSchema.banner",
       "breadcrumbs": "rootRedoclyConfigSchema.breadcrumbs",
-      "catalog": {
-        "type": "object",
-      },
-      "catalogClassic": {
-        "type": "object",
-      },
+      "catalog": "rootRedoclyConfigSchema.catalog",
+      "catalogClassic": "rootRedoclyConfigSchema.catalogClassic",
       "client": "Client",
       "codeSnippet": "rootRedoclyConfigSchema.codeSnippet",
       "colorMode": "rootRedoclyConfigSchema.colorMode",
@@ -1237,6 +1246,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "feedback": "Feedback",
       "fieldExpandLevel": {
+        "minimum": 0,
         "type": "number",
       },
       "hideReplay": {
@@ -1244,6 +1254,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "info": "GraphQLInfo",
       "jsonSamplesDepth": {
+        "minimum": 0,
         "type": "number",
       },
       "layout": {
@@ -1261,6 +1272,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "mockServer": "GraphQLMockServer",
       "navigation": "ApiNavigation",
       "samplesMaxInlineArgs": {
+        "minimum": 0,
         "type": "number",
       },
       "servers": "GraphQLServerList",
@@ -1281,12 +1293,14 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "email": {
+        "format": "email",
         "type": "string",
       },
       "name": {
         "type": "string",
       },
       "url": {
+        "format": "uri",
         "type": "string",
       },
     },
@@ -1306,6 +1320,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "license": "GraphQLLicense",
       "termsOfService": {
+        "format": "uri",
         "type": "string",
       },
       "title": {
@@ -1331,6 +1346,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "url": {
+        "format": "uri",
         "type": "string",
       },
     },
@@ -1477,6 +1493,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "url": {
+        "format": "uri",
         "pattern": "^https?://",
         "type": "string",
       },
@@ -1538,7 +1555,13 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "hideDownloadButtons": {
         "type": "boolean",
       },
-      "importPaths": [Function],
+      "importPaths": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
       "info": "GraphQLInfo",
       "jsonSamplesExpandLevel": [Function],
       "layout": {
@@ -1931,6 +1954,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "boolean",
       },
       "htmlTemplate": {
+        "format": "uri-reference",
         "type": "string",
       },
       "ignoreNamedSchemas": [Function],
@@ -3580,6 +3604,13 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "autoreply": {
         "type": "boolean",
       },
+      "openAs": {
+        "enum": [
+          "draft",
+          "ready",
+        ],
+        "type": "string",
+      },
     },
     "required": undefined,
   },
@@ -4039,10 +4070,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "pattern": "^(?!\\/|\\.\\./)",
         "type": "string",
       },
-      "servers": {
-        "properties": {},
-        "type": "object",
-      },
+      "servers": "PlatformJobServers",
       "severity": "PlatformJobSeverity",
       "slo": "PlatformJobSlo",
       "trigger": [Function],
@@ -4125,6 +4153,18 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "required": [
       "event",
     ],
+  },
+  "PlatformJobServers": {
+    "additionalProperties": {
+      "pattern": "^https?://[^\\s/$.?#].[^\\s]*$",
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
   },
   "PlatformJobSeverity": {
     "additionalProperties": undefined,
@@ -4651,6 +4691,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "fromProjectUrl": {
+        "format": "uri",
         "type": "string",
       },
       "ignore": {
@@ -5349,12 +5390,8 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "asyncapi": "AsyncApi",
       "banner": "rootRedoclyConfigSchema.banner",
       "breadcrumbs": "rootRedoclyConfigSchema.breadcrumbs",
-      "catalog": {
-        "type": "object",
-      },
-      "catalogClassic": {
-        "type": "object",
-      },
+      "catalog": "rootRedoclyConfigSchema.catalog",
+      "catalogClassic": "rootRedoclyConfigSchema.catalogClassic",
       "codeSnippet": "rootRedoclyConfigSchema.codeSnippet",
       "colorMode": "rootRedoclyConfigSchema.colorMode",
       "consent": "rootRedoclyConfigSchema.consent",
@@ -5638,6 +5675,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "enum": [
           "button",
           "icon",
+          "input",
         ],
         "type": "string",
       },
@@ -5956,6 +5994,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "folders": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
           "uiHint": "file",
         },
@@ -5975,7 +6014,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
   },
   "rootRedoclyConfigSchema.apis_additionalProperties": {
     "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
+    "deprecatedProperties": {
+      "theme": {
+        "replacement": undefined,
+      },
+    },
     "description": undefined,
     "documentationLink": undefined,
     "items": undefined,
@@ -6065,6 +6108,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "openrpc1Rules": "rootRedoclyConfigSchema.apis_additionalProperties.openrpc1Rules",
       "output": {
+        "format": "uri-reference",
         "pattern": "(.ya?ml|.json)$",
         "type": "string",
       },
@@ -6077,6 +6121,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "overlay1Rules": "rootRedoclyConfigSchema.apis_additionalProperties.overlay1Rules",
       "overlays": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -6086,6 +6131,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "rbac": "RbacScopeItems",
       "root": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -6305,10 +6351,12 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "boolean",
       },
       "endAt": {
+        "format": "date-time",
         "type": "string",
       },
       "rbac": "RbacScopeItems",
       "startAt": {
+        "format": "date-time",
         "type": "string",
       },
       "target": {
@@ -6353,6 +6401,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "icon": {
+        "format": "icon-src",
         "type": "string",
       },
       "label": {
@@ -6362,10 +6411,775 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
     },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalog": {
+    "additionalProperties": "rootRedoclyConfigSchema.catalog_additionalProperties",
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalogClassic": {
+    "additionalProperties": "rootRedoclyConfigSchema.catalogClassic_additionalProperties",
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties": {
+    "additionalProperties": {},
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "description": {
+        "type": "string",
+      },
+      "descriptionTranslationKey": {
+        "type": "string",
+      },
+      "filterValuesCasing": {
+        "enum": [
+          "sentence",
+          "original",
+          "lowercase",
+          "uppercase",
+        ],
+        "type": "string",
+      },
+      "filters": "rootRedoclyConfigSchema.catalogClassic_additionalProperties.filters",
+      "groupByFirstFilter": {
+        "type": "boolean",
+      },
+      "items": "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items",
+      "requiredPermission": {
+        "type": "string",
+      },
+      "separateVersions": {
+        "type": "boolean",
+      },
+      "show": {
+        "type": "boolean",
+      },
+      "slug": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+    },
+    "required": [
+      "slug",
+      "items",
+    ],
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties.filters": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.catalogClassic_additionalProperties.filters_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties.filters_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "missingCategoryName": {
+        "type": "string",
+      },
+      "missingCategoryNameTranslationKey": {
+        "type": "string",
+      },
+      "options": {
+        "items": {
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "parentFilter": {
+        "type": "string",
+      },
+      "property": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+      "type": {
+        "enum": [
+          "select",
+          "checkboxes",
+          "date-range",
+        ],
+        "type": "string",
+      },
+      "valuesMapping": "rootRedoclyConfigSchema.catalogClassic_additionalProperties.filters_items.valuesMapping",
+    },
+    "required": [
+      "title",
+      "property",
+    ],
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties.filters_items.valuesMapping": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items.items",
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object",
+        },
+        "type": "array",
+      },
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalogClassic_additionalProperties.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties": {
+    "additionalProperties": {},
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "description": {
+        "type": "string",
+      },
+      "descriptionTranslationKey": {
+        "type": "string",
+      },
+      "filterValuesCasing": {
+        "enum": [
+          "sentence",
+          "original",
+          "lowercase",
+          "uppercase",
+        ],
+        "type": "string",
+      },
+      "filters": "rootRedoclyConfigSchema.catalog_additionalProperties.filters",
+      "groupByFirstFilter": {
+        "type": "boolean",
+      },
+      "items": "rootRedoclyConfigSchema.catalog_additionalProperties.items",
+      "requiredPermission": {
+        "type": "string",
+      },
+      "separateVersions": {
+        "type": "boolean",
+      },
+      "show": {
+        "type": "boolean",
+      },
+      "slug": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+    },
+    "required": [
+      "slug",
+      "items",
+    ],
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties.filters": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.catalog_additionalProperties.filters_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties.filters_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "missingCategoryName": {
+        "type": "string",
+      },
+      "missingCategoryNameTranslationKey": {
+        "type": "string",
+      },
+      "options": {
+        "items": {
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "parentFilter": {
+        "type": "string",
+      },
+      "property": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+      "type": {
+        "enum": [
+          "select",
+          "checkboxes",
+          "date-range",
+        ],
+        "type": "string",
+      },
+      "valuesMapping": "rootRedoclyConfigSchema.catalog_additionalProperties.filters_items.valuesMapping",
+    },
+    "required": [
+      "title",
+      "property",
+    ],
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties.filters_items.valuesMapping": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.catalog_additionalProperties.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": "rootRedoclyConfigSchema.catalog_additionalProperties.items_items.items",
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.catalog_additionalProperties.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties.items_items.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.catalog_additionalProperties.items_items.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties.items_items.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object",
+        },
+        "type": "array",
+      },
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.catalog_additionalProperties.items_items.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties.items_items.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties.items_items.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.catalog_additionalProperties.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
     "required": undefined,
   },
   "rootRedoclyConfigSchema.codeSnippet": {
@@ -6481,6 +7295,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "expires": {
         "type": "number",
+      },
+      "includeInDevelopment": {
+        "type": "boolean",
       },
       "mode": {
         "enum": [
@@ -7916,9 +8733,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "src": {
+        "format": "uri-reference",
         "type": "string",
       },
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -8025,6 +8844,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "reunite": {
         "replacement": "platform",
       },
+      "theme": {
+        "replacement": undefined,
+      },
     },
     "description": undefined,
     "documentationLink": undefined,
@@ -8067,12 +8889,8 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "asyncapi": "AsyncApi",
       "banner": "rootRedoclyConfigSchema.env_additionalProperties.banner",
       "breadcrumbs": "rootRedoclyConfigSchema.env_additionalProperties.breadcrumbs",
-      "catalog": {
-        "type": "object",
-      },
-      "catalogClassic": {
-        "type": "object",
-      },
+      "catalog": "rootRedoclyConfigSchema.env_additionalProperties.catalog",
+      "catalogClassic": "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic",
       "codeSnippet": "rootRedoclyConfigSchema.env_additionalProperties.codeSnippet",
       "colorMode": "rootRedoclyConfigSchema.env_additionalProperties.colorMode",
       "consent": "rootRedoclyConfigSchema.env_additionalProperties.consent",
@@ -8349,6 +9167,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "enum": [
           "button",
           "icon",
+          "input",
         ],
         "type": "string",
       },
@@ -8667,6 +9486,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "folders": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
           "uiHint": "file",
         },
@@ -8686,7 +9506,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
   },
   "rootRedoclyConfigSchema.env_additionalProperties.apis_additionalProperties": {
     "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
+    "deprecatedProperties": {
+      "theme": {
+        "replacement": undefined,
+      },
+    },
     "description": undefined,
     "documentationLink": undefined,
     "items": undefined,
@@ -8776,6 +9600,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "openrpc1Rules": "rootRedoclyConfigSchema.env_additionalProperties.apis_additionalProperties.openrpc1Rules",
       "output": {
+        "format": "uri-reference",
         "pattern": "(.ya?ml|.json)$",
         "type": "string",
       },
@@ -8788,6 +9613,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "overlay1Rules": "rootRedoclyConfigSchema.env_additionalProperties.apis_additionalProperties.overlay1Rules",
       "overlays": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -8797,6 +9623,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "rbac": "RbacScopeItems",
       "root": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -9016,10 +9843,12 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "boolean",
       },
       "endAt": {
+        "format": "date-time",
         "type": "string",
       },
       "rbac": "RbacScopeItems",
       "startAt": {
+        "format": "date-time",
         "type": "string",
       },
       "target": {
@@ -9064,6 +9893,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "icon": {
+        "format": "icon-src",
         "type": "string",
       },
       "label": {
@@ -9073,10 +9903,775 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
     },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog": {
+    "additionalProperties": "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties",
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic": {
+    "additionalProperties": "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties",
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties": {
+    "additionalProperties": {},
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "description": {
+        "type": "string",
+      },
+      "descriptionTranslationKey": {
+        "type": "string",
+      },
+      "filterValuesCasing": {
+        "enum": [
+          "sentence",
+          "original",
+          "lowercase",
+          "uppercase",
+        ],
+        "type": "string",
+      },
+      "filters": "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.filters",
+      "groupByFirstFilter": {
+        "type": "boolean",
+      },
+      "items": "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items",
+      "requiredPermission": {
+        "type": "string",
+      },
+      "separateVersions": {
+        "type": "boolean",
+      },
+      "show": {
+        "type": "boolean",
+      },
+      "slug": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+    },
+    "required": [
+      "slug",
+      "items",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.filters": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.filters_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.filters_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "missingCategoryName": {
+        "type": "string",
+      },
+      "missingCategoryNameTranslationKey": {
+        "type": "string",
+      },
+      "options": {
+        "items": {
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "parentFilter": {
+        "type": "string",
+      },
+      "property": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+      "type": {
+        "enum": [
+          "select",
+          "checkboxes",
+          "date-range",
+        ],
+        "type": "string",
+      },
+      "valuesMapping": "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.filters_items.valuesMapping",
+    },
+    "required": [
+      "title",
+      "property",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.filters_items.valuesMapping": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items.items",
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object",
+        },
+        "type": "array",
+      },
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalogClassic_additionalProperties.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties": {
+    "additionalProperties": {},
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "description": {
+        "type": "string",
+      },
+      "descriptionTranslationKey": {
+        "type": "string",
+      },
+      "filterValuesCasing": {
+        "enum": [
+          "sentence",
+          "original",
+          "lowercase",
+          "uppercase",
+        ],
+        "type": "string",
+      },
+      "filters": "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.filters",
+      "groupByFirstFilter": {
+        "type": "boolean",
+      },
+      "items": "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items",
+      "requiredPermission": {
+        "type": "string",
+      },
+      "separateVersions": {
+        "type": "boolean",
+      },
+      "show": {
+        "type": "boolean",
+      },
+      "slug": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+    },
+    "required": [
+      "slug",
+      "items",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.filters": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.filters_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.filters_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "missingCategoryName": {
+        "type": "string",
+      },
+      "missingCategoryNameTranslationKey": {
+        "type": "string",
+      },
+      "options": {
+        "items": {
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "parentFilter": {
+        "type": "string",
+      },
+      "property": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+      "type": {
+        "enum": [
+          "select",
+          "checkboxes",
+          "date-range",
+        ],
+        "type": "string",
+      },
+      "valuesMapping": "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.filters_items.valuesMapping",
+    },
+    "required": [
+      "title",
+      "property",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.filters_items.valuesMapping": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items.items",
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object",
+        },
+        "type": "array",
+      },
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.catalog_additionalProperties.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
     "required": undefined,
   },
   "rootRedoclyConfigSchema.env_additionalProperties.codeSnippet": {
@@ -9192,6 +10787,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "expires": {
         "type": "number",
+      },
+      "includeInDevelopment": {
+        "type": "boolean",
       },
       "mode": {
         "enum": [
@@ -10627,9 +12225,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "src": {
+        "format": "uri-reference",
         "type": "string",
       },
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -10760,6 +12360,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -10786,6 +12387,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": "rootRedoclyConfigSchema.env_additionalProperties.footer.items_items.items",
       "label": {
         "type": "string",
@@ -10802,6 +12406,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -10813,6 +12418,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -10840,6 +12446,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -10867,6 +12474,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -10893,6 +12501,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": {
         "items": {
           "additionalProperties": true,
@@ -10915,6 +12526,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -10926,6 +12538,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -10953,6 +12566,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -11122,6 +12736,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "href": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -11174,10 +12789,12 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "favicon": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
       "image": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -11185,6 +12802,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -11334,7 +12952,6 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
             "PATCH",
             "DELETE",
             "QUERY",
-            "TRACE",
           ],
           "type": "string",
         },
@@ -11382,7 +12999,6 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
           "PATCH",
           "DELETE",
           "QUERY",
-          "TRACE",
         ],
         "type": "string",
       },
@@ -11465,6 +13081,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -11491,6 +13108,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": "rootRedoclyConfigSchema.env_additionalProperties.navbar.items_items.items",
       "label": {
         "type": "string",
@@ -11507,6 +13127,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -11518,6 +13139,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -11545,6 +13167,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -11572,6 +13195,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -11598,6 +13222,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": {
         "items": {
           "additionalProperties": true,
@@ -11620,6 +13247,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -11631,6 +13259,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -11658,6 +13287,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -11854,9 +13484,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "folder": {
+        "format": "uri-reference",
         "type": "string",
       },
       "icon": {
+        "format": "uri-reference",
         "type": "string",
       },
       "name": {
@@ -11941,6 +13573,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "boolean",
       },
       "link": {
+        "format": "uri",
         "type": "string",
       },
       "message": {
@@ -12011,6 +13644,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "tags": "rootRedoclyConfigSchema.env_additionalProperties.recheck.markdoc_1.extend.tags",
       "tagsFile": {
+        "format": "uri-reference",
         "minLength": 1,
         "type": "string",
       },
@@ -12122,6 +13756,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "boolean",
       },
       "link": {
+        "format": "uri",
         "type": "string",
       },
       "message": {
@@ -13299,10 +14934,14 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
       "src": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -13361,10 +15000,14 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
       "src": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -13505,6 +15148,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -13550,6 +15194,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "uiHint": "textarea",
       },
       "image": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -13628,6 +15273,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "uiHint": "textarea",
       },
       "path": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -13772,12 +15418,8 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "analytics": "rootRedoclyConfigSchema.env_additionalProperties.theme.analytics",
       "asyncapi": "AsyncApi",
       "breadcrumbs": "rootRedoclyConfigSchema.env_additionalProperties.theme.breadcrumbs",
-      "catalog": {
-        "type": "object",
-      },
-      "catalogClassic": {
-        "type": "object",
-      },
+      "catalog": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog",
+      "catalogClassic": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic",
       "codeSnippet": "rootRedoclyConfigSchema.env_additionalProperties.theme.codeSnippet",
       "colorMode": "rootRedoclyConfigSchema.env_additionalProperties.theme.colorMode",
       "consent": "rootRedoclyConfigSchema.env_additionalProperties.theme.consent",
@@ -13920,6 +15562,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "enum": [
           "button",
           "icon",
+          "input",
         ],
         "type": "string",
       },
@@ -14260,6 +15903,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "icon": {
+        "format": "icon-src",
         "type": "string",
       },
       "label": {
@@ -14269,10 +15913,775 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
     },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog": {
+    "additionalProperties": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties",
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic": {
+    "additionalProperties": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties",
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties": {
+    "additionalProperties": {},
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "description": {
+        "type": "string",
+      },
+      "descriptionTranslationKey": {
+        "type": "string",
+      },
+      "filterValuesCasing": {
+        "enum": [
+          "sentence",
+          "original",
+          "lowercase",
+          "uppercase",
+        ],
+        "type": "string",
+      },
+      "filters": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.filters",
+      "groupByFirstFilter": {
+        "type": "boolean",
+      },
+      "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items",
+      "requiredPermission": {
+        "type": "string",
+      },
+      "separateVersions": {
+        "type": "boolean",
+      },
+      "show": {
+        "type": "boolean",
+      },
+      "slug": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+    },
+    "required": [
+      "slug",
+      "items",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.filters": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.filters_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.filters_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "missingCategoryName": {
+        "type": "string",
+      },
+      "missingCategoryNameTranslationKey": {
+        "type": "string",
+      },
+      "options": {
+        "items": {
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "parentFilter": {
+        "type": "string",
+      },
+      "property": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+      "type": {
+        "enum": [
+          "select",
+          "checkboxes",
+          "date-range",
+        ],
+        "type": "string",
+      },
+      "valuesMapping": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.filters_items.valuesMapping",
+    },
+    "required": [
+      "title",
+      "property",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.filters_items.valuesMapping": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items.items",
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object",
+        },
+        "type": "array",
+      },
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalogClassic_additionalProperties.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties": {
+    "additionalProperties": {},
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "description": {
+        "type": "string",
+      },
+      "descriptionTranslationKey": {
+        "type": "string",
+      },
+      "filterValuesCasing": {
+        "enum": [
+          "sentence",
+          "original",
+          "lowercase",
+          "uppercase",
+        ],
+        "type": "string",
+      },
+      "filters": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.filters",
+      "groupByFirstFilter": {
+        "type": "boolean",
+      },
+      "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items",
+      "requiredPermission": {
+        "type": "string",
+      },
+      "separateVersions": {
+        "type": "boolean",
+      },
+      "show": {
+        "type": "boolean",
+      },
+      "slug": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+    },
+    "required": [
+      "slug",
+      "items",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.filters": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.filters_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.filters_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "missingCategoryName": {
+        "type": "string",
+      },
+      "missingCategoryNameTranslationKey": {
+        "type": "string",
+      },
+      "options": {
+        "items": {
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "parentFilter": {
+        "type": "string",
+      },
+      "property": {
+        "type": "string",
+      },
+      "title": {
+        "type": "string",
+      },
+      "titleTranslationKey": {
+        "type": "string",
+      },
+      "type": {
+        "enum": [
+          "select",
+          "checkboxes",
+          "date-range",
+        ],
+        "type": "string",
+      },
+      "valuesMapping": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.filters_items.valuesMapping",
+    },
+    "required": [
+      "title",
+      "property",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.filters_items.valuesMapping": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items.items",
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items.items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items.items_items",
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items.items_items": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "additionalProps": {
+        "type": "object",
+      },
+      "directory": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "disconnect": {
+        "type": "boolean",
+      },
+      "expanded": {
+        "const": "always",
+        "type": "string",
+      },
+      "external": {
+        "type": "boolean",
+      },
+      "flatten": {
+        "type": "boolean",
+      },
+      "group": {
+        "type": "string",
+      },
+      "groupTranslationKey": {
+        "type": "string",
+      },
+      "href": {
+        "type": "string",
+      },
+      "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
+      "items": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object",
+        },
+        "type": "array",
+      },
+      "label": {
+        "type": "string",
+      },
+      "labelTranslationKey": {
+        "type": "string",
+      },
+      "linePosition": {
+        "enum": [
+          "top",
+          "bottom",
+        ],
+        "type": "string",
+      },
+      "linkedSidebars": {
+        "items": {
+          "format": "uri-reference",
+          "type": "string",
+        },
+        "type": "array",
+      },
+      "menuStyle": {
+        "enum": [
+          "drilldown",
+        ],
+        "type": "string",
+      },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
+      "rbac": "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items.items_items.rbac",
+      "selectFirstItemOnExpand": {
+        "type": "boolean",
+      },
+      "separator": {
+        "type": "string",
+      },
+      "separatorLine": {
+        "type": "boolean",
+      },
+      "version": {
+        "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.catalog_additionalProperties.items_items.rbac": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
     "required": undefined,
   },
   "rootRedoclyConfigSchema.env_additionalProperties.theme.codeSnippet": {
@@ -14388,6 +16797,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "expires": {
         "type": "number",
+      },
+      "includeInDevelopment": {
+        "type": "boolean",
       },
       "mode": {
         "enum": [
@@ -15768,9 +18180,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "src": {
+        "format": "uri-reference",
         "type": "string",
       },
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -15901,6 +18315,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -15927,6 +18342,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.footer.items_items.items",
       "label": {
         "type": "string",
@@ -15943,6 +18361,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -15954,6 +18373,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -15981,6 +18401,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -16008,6 +18429,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -16034,6 +18456,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": {
         "items": {
           "additionalProperties": true,
@@ -16056,6 +18481,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -16067,6 +18493,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -16094,6 +18521,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -16162,6 +18590,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "href": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -16214,10 +18643,12 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "favicon": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
       "image": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -16225,6 +18656,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -16362,6 +18794,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -16388,6 +18821,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": "rootRedoclyConfigSchema.env_additionalProperties.theme.navbar.items_items.items",
       "label": {
         "type": "string",
@@ -16404,6 +18840,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -16415,6 +18852,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -16442,6 +18880,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -16469,6 +18908,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -16495,6 +18935,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": {
         "items": {
           "additionalProperties": true,
@@ -16517,6 +18960,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -16528,6 +18972,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -16555,6 +19000,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -16646,9 +19092,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "folder": {
+        "format": "uri-reference",
         "type": "string",
       },
       "icon": {
+        "format": "uri-reference",
         "type": "string",
       },
       "name": {
@@ -17747,10 +20195,14 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
       "src": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -17809,10 +20261,14 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
       "src": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -17953,6 +20409,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -18051,17 +20508,39 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "external": {
         "type": "boolean",
       },
+      "icon": [Function],
       "label": {
         "type": "string",
       },
       "link": {
         "type": "string",
       },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
       "separatorLine": {
         "type": "boolean",
       },
     },
     "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.userMenu.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
   },
   "rootRedoclyConfigSchema.env_additionalProperties.theme.versionPicker": {
     "additionalProperties": undefined,
@@ -18115,17 +20594,39 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "external": {
         "type": "boolean",
       },
+      "icon": [Function],
       "label": {
         "type": "string",
       },
       "link": {
         "type": "string",
       },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
       "separatorLine": {
         "type": "boolean",
       },
     },
     "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.userMenu.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
   },
   "rootRedoclyConfigSchema.env_additionalProperties.versionPicker": {
     "additionalProperties": undefined,
@@ -18182,6 +20683,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -18208,6 +20710,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": "rootRedoclyConfigSchema.footer.items_items.items",
       "label": {
         "type": "string",
@@ -18224,6 +20729,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -18235,6 +20741,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -18262,6 +20769,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -18289,6 +20797,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -18315,6 +20824,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": {
         "items": {
           "additionalProperties": true,
@@ -18337,6 +20849,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -18348,6 +20861,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -18375,6 +20889,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -18544,6 +21059,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "href": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -18596,10 +21112,12 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "favicon": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
       "image": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -18607,6 +21125,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -18756,7 +21275,6 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
             "PATCH",
             "DELETE",
             "QUERY",
-            "TRACE",
           ],
           "type": "string",
         },
@@ -18804,7 +21322,6 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
           "PATCH",
           "DELETE",
           "QUERY",
-          "TRACE",
         ],
         "type": "string",
       },
@@ -18887,6 +21404,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -18913,6 +21431,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": "rootRedoclyConfigSchema.navbar.items_items.items",
       "label": {
         "type": "string",
@@ -18929,6 +21450,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -18940,6 +21462,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -18967,6 +21490,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -18994,6 +21518,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "object",
       },
       "directory": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -19020,6 +21545,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "icon": [Function],
+      "includeByMetadata": {
+        "type": "object",
+      },
       "items": {
         "items": {
           "additionalProperties": true,
@@ -19042,6 +21570,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "linkedSidebars": {
         "items": {
+          "format": "uri-reference",
           "type": "string",
         },
         "type": "array",
@@ -19053,6 +21582,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -19080,6 +21610,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "srcSet": {
+        "format": "icon-src",
         "type": "string",
       },
     },
@@ -19276,9 +21807,11 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "items": undefined,
     "properties": {
       "folder": {
+        "format": "uri-reference",
         "type": "string",
       },
       "icon": {
+        "format": "uri-reference",
         "type": "string",
       },
       "name": {
@@ -19363,6 +21896,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "boolean",
       },
       "link": {
+        "format": "uri",
         "type": "string",
       },
       "message": {
@@ -19433,6 +21967,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "properties": {
       "tags": "rootRedoclyConfigSchema.recheck.markdoc_1.extend.tags",
       "tagsFile": {
+        "format": "uri-reference",
         "minLength": 1,
         "type": "string",
       },
@@ -19544,6 +22079,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "boolean",
       },
       "link": {
+        "format": "uri",
         "type": "string",
       },
       "message": {
@@ -20721,10 +23257,14 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
       "src": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -20783,10 +23323,14 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "nonce": {
         "type": "string",
       },
+      "productionOnly": {
+        "type": "boolean",
+      },
       "referrerpolicy": {
         "type": "string",
       },
       "src": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -20927,6 +23471,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "page": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -20972,6 +23517,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "uiHint": "textarea",
       },
       "image": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -21050,6 +23596,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "uiHint": "textarea",
       },
       "path": {
+        "format": "uri-reference",
         "type": "string",
         "uiHint": "file",
       },
@@ -21219,17 +23766,39 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "external": {
         "type": "boolean",
       },
+      "icon": [Function],
       "label": {
         "type": "string",
       },
       "link": {
         "type": "string",
       },
+      "page": {
+        "format": "uri-reference",
+        "type": "string",
+        "uiHint": "file",
+      },
       "separatorLine": {
         "type": "boolean",
       },
     },
     "required": undefined,
+  },
+  "rootRedoclyConfigSchema.userMenu.items_items.icon_1": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "srcSet": {
+        "format": "icon-src",
+        "type": "string",
+      },
+    },
+    "required": [
+      "srcSet",
+    ],
   },
   "rootRedoclyConfigSchema.versionPicker": {
     "additionalProperties": undefined,

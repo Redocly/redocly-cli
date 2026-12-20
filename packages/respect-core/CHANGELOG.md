@@ -1,5 +1,75 @@
 # @redocly/respect-core
 
+## 2.97.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.97.0.
+
+## 2.96.0
+
+### Patch Changes
+
+- Fixed an issue where Respect displayed password values in the messages of failed checks, such as the part of the response body that a failed schema check quotes.
+- Fixed an issue where Respect failed the content-type check when the OpenAPI description declared a media type with a parameter, such as `application/json; charset=utf-8`.
+  For these media types, Respect also skipped the schema check, didn't mask password fields, and left the schema properties out of `--coverage`.
+- Updated @redocly/openapi-core to v2.96.0.
+
+## 2.95.1
+
+### Patch Changes
+
+- Fixed an issue where Respect lost values in `application/x-www-form-urlencoded` request bodies.
+  All values of a repeated name in a string payload are sent, an array field is sent once per item instead of comma-joined, and a nested object is sent as JSON instead of `[object Object]`.
+- Fixed an issue where Respect sent a JSON request body as `[object Object]` when the request content type had a parameter, such as `application/json; charset=utf-8`.
+  With such content types, Respect also sent `multipart/form-data` files as text, split `application/x-www-form-urlencoded` input values at `&`, and didn't mask passwords in the `--verbose` output.
+- Updated @redocly/openapi-core to v2.95.1.
+
+## 2.95.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.95.0.
+
+## 2.94.1
+
+### Patch Changes
+
+- Fixed an issue where the response schema check in Respect left out some errors or failed with a `Cannot read properties of null` error.
+  Updated the response schema and header checks to print each message once and to shorten a failing value that takes many lines.
+- Updated @redocly/openapi-core to v2.94.1.
+
+## 2.94.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.94.0.
+
+## 2.93.0
+
+### Minor Changes
+
+- Added the `--allow-additional-properties` option to the `respect` command, and the `allowAdditionalProperties` option to the `run` function of `@redocly/respect-core`.
+  With the option, the schema check accepts response properties that the schema doesn't describe.
+
+### Patch Changes
+
+- Fixed an issue where the Respect response schema check failed with `Ajv error` for OpenAPI 3.0 descriptions that used a boolean `exclusiveMinimum` or `exclusiveMaximum`.
+  If an OpenAPI 3.0 description uses the numeric form of these keywords, use the boolean form or update the description to OpenAPI 3.1.
+- Updated @redocly/openapi-core to v2.93.0.
+
+## 2.92.0
+
+### Patch Changes
+
+- Fixed an issue where the response schema check in Respect failed with `type must be string` for a binary response body.
+  For example, the check failed on an `image/png` image described with `type: string` and `format: binary`.
+- Fixed an issue where Respect did not mask a secret in the request URL when the secret contained `*`, or a space together with `!`, `'`, `(`, or `)`.
+- Fixed the encoding of parameter values in Respect.
+  Path parameter values are percent-encoded, and `allowReserved` from the OpenAPI description applies to the values that a step sets.
+  `x-allowReserved` of a reusable parameter is no longer ignored.
+- Updated @redocly/openapi-core to v2.92.0.
+
 ## 2.91.0
 
 ### Minor Changes

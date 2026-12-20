@@ -5,6 +5,7 @@ import {
   logger,
   getMajorSpecVersion,
   isGraphqlRef,
+  isProtoRef,
   type Config,
   type CollectSpecData,
   type Exact,
@@ -65,6 +66,11 @@ export function commandWrapper<T extends CommandArgv>(
 
       if (source?.absoluteRef && isGraphqlRef(source.absoluteRef)) {
         specVersion = 'graphql';
+        return;
+      }
+
+      if (source?.absoluteRef && isProtoRef(source.absoluteRef)) {
+        specVersion = 'grpc';
         return;
       }
 
@@ -163,6 +169,7 @@ export function commandWrapper<T extends CommandArgv>(
         });
       }
       process.once('beforeExit', () => {
+        // oxlint-disable-next-line oxlint-redocly-plugin/no-process-exit -- the exit code of a command is set here
         process.exit(code);
       });
     }

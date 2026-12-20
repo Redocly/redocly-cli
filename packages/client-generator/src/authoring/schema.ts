@@ -7,7 +7,7 @@ import type {
   NamedSchemaModel,
   PropertyModel,
   SchemaModel,
-} from '../intermediate-representation/model.js';
+} from '../intermediate-representation/index.js';
 import { reservedModuleNames } from '../reserved-names.js';
 import { casing, uniqueIdentifiers } from './naming.js';
 

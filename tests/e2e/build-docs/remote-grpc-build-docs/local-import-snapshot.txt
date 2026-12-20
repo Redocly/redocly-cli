@@ -1,0 +1,19 @@
+
+
+    ╔════════════════════════════════════════════════════════════════════════════╗
+    ║                                                                            ║
+    ║  build-docs renders docs with Redoc 3.                                     ║
+    ║  Theme options and custom templates may need updates.                      ║
+    ║  To keep the Redoc 2 output: npx @redocly/cli@v1-archive build-docs <api>  ║
+    ║  Learn more: https://redocly.com/redoc-ce                                  ║
+    ║                                                                            ║
+    ╚════════════════════════════════════════════════════════════════════════════╝
+
+Failed to resolve the imports of http://127.0.0.1:<port>/local-import.proto:
+
+  - Import "file:./tests/e2e/build-docs/grpc-build-docs/third_party/shop/v1/money.proto" in "local-import.proto" was not found (looked for file:./tests/e2e/build-docs/grpc-build-docs/third_party/shop/v1/money.proto).
+
+Add the folder that contains each import to grpc.importPaths in redocly.yaml.
+
+
+Exit code: 1

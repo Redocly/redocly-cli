@@ -129,7 +129,7 @@ describe('inline schema composition across generators (issue #3513)', () => {
     expect(ts).not.toContain('interface OrderTotal');
 
     const zod = await byName('client.zod.ts');
-    expect(zod).toContain('MoneySchema).and(');
+    expect(zod).toContain('MoneySchema as z.ZodType<any, any>).and(');
     expect(zod).not.toContain('OrderTotalSchema');
 
     const py = await byName('client.py');

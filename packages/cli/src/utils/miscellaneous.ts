@@ -57,6 +57,13 @@ export function getConfigDirectory(config: Config) {
   return config.configPath ? dirname(config.configPath) : process.cwd();
 }
 
+// The `overlays` of the config that `config.forAlias` returns, as absolute paths or URLs.
+export function getAliasOverlays(aliasConfig: Config): string[] | undefined {
+  return aliasConfig.resolvedConfig.overlays?.map((overlay) =>
+    isAbsoluteUrl(overlay) ? overlay : resolve(getConfigDirectory(aliasConfig), overlay)
+  );
+}
+
 function isApiPathValid(apiPath: string): string | void {
   if (!apiPath.trim()) {
     throw new HandledError('Path cannot be empty.');
@@ -237,6 +244,7 @@ export async function promptUser(query: string, hideUserInput = false): Promise<
       output = new Writable({
         write: (chunk, encoding, callback) => {
           if (!isOutputMuted) {
+            // oxlint-disable-next-line oxlint-redocly-plugin/no-stdout-stderr-write -- readline needs a stream, and the logger is not one
             process.stdout.write(chunk, encoding);
           }
           callback();

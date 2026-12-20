@@ -402,6 +402,61 @@ describe('Oas3 no-unused-components', () => {
     expect(results).toEqual([]);
   });
 
+  it('should not report a security scheme that a security requirement names with its URI', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        paths:
+          /orders:
+            get:
+              operationId: listOrders
+              security:
+                - '#/components/securitySchemes/apiKey': []
+              responses:
+                '200':
+                  description: Successful operation.
+        components:
+          securitySchemes:
+            apiKey:
+              type: apiKey
+              in: header
+              name: X-API-Key
+            basicAuth:
+              type: http
+              scheme: basic
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-unused-components': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/components/securitySchemes/basicAuth",
+              "reportOnKey": true,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Security scheme: "basicAuth" is never used.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/no-unused-components",
+          "ruleId": "no-unused-components",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
   it('should report correct location for referenced securitySchemes', async () => {
     const document = parseYamlToDocument(
       outdent`
