@@ -94,6 +94,7 @@ export {
   isRefWithSiblings,
   isMappingRef,
   isAbsoluteUrl,
+  isFileUrl,
   getDir,
   resolvePath,
   escapePointerFragment,

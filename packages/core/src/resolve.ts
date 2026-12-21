@@ -181,8 +181,9 @@ export class BaseResolver {
   ): Promise<Document<T> | ResolveError | YamlParseError> {
     const absoluteRef = this.resolveExternalRef(base, ref);
 
+    // The loader reads anything but a remote URL from the disk, such as the Windows path `C:\api.yaml`.
     if (
-      isFileUrl(absoluteRef) &&
+      (isFileUrl(absoluteRef) || !isAbsoluteUrl(absoluteRef)) &&
       base !== null &&
       isAbsoluteUrl(base) &&
       !isFileUrl(base) &&
