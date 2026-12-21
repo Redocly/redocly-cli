@@ -1,6 +1,7 @@
 import { isRef, type Location } from '../../ref-utils.js';
 import type { Oas3_1Schema, Oas3Schema } from '../../typings/openapi.js';
 import type { Oas3Rule } from '../../visitors.js';
+import { resolveSecuritySchemeUri } from '../utils.js';
 
 type ComponentInfo = {
   used: boolean;
@@ -11,8 +12,9 @@ type ComponentInfo = {
 
 export const NoUnusedComponents: Oas3Rule = () => {
   const components = new Map<string, ComponentInfo>();
-  const securitySchemeLocations = new Map<string, Location>();
+  const securitySchemes = new Map<string, { rawLocation: Location; absolutePointer: string }>();
   const usedSecuritySchemeComponents = new Set<string>();
+  const usedSecuritySchemePointers = new Set<string>();
 
   function registerComponent(
     location: Location,
@@ -60,11 +62,14 @@ export const NoUnusedComponents: Oas3Rule = () => {
             });
           }
         });
-        securitySchemeLocations.forEach((location, name) => {
-          if (!usedSecuritySchemeComponents.has(name)) {
+        securitySchemes.forEach(({ rawLocation, absolutePointer }, name) => {
+          if (
+            !usedSecuritySchemeComponents.has(name) &&
+            !usedSecuritySchemePointers.has(absolutePointer)
+          ) {
             report({
               message: `Security scheme: "${name}" is never used.`,
-              location: location.key(),
+              location: rawLocation.key(),
               reference: 'https://redocly.com/docs/cli/rules/oas/no-unused-components',
             });
           }
@@ -110,13 +115,20 @@ export const NoUnusedComponents: Oas3Rule = () => {
       },
     },
     NamedSecuritySchemes: {
-      SecurityScheme(_securityScheme, { rawLocation, key }) {
-        securitySchemeLocations.set(key.toString(), rawLocation);
+      SecurityScheme(_securityScheme, { rawLocation, location, key }) {
+        securitySchemes.set(key.toString(), {
+          rawLocation,
+          absolutePointer: location.absolutePointer,
+        });
       },
     },
-    SecurityRequirement(requirements) {
+    SecurityRequirement(requirements, ctx) {
       for (const schemeName of Object.keys(requirements)) {
         usedSecuritySchemeComponents.add(schemeName);
+        const schemeByUri = resolveSecuritySchemeUri(schemeName, ctx);
+        if (schemeByUri) {
+          usedSecuritySchemePointers.add(schemeByUri.location.absolutePointer);
+        }
       }
     },
   };

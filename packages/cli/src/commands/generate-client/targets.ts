@@ -27,17 +27,6 @@ export async function resolveTargets(
 
   targets.forEach(validateTarget);
 
-  const outputPaths = targets.map(({ outputPath }) => outputPath);
-  const sharedOutputPath = outputPaths.find(
-    (outputPath, index) => outputPaths.indexOf(outputPath) !== index
-  );
-
-  if (sharedOutputPath !== undefined) {
-    throw new HandledError(
-      `\n❌  Two APIs write to the same path: ${sharedOutputPath}.\n   Give each api a distinct \`clientOutput\`.\n`
-    );
-  }
-
   return targets;
 }
 

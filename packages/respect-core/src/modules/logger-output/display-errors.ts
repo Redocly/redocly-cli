@@ -1,9 +1,10 @@
 import type { LoggerInterface } from '@redocly/openapi-core';
 import { red, gray, underline, blue, yellow } from 'colorette';
 
-import type { Step, WorkflowExecutionResult } from '../../types.js';
+import type { Step, TestContext, WorkflowExecutionResult } from '../../types.js';
 import { CHECKS } from '../checks/index.js';
 import { indent, RESET_ESCAPE_CODE } from './helpers.js';
+import { conditionallyMaskSecrets } from './mask-secrets.js';
 
 function flattenNestedSteps(steps: (Step | WorkflowExecutionResult)[]): Step[] {
   return steps.flatMap((step) => {
@@ -14,7 +15,11 @@ function flattenNestedSteps(steps: (Step | WorkflowExecutionResult)[]): Step[] {
   });
 }
 
-export function displayErrors(workflows: WorkflowExecutionResult[], logger: LoggerInterface) {
+export function displayErrors(
+  workflows: WorkflowExecutionResult[],
+  logger: LoggerInterface,
+  ctx: TestContext
+) {
   logger.output(`${RESET_ESCAPE_CODE}\n${indent(red('Failed tests info:'), 2)}\n`);
 
   for (const workflow of workflows) {
@@ -51,9 +56,14 @@ export function displayErrors(workflows: WorkflowExecutionResult[], logger: Logg
           CHECKS.GLOBAL_TIMEOUT_ERROR,
           CHECKS.MAX_STEPS_REACHED_ERROR,
         ].includes(name);
+        const maskedMessage = conditionallyMaskSecrets({
+          value: message ?? '',
+          noSecretsMasking: ctx.noSecretsMasking,
+          secretsSet: ctx.secretsSet,
+        });
         const messageToDisplay = showRespectInnerErrorMessage
-          ? indent(`Reason: ${message}`, 4)
-          : indent(`${message ?? ''}${RESET_ESCAPE_CODE}\n`, 6);
+          ? indent(`Reason: ${maskedMessage}`, 4)
+          : indent(`${maskedMessage}${RESET_ESCAPE_CODE}\n`, 6);
 
         logger.printNewLine();
 

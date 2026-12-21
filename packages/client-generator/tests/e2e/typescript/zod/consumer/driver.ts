@@ -1,5 +1,12 @@
-import { client, configure, use } from './client.js';
-import { operationSchemas, zodValidation, ZodValidationError } from './client.zod.js';
+import { client, configure, use, type Category } from './client.js';
+import {
+  CategorySchema,
+  Chain0Schema,
+  operationSchemas,
+  TreeSchema,
+  zodValidation,
+  ZodValidationError,
+} from './client.zod.js';
 
 const results: string[] = [];
 let fetchCalls = 0;
@@ -21,6 +28,26 @@ configure({
 async function main() {
   // Direct schema access: the map is importable on its own.
   operationSchemas.createOrder.request.parse({ name: 'direct', quantity: 2 });
+
+  // A schema that refers only to itself keeps its full type; cycles validate nested values.
+  const category: Category = CategorySchema.parse({ name: 'a', subcategories: [{ name: 'b' }] });
+  const tree = TreeSchema.parse({ children: [{ value: 'leaf' }] });
+  const nestedRejected = !TreeSchema.safeParse({ children: [{ value: 1 }] }).success;
+  results.push(
+    'recursive:' +
+      category.subcategories?.[0]?.name +
+      ':' +
+      ('children' in tree) +
+      ':' +
+      nestedRejected
+  );
+  const chainValue = (depth: number): unknown => ({
+    meta: { next: depth === 0 ? 'end' : chainValue(depth - 1) },
+  });
+  const chain = Chain0Schema.parse(chainValue(7));
+  results.push(
+    'chain:' + chain.meta.next.meta.next.meta.next.meta.next.meta.next.meta.next.meta.next.meta.next
+  );
 
   use(zodValidation({ response: false }));
 
@@ -46,6 +73,21 @@ async function main() {
         ? 'union-rejected:' + error.violations.map((v) => v.path).join('|')
         : 'wrong-error:' + String(error)
     );
+  }
+
+  // A discriminated union reports the failing field of the selected member only,
+  // and an unknown discriminator value at the discriminator.
+  for (const body of [{ category: 'coffee', volume: 'big' }, { category: 'juice' }]) {
+    try {
+      await client.orderDrink({ body: body as never });
+      results.push('drink-not-validated');
+    } catch (error) {
+      results.push(
+        error instanceof ZodValidationError
+          ? 'drink-rejected:' + error.violations.map((v) => v.path).join('|')
+          : 'wrong-error:' + String(error)
+      );
+    }
   }
 
   // With response validation off, a mismatched response resolves untouched.

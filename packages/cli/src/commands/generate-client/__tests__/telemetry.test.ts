@@ -19,6 +19,7 @@ import {
 import type { GenerateClientCommandArgv } from '../types.js';
 
 const cafe = fileURLToPath(new URL('../../../../../../resources/cafe.yaml', import.meta.url));
+const museum = fileURLToPath(new URL('../../../../../../resources/museum.yaml', import.meta.url));
 
 describe('collectToolkitImports', () => {
   it('returns only OUR helper names from client-generator imports — never user identifiers', () => {
@@ -99,12 +100,15 @@ describe('the error category of a failed run', () => {
     ).toBe('server-url');
   });
 
-  it('is `output-conflict` for two APIs with one output', async () => {
-    const api = { root: cafe, clientOutput: join(dir, 'client.ts') };
+  it('is `output-conflict` for two APIs with different descriptions and one output', async () => {
+    const clientOutput = join(dir, 'client.ts');
 
-    expect(await categoryOfFailure({}, { apis: { orders: api, menu: api } })).toBe(
-      'output-conflict'
-    );
+    expect(
+      await categoryOfFailure(
+        {},
+        { apis: { cafe: { root: cafe, clientOutput }, museum: { root: museum, clientOutput } } }
+      )
+    ).toBe('output-conflict');
   });
 
   it('is `pagination` for a pagination rule that does not fit its operation', async () => {

@@ -1,3 +1,8 @@
+---
+seo:
+  description: Control client generation output from Redocly CLI generate-client using publisher defaults, ejected generators, and custom generators.
+---
+
 # Customize client generation
 
 Learn how to control the output of [`generate-client`](../commands/generate-client.md).

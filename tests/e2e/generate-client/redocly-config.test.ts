@@ -105,6 +105,18 @@ function configWithServerUrl(serverUrl: string): string {
   `;
 }
 
+/** A config with one `cafe` api that writes to the `out` folder with the given generator. */
+function configWithGenerator(generator: string): string {
+  return outdent`
+    apis:
+      cafe:
+        root: ./openapi.yaml
+        clientOutput: ./out/client.ts
+        client:
+          generators: [${generator}]
+  `;
+}
+
 const cases: ConfigCase[] = [
   {
     // `outputOnly` opts in with `clientOutput` alone; `lintOnly` has neither, so the fan-out skips it.
@@ -558,21 +570,19 @@ const rejectedCases: RejectedCase[] = [
     output: 'no-api',
   },
   {
-    name: 'errors when two fan-out apis resolve to the same clientOutput',
+    name: 'errors when two apis with different descriptions have the same clientOutput',
     config: outdent`
       apis:
-        a:
+        cafe:
           root: ./openapi.yaml
           clientOutput: ./dupe.ts
-          client: { generators: [typescript] }
-        b:
-          root: ./openapi.yaml
+        menu:
+          root: ./menu.yaml
           clientOutput: ./dupe.ts
-          client: { generators: [typescript] }
     `,
+    projectFiles: { 'menu.yaml': MENU_WITHOUT_SECURITY },
     args: [],
     missingFiles: ['dupe.ts'],
-    // The check runs before the first API is generated.
     output: 'same-client-output',
   },
   {
@@ -759,6 +769,35 @@ const rejectedCases: RejectedCase[] = [
     config: configWithServerUrl('//evil.example.com'),
     args: ['cafe'],
     output: 'server-url-without-protocol',
+  },
+  {
+    name: 'refuses a file of a custom generator outside the output folder',
+    config: configWithGenerator('./outside-generator.mjs'),
+    projectFiles: {
+      'outside-generator.mjs': outdent`
+        export default {
+          name: 'outside',
+          run: () => [{ path: '../outside.ts', content: 'export {};' }],
+        };
+      `,
+    },
+    args: [],
+    missingFiles: ['outside.ts'],
+    output: 'generator-file-outside-output-folder',
+  },
+  {
+    name: 'refuses a custom generator that names the output folder as its file',
+    config: configWithGenerator('./folder-generator.mjs'),
+    projectFiles: {
+      'folder-generator.mjs': outdent`
+        export default {
+          name: 'folder',
+          run: () => [{ path: '.', content: 'export {};' }],
+        };
+      `,
+    },
+    args: [],
+    output: 'generator-file-is-output-folder',
   },
 ];
 

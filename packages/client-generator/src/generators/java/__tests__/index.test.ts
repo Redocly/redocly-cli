@@ -320,31 +320,28 @@ describe('javaGenerator parity features', () => {
     ['Class', 'class_'],
     ['3D Printing API', '_3dprintingapi'],
     ['Кафе', 'api'],
-  ])(
-    'follows the Oracle package convention for the title %j and says so',
-    async (title, expected) => {
-      const { result: files, findings } = await collectFindings(() =>
-        javaGenerator({
-          model: { ...JAVA_CAFE, title } as ApiModel,
-          outputPath: '/out/client.ts',
-          outputMode: 'single',
-          emit: {},
-        })
-      );
-      expect(files[0].content).toContain(`\npackage ${expected};\n`);
-      expect(findings).toEqual([
-        {
-          kind: 'name-changed',
-          message: `the API title ${JSON.stringify(title)} cannot be a Java package as is, so the java SDK uses package "${expected}" — rename the API title in the description to choose another.`,
-          operations: [],
-        },
-      ]);
-    }
-  );
+  ])('follows the Oracle package convention for the title %j and says so', (title, expected) => {
+    const { result: files, findings } = collectFindings(() =>
+      javaGenerator({
+        model: { ...JAVA_CAFE, title } as ApiModel,
+        outputPath: '/out/client.ts',
+        outputMode: 'single',
+        emit: {},
+      })
+    );
+    expect(files[0].content).toContain(`\npackage ${expected};\n`);
+    expect(findings).toEqual([
+      {
+        kind: 'name-changed',
+        message: `the API title ${JSON.stringify(title)} cannot be a Java package as is, so the java SDK uses package "${expected}" — rename the API title in the description to choose another.`,
+        operations: [],
+      },
+    ]);
+  });
 
-  it('declares a package derived from the API title, so the class can be imported', async () => {
+  it('declares a package derived from the API title, so the class can be imported', () => {
     // `Cafe Orders API`: lowercase words run together, the Java package convention.
-    const { result: out, findings } = await collectFindings(() => generateJava());
+    const { result: out, findings } = collectFindings(() => generateJava());
     expect(out).toContain('\npackage cafeordersapi;\n');
     // The package is the title's own words, so there is nothing to explain.
     expect(findings).toEqual([]);

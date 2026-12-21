@@ -66,8 +66,8 @@ describe('resolveGeneratorOptions', () => {
     expect(resolved.get('permissions-matrix')).toEqual({ anything: 'goes' });
   });
 
-  it('warns when a selected generator that declares no options is configured', async () => {
-    const { result, findings } = await collectFindings(() =>
+  it('warns when a selected generator that declares no options is configured', () => {
+    const { result, findings } = collectFindings(() =>
       resolveGeneratorOptions(['permissions-matrix'], registryWith({}), {
         'permissions-matrix': { groupBy: 'tag' },
       })

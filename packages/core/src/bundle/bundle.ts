@@ -51,8 +51,14 @@ export function bundleConfig(
   resolvedRefMap: ResolvedRefMap,
   plugins: Plugin[],
   skipPluginEval = false
-): ResolvedConfig {
-  const visitorsData: ConfigBundlerVisitorData = { plugins, skipPluginEval };
+): { config: ResolvedConfig; filesWithRewrittenPaths: Set<string> } {
+  const visitorsData: ConfigBundlerVisitorData = {
+    plugins,
+    skipPluginEval,
+    rootRef: document.source.absoluteRef,
+    rewrittenNodes: new WeakSet(),
+    filesWithRewrittenPaths: new Set(),
+  };
   const ctx: BundleContext = {
     problems: [],
     specVersion: 'config',
@@ -70,7 +76,10 @@ export function bundleConfig(
     ctx,
   });
 
-  return document.parsed ?? {};
+  return {
+    config: document.parsed ?? {},
+    filesWithRewrittenPaths: visitorsData.filesWithRewrittenPaths,
+  };
 }
 
 export async function bundle(

@@ -21,7 +21,8 @@ Our starter projects like `openapi-starter` include the file for you to edit.
 
 ## Example Redocly configuration file
 
-An example is worth a thousand words, or so they say. Here's a simple configuration file showing some of the options available and how to use them.
+An example is worth a thousand words, or so they say.
+Here's a simple configuration file showing some of the options available and how to use them.
 
 ```yaml
 extends:
@@ -154,7 +155,10 @@ This object is optional.
 
 The `openapi` object configures features and theming for API documentation generated from OpenAPI descriptions.
 
-If you need to apply different theming and functionality to individual APIs, add the `openapi` property to the appropriate API in the `apis` object, and use the same options as the global `openapi` object.
+To apply different theming and functionality to individual APIs:
+
+1. Add the `openapi` property to the appropriate API in the `apis` object.
+2. Use the same options as the global `openapi` object.
 
 Find the full list of supported options on the [Reference docs configuration page](https://redocly.com/docs/api-reference-docs/configuration/functionality/).
 
@@ -191,7 +195,8 @@ Visit the [per-API configuration page](./apis.md) for detailed documentation and
 
 ### Use custom `plugins`
 
-Use this list to import any custom plugins (omit this section if you have no plugins). Custom plugins are used to add any custom decorators or rules that you want to use, that aren't provided by the Redocly [built-in rules](../rules/built-in-rules.md), [configurable rules](../rules/configurable-rules.md), or existing [decorators](../decorators.md).
+Use this list to import any custom plugins (omit this section if you have no plugins).
+With custom plugins you can add any custom decorators or rules that aren't provided by the Redocly [built-in rules](../rules/built-in-rules.md), [configurable rules](../rules/configurable-rules.md), or [decorators](../decorators.md).
 
 Add each plugin by path, relative to the configuration file, to have the plugin contents available to configure.
 Importing by URL isn't supported, to reduce the risk of malicious code execution.
@@ -259,6 +264,15 @@ openapi:
 mockServer:
   $ref: ./mockserver.yaml
 ```
+
+File paths in a referenced file are relative to that file.
+This covers the paths that Redocly CLI reads, such as the `root` and `output` of an API.
+The options of decorators and preprocessors and the paths to custom generators are an exception: they stay relative to the root `redocly.yaml`.
+Glob patterns, the paths that are relative to the working directory and the paths in a file referenced by URL stay as written.
+A value that starts with `/` or with `{{`, such as an environment variable, also stays as written.
+
+Redocly projects read more file paths from `redocly.yaml`, such as the pages of the navigation, the logo and the favicon.
+The [configuration options of Redocly projects](https://redocly.com/docs/realm/config#paths-in-a-referenced-file) describe how those paths are resolved.
 
 {% admonition type="info" %}
 When using the `push` command with a config file that includes `$ref`s, all referenced files are explicitly uploaded using the `--files` option.

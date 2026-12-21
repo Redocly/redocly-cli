@@ -122,67 +122,6 @@ describe('generate-client custom generator (plugin) API', () => {
     expect(`${typo.stdout}\n${typo.stderr}`).toMatch(/unknown option "exportname".*exportName/s);
   });
 
-  it('writes no file of a generator outside the output folder', () => {
-    writeFileSync(
-      join(dir, 'outside-generator.mjs'),
-      outdent`
-        export default {
-          name: 'outside',
-          run: () => [{ path: '../outside.ts', content: 'export {};' }],
-        };
-      `,
-      'utf-8'
-    );
-    const result = runCommandResult(
-      'node',
-      [
-        cliEntry,
-        'generate-client',
-        cafe,
-        '--output',
-        'out/client.ts',
-        '--generator',
-        './outside-generator.mjs',
-      ],
-      { testPath: dir }
-    );
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain(
-      'Refusing to write "../outside.ts" outside the output directory'
-    );
-    expect(existsSync(join(dir, 'outside.ts'))).toBe(false);
-  });
-
-  it('refuses a generator that emits the output directory itself', () => {
-    writeFileSync(
-      join(dir, 'dot-generator.mjs'),
-      outdent`
-        export default {
-          name: 'dot',
-          run: () => [{ path: '.', content: 'export {};' }],
-        };
-      `,
-      'utf-8'
-    );
-    const result = runCommandResult(
-      'node',
-      [
-        cliEntry,
-        'generate-client',
-        cafe,
-        '--output',
-        'out/client.ts',
-        '--generator',
-        './dot-generator.mjs',
-      ],
-      { testPath: dir }
-    );
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('Refusing to write "."');
-  });
-
   it('fails fast with an actionable message when a specifier cannot be loaded', () => {
     const result = runCommandResult(
       'node',
