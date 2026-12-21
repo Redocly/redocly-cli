@@ -4,7 +4,7 @@ import {
   isValidPlatformUrl,
   type ProjectStatusResponse,
 } from '@redocly/platform-integration';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 
 import { formatPath } from '../../utils/miscellaneous.js';
@@ -82,8 +82,8 @@ export function saveLink(
   try {
     mkdirSync(path.dirname(file), { recursive: true });
     // Removed first, so that a symlink in its place is replaced and not its target.
-    if (replace) {
-      rmSync(file, { force: true });
+    if (replace && lstatSync(file, { throwIfNoEntry: false })) {
+      unlinkSync(file);
     }
     writeFileSync(file, `${JSON.stringify(link, null, 2)}\n`, { flag: 'wx' });
   } catch (error) {
