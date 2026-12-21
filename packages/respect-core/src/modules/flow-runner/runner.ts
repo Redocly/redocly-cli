@@ -25,7 +25,7 @@ import {
 } from '../logger-output/helpers.js';
 import { calculateTotals } from '../logger-output/index.js';
 import { evaluateRuntimeExpressionPayload } from '../runtime-expressions/index.js';
-import { createTestContext } from './context/create-test-context.js';
+import { collectSecretValues, createTestContext } from './context/create-test-context.js';
 import { createRuntimeExpressionCtx, mergeWorkflowInputs } from './context/index.js';
 import { bundleArazzo } from './get-test-description-from-file.js';
 import { getWorkflowsToRun } from './get-workflows-to-run.js';
@@ -212,6 +212,8 @@ export async function runWorkflow({
       },
     },
   };
+  // the inputs that a step or an action passes are known only when the workflow runs
+  collectSecretValues(runCtx, workflowInputSchema, runCtx.$workflows[workflowId].inputs);
 
   if (!fromStepId) {
     printWorkflowSeparator({
@@ -271,7 +273,7 @@ export async function runWorkflow({
   );
 
   // workflow level outputs
-  let workflowOutputs: Record<string, any> | undefined;
+  let workflowOutputs: Record<string, unknown> | undefined;
   if (workflow.outputs && workflowId && !hasFailedTimeoutSteps) {
     if (!ctx.$outputs) {
       ctx.$outputs = {};

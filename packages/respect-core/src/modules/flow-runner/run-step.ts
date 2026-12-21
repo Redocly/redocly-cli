@@ -66,8 +66,9 @@ export async function runStep({
 
   step = { ...step }; // shallow copy step to avoid mutating the original step
   step.retriesLeft = retriesLeft;
-  // a retry copies the previous attempt, which has sent its request
+  // a retry copies the previous attempt, which has sent its request and evaluated its outputs
   step.requestSent = false;
+  step.outputValues = undefined;
 
   const workflow = ctx.workflows.find((w) => w.workflowId === workflowId);
   const { stepId, onFailure, onSuccess, workflowId: targetWorkflowRef, parameters } = step;

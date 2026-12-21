@@ -58,13 +58,16 @@ function composeJsonLogsFiles(filesResult: Omit<RunFileResult, 'options'>[]): Js
 }
 
 function mapJsonWorkflow(workflow: WorkflowExecutionResult): WorkflowExecutionResultJson {
-  const { ctx, ...rest } = workflow;
+  const { ctx, inputs, ...rest } = workflow;
+  // environment variables can hold any secret of the machine, so the logs leave them out
+  const { env: _env, ...loggedInputs } = inputs ?? {};
   const steps = workflow.executedSteps.map((step) => mapJsonStep(step, workflow.workflowId, ctx));
 
   const totals = calculateTotals([workflow]);
 
   const result: WorkflowExecutionResultJson = {
     ...rest,
+    ...(inputs && { inputs: loggedInputs }),
     executedSteps: steps,
     status: totals.steps.failed > 0 ? 'error' : totals.steps.warnings > 0 ? 'warn' : 'success',
     totalRequests: totals.totalRequests,

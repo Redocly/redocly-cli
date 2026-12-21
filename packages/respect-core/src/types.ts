@@ -92,7 +92,7 @@ type AdditionalStepProps = {
   retriesLeft?: number;
   requestSent?: boolean;
   // the outputs this run of the step evaluated, used by the JSON logs
-  outputValues?: Record<string, any>;
+  outputValues?: Record<string, unknown>;
 };
 
 export type Step = ArazzoStep & AdditionalStepProps;
@@ -262,7 +262,7 @@ export interface StepExecutionResult {
     time: number;
     size: number | undefined;
   };
-  outputs?: Record<string, any>;
+  outputs?: Record<string, unknown>;
   checks: (Check & { status: ExecutionStatus })[];
 }
 
@@ -294,8 +294,8 @@ export interface WorkflowExecutionResult {
   invocationContext?: string;
   ctx: TestContext;
   globalTimeoutError: boolean;
-  inputs?: Record<string, any>;
-  outputs?: Record<string, any>;
+  inputs?: Record<string, unknown>;
+  outputs?: Record<string, unknown>;
 }
 
 export type WorkflowExecutionResultJson = Omit<WorkflowExecutionResult, 'executedSteps' | 'ctx'> & {
