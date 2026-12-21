@@ -188,7 +188,6 @@ Exit code: 1"
 exports[`project status > reads the state of production in a clone of the project 1`] = `
 "Logged in: yes, with api-key
 Project: docs
-Link: none
 State: published
 Site: https://acme-docs.redocly.app
 

@@ -222,6 +222,7 @@ async function publish(
     return target;
   }
   const created = 'created' in target ? target.created : undefined;
+  const projectCreated = created ? true : undefined;
   let result: PublishResponse | undefined;
   try {
     const status = await getProjectStatus({
@@ -247,7 +248,7 @@ async function publish(
       error,
       ...publishFields(result, input.api),
       project: projectField(status, platformUrl, link),
-      projectCreated: created && true,
+      projectCreated,
       skipped: {
         count: upload.skipped.length,
         files: upload.skipped.slice(0, MAX_LISTED_FILES),
@@ -262,7 +263,7 @@ async function publish(
       publishId: result?.id,
       commitSha: result?.commitSha,
       project: created,
-      projectCreated: created && true,
+      projectCreated,
     };
   }
 }

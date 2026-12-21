@@ -21,7 +21,6 @@ import {
   sessionCheckFailure,
   type OutputError,
   type ProjectField,
-  type ProjectLink,
   type PublishInput,
 } from './publish-common.js';
 
@@ -167,9 +166,6 @@ function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) 
   const { login, project, publishState, siteUrl } = output;
   logger.output(`Logged in: ${login?.loggedIn ? `yes, with ${login.method}` : 'no'}\n`);
   logger.output(`Project: ${project?.slug ?? 'none'}\n`);
-  if (project) {
-    logger.output(`Link: ${describeLink(project.link)}\n`);
-  }
   logger.output(`State: ${publishState ?? 'unknown. Run `redocly login` to read it.'}\n`);
   if (siteUrl) {
     logger.output(`Site: ${siteUrl}\n`);
@@ -177,29 +173,4 @@ function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) 
   for (const buildError of output.buildErrors ?? []) {
     logger.output(formatBuildError(buildError));
   }
-}
-
-function describeLink(link: ProjectLink): string {
-  switch (link.kind) {
-    case 'project.json':
-    case 'redocly.yaml':
-      return link.path;
-    case 'none':
-      switch (link.reason) {
-        case 'not-linked':
-          return 'none';
-        case 'linked-to-another-project':
-          return `none, ${link.path} links ${link.linkedProject}`;
-        case 'file-links-another-input':
-          return `none, ${link.path} links another input`;
-        default:
-          return unknownValue(link.reason);
-      }
-    default:
-      return unknownValue(link);
-  }
-}
-
-function unknownValue(value: never): never {
-  throw new Error(`Unknown value: ${JSON.stringify(value)}`);
 }
