@@ -45,8 +45,8 @@ export function createProtoReader({
       try {
         return (await resolver.loadExternalRef(ref)).body;
       } catch (error) {
-        if (!(error instanceof ResolveError)) throw error;
-        if (!isNotFound(error)) {
+        if (!(error instanceof Error)) throw error;
+        if (!(error instanceof ResolveError && isNotFound(error))) {
           loadErrors.set(file, error.message);
         }
         return undefined;

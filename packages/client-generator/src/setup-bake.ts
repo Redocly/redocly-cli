@@ -15,7 +15,7 @@ function parseSetup(source: string) {
   try {
     return parse(source, {
       sourceType: 'module',
-      plugins: ['typescript', 'decorators', 'decoratorAutoAccessors'],
+      plugins: ['typescript'],
       // Without it `export default (a, b)` loses its parentheses.
       createParenthesizedExpressions: true,
     }).program.body;
@@ -79,18 +79,7 @@ export function bakeSetup(source: string): string {
       if (statement.source) throw foreignModuleError(statement.source.value);
       // `export` is invalid inside the IIFE the helpers are wrapped in — keep the declaration only.
       // A local `export { … }` list has no declaration: the declarations themselves are kept.
-      const declaration = statement.declaration;
-      if (declaration?.type === 'ClassDeclaration' && declaration.start === statement.start) {
-        // `@decorator export class`: the class starts at its decorators, so `export` is inside
-        // it, after the last decorator. A class without decorators starts after `export`.
-        const lastDecorator = declaration.decorators!.at(-1)!;
-        kept.push(
-          textOf({ start: declaration.start, end: lastDecorator.end }) +
-            textOf({ start: lastDecorator.end, end: declaration.end }).replace(/^\s*export\b/, '')
-        );
-      } else if (declaration) {
-        kept.push(textOf(declaration));
-      }
+      if (statement.declaration) kept.push(textOf(statement.declaration));
       continue;
     }
     kept.push(textOf(statement));

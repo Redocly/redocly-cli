@@ -10,8 +10,6 @@ import { isTruthy } from '../../../utils/is-truthy.js';
 import { regexFromString } from '../../../utils/regex-from-string.js';
 import { AjvValidator } from '../../ajv.js';
 
-export type { AssertionFnContext };
-
 export type AssertionFn = (value: any, condition: any, ctx: AssertionFnContext) => AssertResult[];
 
 export type Asserts = {

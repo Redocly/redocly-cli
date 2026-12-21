@@ -483,12 +483,15 @@ export async function resolveDocument(opts: {
             )) as Document)
           : document;
       } catch (error) {
-        if (!(error instanceof ResolveError || error instanceof YamlParseError)) throw error;
+        if (!(error instanceof Error)) throw error;
         const resolvedRef = {
           resolved: false as const,
           isRemote,
           document: undefined,
-          error: error,
+          error:
+            error instanceof ResolveError || error instanceof YamlParseError
+              ? error
+              : new ResolveError(error),
         };
         const refId = makeRefId(document.source.absoluteRef, ref.$ref);
         resolvedRefMap.set(refId, resolvedRef);
