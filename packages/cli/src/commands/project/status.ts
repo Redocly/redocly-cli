@@ -83,7 +83,7 @@ async function readStatus(
   }
 
   const platformUrl = getPlatformUrl(config);
-  const source = resolveProject(argv.project, input, platformUrl);
+  const source = await resolveProject(argv.project, input, platformUrl);
   if (source && 'ok' in source) {
     return { ok: false, error: source.error };
   }

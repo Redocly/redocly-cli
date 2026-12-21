@@ -661,6 +661,21 @@ describe('the project link', () => {
     ).toMatchSnapshot();
   });
 
+  test('takes the residency of a redocly.yaml link as the command does, also from scorecardClassic.fromProjectUrl', async () => {
+    writeFiles(workspace, {
+      'docs/redocly.yaml': outdent`
+        scorecardClassic:
+          fromProjectUrl: ${platformUrl}/org/acme/project/docs
+        ${CONFIG_LINK}
+      `,
+      'docs/index.md': '# Cafe\n',
+    });
+
+    expect(
+      await runCli(['project', 'publish', 'docs', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
+  });
+
   test('links the folder after a publish with --project, and does not replace that link for an API file', async () => {
     writeFiles(workspace, { 'index.md': '# Cafe\n', 'openapi.yaml': API_DESCRIPTION });
 

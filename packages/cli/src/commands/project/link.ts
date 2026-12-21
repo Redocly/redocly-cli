@@ -1,4 +1,4 @@
-import { isPlainObject, logger, parseYaml } from '@redocly/openapi-core';
+import { isPlainObject, loadConfig, logger, type Config } from '@redocly/openapi-core';
 import {
   getPlatformUrl,
   isValidPlatformUrl,
@@ -30,13 +30,13 @@ const LINK_INPUT = /^(?!\/)(?!.*(^|\/)\.\.(\/|$)).+$/;
 // `platform.projectId` of the redocly.yaml in the folder that is the input, whatever the current
 // folder and `--config`. Undefined when none of them names a project. `INVALID_LINK` and
 // `WRONG_ORGANIZATION` come before any request.
-export function resolveProject(
+export async function resolveProject(
   projectFlag: string | undefined,
   input: PublishInput,
   platformUrl: string
-): ProjectSource | Failure | undefined {
+): Promise<ProjectSource | Failure | undefined> {
   const configFile = configFileOf(input);
-  const link = findLink(input, configFile, platformUrl);
+  const link = await findLink(input, configFile, platformUrl);
   if (projectFlag === undefined) {
     return link;
   }
@@ -117,11 +117,11 @@ export function withLinkHint(output: Failure, source: ProjectSource): Failure {
   };
 }
 
-function findLink(
+async function findLink(
   input: PublishInput,
   configFile: string | undefined,
   platformUrl: string
-): ProjectSource | Failure | undefined {
+): Promise<ProjectSource | Failure | undefined> {
   const file = linkFileOf(input);
   if (file && existsSync(file)) {
     const link = readLinkFile(file);
@@ -147,14 +147,17 @@ function findLink(
   if (!configFile) {
     return undefined;
   }
-  let config: unknown;
+  let config: Config;
   try {
-    config = parseYaml(readFileSync(configFile, 'utf8'));
+    config = await loadConfig({ configPath: configFile, skipPluginEval: true });
   } catch (error) {
-    return failure('INVALID_LINK', `${formatPath(configFile)} is not valid YAML: ${error.message}`);
+    return failure('INVALID_LINK', `${formatPath(configFile)} cannot be read: ${error.message}`);
   }
-  const platform = isPlainObject(config) && isPlainObject(config.platform) ? config.platform : {};
-  const { organizationId, projectId } = platform;
+  // The cast goes away when `@redocly/config` types these keys (Redocly/redocly#38341).
+  const { organizationId, projectId } = (config.resolvedConfig.platform ?? {}) as {
+    organizationId?: unknown;
+    projectId?: unknown;
+  };
   if (organizationId === undefined && projectId === undefined) {
     return undefined;
   }
@@ -164,10 +167,7 @@ function findLink(
       `${formatPath(configFile)} needs both \`platform.organizationId\` (\`org_\` and 26 characters) and \`platform.projectId\` (\`prj_\` and 26 characters) to link the folder to a project.`
     );
   }
-  const residency = getPlatformUrl(
-    undefined,
-    isPlainObject(config) && typeof config.residency === 'string' ? config.residency : undefined
-  );
+  const residency = getPlatformUrl(config);
   if (residency !== platformUrl) {
     return wrongOrganization(configFile, residency, platformUrl);
   }
