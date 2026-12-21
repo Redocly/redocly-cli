@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 import { DEFAULT_FETCH_TIMEOUT } from '../utils/constants.js';
-import { bundledSkills } from '../utils/package.js';
+import { bundledSkills, skillFileExtensions } from '../utils/package.js';
 import { type CommandArgs } from '../wrapper.js';
 
 export type SkillsArgv = {
@@ -44,10 +44,9 @@ type Skill = {
 const SKILLS_INDEX_URL = 'https://redocly.com/.well-known/agent-skills/index.json';
 // A skill name becomes a folder name, so it must not lead out of the skills folder.
 const SKILL_NAME_PATTERN = /^[a-z0-9-]+$/;
-// The limits and the file types of a skill folder that redocly.com publishes.
+// The limits of a skill folder that redocly.com publishes.
 const MAX_SKILL_FILES = 100;
 const MAX_SKILL_BYTES = 2 * 1024 * 1024;
-const EXTRA_FILE_EXTENSIONS = ['.md', '.png', '.jpg', '.jpeg', '.gif', '.webp'];
 const TAR_BLOCK_SIZE = 512;
 // Control, format, private-use and unassigned characters, separators other than the ASCII space,
 // backslashes and backticks.
@@ -145,7 +144,7 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
 function installSkill(skill: Skill, skillDir: string, shownSkillDir: string): number {
   const extraFiles = [...skill.files.keys()].filter((filePath) => filePath !== 'SKILL.md');
   for (const filePath of [INSTALLED_FILES_LIST, ...extraFiles]) {
-    if (passesSymbolicLink(skillDir, filePath)) {
+    if (hasSymbolicLink(skillDir, filePath)) {
       throw new Error(`The path ${filePath} goes through a symbolic link.`);
     }
   }
@@ -194,7 +193,7 @@ function removeStaleFiles(skill: Skill, skillDir: string, shownSkillDir: string)
     if (
       skill.files.has(filePath) ||
       !isSafeSkillPath(filePath) ||
-      passesSymbolicLink(skillDir, filePath) ||
+      hasSymbolicLink(skillDir, filePath) ||
       !lstatSync(staleFile, { throwIfNoEntry: false })?.isFile()
     ) {
       continue;
@@ -212,12 +211,15 @@ function removeStaleFiles(skill: Skill, skillDir: string, shownSkillDir: string)
   return removed;
 }
 
-function passesSymbolicLink(skillDir: string, filePath: string): boolean {
+function hasSymbolicLink(skillDir: string, filePath: string): boolean {
   let path = skillDir;
-  return filePath.split('/').some((segment) => {
+  for (const segment of filePath.split('/')) {
     path = join(path, segment);
-    return lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
-  });
+    if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      return true;
+    }
+  }
+  return false;
 }
 
 async function getSkills(cliOnly?: boolean): Promise<Skill[]> {
@@ -367,7 +369,7 @@ function readSkillArchive(archive: Buffer): Map<string, Buffer> {
     if (!isSafeSkillPath(filePath)) {
       throw new Error(`the archive has a file with a path that is not allowed: ${filePath}.`);
     }
-    if (!EXTRA_FILE_EXTENSIONS.includes(extname(filePath).toLowerCase())) {
+    if (!skillFileExtensions.includes(extname(filePath).toLowerCase())) {
       throw new Error(`the archive has a file with an extension that is not allowed: ${filePath}.`);
     }
     if (files.has(filePath)) {

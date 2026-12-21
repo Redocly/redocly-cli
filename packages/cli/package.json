@@ -19,6 +19,14 @@
       "recheck-lint",
       "redocly-cli",
       "redocly-lint-rules"
+    ],
+    "skillFileExtensions": [
+      ".md",
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".gif",
+      ".webp"
     ]
   },
   "engines": {
