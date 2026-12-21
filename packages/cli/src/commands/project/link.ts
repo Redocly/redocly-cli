@@ -50,13 +50,12 @@ export async function resolveProject(
     : failure('INVALID_ARGUMENTS', invalidProjectMessage(projectFlag));
 }
 
-// Writes `.redocly/project.json` of the input. With `replace`, replaces the file unless it is a valid
-// link of another input; without it, never replaces a file. Returns whether it wrote the link.
+// Writes `.redocly/project.json` of the input. Replaces the file unless it is a valid link of another
+// input. Returns whether it wrote the link.
 export function saveLink(
   input: PublishInput,
   project: LinkedProject,
-  platformUrl: string,
-  replace = false
+  platformUrl: string
 ): boolean {
   const projectRef = `${project.organizationSlug}/${project.projectSlug}`;
   const file = linkFileOf(input);
@@ -66,7 +65,7 @@ export function saveLink(
     );
     return false;
   }
-  if (existsSync(file) && (!replace || linksAnotherInput(file, input))) {
+  if (existsSync(file) && linksAnotherInput(file, input)) {
     logger.warn(
       `${formatPath(file)} links another input, so the link to ${projectRef} was not saved. The next run needs \`--project\`.\n`
     );
@@ -82,7 +81,7 @@ export function saveLink(
   try {
     mkdirSync(path.dirname(file), { recursive: true });
     // Removed first, so that a symlink in its place is replaced and not its target.
-    if (replace && lstatSync(file, { throwIfNoEntry: false })) {
+    if (lstatSync(file, { throwIfNoEntry: false })) {
       unlinkSync(file);
     }
     writeFileSync(file, `${JSON.stringify(link, null, 2)}\n`, { flag: 'wx' });

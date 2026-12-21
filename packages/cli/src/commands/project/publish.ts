@@ -22,7 +22,7 @@ import {
   PlatformApiError,
   PlatformConnectionError,
   waitForPublish,
-  type PlatformCredentials,
+  type PublishClientOptions,
   type ProjectStatusResponse,
   type PublishFile,
   type PublishResponse,
@@ -118,10 +118,7 @@ const CREATE_ACTIONS: Partial<Record<string, string>> = {
 const NAME_THE_PROJECT =
   'Name the project to publish to with `--project <organization>/<project>`. That publish saves the link in `.redocly/project.json`, so the next run needs no flag.';
 
-// `title` is the `info.title` of a single API description.
-type Upload = { files: PublishFile[]; skipped: string[]; title?: string };
-
-type PlatformOptions = PlatformCredentials & { platformUrl: string; version: string };
+type Upload = { files: PublishFile[]; skipped: string[]; apiTitle?: string };
 
 type CreatedProject = {
   organization: string;
@@ -224,7 +221,7 @@ async function publish(
   }
 
   const options = { platformUrl, version, ...credentials };
-  const target = source ?? (await createProject(input, upload.title, argv.new, options));
+  const target = source ?? (await createProject(input, upload.apiTitle, argv.new, options));
   if ('ok' in target) {
     return target;
   }
@@ -283,9 +280,9 @@ async function publish(
 // An API key never creates a project.
 async function createProject(
   input: PublishInput,
-  title: string | undefined,
+  apiTitle: string | undefined,
   isNew: boolean | undefined,
-  options: PlatformOptions
+  options: PublishClientOptions
 ): Promise<CreatedProject | Failure> {
   if ('apiKey' in options) {
     return isNew
@@ -322,7 +319,7 @@ async function createProject(
     const project = await createEmptyProject({
       ...options,
       organization: organization.id,
-      name: title || (input.folder && path.basename(input.folder)),
+      name: apiTitle || (input.folder && path.basename(input.folder)),
     });
     logger.info(`Created the project ${organization.slug}/${project.slug}.\n`);
     const linkWritten = saveLink(
@@ -333,8 +330,7 @@ async function createProject(
         projectId: project.id,
         projectSlug: project.slug,
       },
-      options.platformUrl,
-      isNew
+      options.platformUrl
     );
     return {
       organization: organization.id,
@@ -402,7 +398,7 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
   return {
     files: [{ path: BUNDLED_API_FILE, read: () => Buffer.from(content) }],
     skipped: [],
-    title: definition.info?.title,
+    apiTitle: definition.info?.title,
   };
 }
 

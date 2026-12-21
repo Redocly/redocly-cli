@@ -68,6 +68,7 @@ export {
   listOrganizations,
   listProjects,
   waitForPublish,
+  type PublishClientOptions,
   type PublishFile,
 } from './publish.js';
 export {

@@ -760,8 +760,10 @@ describe('the first publish', () => {
   const isProjectCreate = ({ method, url }: RecordedRequest) =>
     method === 'POST' && url === ORGANIZATION_PROJECTS_PATH;
 
-  test('creates a project in an organization with no project, links the folder and publishes to it', async () => {
+  test('creates a project in an organization with no project, links the folder in place of a dangling symlink and publishes to it', async () => {
     writeFiles(workspace, { 'docs/index.md': '# Cafe\n' });
+    mkdirSync(join(workspace, 'docs/.redocly'));
+    symlinkSync(join(workspace, 'missing.json'), join(workspace, 'docs/.redocly/project.json'));
     await logIn();
 
     const output = await runCli(

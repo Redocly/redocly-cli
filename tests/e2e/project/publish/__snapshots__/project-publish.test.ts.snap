@@ -202,7 +202,7 @@ exports[`project status > reports the login, the project and the state of produc
 Exit code: 0"
 `;
 
-exports[`the first publish > creates a project in an organization with no project, links the folder and publishes to it 1`] = `
+exports[`the first publish > creates a project in an organization with no project, links the folder in place of a dangling symlink and publishes to it 1`] = `
 "{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"project.json","gitConnected":false},"projectCreated":true,"linkWritten":true,"skipped":{"count":0,"files":[]}}
 
 Created the project acme/docs.

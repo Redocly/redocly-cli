@@ -11,7 +11,7 @@ import {
 } from './api/api-client.js';
 import { createAuthHeaders, type PlatformCredentials } from './api/auth-headers.js';
 import type { PublishResponse } from './api/types.js';
-import type { HostedProject } from './hosted-project.js';
+import type { HostedProject, HostedProjectOptions } from './hosted-project.js';
 import { retryUntilConditionMet } from './utils/retry-until-condition-met.js';
 
 const CREATE_ATTEMPTS = 3;
@@ -43,7 +43,7 @@ export function getProjectStatus({
 }
 
 // The organizations of a `redocly login` session.
-export function listOrganizations(options: PublishClientOptions) {
+export function listOrganizations(options: Omit<HostedProjectOptions, 'organization' | 'project'>) {
   return createApis(options).organizations.list();
 }
 
@@ -61,7 +61,7 @@ export function createEmptyProject({
   organization,
   name,
   ...options
-}: PublishClientOptions & { organization: string; name?: string }) {
+}: Omit<HostedProjectOptions, 'project'> & { name?: string }) {
   return createApis(options).projects.createEmpty(organization, name);
 }
 
