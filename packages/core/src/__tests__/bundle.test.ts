@@ -447,6 +447,33 @@ describe('bundle', () => {
     expect((res.parsed as any).components.schemas.Error).toEqual({ $ref: fileUrl });
   });
 
+  it('should not read a local file that a remote API description references by a Windows path', async () => {
+    const { problems } = await bundle({
+      config: await createConfig({}),
+      externalRefResolver: new BaseResolver({
+        http: { customFetch: () => Promise.reject(new Error('Unexpected request')), headers: [] },
+      }),
+      doc: parseYamlToDocument(
+        outdent`
+          openapi: 3.2.0
+          info:
+            title: Redocly Cafe
+            version: 1.0.0
+          paths: {}
+          components:
+            schemas:
+              Error:
+                $ref: C:\\cafe\\schemas\\Error.yaml
+        `,
+        'https://example.com/cafe.yaml'
+      ),
+    });
+
+    expect(problems.map(({ message }) => message)).toEqual([
+      "Can't resolve $ref: A remote document can't reference c:\\cafe\\schemas\\Error.yaml, which is a local file.",
+    ]);
+  });
+
   it('should bundle refs using $anchors', async () => {
     const testDocument = parseYamlToDocument(
       outdent`

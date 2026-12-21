@@ -54,6 +54,6 @@ describe('GitRevisionResolver', () => {
 
     await expect(
       resolver.resolveDocument('https://example.com/openapi.yaml', 'v1:item.yaml')
-    ).rejects.toThrow('no such file');
+    ).rejects.toThrow("A remote document can't reference v1:item.yaml, which is a local file.");
   });
 });

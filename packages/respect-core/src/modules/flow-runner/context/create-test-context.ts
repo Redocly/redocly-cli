@@ -1,11 +1,11 @@
 import {
+  BaseResolver,
   isPlainObject,
   isRef,
   type Oas3Schema,
   type Oas3_1Schema,
   type Referenced,
 } from '@redocly/openapi-core';
-import { dirname, resolve } from 'node:path';
 
 import {
   type TestDescription,
@@ -61,9 +61,13 @@ export async function createTestContext(
           };
         } else if (sourceDescription.type === 'arazzo') {
           const { url: sourceDescriptionPath, name } = sourceDescription;
-          const filePath = resolve(dirname(options.filePath), sourceDescriptionPath);
+          const filePath = (options.externalRefResolver ?? new BaseResolver()).resolveExternalRef(
+            options.filePath,
+            sourceDescriptionPath
+          );
           const bundledTestDescription = await bundleArazzo({
             filePath,
+            base: options.filePath,
             version: options?.version,
             logger: options.logger,
             externalRefResolver: options?.externalRefResolver,
