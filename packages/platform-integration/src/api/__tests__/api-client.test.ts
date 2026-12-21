@@ -1,4 +1,4 @@
-import { Agent, FormData, type Response, fetch } from 'undici';
+import { Agent, FormData, Response, fetch } from 'undici';
 import type * as undici from 'undici';
 
 import packageJson from '../../../package.json' with { type: 'json' };
@@ -461,6 +461,20 @@ describe('ApiClient', () => {
       await expect(
         apiClient.remotes.push(testOrg, testProject, pushPayload, filesMock)
       ).rejects.toThrow(new PlatformApiError('Failed to push. Not found.', 404));
+    });
+
+    it('gives the status text of an error response with an HTML body', async () => {
+      mockFetchResponse(
+        new Response('<html><body><h1>502 Bad Gateway</h1></body></html>', {
+          status: 502,
+          statusText: 'Bad Gateway',
+          headers: { 'content-type': 'text/html' },
+        })
+      );
+
+      await expect(
+        apiClient.remotes.push(testOrg, testProject, pushPayload, filesMock)
+      ).rejects.toThrow(new PlatformApiError('Failed to push. Bad Gateway.', 502));
     });
   });
 

@@ -50,7 +50,7 @@ for (const chunkPath of startupChunks) {
 const startupInputs = [...startupChunks].flatMap((chunkPath) =>
   Object.keys(result.metafile.outputs[chunkPath].inputs)
 );
-for (const packageName of ['redoc', 'undici', '@babel/parser']) {
+for (const packageName of ['redoc', 'undici', 'graphql', '@babel/parser']) {
   if (startupInputs.some((inputPath) => inputPath.includes(`node_modules/${packageName}/`))) {
     throw new Error(
       `${packageName} leaked into the startup chunks — check for stray static imports of it`

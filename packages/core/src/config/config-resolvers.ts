@@ -71,6 +71,7 @@ export async function resolveConfig({
   resolvedConfig: ResolvedConfig;
   resolvedRefMap: ResolvedRefMap;
   plugins: Plugin[];
+  filesWithRewrittenPaths: Set<string>;
 }> {
   const config = rawConfigDocument === undefined ? DEFAULT_CONFIG : rawConfigDocument.parsed;
 
@@ -118,7 +119,7 @@ export async function resolveConfig({
     resolvedPlugins = [...plugins, defaultPlugin, ...extraPlugins];
   }
 
-  const bundledConfig = bundleConfig(
+  const { config: bundledConfig, filesWithRewrittenPaths } = bundleConfig(
     rootDocument,
     deepCloneMapWithJSON(resolvedRefMap),
     resolvedPlugins,
@@ -152,6 +153,7 @@ export async function resolveConfig({
     },
     resolvedRefMap,
     plugins: resolvedPlugins,
+    filesWithRewrittenPaths,
   };
 }
 

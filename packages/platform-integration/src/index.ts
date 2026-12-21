@@ -3,6 +3,7 @@ export {
   PlatformApi,
   PlatformApiClient,
   PlatformApiError,
+  PlatformConnectionError,
   type PushPayload,
   type SunsetWarning,
 } from './api/api-client.js';
@@ -19,6 +20,9 @@ export type {
   DeploymentStatusResponse,
   ProjectResponse,
   ProjectSourceResponse,
+  BuildErrorResponse,
+  ProjectStatusResponse,
+  PublishResponse,
   PullRequestCheck,
   PullRequestResponse,
   PushResponse,
@@ -27,7 +31,7 @@ export type {
   UpsertRemoteResponse,
 } from './api/types.js';
 export { RedoclyOAuthClient, type AuthFailure, type AuthState } from './auth/oauth-client.js';
-export { getPlatformCredentials } from './auth/platform-credentials.js';
+export { getPlatformCredentials, SessionCheckError } from './auth/platform-credentials.js';
 export type { PlatformCredentialsOptions } from './auth/types.js';
 export { createAuthHeaders, type PlatformCredentials } from './api/auth-headers.js';
 export { FileCredentialsStore, type CredentialsStore } from './auth/credentials-store.js';
@@ -57,6 +61,7 @@ export {
   type PushOptions,
   type PushResult,
 } from './push.js';
+export { createPublish, getProjectStatus, waitForPublish, type PublishFile } from './publish.js';
 export {
   resolveProjectRef,
   type ProjectRef,

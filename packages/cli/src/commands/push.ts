@@ -14,6 +14,7 @@ import type { CommandArgs } from '../wrapper.js';
 import {
   handlePushStatus,
   handlePlatformError,
+  noSessionWhenUnchecked,
   printSlugDeprecation,
   printSunsetWarning,
   requireCredentials,
@@ -72,7 +73,11 @@ export async function handlePush({
       domain,
       ...requireCredentials(
         domain,
-        await getPlatformCredentials(domain, version, { organization, project, command: 'push' })
+        await getPlatformCredentials(domain, version, {
+          organization,
+          project,
+          command: 'push',
+        }).catch(noSessionWhenUnchecked)
       ),
       organization,
       project,
