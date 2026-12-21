@@ -84,6 +84,7 @@ describe('Config.forAlias', () => {
             "mimeType": undefined,
           },
         },
+        "filesWithRewrittenPaths": Set {},
         "ignore": {},
         "plugins": [],
         "preprocessors": {

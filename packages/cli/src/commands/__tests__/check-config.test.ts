@@ -8,6 +8,7 @@ import {
 } from '@redocly/openapi-core';
 import { red, yellow } from 'colorette';
 
+import { configFixture } from '../../__tests__/fixtures/config.js';
 import type { CommandArgv } from '../../types.js';
 import { loadAndCheckConfig, printConfigLintTotals } from '../check-config.js';
 
@@ -19,7 +20,7 @@ vi.mock('@redocly/openapi-core', async () => {
 
 describe('loadAndCheckConfig', () => {
   it('should print config problems in the check-config format regardless of --format', async () => {
-    const config = { document: { parsed: {} } } as Config;
+    const config = { ...configFixture, document: { parsed: {} } } as Config;
     vi.mocked(loadConfig).mockResolvedValue(config);
     vi.mocked(lintConfig).mockResolvedValue([]);
 

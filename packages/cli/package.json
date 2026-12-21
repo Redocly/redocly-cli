@@ -1,6 +1,6 @@
 {
   "name": "@redocly/cli",
-  "version": "2.96.0",
+  "version": "2.97.0",
   "description": "",
   "license": "MIT",
   "bin": {
@@ -19,6 +19,14 @@
       "recheck-lint",
       "redocly-cli",
       "redocly-lint-rules"
+    ],
+    "skillFileExtensions": [
+      ".md",
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".gif",
+      ".webp"
     ]
   },
   "engines": {
@@ -61,11 +69,11 @@
     "@opentelemetry/sdk-trace-node": "2.8.0",
     "@opentelemetry/semantic-conventions": "1.41.1",
     "@redocly/cli-otel": "0.4.2",
-    "@redocly/client-generator": "0.12.8",
-    "@redocly/openapi-core": "2.96.0",
-    "@redocly/recheck": "2.96.0",
-    "@redocly/respect-core": "2.96.0",
-    "@redocly/platform-integration": "2.96.0",
+    "@redocly/client-generator": "0.12.9",
+    "@redocly/openapi-core": "2.97.0",
+    "@redocly/recheck": "2.97.0",
+    "@redocly/respect-core": "2.97.0",
+    "@redocly/platform-integration": "2.97.0",
     "@types/cookie": "0.6.0",
     "@types/har-format": "^1.2.16",
     "@types/mime-types": "^3.0.1",

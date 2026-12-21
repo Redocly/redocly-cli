@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { cpSync, existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,7 +50,7 @@ for (const chunkPath of startupChunks) {
 const startupInputs = [...startupChunks].flatMap((chunkPath) =>
   Object.keys(result.metafile.outputs[chunkPath].inputs)
 );
-for (const packageName of ['redoc', 'undici']) {
+for (const packageName of ['redoc', 'undici', 'graphql']) {
   if (startupInputs.some((inputPath) => inputPath.includes(`node_modules/${packageName}/`))) {
     throw new Error(
       `${packageName} leaked into the startup chunks — check for stray static imports of it`
@@ -118,25 +118,26 @@ cpSync(
   path.join(packageDir, 'lib', 'chunks', 'redoc.standalone.js')
 );
 
-// The file types of a skill folder that redocly.com publishes, as in `src/commands/skills.ts`.
-const SKILL_FILE_EXTENSIONS = ['.md', '.png', '.jpg', '.jpeg', '.gif', '.webp'];
 for (const skill of redocly.bundledSkills) {
   const skillDir = path.join(packageDir, '..', '..', '.claude', 'skills', skill);
   if (!existsSync(path.join(skillDir, 'SKILL.md'))) {
     throw new Error(`The bundled skill ${skill} has no SKILL.md in ${skillDir}`);
   }
-  cpSync(skillDir, path.join(packageDir, 'lib', 'skills', skill), {
-    recursive: true,
-    filter: (sourcePath) => {
-      const stats = lstatSync(sourcePath);
-      return (
-        !path.basename(sourcePath).startsWith('.') &&
-        (stats.isDirectory() ||
-          (stats.isFile() &&
-            SKILL_FILE_EXTENSIONS.includes(path.extname(sourcePath).toLowerCase())))
+  for (const entry of readdirSync(skillDir, { recursive: true, withFileTypes: true })) {
+    if (entry.isDirectory()) continue;
+    const filePath = path.join(entry.parentPath, entry.name);
+    const relativePath = path.relative(skillDir, filePath);
+    const isShippable =
+      entry.isFile() &&
+      !relativePath.split(path.sep).some((segment) => segment.startsWith('.')) &&
+      redocly.skillFileExtensions.includes(path.extname(entry.name).toLowerCase());
+    if (!isShippable) {
+      throw new Error(
+        `The bundled skill ${skill} has a file that the package cannot ship: ${relativePath}`
       );
-    },
-  });
+    }
+  }
+  cpSync(skillDir, path.join(packageDir, 'lib', 'skills', skill), { recursive: true });
 }
 
 // `dictionary-en` reads its Hunspell data with `new URL(..., import.meta.url)`,
