@@ -11,6 +11,6 @@
 
 Prerendering docs
 
-🎉 bundled successfully in: redoc-static.html (255 KiB) [⏱ <test>ms].
+🎉 bundled successfully in: redoc-static.html (263 KiB) [⏱ <test>ms].
 
 Exit code: 0
