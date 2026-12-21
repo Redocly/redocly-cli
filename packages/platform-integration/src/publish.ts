@@ -47,7 +47,7 @@ export function listOrganizations(options: PublishClientOptions) {
   return createApis(options).organizations.list();
 }
 
-// The newest projects of the organization that the credentials can see.
+// At most `limit` projects of the organization that the credentials can see.
 export function listProjects({
   organization,
   limit,

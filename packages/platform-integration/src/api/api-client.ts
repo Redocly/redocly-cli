@@ -227,7 +227,6 @@ export class OrganizationsApi extends ResourceApi {
     );
   }
 
-  // Only for a session.
   async list(): Promise<OrganizationResponse[]> {
     const { data } = await this.fetchJson<{ data: OrganizationResponse[] }>(
       `${this.domain}/api/orgs`,
@@ -281,7 +280,6 @@ export class ProjectsApi extends ResourceApi {
     return data;
   }
 
-  // A project whose first commit is the empty tree. It starts no build.
   createEmpty(organization: string, name: string | undefined): Promise<ProjectResponse> {
     return this.fetchJson(
       `${this.domain}/api/orgs/${encodeURIComponent(organization)}/projects`,

@@ -119,7 +119,7 @@ export function withLinkHint(output: Failure, source: ProjectSource | undefined)
     ...output,
     error: {
       ...output.error,
-      message: `${output.error.message} The project comes from the link in ${formatPath(source.file)}. To publish to another project, remove the link or run again with \`--project <organization>/<project>\`.`,
+      message: `${output.error.message} The project comes from the link in ${formatPath(source.file)}. To publish to another project, remove the link, run again with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`.`,
     },
   };
 }

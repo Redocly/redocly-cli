@@ -144,7 +144,7 @@ Exit code: 1"
 `;
 
 exports[`project publish > with --wait, gives the publish id and the commit when polling fails 1`] = `
-"{"ok":false,"error":{"code":"SERVER_ERROR","message":"Failed to get the publish. Internal Server Error."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305"}
+"{"ok":false,"error":{"code":"SERVER_ERROR","message":"Failed to get the publish. Internal Server Error."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","linkWritten":true}
 
 Publishing 2 files to docs.
 Linked to acme/docs in .redocly/project.json.
@@ -227,7 +227,7 @@ Exit code: 1"
 `;
 
 exports[`the first publish > keeps the link of the created project when the publish fails, so the next run creates no second project 1`] = `
-"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"Failed to publish. Forbidden. You cannot publish to production in this project."}}
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"Failed to publish. Forbidden. You cannot publish to production in this project."},"projectCreated":true,"linkWritten":true}
 
 Created the project acme/docs.
 Linked to acme/docs in .redocly/project.json.
@@ -256,21 +256,21 @@ Exit code: 1"
 `;
 
 exports[`the first publish > refuses --new with --project, and with an API key 2`] = `
-"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with \`redocly login\`."}}
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with \`redocly login\`."},"humanAction":{"type":"confirm","message":"Ask the person to unset REDOCLY_AUTHORIZATION and run \`redocly login\` in a terminal, then run this command again."}}
 
 
 Exit code: 1"
 `;
 
 exports[`the first publish > says what to do when the platform refuses to create the project 1`] = `
-"{"ok":false,"error":{"code":"PROJECT_LIMIT_REACHED","message":"The organization has reached the project limit of its plan."},"humanAction":{"type":"confirm","message":"Ask the person to upgrade the plan or delete a project, or run again with \`--project <organization>/<project>\`."}}
+"{"ok":false,"error":{"code":"PROJECT_LIMIT_REACHED","message":"Failed to create the project. The organization has reached its project limit. The organization has reached its project limit"},"humanAction":{"type":"confirm","message":"Ask the person to upgrade the plan or delete a project, or run again with \`--project <organization>/<project>\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`the first publish > says what to do when the platform refuses to create the project 2`] = `
-"{"ok":false,"error":{"code":"PLAN_REQUIRED","message":"Failed to create the project. Organization has no active subscription. The organization has no active subscription. Choose a plan at https://app.cloud.redocly.com/org/acme/billing"}}
+"{"ok":false,"error":{"code":"PLAN_REQUIRED","message":"Failed to create the project. Organization has no active subscription. The organization has no active subscription. Choose a plan at https://app.cloud.redocly.com/org/acme/billing"},"humanAction":{"type":"confirm","message":"Ask the person to choose a plan for the organization, or run again with \`--project <organization>/<project>\`."}}
 
 
 Exit code: 1"
@@ -318,7 +318,7 @@ Exit code: 1"
 exports[`the project link > links an API file, and names the input and the link file in the hints 2`] = `
 "
 Publishing 1 files to docs.
-Failed to publish. Forbidden. You cannot publish to production in this project. The project comes from the link in apis/.redocly/project.json. To publish to another project, remove the link or run again with \`--project <organization>/<project>\`.
+Failed to publish. Forbidden. You cannot publish to production in this project. The project comes from the link in apis/.redocly/project.json. To publish to another project, remove the link, run again with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`.
 
 Exit code: 1"
 `;

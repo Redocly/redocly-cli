@@ -107,6 +107,14 @@ const FAILURE_CODES: Record<NonNullable<PublishResponse['failure']>['reason'], E
 
 const BUNDLED_API_FILE = 'index.yaml';
 
+// `humanAction` messages for the problems of the project create that only a person can fix.
+const CREATE_ACTIONS: Partial<Record<string, string>> = {
+  PROJECT_LIMIT_REACHED:
+    'Ask the person to upgrade the plan or delete a project, or run again with `--project <organization>/<project>`.',
+  PLAN_REQUIRED:
+    'Ask the person to choose a plan for the organization, or run again with `--project <organization>/<project>`.',
+};
+
 const NAME_THE_PROJECT =
   'Name the project to publish to with `--project <organization>/<project>`. That publish saves the link in `.redocly/project.json`, so the next run needs no flag.';
 
@@ -220,6 +228,8 @@ async function publish(
   if ('ok' in target) {
     return target;
   }
+  const projectCreated = !source || undefined;
+  let linkWritten = 'linkWritten' in target ? target.linkWritten : undefined;
   let result: PublishResponse | undefined;
   try {
     const status = await getProjectStatus({
@@ -232,7 +242,6 @@ async function publish(
 
     logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
     result = await createPublish({ ...options, ...ids, files: upload.files });
-    let linkWritten = 'linkWritten' in target ? target.linkWritten : undefined;
     if (target.linkedBy === 'flag') {
       linkWritten = !target.isLinked && saveLink(input, status, platformUrl);
     }
@@ -248,7 +257,7 @@ async function publish(
       error,
       ...publishFields(result, input.api),
       project: projectField(status, platformUrl, target.linkedBy),
-      projectCreated: !source || undefined,
+      projectCreated,
       linkWritten,
       skipped: {
         count: upload.skipped.length,
@@ -263,6 +272,8 @@ async function publish(
       ...withLinkHint(apiFailure(error, credentials, platformUrl), source),
       publishId: result?.id,
       commitSha: result?.commitSha,
+      projectCreated,
+      linkWritten,
     };
   }
 }
@@ -280,7 +291,12 @@ async function createProject(
     return isNew
       ? failure(
           'NOT_ALLOWED',
-          'An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with `redocly login`.'
+          'An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with `redocly login`.',
+          {
+            type: 'confirm',
+            message:
+              'Ask the person to unset REDOCLY_AUTHORIZATION and run `redocly login` in a terminal, then run this command again.',
+          }
         )
       : failure('PROJECT_REQUIRED', NAME_THE_PROJECT);
   }
@@ -331,18 +347,8 @@ async function createProject(
       throw error;
     }
     const output = apiFailure(error, options, options.platformUrl);
-    if (output.error.code !== 'PROJECT_LIMIT_REACHED') {
-      return output;
-    }
-    return failure(
-      'PROJECT_LIMIT_REACHED',
-      'The organization has reached the project limit of its plan.',
-      {
-        type: 'confirm',
-        message:
-          'Ask the person to upgrade the plan or delete a project, or run again with `--project <organization>/<project>`.',
-      }
-    );
+    const action = CREATE_ACTIONS[output.error.code];
+    return action ? { ...output, humanAction: { type: 'confirm', message: action } } : output;
   }
 }
 
