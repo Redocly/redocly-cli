@@ -36,6 +36,7 @@ import {
   sortTopLevelKeys,
 } from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
+import { resolveProject, saveLink, withLinkHint } from './link.js';
 import {
   apiFailure,
   failure,
@@ -51,7 +52,7 @@ import {
   type OutputError,
   type ProjectField,
 } from './publish-common.js';
-import { invalidProjectMessage, parseProject, runGit } from './utils.js';
+import { runGit } from './utils.js';
 
 export type ProjectPublishArgv = {
   path?: string;
@@ -107,6 +108,7 @@ type PublishOutput = Partial<ReturnType<typeof publishFields>> & {
   error?: OutputError;
   humanAction?: Failure['humanAction'];
   project?: ProjectField;
+  linkWritten?: boolean;
   skipped?: { count: number; files: string[] };
 };
 
@@ -136,16 +138,6 @@ async function publish(
       'Previews are not available yet. Run the command with `--prod` to publish to production.'
     );
   }
-  if (!argv.project) {
-    return failure(
-      'PROJECT_REQUIRED',
-      'Name the project to publish to with `--project <organization>/<project>`.'
-    );
-  }
-  const projectRef = parseProject(argv.project);
-  if (!projectRef) {
-    return failure('INVALID_ARGUMENTS', invalidProjectMessage(argv.project));
-  }
 
   const inputPath = argv.path ?? '.';
   const input = resolveInput(inputPath, config);
@@ -173,6 +165,16 @@ async function publish(
   }
 
   const platformUrl = getPlatformUrl(config);
+  const source = await resolveProject(argv.project, input, platformUrl);
+  if (!source) {
+    return failure(
+      'PROJECT_REQUIRED',
+      'Name the project to publish to with `--project <organization>/<project>`. That publish saves the link in `.redocly/project.json`, so the next run needs no flag.'
+    );
+  }
+  if ('ok' in source) {
+    return source;
+  }
   const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
   if (!credentials) {
     return loginRequired(platformUrl);
@@ -197,24 +199,29 @@ async function publish(
   try {
     const status = await getProjectStatus({
       ...options,
-      ...projectRef,
+      organization: source.organization,
+      project: source.project,
       command: 'project publish',
     });
     const ids = { organization: status.organizationId, project: status.projectId };
 
     logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
     result = await createPublish({ ...options, ...ids, files: upload.files });
+    const linkWritten =
+      source.linkedBy === 'flag' ? saveLink(input, source, status, platformUrl) : undefined;
     if (argv.wait) {
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
       result = await waitForPublish({ ...options, ...ids, publish: result });
     }
-    const error = argv.wait ? outcomeError(result, argv.project) : undefined;
+    const statusCommand = `redocly project status${argv.path ? ` ${argv.path}` : ''}${argv.project ? ` --project ${argv.project}` : ''}`;
+    const error = argv.wait ? outcomeError(result, statusCommand) : undefined;
 
     return {
       ok: !error,
       error,
       ...publishFields(result, input.api),
-      project: projectField(status, platformUrl),
+      project: projectField(status, platformUrl, source.linkedBy),
+      linkWritten,
       skipped: {
         count: upload.skipped.length,
         files: upload.skipped.slice(0, MAX_LISTED_FILES),
@@ -225,7 +232,7 @@ async function publish(
       throw error;
     }
     return {
-      ...apiFailure(error, credentials, platformUrl),
+      ...withLinkHint(apiFailure(error, credentials, platformUrl), source),
       publishId: result?.id,
       commitSha: result?.commitSha,
     };
@@ -282,7 +289,8 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
 }
 
 // Leaves out what the `.gitignore` files exclude, from the repository root down, what
-// `.git/info/exclude` excludes, and NEVER_PUBLISHED.
+// `.git/info/exclude` excludes, and NEVER_PUBLISHED. `skipped` does not list the `.redocly` folders
+// of the project link.
 async function readFolder(folder: string): Promise<Upload> {
   const repositoryRoot = findRepositoryRoot(folder);
   const root = repositoryRoot ?? folder;
@@ -310,7 +318,7 @@ async function readFolder(folder: string): Promise<Upload> {
         visit(rulePath, filePath);
       } else if (entry.isFile() && !isIgnored) {
         files.push(filePath);
-      } else {
+      } else if (!(entry.isDirectory() && entry.name === '.redocly')) {
         skipped.push(entry.isDirectory() ? `${filePath}/` : filePath);
       }
     }
@@ -379,8 +387,7 @@ function publishFields(publish: PublishResponse, api: Entrypoint | undefined) {
   };
 }
 
-function outcomeError(publish: PublishResponse, project: string): OutputError | undefined {
-  const statusCommand = `redocly project status --project ${project}`;
+function outcomeError(publish: PublishResponse, statusCommand: string): OutputError | undefined {
   if (publish.status === 'building') {
     return {
       code: 'WAIT_TIMEOUT',

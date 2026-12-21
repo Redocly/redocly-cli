@@ -1,6 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -12,6 +20,7 @@ import { getParams, runCommandAsync } from '../../helpers.js';
 
 const ORGANIZATION_ID = 'org_01h1s5z6vf2mm1mz3hevnn9va7';
 const PROJECT_ID = 'prj_01hh1t9sa6gwfv5naz04gr7ehm';
+const API_PROJECT_ID = 'prj_01hh1t9sa6gwfv5naz04gr7ehn';
 const PUBLISH_ID = 'pub_01jf2captefvs9bpg3v6twqqj9';
 const COMMIT_SHA = 'f64ae8ea9dd7cf28822c471ea56b6d6765971305';
 const SITE_URL = 'https://acme-docs.redocly.app';
@@ -19,6 +28,17 @@ const BUILD_URL = 'https://app.cloud.redocly.com/org/acme/project/docs/deploymen
 const PUBLISHES_PATH = `/api/orgs/${ORGANIZATION_ID}/projects/${PROJECT_ID}/publishes`;
 const PUBLISH_PATH = `${PUBLISHES_PATH}/${PUBLISH_ID}`;
 const STATUS_PATH = '/api/orgs/acme/projects/docs/status';
+const API_PUBLISHES_PATH = `/api/orgs/${ORGANIZATION_ID}/projects/${API_PROJECT_ID}/publishes`;
+// The projects that the test server knows, by the path of their status.
+const PROJECTS: Record<string, { id: string; slug: string }> = {
+  [STATUS_PATH]: { id: PROJECT_ID, slug: 'docs' },
+  [`/api/orgs/${ORGANIZATION_ID}/projects/${PROJECT_ID}/status`]: { id: PROJECT_ID, slug: 'docs' },
+  [`/api/orgs/acme/projects/cafe-api/status`]: { id: API_PROJECT_ID, slug: 'cafe-api' },
+  [`/api/orgs/${ORGANIZATION_ID}/projects/${API_PROJECT_ID}/status`]: {
+    id: API_PROJECT_ID,
+    slug: 'cafe-api',
+  },
+};
 const API_KEY = 'sk_test-api-key';
 
 type RecordedRequest = {
@@ -40,6 +60,8 @@ let requests: RecordedRequest[];
 let polledPublish: Record<string, unknown>;
 // The answers to the first polls, before `polledPublish`.
 let pollAnswers: Answer[];
+// The answer to the create call of a publish, when it is not a new publish.
+let createAnswer: Answer | undefined;
 // The answer to the session check of `redocly login` credentials; `reset` closes the connection.
 let sessionAnswer: 'valid' | 'expired' | 'reset';
 
@@ -57,12 +79,12 @@ function publish(fields: Record<string, unknown> = {}) {
 }
 
 function answer(method: string, path: string): Answer {
-  if (method === 'GET' && path === STATUS_PATH) {
+  if (method === 'GET' && PROJECTS[path]) {
     return {
       status: 200,
       body: {
-        projectId: PROJECT_ID,
-        projectSlug: 'docs',
+        projectId: PROJECTS[path].id,
+        projectSlug: PROJECTS[path].slug,
         organizationId: ORGANIZATION_ID,
         organizationSlug: 'acme',
         gitConnected: false,
@@ -74,8 +96,8 @@ function answer(method: string, path: string): Answer {
       },
     };
   }
-  if (method === 'POST' && path === PUBLISHES_PATH) {
-    return { status: 201, body: publish() };
+  if (method === 'POST' && [PUBLISHES_PATH, API_PUBLISHES_PATH].includes(path)) {
+    return createAnswer ?? { status: 201, body: publish() };
   }
   if (method === 'GET' && path === PUBLISH_PATH) {
     return pollAnswers.shift() ?? { status: 200, body: polledPublish };
@@ -147,6 +169,7 @@ afterAll(() => {
 beforeEach(() => {
   requests = [];
   pollAnswers = [];
+  createAnswer = undefined;
   sessionAnswer = 'valid';
   polledPublish = publish({ status: 'succeeded', buildUrl: BUILD_URL });
   home = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-home-')));
@@ -164,6 +187,15 @@ function writeFiles(folder: string, files: Record<string, string>) {
     mkdirSync(dirname(join(folder, path)), { recursive: true });
     writeFileSync(join(folder, path), content);
   }
+}
+
+// The content of `.redocly/project.json`, as the CLI writes it.
+function linkFile(fields: Record<string, unknown> = {}) {
+  return `${JSON.stringify(
+    { residency: platformUrl, organizationId: ORGANIZATION_ID, projectId: PROJECT_ID, ...fields },
+    null,
+    2
+  )}\n`;
 }
 
 // The whole output and the exit code, with the port of the test server replaced.
@@ -520,6 +552,175 @@ describe('project publish', () => {
 
     expect(output).toMatchSnapshot();
     expect(requests).toEqual([]);
+  });
+});
+
+describe('the project link', () => {
+  const CONFIG_LINK = outdent`
+    platform:
+      organizationId: ${ORGANIZATION_ID}
+      projectId: ${API_PROJECT_ID}
+  `;
+  const API_DESCRIPTION = 'openapi: 3.1.0\ninfo:\n  title: Cafe\n  version: 1.0.0\npaths: {}\n';
+
+  test('publishes to the project of .redocly/project.json before the one of redocly.yaml', async () => {
+    writeFiles(workspace, {
+      'redocly.yaml': `residency: ${platformUrl}\n${CONFIG_LINK}\n`,
+      '.redocly/project.json': linkFile(),
+      'index.md': '# Cafe\n',
+    });
+
+    const output = await runCli(['project', 'publish', '--prod', '--format', 'json']);
+
+    expect(output).toMatchSnapshot();
+    expect(requests.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      `GET /api/orgs/${ORGANIZATION_ID}/projects/${PROJECT_ID}/status`,
+      `POST ${PUBLISHES_PATH}?target=production`,
+    ]);
+  });
+
+  test('reads platform.organizationId and platform.projectId of redocly.yaml, and --project does not replace them', async () => {
+    writeFiles(workspace, {
+      'redocly.yaml': `residency: ${platformUrl}\n${CONFIG_LINK}\n`,
+      'index.md': '# Cafe\n',
+    });
+
+    expect(await runCli(['project', 'publish', '--prod', '--format', 'json'])).toMatchSnapshot();
+    expect(await runCli(['project', 'status', '--format', 'json'])).toMatchSnapshot();
+    expect(
+      await runCli(['project', 'publish', '--project', 'acme/docs', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
+    expect(existsSync(join(workspace, '.redocly'))).toBe(false);
+  });
+
+  test('uses a link only for its own input', async () => {
+    writeFiles(workspace, {
+      'redocly.yaml': outdent`
+        residency: ${platformUrl}
+        platform:
+          organizationId: ${ORGANIZATION_ID}
+          projectId: ${PROJECT_ID}
+      `,
+      '.redocly/project.json': linkFile({ projectId: API_PROJECT_ID, input: 'openapi.yaml' }),
+      'openapi.yaml': API_DESCRIPTION,
+      'orders.yaml': API_DESCRIPTION,
+    });
+
+    expect(
+      await runCli(['project', 'publish', 'openapi.yaml', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
+    expect(await runCli(['project', 'publish', '--prod', '--format', 'json'])).toMatchSnapshot();
+    expect(
+      await runCli(['project', 'publish', 'orders.yaml', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
+  });
+
+  test('refuses an invalid link, also when redocly.yaml has a link', async () => {
+    writeFiles(workspace, {
+      'redocly.yaml': `residency: ${platformUrl}\n${CONFIG_LINK}\n`,
+      '.redocly/project.json': linkFile({ organizationId: 'acme' }),
+      'index.md': '# Cafe\n',
+    });
+
+    const output = await runCli(['project', 'publish', '--prod', '--format', 'json']);
+
+    expect(output).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
+  test('refuses a link of another residency before it sends the credentials', async () => {
+    writeFiles(workspace, {
+      '.redocly/project.json': linkFile({ residency: 'https://app.cloud.eu.redocly.com' }),
+      'index.md': '# Cafe\n',
+      'eu/redocly.yaml': `residency: https://app.cloud.eu.redocly.com\n${CONFIG_LINK}\n`,
+      'eu/index.md': '# Cafe\n',
+    });
+
+    expect(await runCli(['project', 'publish', '--prod', '--format', 'json'])).toMatchSnapshot();
+    expect(await runCli(['project', 'status', '--format', 'json'])).toMatchSnapshot();
+    expect(
+      await runCli(['project', 'publish', 'eu', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
+    expect(await runCli(['project', 'status', 'eu', '--format', 'json'])).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
+  test('reads the redocly.yaml link of the input folder, also from another folder', async () => {
+    writeFiles(workspace, {
+      'docs/redocly.yaml': `residency: ${platformUrl}\n${CONFIG_LINK}\n`,
+      'docs/index.md': '# Cafe\n',
+      'guides/redocly.yaml': 'theme: {}\n',
+      'guides/index.md': '# Guides\n',
+    });
+
+    expect(
+      await runCli(['project', 'publish', 'docs', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
+    expect(
+      await runCli(['project', 'publish', 'guides', '--project', 'acme/docs', '--prod'])
+    ).toMatchSnapshot();
+  });
+
+  test('takes the residency of a redocly.yaml link as the command does, also from scorecardClassic.fromProjectUrl', async () => {
+    writeFiles(workspace, {
+      'docs/redocly.yaml': outdent`
+        scorecardClassic:
+          fromProjectUrl: ${platformUrl}/org/acme/project/docs
+        ${CONFIG_LINK}
+      `,
+      'docs/index.md': '# Cafe\n',
+    });
+
+    expect(
+      await runCli(['project', 'publish', 'docs', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
+  });
+
+  test('links the folder after a publish with --project, and does not replace that link for an API file', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n', 'openapi.yaml': API_DESCRIPTION });
+
+    expect(
+      await runCli(['project', 'publish', '--project', 'acme/docs', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
+    expect(
+      await runCli([
+        'project',
+        'publish',
+        'openapi.yaml',
+        '--project',
+        'acme/cafe-api',
+        '--prod',
+        '--format',
+        'json',
+      ])
+    ).toMatchSnapshot();
+    expect(await runCli(['project', 'publish', '--prod', '--format', 'json'])).toMatchSnapshot();
+    expect(readFileSync(join(workspace, '.redocly/project.json'), 'utf8')).toBe(linkFile());
+  });
+
+  test('links an API file, and names the input and the link file in the hints', async () => {
+    writeFiles(workspace, { 'apis/openapi.yaml': API_DESCRIPTION });
+    polledPublish = publish({ status: 'superseded' });
+
+    await runCli(['project', 'publish', 'apis/openapi.yaml', '--project', 'acme/docs', '--prod']);
+    const superseded = await runCli([
+      'project',
+      'publish',
+      'apis/openapi.yaml',
+      '--prod',
+      '--wait',
+    ]);
+    createAnswer = {
+      status: 403,
+      body: { title: 'Forbidden', detail: 'You cannot publish to production in this project.' },
+    };
+    const refused = await runCli(['project', 'publish', 'apis/openapi.yaml', '--prod']);
+
+    expect(readFileSync(join(workspace, 'apis/.redocly/project.json'), 'utf8')).toBe(
+      linkFile({ input: 'openapi.yaml' })
+    );
+    expect(superseded).toMatchSnapshot();
+    expect(refused).toMatchSnapshot();
   });
 });
 
