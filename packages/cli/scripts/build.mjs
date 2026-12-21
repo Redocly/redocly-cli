@@ -127,9 +127,9 @@ for (const skill of redocly.bundledSkills) {
     if (entry.isDirectory()) continue;
     const filePath = path.join(entry.parentPath, entry.name);
     const relativePath = path.relative(skillDir, filePath);
+    if (relativePath.split(path.sep).some((segment) => segment.startsWith('.'))) continue;
     const isShippable =
       entry.isFile() &&
-      !relativePath.split(path.sep).some((segment) => segment.startsWith('.')) &&
       redocly.skillFileExtensions.includes(path.extname(entry.name).toLowerCase());
     if (!isShippable) {
       throw new Error(
@@ -137,7 +137,10 @@ for (const skill of redocly.bundledSkills) {
       );
     }
   }
-  cpSync(skillDir, path.join(packageDir, 'lib', 'skills', skill), { recursive: true });
+  cpSync(skillDir, path.join(packageDir, 'lib', 'skills', skill), {
+    recursive: true,
+    filter: (sourcePath) => !path.basename(sourcePath).startsWith('.'),
+  });
 }
 
 // `dictionary-en` reads its Hunspell data with `new URL(..., import.meta.url)`,
