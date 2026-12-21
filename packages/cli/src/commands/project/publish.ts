@@ -208,12 +208,13 @@ async function publish(
     logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
     result = await createPublish({ ...options, ...ids, files: upload.files });
     const linkWritten =
-      source.linkedBy === 'flag' ? saveLink(input, config, status, platformUrl) : undefined;
+      source.linkedBy === 'flag' ? saveLink(input, source, status, platformUrl) : undefined;
     if (argv.wait) {
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
       result = await waitForPublish({ ...options, ...ids, publish: result });
     }
-    const error = argv.wait ? outcomeError(result, argv.project) : undefined;
+    const statusCommand = `redocly project status${argv.path ? ` ${argv.path}` : ''}${argv.project ? ` --project ${argv.project}` : ''}`;
+    const error = argv.wait ? outcomeError(result, statusCommand) : undefined;
 
     return {
       ok: !error,
@@ -231,7 +232,7 @@ async function publish(
       throw error;
     }
     return {
-      ...withLinkHint(apiFailure(error, credentials, platformUrl), source.linkedBy),
+      ...withLinkHint(apiFailure(error, credentials, platformUrl), source),
       publishId: result?.id,
       commitSha: result?.commitSha,
     };
@@ -386,11 +387,7 @@ function publishFields(publish: PublishResponse, api: Entrypoint | undefined) {
   };
 }
 
-function outcomeError(
-  publish: PublishResponse,
-  project: string | undefined
-): OutputError | undefined {
-  const statusCommand = `redocly project status${project ? ` --project ${project}` : ''}`;
+function outcomeError(publish: PublishResponse, statusCommand: string): OutputError | undefined {
   if (publish.status === 'building') {
     return {
       code: 'WAIT_TIMEOUT',

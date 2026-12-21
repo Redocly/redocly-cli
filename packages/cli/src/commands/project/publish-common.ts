@@ -13,7 +13,6 @@ import * as path from 'node:path';
 
 import type { Entrypoint } from '../../types.js';
 import { getAliasOrPath } from '../../utils/miscellaneous.js';
-import type { LinkedBy } from './link.js';
 import { notLoggedInMessage, runGit } from './utils.js';
 
 export type ErrorCode =
@@ -51,6 +50,8 @@ type HumanAction = { type: 'confirm'; message: string };
 
 // The output of a command that failed. `humanAction` is set when only a person can fix the cause.
 export type Failure = { ok: false; error: OutputError; humanAction?: HumanAction };
+
+export type LinkedBy = 'flag' | 'project.json' | 'redocly.yaml';
 
 export type ProjectField = {
   id: string;

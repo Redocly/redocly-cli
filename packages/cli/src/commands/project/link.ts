@@ -7,10 +7,14 @@ import { formatPath } from '../../utils/miscellaneous.js';
 import { failure, type Failure, type PublishInput } from './publish-common.js';
 import { invalidProjectMessage, parseProject } from './utils.js';
 
-export type LinkedBy = 'flag' | 'project.json' | 'redocly.yaml';
+type ProjectRef = { organization: string; project: string };
 
-// `organization` and `project` are the slugs or IDs of `--project`, or the IDs of a link.
-type ProjectSource = { organization: string; project: string; linkedBy: LinkedBy };
+// `organization` and `project` are the slugs or IDs of `--project`, or the IDs of a link. `file` is
+// the link file. For `--project`, `isLinked` says whether the input has a link, also an invalid one,
+// and `configFile` is the redocly.yaml of the folder that is the input.
+type ProjectSource =
+  | (ProjectRef & { linkedBy: 'project.json' | 'redocly.yaml'; file: string })
+  | (ProjectRef & { linkedBy: 'flag'; isLinked: boolean; configFile?: string });
 
 type Link = { residency: string; organizationId: string; projectId: string; input?: string };
 
@@ -27,13 +31,94 @@ export function resolveProject(
   config: Config,
   platformUrl: string
 ): ProjectSource | Failure | undefined {
-  if (projectFlag !== undefined) {
-    const projectRef = parseProject(projectFlag);
-    return projectRef
-      ? { ...projectRef, linkedBy: 'flag' }
-      : failure('INVALID_ARGUMENTS', invalidProjectMessage(projectFlag));
+  const configFile = configFileOf(input, config);
+  const link = findLink(input, configFile, config, platformUrl);
+  if (projectFlag === undefined) {
+    return link;
+  }
+  const projectRef = parseProject(projectFlag);
+  return projectRef
+    ? { ...projectRef, linkedBy: 'flag', isLinked: link !== undefined, configFile }
+    : failure('INVALID_ARGUMENTS', invalidProjectMessage(projectFlag));
+}
+
+// Writes `.redocly/project.json` after a publish with `--project`, only when the input has no link.
+// Never replaces a file. Returns whether it wrote the link.
+export function saveLink(
+  input: PublishInput,
+  source: Extract<ProjectSource, { linkedBy: 'flag' }>,
+  status: ProjectStatusResponse,
+  platformUrl: string
+): boolean {
+  if (source.isLinked) {
+    return false;
+  }
+  const projectRef = `${status.organizationSlug}/${status.projectSlug}`;
+  const file = linkFileOf(input);
+  if (!file) {
+    logger.warn(
+      `An API alias with a URL root has no folder for the link to ${projectRef}. The next run needs \`--project\`.\n`
+    );
+    return false;
+  }
+  if (existsSync(file)) {
+    logger.warn(
+      `${formatPath(file)} links another input, so the link to ${projectRef} was not saved. The next run needs \`--project\`.\n`
+    );
+    return false;
   }
 
+  const link: Link = {
+    residency: platformUrl,
+    organizationId: status.organizationId,
+    projectId: status.projectId,
+    input: input.api && path.basename(input.api.path),
+  };
+  try {
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(link, null, 2)}\n`, { flag: 'wx' });
+  } catch (error) {
+    logger.warn(
+      `The link to ${projectRef} was not saved in ${formatPath(file)}: ${error.message}. The next run needs \`--project\`.\n`
+    );
+    return false;
+  }
+
+  logger.info(`Linked to ${projectRef} in ${formatPath(file)}.\n`);
+  if (source.configFile) {
+    logger.info(
+      `To keep the link in ${formatPath(source.configFile)}, add:\n` +
+        'platform:\n' +
+        `  organizationId: ${status.organizationId} # ${status.organizationSlug}\n` +
+        `  projectId: ${status.projectId} # ${status.projectSlug}\n`
+    );
+  }
+  return true;
+}
+
+// Says how to publish to another project after a `NOT_ALLOWED` or `PROJECT_NOT_FOUND` of a linked project.
+export function withLinkHint(output: Failure, source: ProjectSource): Failure {
+  if (
+    source.linkedBy === 'flag' ||
+    !['NOT_ALLOWED', 'PROJECT_NOT_FOUND'].includes(output.error.code)
+  ) {
+    return output;
+  }
+  return {
+    ...output,
+    error: {
+      ...output.error,
+      message: `${output.error.message} The project comes from the link in ${formatPath(source.file)}. To publish to another project, remove the link or run again with \`--project <organization>/<project>\`.`,
+    },
+  };
+}
+
+function findLink(
+  input: PublishInput,
+  configFile: string | undefined,
+  config: Config,
+  platformUrl: string
+): ProjectSource | Failure | undefined {
   const file = linkFileOf(input);
   if (file && existsSync(file)) {
     const link = readLinkFile(file);
@@ -58,98 +143,33 @@ export function resolveProject(
         organization: link.organizationId,
         project: link.projectId,
         linkedBy: 'project.json',
+        file,
       };
     }
   }
 
-  if (!isConfigFolder(input, config)) {
+  if (!configFile) {
     return undefined;
   }
-  const { organizationId, projectId } = readConfigLink(config);
+  // The cast goes away when `@redocly/config` types these keys (Redocly/redocly#38341).
+  const { organizationId, projectId } = (config.resolvedConfig.platform ?? {}) as {
+    organizationId?: unknown;
+    projectId?: unknown;
+  };
   if (organizationId === undefined && projectId === undefined) {
     return undefined;
   }
   if (!matches(organizationId, ORGANIZATION_ID) || !matches(projectId, PROJECT_ID)) {
     return failure(
       'INVALID_LINK',
-      'redocly.yaml needs both `platform.organizationId` (`org_` and 26 characters) and `platform.projectId` (`prj_` and 26 characters) to link the folder to a project.'
+      `${formatPath(configFile)} needs both \`platform.organizationId\` (\`org_\` and 26 characters) and \`platform.projectId\` (\`prj_\` and 26 characters) to link the folder to a project.`
     );
   }
-  return { organization: organizationId, project: projectId, linkedBy: 'redocly.yaml' };
-}
-
-// Writes `.redocly/project.json` after a publish with `--project`, only when the input has no link.
-// Never replaces a file. Returns whether it wrote the link.
-export function saveLink(
-  input: PublishInput,
-  config: Config,
-  status: ProjectStatusResponse,
-  platformUrl: string
-): boolean {
-  const projectRef = `${status.organizationSlug}/${status.projectSlug}`;
-  const file = linkFileOf(input);
-  if (!file) {
-    logger.warn(
-      `An API alias with a URL root has no folder for the link to ${projectRef}. The next run needs \`--project\`.\n`
-    );
-    return false;
-  }
-  if (existsSync(file)) {
-    const link = readLinkFile(file);
-    if (!link || !isLinkOf(link, input)) {
-      logger.warn(
-        `${formatPath(file)} does not link this input, so the link to ${projectRef} was not saved. The next run needs \`--project\`.\n`
-      );
-    }
-    return false;
-  }
-  const configLink = readConfigLink(config);
-  const isConfigLinked =
-    configLink.organizationId !== undefined || configLink.projectId !== undefined;
-  if (isConfigFolder(input, config) && isConfigLinked) {
-    return false;
-  }
-
-  const link: Link = {
-    residency: platformUrl,
-    organizationId: status.organizationId,
-    projectId: status.projectId,
-    input: input.api && path.basename(input.api.path),
-  };
-  try {
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(link, null, 2)}\n`, { flag: 'wx' });
-  } catch (error) {
-    logger.warn(
-      `The link to ${projectRef} was not saved in ${formatPath(file)}: ${error.message}. The next run needs \`--project\`.\n`
-    );
-    return false;
-  }
-
-  logger.info(`Linked to ${projectRef} in ${formatPath(file)}.\n`);
-  if (isConfigFolder(input, config)) {
-    logger.info(
-      'To keep the link in redocly.yaml, add:\n' +
-        'platform:\n' +
-        `  organizationId: ${status.organizationId} # ${status.organizationSlug}\n` +
-        `  projectId: ${status.projectId} # ${status.projectSlug}\n`
-    );
-  }
-  return true;
-}
-
-// Says how to publish to another project after a `NOT_ALLOWED` or `PROJECT_NOT_FOUND` of a linked project.
-export function withLinkHint(output: Failure, linkedBy: LinkedBy): Failure {
-  if (linkedBy === 'flag' || !['NOT_ALLOWED', 'PROJECT_NOT_FOUND'].includes(output.error.code)) {
-    return output;
-  }
-  const file = linkedBy === 'project.json' ? '.redocly/project.json' : 'redocly.yaml';
   return {
-    ...output,
-    error: {
-      ...output.error,
-      message: `${output.error.message} The project comes from the link in ${file}. To publish to another project, remove the link or run again with \`--project <organization>/<project>\`.`,
-    },
+    organization: organizationId,
+    project: projectId,
+    linkedBy: 'redocly.yaml',
+    file: configFile,
   };
 }
 
@@ -182,20 +202,15 @@ function isLinkOf(link: Link, input: PublishInput): boolean {
   return linkInput === (input.api ? path.basename(input.api.path) : '.');
 }
 
-function isConfigFolder(input: PublishInput, config: Config): boolean {
-  return (
-    input.kind === 'folder' &&
-    !!config.configPath &&
-    !isAbsoluteUrl(config.configPath) &&
-    realpathSync(path.dirname(path.resolve(config.configPath))) === input.folder
-  );
-}
-
-function readConfigLink(config: Config) {
-  return (config.resolvedConfig.platform ?? {}) as {
-    organizationId?: unknown;
-    projectId?: unknown;
-  };
+// The loaded redocly.yaml, when it is in the folder that is the input.
+function configFileOf(input: PublishInput, config: Config): string | undefined {
+  const configFile =
+    config.configPath && !isAbsoluteUrl(config.configPath) && path.resolve(config.configPath);
+  return input.kind === 'folder' &&
+    configFile &&
+    realpathSync(path.dirname(configFile)) === input.folder
+    ? configFile
+    : undefined;
 }
 
 function matches(value: unknown, pattern: RegExp): value is string {

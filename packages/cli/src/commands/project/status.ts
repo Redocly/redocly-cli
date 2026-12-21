@@ -148,7 +148,7 @@ async function readStatus(
     if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
       throw error;
     }
-    return withLinkHint(apiFailure(error, credentials, platformUrl), source.linkedBy);
+    return withLinkHint(apiFailure(error, credentials, platformUrl), source);
   }
 }
 
