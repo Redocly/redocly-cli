@@ -801,24 +801,30 @@ describe('the first publish', () => {
     expect(requests.filter(isProjectCreate)).toHaveLength(1);
   });
 
-  test('with --new, creates a project named after the API title and replaces the link', async () => {
+  test('with --new, creates a project named after the API title and replaces only the link of the same input', async () => {
     writeFiles(workspace, {
       '.redocly/project.json': linkFile({ projectId: API_PROJECT_ID, input: 'openapi.yaml' }),
       'openapi.yaml': 'openapi: 3.1.0\ninfo:\n  title: Cafe\n  version: 1.0.0\npaths: {}\n',
+      'orders.yaml': 'openapi: 3.1.0\ninfo:\n  title: Orders\n  version: 1.0.0\npaths: {}\n',
     });
     organizationProjects = [{ id: API_PROJECT_ID, slug: 'cafe-api', name: 'Cafe API' }];
     await logIn();
 
-    const output = await runCli(
+    const sameInput = await runCli(
       ['project', 'publish', 'openapi.yaml', '--new', '--prod', '--format', 'json'],
       SESSION
     );
+    const otherInput = await runCli(
+      ['project', 'publish', 'orders.yaml', '--new', '--prod', '--format', 'json'],
+      SESSION
+    );
 
-    expect(output).toMatchSnapshot();
-    expect(JSON.parse(String(requests.find(isProjectCreate)?.body))).toEqual({
-      type: 'EMPTY',
-      name: 'Cafe',
-    });
+    expect(sameInput).toMatchSnapshot();
+    expect(otherInput).toMatchSnapshot();
+    expect(requests.filter(isProjectCreate).map(({ body }) => JSON.parse(String(body)))).toEqual([
+      { type: 'EMPTY', name: 'Cafe' },
+      { type: 'EMPTY', name: 'Orders' },
+    ]);
     expect(readFileSync(join(workspace, '.redocly/project.json'), 'utf8')).toBe(
       linkFile({ input: 'openapi.yaml' })
     );

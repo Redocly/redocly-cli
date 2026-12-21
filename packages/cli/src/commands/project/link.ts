@@ -50,8 +50,8 @@ export async function resolveProject(
     : failure('INVALID_ARGUMENTS', invalidProjectMessage(projectFlag));
 }
 
-// Writes `.redocly/project.json` of the input. Replaces an existing file only with `replace`.
-// Returns whether it wrote the link.
+// Writes `.redocly/project.json` of the input. With `replace`, replaces the link of the same input;
+// never replaces any other file. Returns whether it wrote the link.
 export function saveLink(
   input: PublishInput,
   project: LinkedProject,
@@ -66,7 +66,7 @@ export function saveLink(
     );
     return false;
   }
-  if (!replace && existsSync(file)) {
+  if (existsSync(file) && !(replace && isLinkFileOf(file, input))) {
     logger.warn(
       `${formatPath(file)} links another input, so the link to ${projectRef} was not saved. The next run needs \`--project\`.\n`
     );
@@ -214,6 +214,11 @@ function readLinkFile(file: string): Link | undefined {
     return undefined;
   }
   return link as Link;
+}
+
+function isLinkFileOf(file: string, input: PublishInput): boolean {
+  const link = readLinkFile(file);
+  return link !== undefined && isLinkOf(link, input);
 }
 
 // A link without `input`, or with `.`, is the link of the folder.
