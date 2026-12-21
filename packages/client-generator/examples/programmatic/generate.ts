@@ -1,19 +1,36 @@
 // Generate the client *programmatically* with `generateClient(...)` — the API behind the
 // `redocly generate-client` CLI — instead of a `redocly.yaml`. Run: `npm run generate`.
-// (The CI drift-check sets `OUT` to redirect the output to a temp dir.)
 import { generateClient } from '@redocly/client-generator';
+import { bundle, loadConfig } from '@redocly/openapi-core';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const here = dirname(fileURLToPath(import.meta.url));
+const outputFolder = join(import.meta.dirname, 'src/api');
 
-const result = await generateClient({
-  api: join(here, '../_shared/cafe.yaml'),
-  output: process.env.OUT ?? join(here, 'src/api/client.ts'),
+const { bundle: api } = await bundle({
+  ref: join(import.meta.dirname, '../_shared/cafe.yaml'),
+  config: await loadConfig(),
+});
+
+const { files, problems } = await generateClient({
+  api,
+  outputFileName: 'client.ts',
   outputMode: 'single', // 'single' | 'split'
   argsStyle: 'flat', // 'flat' | 'grouped'
   errorMode: 'throw', // 'throw' | 'result'
   generators: ['typescript'], // add 'zod' | 'tanstack-query' | 'transformers'
 });
 
-console.log(`Wrote ${result.files.length} file(s), ${result.bytes} bytes to ${result.outputPath}`);
+// An API description with an error generates no files.
+const errors = problems.filter(({ severity }) => severity === 'error');
+if (errors.length > 0) {
+  throw new Error(errors.map(({ message }) => message).join('\n'));
+}
+
+for (const { path, content } of files) {
+  const filePath = join(outputFolder, path);
+  await mkdir(dirname(filePath), { recursive: true });
+  await writeFile(filePath, content);
+}
+
+console.log(`Wrote ${files.length} file(s) to ${outputFolder}`);

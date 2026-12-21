@@ -4,7 +4,13 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectTscPasses, runTsx } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectTscPasses,
+  readDescription,
+  runTsx,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 import { MockServer } from '../../helpers/mock-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -47,20 +53,26 @@ describe('generate-client cli generator', () => {
     workDir = copyConsumer(join(__dirname, 'consumer'));
     clientDir = join(workDir, 'client');
     stripDir = join(workDir, 'client-strip');
-    await generateClient({
-      api: fixture,
-      output: join(clientDir, 'client.ts'),
-      generators: ['typescript', 'zod', 'cli'],
-      serverUrl: server.url,
-    });
+    writeGeneratedFiles(
+      clientDir,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'zod', 'cli'],
+        serverUrl: server.url,
+      })
+    );
     // A second copy with `.ts` specifiers: what a zero-build `node` runner needs.
-    await generateClient({
-      api: fixture,
-      output: join(stripDir, 'client.ts'),
-      generators: ['typescript', 'zod', 'cli'],
-      importExt: 'ts',
-      serverUrl: server.url,
-    });
+    writeGeneratedFiles(
+      stripDir,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'zod', 'cli'],
+        importExt: 'ts',
+        serverUrl: server.url,
+      })
+    );
   });
 
   afterAll(async () => {
@@ -70,12 +82,15 @@ describe('generate-client cli generator', () => {
 
   it("runtime: 'module' writes runtime/cli.ts and the entry runs through it", async () => {
     const moduleDir = join(workDir, 'client-module');
-    await generateClient({
-      api: fixture,
-      output: join(moduleDir, 'client.ts'),
-      generators: ['typescript', 'zod', 'cli'],
-      runtime: 'module',
-    });
+    writeGeneratedFiles(
+      moduleDir,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'zod', 'cli'],
+        runtime: 'module',
+      })
+    );
     const entry = readFileSync(join(moduleDir, 'client.cli.ts'), 'utf-8');
     expect(entry).toContain('from "./runtime/cli.js"');
     expect(entry).not.toContain('function parseInvocation');

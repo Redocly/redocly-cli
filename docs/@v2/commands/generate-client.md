@@ -144,6 +144,7 @@ The `--runtime` flag controls where the client engine lives:
 - `inline` (default): the engine is embedded in the generated file, so the client is one self-contained file.
 - `module`: the command writes the engine as real files in a `runtime/` folder beside the client, and the client imports them relatively.
   Several generated clients in one repository can share one `runtime/` folder, and you can read the engine as ordinary source files.
+  Clients with different engine files need different folders.
   The files are still machine-owned: the command regenerates them on every run.
 
 Every generator that embeds an engine supports both modes, each in its language's shape:

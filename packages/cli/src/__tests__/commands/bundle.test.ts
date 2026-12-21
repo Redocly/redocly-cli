@@ -16,7 +16,7 @@ import {
   getFallbackApisOrExit,
   getOutputFileName,
   handleError,
-  saveBundle,
+  saveFile,
 } from '../../utils/miscellaneous.js';
 import { commandWrapper } from '../../wrapper.js';
 import { configFixture } from '../fixtures/config.js';
@@ -193,9 +193,9 @@ describe('bundle', () => {
         config,
       });
 
-      expect(saveBundle).toHaveBeenCalledTimes(2);
-      expect(saveBundle).toHaveBeenNthCalledWith(1, 'output/foo.yaml', expect.any(String));
-      expect(saveBundle).toHaveBeenNthCalledWith(2, 'output/bar.json', expect.any(String));
+      expect(saveFile).toHaveBeenCalledTimes(2);
+      expect(saveFile).toHaveBeenNthCalledWith(1, 'output/foo.yaml', expect.any(String));
+      expect(saveFile).toHaveBeenNthCalledWith(2, 'output/bar.json', expect.any(String));
     });
 
     it('should store bundled API descriptions in the output files described in the apis section of config AND print the bundled api without the output specified to the terminal IF no positional apis provided AND output is specified for one api', async () => {
@@ -231,8 +231,8 @@ describe('bundle', () => {
         config,
       });
 
-      expect(saveBundle).toHaveBeenCalledTimes(1);
-      expect(saveBundle).toHaveBeenCalledWith('output/foo.yaml', expect.any(String));
+      expect(saveFile).toHaveBeenCalledTimes(1);
+      expect(saveFile).toHaveBeenCalledWith('output/foo.yaml', expect.any(String));
       expect(logger.output).toHaveBeenCalledTimes(1);
     });
 
@@ -260,7 +260,7 @@ describe('bundle', () => {
         config,
       });
 
-      expect(saveBundle).toHaveBeenCalledTimes(0);
+      expect(saveFile).toHaveBeenCalledTimes(0);
       expect(logger.output).toHaveBeenCalledTimes(1);
     });
 
@@ -299,9 +299,9 @@ describe('bundle', () => {
         config,
       });
 
-      expect(saveBundle).toHaveBeenCalledTimes(2);
-      expect(saveBundle).toHaveBeenNthCalledWith(1, 'dist/foo.yaml', expect.any(String));
-      expect(saveBundle).toHaveBeenNthCalledWith(2, 'dist/bar.yaml', expect.any(String));
+      expect(saveFile).toHaveBeenCalledTimes(2);
+      expect(saveFile).toHaveBeenNthCalledWith(1, 'dist/foo.yaml', expect.any(String));
+      expect(saveFile).toHaveBeenNthCalledWith(2, 'dist/bar.yaml', expect.any(String));
     });
   });
 });
