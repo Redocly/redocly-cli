@@ -7200,6 +7200,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "integer",
       },
       "report": "rootRedoclyConfigSchema.codeSnippet.report",
+      "tryIt": "rootRedoclyConfigSchema.codeSnippet.tryIt",
     },
     "required": undefined,
   },
@@ -7260,6 +7261,19 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "tooltipText": {
         "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.codeSnippet.tryIt": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
       },
     },
     "required": undefined,
@@ -10692,6 +10706,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "integer",
       },
       "report": "rootRedoclyConfigSchema.env_additionalProperties.codeSnippet.report",
+      "tryIt": "rootRedoclyConfigSchema.env_additionalProperties.codeSnippet.tryIt",
     },
     "required": undefined,
   },
@@ -10752,6 +10767,19 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "tooltipText": {
         "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.codeSnippet.tryIt": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
       },
     },
     "required": undefined,
@@ -16702,6 +16730,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "integer",
       },
       "report": "rootRedoclyConfigSchema.env_additionalProperties.theme.codeSnippet.report",
+      "tryIt": "rootRedoclyConfigSchema.env_additionalProperties.theme.codeSnippet.tryIt",
     },
     "required": undefined,
   },
@@ -16762,6 +16791,19 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       },
       "tooltipText": {
         "type": "string",
+      },
+    },
+    "required": undefined,
+  },
+  "rootRedoclyConfigSchema.env_additionalProperties.theme.codeSnippet.tryIt": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "hide": {
+        "type": "boolean",
       },
     },
     "required": undefined,
