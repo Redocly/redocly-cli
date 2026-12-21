@@ -80,7 +80,7 @@ Commands that do a similar job do it the same way: see [`.claude/rules/architect
 
 `packages/core`, `packages/respect-core`, `packages/platform-integration`, and `packages/client-generator` are compiled by TypeScript (`tsc -b tsconfig.build.json`).
 `packages/cli` is bundled by esbuild (`packages/cli/scripts/build.mjs`) — it produces `lib/index.js` (entry chunk, ~160 kB) and lazy chunks under `lib/chunks/`.
-redoc + react load only when `build-docs` runs, and undici loads on the first network request; the build fails when either reaches a chunk the entry imports statically.
+redoc + react load only when `build-docs` runs, undici loads on the first network request, and graphql loads when a GraphQL schema is linted; the build fails when any of them reaches a chunk the entry imports statically.
 The root `npm run compile` runs both steps: tsc for the compiled packages, then the esbuild bundle for the CLI.
 `packages/cli/scripts/build-binary.mjs` compiles that bundle into a standalone binary with Bun, and `.github/workflows/binaries.yaml` builds, smoke-tests, and attaches the binaries to each release.
 
