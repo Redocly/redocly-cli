@@ -632,16 +632,22 @@ describe('the project link', () => {
     writeFiles(workspace, {
       '.redocly/project.json': linkFile({ residency: 'https://app.cloud.eu.redocly.com' }),
       'index.md': '# Cafe\n',
+      'eu/redocly.yaml': `residency: https://app.cloud.eu.redocly.com\n${CONFIG_LINK}\n`,
+      'eu/index.md': '# Cafe\n',
     });
 
     expect(await runCli(['project', 'publish', '--prod', '--format', 'json'])).toMatchSnapshot();
     expect(await runCli(['project', 'status', '--format', 'json'])).toMatchSnapshot();
+    expect(
+      await runCli(['project', 'publish', 'eu', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
+    expect(await runCli(['project', 'status', 'eu', '--format', 'json'])).toMatchSnapshot();
     expect(requests).toEqual([]);
   });
 
   test('reads the redocly.yaml link of the input folder, also from another folder', async () => {
     writeFiles(workspace, {
-      'docs/redocly.yaml': `${CONFIG_LINK}\n`,
+      'docs/redocly.yaml': `residency: ${platformUrl}\n${CONFIG_LINK}\n`,
       'docs/index.md': '# Cafe\n',
       'guides/redocly.yaml': 'theme: {}\n',
       'guides/index.md': '# Guides\n',

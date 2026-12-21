@@ -1,5 +1,9 @@
 import { isPlainObject, logger, parseYaml } from '@redocly/openapi-core';
-import { isValidPlatformUrl, type ProjectStatusResponse } from '@redocly/platform-integration';
+import {
+  getPlatformUrl,
+  isValidPlatformUrl,
+  type ProjectStatusResponse,
+} from '@redocly/platform-integration';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 
@@ -129,14 +133,7 @@ function findLink(
     }
     if (isLinkOf(link, input)) {
       if (link.residency !== platformUrl) {
-        return failure(
-          'WRONG_ORGANIZATION',
-          `${formatPath(file)} links to a project in ${link.residency}, but this command uses ${platformUrl}. Set \`residency: ${link.residency}\` in redocly.yaml, or run again with \`--project <organization>/<project>\`.`,
-          {
-            type: 'confirm',
-            message: `Ask the person to set \`residency: ${link.residency}\` in redocly.yaml and run \`redocly login --residency ${link.residency}\`, then run this command again.`,
-          }
-        );
+        return wrongOrganization(file, link.residency, platformUrl);
       }
       return {
         organization: link.organizationId,
@@ -167,12 +164,30 @@ function findLink(
       `${formatPath(configFile)} needs both \`platform.organizationId\` (\`org_\` and 26 characters) and \`platform.projectId\` (\`prj_\` and 26 characters) to link the folder to a project.`
     );
   }
+  const residency = getPlatformUrl(
+    undefined,
+    isPlainObject(config) && typeof config.residency === 'string' ? config.residency : undefined
+  );
+  if (residency !== platformUrl) {
+    return wrongOrganization(configFile, residency, platformUrl);
+  }
   return {
     organization: organizationId,
     project: projectId,
     linkedBy: 'redocly.yaml',
     file: configFile,
   };
+}
+
+function wrongOrganization(file: string, residency: string, platformUrl: string): Failure {
+  return failure(
+    'WRONG_ORGANIZATION',
+    `${formatPath(file)} links to a project in ${residency}, but this command uses ${platformUrl}. Set \`residency: ${residency}\` in redocly.yaml, or run again with \`--project <organization>/<project>\`.`,
+    {
+      type: 'confirm',
+      message: `Ask the person to set \`residency: ${residency}\` in redocly.yaml and run \`redocly login --residency ${residency}\`, then run this command again.`,
+    }
+  );
 }
 
 function linkFileOf(input: PublishInput): string | undefined {

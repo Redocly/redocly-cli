@@ -427,6 +427,20 @@ exports[`the project link > refuses a link of another residency before it sends 
 Exit code: 1"
 `;
 
+exports[`the project link > refuses a link of another residency before it sends the credentials 3`] = `
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"eu/redocly.yaml links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml, or run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml and run \`redocly login --residency https://app.cloud.eu.redocly.com\`, then run this command again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the project link > refuses a link of another residency before it sends the credentials 4`] = `
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"eu/redocly.yaml links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml, or run again with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
 exports[`the project link > refuses an invalid link, also when redocly.yaml has a link 1`] = `
 "{"ok":false,"error":{"code":"INVALID_LINK","message":".redocly/project.json is not a valid project link. It needs \`residency\`, \`organizationId\` (\`org_\` and 26 characters) and \`projectId\` (\`prj_\` and 26 characters). Fix or delete the file."}}
 
