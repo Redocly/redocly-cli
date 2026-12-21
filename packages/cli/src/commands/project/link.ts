@@ -4,7 +4,7 @@ import {
   isValidPlatformUrl,
   type ProjectStatusResponse,
 } from '@redocly/platform-integration';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 
 import { formatPath } from '../../utils/miscellaneous.js';
@@ -81,7 +81,11 @@ export function saveLink(
   };
   try {
     mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(link, null, 2)}\n`, { flag: replace ? 'w' : 'wx' });
+    // Removed first, so that a symlink in its place is replaced and not its target.
+    if (replace) {
+      rmSync(file, { force: true });
+    }
+    writeFileSync(file, `${JSON.stringify(link, null, 2)}\n`, { flag: 'wx' });
   } catch (error) {
     logger.warn(
       `The link to ${projectRef} was not saved in ${formatPath(file)}: ${error.message}. The next run needs \`--project\`.\n`

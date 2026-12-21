@@ -7,6 +7,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createServer, type Server } from 'node:http';
@@ -801,14 +802,16 @@ describe('the first publish', () => {
     expect(requests.filter(isProjectCreate)).toHaveLength(1);
   });
 
-  test('with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link', async () => {
+  test('with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link, not the target of a symlink', async () => {
     writeFiles(workspace, {
       '.redocly/project.json': linkFile({ projectId: API_PROJECT_ID, input: 'openapi.yaml' }),
-      'docs/.redocly/project.json': '{}\n',
+      'notes.txt': '{}\n',
       'docs/index.md': '# Cafe\n',
       'openapi.yaml': 'openapi: 3.1.0\ninfo:\n  title: Cafe\n  version: 1.0.0\npaths: {}\n',
       'orders.yaml': 'openapi: 3.1.0\ninfo:\n  title: Orders\n  version: 1.0.0\npaths: {}\n',
     });
+    mkdirSync(join(workspace, 'docs/.redocly'));
+    symlinkSync(join(workspace, 'notes.txt'), join(workspace, 'docs/.redocly/project.json'));
     organizationProjects = [{ id: API_PROJECT_ID, slug: 'cafe-api', name: 'Cafe API' }];
     await logIn();
 
@@ -837,6 +840,7 @@ describe('the first publish', () => {
       linkFile({ input: 'openapi.yaml' })
     );
     expect(readFileSync(join(workspace, 'docs/.redocly/project.json'), 'utf8')).toBe(linkFile());
+    expect(readFileSync(join(workspace, 'notes.txt'), 'utf8')).toBe('{}\n');
   });
 
   test('refuses --new with --project, and with an API key', async () => {

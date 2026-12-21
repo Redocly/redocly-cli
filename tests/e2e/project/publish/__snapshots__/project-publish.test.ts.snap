@@ -276,7 +276,7 @@ exports[`the first publish > says what to do when the platform refuses to create
 Exit code: 1"
 `;
 
-exports[`the first publish > with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link 1`] = `
+exports[`the first publish > with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link, not the target of a symlink 1`] = `
 "{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"project.json","gitConnected":false},"projectCreated":true,"linkWritten":true,"skipped":{"count":0,"files":[]}}
 
 Created the project acme/docs.
@@ -286,7 +286,7 @@ Publishing 1 files to docs.
 Exit code: 0"
 `;
 
-exports[`the first publish > with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link 2`] = `
+exports[`the first publish > with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link, not the target of a symlink 2`] = `
 "{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"project.json","gitConnected":false},"projectCreated":true,"linkWritten":false,"skipped":{"count":0,"files":[]}}
 
 Created the project acme/docs.
@@ -296,7 +296,7 @@ Publishing 1 files to docs.
 Exit code: 0"
 `;
 
-exports[`the first publish > with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link 3`] = `
+exports[`the first publish > with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link, not the target of a symlink 3`] = `
 "{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"project.json","gitConnected":false},"projectCreated":true,"linkWritten":true,"skipped":{"count":0,"files":[]}}
 
 Created the project acme/docs.
