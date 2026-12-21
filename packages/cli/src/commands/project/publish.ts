@@ -288,7 +288,8 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
 }
 
 // Leaves out what the `.gitignore` files exclude, from the repository root down, what
-// `.git/info/exclude` excludes, and NEVER_PUBLISHED.
+// `.git/info/exclude` excludes, and NEVER_PUBLISHED. `skipped` does not list the `.redocly` folders
+// of the project link.
 async function readFolder(folder: string): Promise<Upload> {
   const repositoryRoot = findRepositoryRoot(folder);
   const root = repositoryRoot ?? folder;
@@ -316,7 +317,7 @@ async function readFolder(folder: string): Promise<Upload> {
         visit(rulePath, filePath);
       } else if (entry.isFile() && !isIgnored) {
         files.push(filePath);
-      } else {
+      } else if (!(entry.isDirectory() && entry.name === '.redocly')) {
         skipped.push(entry.isDirectory() ? `${filePath}/` : filePath);
       }
     }

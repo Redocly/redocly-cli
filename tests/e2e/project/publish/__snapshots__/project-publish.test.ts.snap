@@ -205,7 +205,6 @@ Exit code: 0"
 exports[`the project link > gives PROJECT_NOT_FOUND for a linked project that was deleted 1`] = `
 "{"ok":false,"error":{"code":"PROJECT_NOT_FOUND","message":"Failed to get the project status. Not Found. The project comes from the link in .redocly/project.json. To publish to another project, remove the link or run again with \`--project <organization>/<project>\`."}}
 
-Skipped 1 files: .redocly/
 
 Exit code: 1"
 `;
@@ -293,7 +292,6 @@ exports[`the project link > refuses a redocly.yaml with only one of the two keys
 exports[`the project link > says how to publish to another project when the linked project refuses the publish 1`] = `
 "{"ok":false,"error":{"code":"NOT_ALLOWED","message":"Failed to publish. Forbidden. You cannot publish to production in this project. The project comes from the link in .redocly/project.json. To publish to another project, remove the link or run again with \`--project <organization>/<project>\`."}}
 
-Skipped 1 files: .redocly/
 Publishing 2 files to docs.
 
 Exit code: 1"

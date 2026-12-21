@@ -589,6 +589,8 @@ describe('the project link', () => {
       project: { id: PROJECT_ID, linkedBy: 'project.json' },
     });
     expect(jsonOf(output)).not.toHaveProperty('linkWritten');
+    expect(jsonOf(output).skipped).toEqual({ count: 0, files: [] });
+    expect(output).not.toContain('Skipped');
     expect(requests.map(({ method, url }) => `${method} ${url}`)).toEqual([
       `GET /api/orgs/${ORGANIZATION_ID}/projects/${PROJECT_ID}/status`,
       `POST ${PUBLISHES_PATH}?target=production`,
