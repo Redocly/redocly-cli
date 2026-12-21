@@ -10,6 +10,7 @@ import {
 } from '@redocly/platform-integration';
 
 import type { CommandArgs } from '../../wrapper.js';
+import { resolveProject, withLinkHint } from './link.js';
 import {
   apiFailure,
   failure,
@@ -22,7 +23,6 @@ import {
   type ProjectField,
   type PublishInput,
 } from './publish-common.js';
-import { invalidProjectMessage, parseProject } from './utils.js';
 
 export type ProjectStatusArgv = {
   path?: string;
@@ -72,10 +72,6 @@ async function readStatus(
   config: Config,
   version: string
 ): Promise<StatusOutput> {
-  const projectRef = argv.project === undefined ? undefined : parseProject(argv.project);
-  if (argv.project !== undefined && !projectRef) {
-    return failure('INVALID_ARGUMENTS', invalidProjectMessage(argv.project));
-  }
   const inputPath = argv.path ?? '.';
   const input = resolveInput(inputPath, config);
   if (!input) {
@@ -87,6 +83,10 @@ async function readStatus(
   }
 
   const platformUrl = getPlatformUrl(config);
+  const source = resolveProject(argv.project, input, config, platformUrl);
+  if (source && 'ok' in source) {
+    return { ok: false, error: source.error };
+  }
   const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
   if (credentials && 'ok' in credentials) {
     return credentials;
@@ -107,7 +107,7 @@ async function readStatus(
     canPublishProd: false,
   };
 
-  if (!projectRef) {
+  if (!source) {
     return { ...localStatus, publishState: 'unpublished' };
   }
   if (!credentials) {
@@ -119,7 +119,8 @@ async function readStatus(
       platformUrl,
       version,
       ...credentials,
-      ...projectRef,
+      organization: source.organization,
+      project: source.project,
       command: 'project status',
     });
 
@@ -130,7 +131,7 @@ async function readStatus(
         organizationId: status.organizationId,
         organizationSlug: status.organizationSlug,
       },
-      project: projectField(status, platformUrl),
+      project: projectField(status, platformUrl, source.linkedBy),
       canPublishProd: status.canPublishProd,
       publishState: status.publishState,
       siteUrl: status.siteUrl,
@@ -147,7 +148,7 @@ async function readStatus(
     if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
       throw error;
     }
-    return apiFailure(error, credentials, platformUrl);
+    return withLinkHint(apiFailure(error, credentials, platformUrl), source.linkedBy);
   }
 }
 
