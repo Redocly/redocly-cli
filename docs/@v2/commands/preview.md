@@ -23,6 +23,7 @@ redocly preview --plan=scale --project-dir=./my-docs-project --port=4001
 | --help            | boolean | Show help.                                                                                                                                                                                        |
 | --plan            | string  | Plan whose features the preview enables. <br/> **Possible values:** `pro`, `scale`, `enterprise`. The default value is `enterprise`. For more details, see [plans](https://redocly.com/pricing/). |
 | --project-dir, -d | string  | Path to the project directory. The default value is `.` (current directory).                                                                                                                      |
+| --lint-config     | string  | Severity level for configuration file linting. <br/> **Possible values:** `warn`, `error`, `off`. Default value is `warn`.                                                                        |
 | --port, -p        | number  | The port to run the preview server on. The default value is `4000`.                                                                                                                               |
 
 ## Examples

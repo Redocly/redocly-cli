@@ -29,7 +29,7 @@ AsyncAPI source descriptions are not supported either; if you need them, upvote 
 ## Usage
 
 ```sh
-npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--severity] [--no-secrets-masking] [--coverage] [--allow-additional-properties]
+npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--mtls] [--severity] [--no-secrets-masking] [--coverage] [--allow-additional-properties]
 ```
 
 ## Options
@@ -134,6 +134,21 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   You can also pass multiple server overrides as an environment variable by separating them with commas, as in the following example:
 
   `REDOCLY_CLI_RESPECT_SERVER="sourceDescriptionName1=https://test.com,sourceDescriptionName2=https://test2.com"`
+
+---
+
+- --mtls
+- string
+- Mutual TLS certificates for each domain, as a JSON object.
+  Each key is a domain, and its value sets `clientCert`, `clientKey`, and optionally `caCert`.
+  Each value is a path to a certificate file or the PEM content itself.
+  Repeat the option to set certificates for several domains.
+
+  For example, the following command uses a client certificate for requests to `api.example.com`:
+
+  `npx @redocly/cli@latest respect test-file.yaml --mtls '{"api.example.com": {"clientCert": "./client.crt", "clientKey": "./client.key", "caCert": "./ca.crt"}}'`
+
+  See [Use mTLS](https://redocly.com/docs/respect/guides/mtls-cli) for more details.
 
 ---
 

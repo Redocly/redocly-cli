@@ -21,6 +21,7 @@ Note that logging in with **Redocly platform** API does not allow you to use the
 | --config        | string  | Specify the path to the [configuration file](../configuration/index.md).                                                                                                 |
 | --help          | boolean | Display help.                                                                                                                                                            |
 | --residency, -r | string  | Specify the application's residency. The supported values are: `us`, `eu`, or a full URL. The `eu` region is limited to enterprise customers. The default value is `us`. |
+| --verbose, -v   | boolean | Apply verbose mode.                                                                                                                                                      |
 
 ## Examples
 
