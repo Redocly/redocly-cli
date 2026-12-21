@@ -70,6 +70,8 @@ export function maskSecrets<T extends { [x: string]: any } | string>(
     for (const key in current) {
       if (typeof current[key] === 'string') {
         current[key] = maskString(current[key]);
+      } else if (typeof current[key] === 'number' && secretsSet.has(String(current[key]))) {
+        current[key] = '*'.repeat(8);
       } else if (isPlainObject(current[key]) || Array.isArray(current[key])) {
         // Skip special objects that should not be modified
         if (
