@@ -5,7 +5,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { repoRoot, writeStrictTsconfig } from '../helpers/helpers.js';
+import {
+  readDescription,
+  repoRoot,
+  writeGeneratedFiles,
+  writeStrictTsconfig,
+} from '../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../fixtures/base.yaml');
@@ -19,7 +24,14 @@ describe('generated client under TypeScript 7 (consumer compiler)', () => {
   it('type-checks strict and clean with the native tsc', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'ts7-consumer-'));
     try {
-      await generateClient({ api: fixture, output: join(dir, 'client.ts'), outputMode: 'split' });
+      writeGeneratedFiles(
+        dir,
+        await generateClient({
+          api: await readDescription(fixture),
+          outputFileName: 'client.ts',
+          outputMode: 'split',
+        })
+      );
       writeStrictTsconfig(dir);
       const tsc = spawnSync('node', [tsc7, '--noEmit', '-p', dir], {
         encoding: 'utf-8',

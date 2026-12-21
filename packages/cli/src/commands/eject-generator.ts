@@ -16,7 +16,6 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as semver from 'semver';
 
-import { ejectGeneratorTelemetry } from '../utils/client-generator-telemetry.js';
 import { createParentDirectory } from '../utils/miscellaneous.js';
 import { type CommandArgs } from '../wrapper.js';
 
@@ -27,6 +26,23 @@ export type EjectGeneratorCommandArgv = {
   force?: boolean;
   update?: boolean;
 };
+
+export type EjectGeneratorTelemetry = {
+  /** 'eject' | 'update' | 'guidance'. */
+  eject_generator_action?: string;
+  /** Allowlisted built-in name only; unknown names stay unnamed. */
+  eject_generator_name?: string;
+  /** Coarse outcome: success | conflicts | already-exists | missing-target | missing-base | merge-tool-missing | merge-failed | unknown-generator | unexpected-error. */
+  eject_generator_outcome?: string;
+  eject_generator_conflicts?: number;
+  /** `--update` only: the toolkit version the file was ejected from — OUR version string, semver-checked. */
+  eject_generator_from_version?: string;
+  /** `--update` only: the installed toolkit version the merge targets. */
+  eject_generator_to_version?: string;
+};
+
+/** Populated by the eject-generator handler; spread into the telemetry payload by the wrapper. */
+export const ejectGeneratorTelemetry: EjectGeneratorTelemetry = {};
 
 /** Every built-in generator ships as a vendorable asset. */
 export const EJECTABLE = new Set([

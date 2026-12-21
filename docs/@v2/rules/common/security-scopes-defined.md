@@ -1,5 +1,7 @@
 ---
 slug: /docs/cli/rules/common/security-scopes-defined
+seo:
+  description: Require OAuth2 security requirements in OpenAPI and AsyncAPI descriptions to use only scopes declared in the security scheme.
 ---
 
 # security-scopes-defined
