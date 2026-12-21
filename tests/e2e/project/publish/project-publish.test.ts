@@ -801,9 +801,11 @@ describe('the first publish', () => {
     expect(requests.filter(isProjectCreate)).toHaveLength(1);
   });
 
-  test('with --new, creates a project named after the API title and replaces only the link of the same input', async () => {
+  test('with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link', async () => {
     writeFiles(workspace, {
       '.redocly/project.json': linkFile({ projectId: API_PROJECT_ID, input: 'openapi.yaml' }),
+      'docs/.redocly/project.json': '{}\n',
+      'docs/index.md': '# Cafe\n',
       'openapi.yaml': 'openapi: 3.1.0\ninfo:\n  title: Cafe\n  version: 1.0.0\npaths: {}\n',
       'orders.yaml': 'openapi: 3.1.0\ninfo:\n  title: Orders\n  version: 1.0.0\npaths: {}\n',
     });
@@ -818,16 +820,23 @@ describe('the first publish', () => {
       ['project', 'publish', 'orders.yaml', '--new', '--prod', '--format', 'json'],
       SESSION
     );
+    const invalidLink = await runCli(
+      ['project', 'publish', 'docs', '--new', '--prod', '--format', 'json'],
+      SESSION
+    );
 
     expect(sameInput).toMatchSnapshot();
     expect(otherInput).toMatchSnapshot();
+    expect(invalidLink).toMatchSnapshot();
     expect(requests.filter(isProjectCreate).map(({ body }) => JSON.parse(String(body)))).toEqual([
       { type: 'EMPTY', name: 'Cafe' },
       { type: 'EMPTY', name: 'Orders' },
+      { type: 'EMPTY', name: 'docs' },
     ]);
     expect(readFileSync(join(workspace, '.redocly/project.json'), 'utf8')).toBe(
       linkFile({ input: 'openapi.yaml' })
     );
+    expect(readFileSync(join(workspace, 'docs/.redocly/project.json'), 'utf8')).toBe(linkFile());
   });
 
   test('refuses --new with --project, and with an API key', async () => {
