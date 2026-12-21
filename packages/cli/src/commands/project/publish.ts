@@ -40,7 +40,7 @@ import {
   sortTopLevelKeys,
 } from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
-import { resolveProject, saveLink, withLinkHint } from './link.js';
+import { linkOf, resolveProject, saveLink, withLinkHint, type ProjectSource } from './link.js';
 import {
   apiFailure,
   failure,
@@ -55,6 +55,7 @@ import {
   type Failure,
   type OutputError,
   type ProjectField,
+  type ProjectLink,
   type PublishInput,
 } from './publish-common.js';
 import { runGit } from './utils.js';
@@ -120,12 +121,8 @@ const NAME_THE_PROJECT =
 
 type Upload = { files: PublishFile[]; skipped: string[]; apiTitle?: string };
 
-type CreatedProject = {
-  organization: string;
-  project: string;
-  linkedBy: 'project.json';
-  linkWritten: boolean;
-};
+// `created` is the project field of the new project, before its status is read.
+type CreatedProject = { organization: string; project: string; created: ProjectField };
 
 type PublishOutput = Partial<ReturnType<typeof publishFields>> & {
   ok: boolean;
@@ -133,7 +130,6 @@ type PublishOutput = Partial<ReturnType<typeof publishFields>> & {
   humanAction?: Failure['humanAction'];
   project?: ProjectField;
   projectCreated?: boolean;
-  linkWritten?: boolean;
   skipped?: { count: number; files: string[] };
 };
 
@@ -225,8 +221,7 @@ async function publish(
   if ('ok' in target) {
     return target;
   }
-  const projectCreated = !source || undefined;
-  let linkWritten = 'linkWritten' in target ? target.linkWritten : undefined;
+  const created = 'created' in target ? target.created : undefined;
   let result: PublishResponse | undefined;
   try {
     const status = await getProjectStatus({
@@ -239,9 +234,7 @@ async function publish(
 
     logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
     result = await createPublish({ ...options, ...ids, files: upload.files });
-    if (target.linkedBy === 'flag') {
-      linkWritten = !target.isLinked && saveLink(input, status, platformUrl);
-    }
+    const link = linkOfRun(target, input, status, platformUrl);
     if (argv.wait) {
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
       result = await waitForPublish({ ...options, ...ids, publish: result });
@@ -253,9 +246,8 @@ async function publish(
       ok: !error,
       error,
       ...publishFields(result, input.api),
-      project: projectField(status, platformUrl, target.linkedBy),
-      projectCreated,
-      linkWritten,
+      project: projectField(status, platformUrl, link),
+      projectCreated: created && true,
       skipped: {
         count: upload.skipped.length,
         files: upload.skipped.slice(0, MAX_LISTED_FILES),
@@ -269,10 +261,27 @@ async function publish(
       ...withLinkHint(apiFailure(error, credentials, platformUrl), source),
       publishId: result?.id,
       commitSha: result?.commitSha,
-      projectCreated,
-      linkWritten,
+      project: created,
+      projectCreated: created && true,
     };
   }
+}
+
+// The link that the create wrote, else the link that a publish with `--project` writes for an input
+// with no link, else the link of the input.
+function linkOfRun(
+  target: ProjectSource | CreatedProject,
+  input: PublishInput,
+  status: ProjectStatusResponse,
+  platformUrl: string
+): ProjectLink {
+  if ('created' in target) {
+    return target.created.link;
+  }
+  if (target.fromFlag && !target.link) {
+    return saveLink(input, status, platformUrl);
+  }
+  return linkOf(target, status);
 }
 
 // Creates a project in the only organization of the session and links the input to it before the
@@ -322,21 +331,18 @@ async function createProject(
       name: apiTitle || (input.folder && path.basename(input.folder)),
     });
     logger.info(`Created the project ${organization.slug}/${project.slug}.\n`);
-    const linkWritten = saveLink(
-      input,
-      {
-        organizationId: organization.id,
-        organizationSlug: organization.slug,
-        projectId: project.id,
-        projectSlug: project.slug,
-      },
-      options.platformUrl
-    );
+    const fields = {
+      organizationId: organization.id,
+      organizationSlug: organization.slug,
+      projectId: project.id,
+      projectSlug: project.slug,
+      gitConnected: false,
+    };
+    const link = saveLink(input, fields, options.platformUrl);
     return {
       organization: organization.id,
       project: project.id,
-      linkedBy: 'project.json',
-      linkWritten,
+      created: projectField(fields, options.platformUrl, link),
     };
   } catch (error) {
     if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {

@@ -8,16 +8,24 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSy
 import * as path from 'node:path';
 
 import { formatPath } from '../../utils/miscellaneous.js';
-import { failure, type Failure, type PublishInput } from './publish-common.js';
+import { failure, type Failure, type ProjectLink, type PublishInput } from './publish-common.js';
 import { invalidProjectMessage, parseProject } from './utils.js';
 
 type ProjectRef = { organization: string; project: string };
 
-// `organization` and `project` are the slugs or IDs of `--project`, or the IDs of a link. `file` is
-// the link file. For `--project`, `isLinked` says whether the input has a link, also an invalid one.
-type ProjectSource =
-  | (ProjectRef & { linkedBy: 'project.json' | 'redocly.yaml'; file: string })
-  | (ProjectRef & { linkedBy: 'flag'; isLinked: boolean });
+// The project link of the input. `path` is relative to the current folder.
+type InputLink = {
+  kind: 'project.json' | 'redocly.yaml';
+  path: string;
+  organizationId: string;
+  projectId: string;
+};
+
+// The run target: the slugs or IDs of `--project`, or the IDs of the link. With `--project`, `link`
+// is the link of the input, also one that does not hold (a `Failure`), or undefined when it has none.
+export type ProjectSource =
+  | (ProjectRef & { fromFlag: false; link: InputLink })
+  | (ProjectRef & { fromFlag: true; link: InputLink | Failure | undefined });
 
 type LinkedProject = Pick<
   ProjectStatusResponse,
@@ -39,37 +47,57 @@ export async function resolveProject(
   input: PublishInput,
   platformUrl: string
 ): Promise<ProjectSource | Failure | undefined> {
-  const configFile = configFileOf(input);
-  const link = await findLink(input, configFile, platformUrl);
+  const link = await findLink(input, platformUrl);
   if (projectFlag === undefined) {
-    return link;
+    return link && !('ok' in link)
+      ? { organization: link.organizationId, project: link.projectId, fromFlag: false, link }
+      : link;
   }
   const projectRef = parseProject(projectFlag);
   return projectRef
-    ? { ...projectRef, linkedBy: 'flag', isLinked: link !== undefined }
+    ? { ...projectRef, fromFlag: true, link }
     : failure('INVALID_ARGUMENTS', invalidProjectMessage(projectFlag));
 }
 
+// The link of a result whose run target is `project`, for a run that writes no link.
+export function linkOf(source: ProjectSource, project: LinkedProject): ProjectLink {
+  const { link } = source;
+  if (!link || 'ok' in link) {
+    return { kind: 'none', reason: 'not-linked' };
+  }
+  if (link.organizationId !== project.organizationId || link.projectId !== project.projectId) {
+    return {
+      kind: 'none',
+      reason: 'linked-to-another-project',
+      path: link.path,
+      linkedProject: `${link.organizationId}/${link.projectId}`,
+    };
+  }
+  return link.kind === 'project.json'
+    ? { kind: 'project.json', path: link.path, written: false }
+    : { kind: 'redocly.yaml', path: link.path };
+}
+
 // Writes `.redocly/project.json` of the input. Replaces the file unless it is a valid link of another
-// input. Returns whether it wrote the link.
+// input. Returns the link of the result.
 export function saveLink(
   input: PublishInput,
   project: LinkedProject,
   platformUrl: string
-): boolean {
+): ProjectLink {
   const projectRef = `${project.organizationSlug}/${project.projectSlug}`;
   const file = linkFileOf(input);
   if (!file) {
     logger.warn(
       `An API alias with a URL root has no folder for the link to ${projectRef}. The next run needs \`--project\`.\n`
     );
-    return false;
+    return { kind: 'none', reason: 'not-linked' };
   }
   if (existsSync(file) && linksAnotherInput(file, input)) {
     logger.warn(
       `${formatPath(file)} links another input, so the link to ${projectRef} was not saved. The next run needs \`--project\`.\n`
     );
-    return false;
+    return { kind: 'none', reason: 'file-links-another-input', path: formatPath(file) };
   }
 
   const link: Link = {
@@ -89,7 +117,7 @@ export function saveLink(
     logger.warn(
       `The link to ${projectRef} was not saved in ${formatPath(file)}: ${error.message}. The next run needs \`--project\`.\n`
     );
-    return false;
+    return { kind: 'none', reason: 'not-linked' };
   }
 
   logger.info(`Linked to ${projectRef} in ${formatPath(file)}.\n`);
@@ -102,14 +130,14 @@ export function saveLink(
         `  projectId: ${project.projectId} # ${project.projectSlug}\n`
     );
   }
-  return true;
+  return { kind: 'project.json', path: formatPath(file), written: true };
 }
 
 // Says how to publish to another project after a `NOT_ALLOWED` or `PROJECT_NOT_FOUND` of a linked project.
 export function withLinkHint(output: Failure, source: ProjectSource | undefined): Failure {
   if (
     !source ||
-    source.linkedBy === 'flag' ||
+    source.fromFlag ||
     !['NOT_ALLOWED', 'PROJECT_NOT_FOUND'].includes(output.error.code)
   ) {
     return output;
@@ -118,16 +146,15 @@ export function withLinkHint(output: Failure, source: ProjectSource | undefined)
     ...output,
     error: {
       ...output.error,
-      message: `${output.error.message} The project comes from the link in ${formatPath(source.file)}. To publish to another project, remove the link, run again with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`.`,
+      message: `${output.error.message} The project comes from the link in ${source.link.path}. To publish to another project, remove the link, run again with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`.`,
     },
   };
 }
 
 async function findLink(
   input: PublishInput,
-  configFile: string | undefined,
   platformUrl: string
-): Promise<ProjectSource | Failure | undefined> {
+): Promise<InputLink | Failure | undefined> {
   const file = linkFileOf(input);
   if (file && existsSync(file)) {
     const link = readLinkFile(file);
@@ -142,14 +169,15 @@ async function findLink(
         return wrongOrganization(file, link.residency, platformUrl);
       }
       return {
-        organization: link.organizationId,
-        project: link.projectId,
-        linkedBy: 'project.json',
-        file,
+        kind: 'project.json',
+        path: formatPath(file),
+        organizationId: link.organizationId,
+        projectId: link.projectId,
       };
     }
   }
 
+  const configFile = configFileOf(input);
   if (!configFile) {
     return undefined;
   }
@@ -177,12 +205,7 @@ async function findLink(
   if (residency !== platformUrl) {
     return wrongOrganization(configFile, residency, platformUrl);
   }
-  return {
-    organization: organizationId,
-    project: projectId,
-    linkedBy: 'redocly.yaml',
-    file: configFile,
-  };
+  return { kind: 'redocly.yaml', path: formatPath(configFile), organizationId, projectId };
 }
 
 function wrongOrganization(file: string, residency: string, platformUrl: string): Failure {

@@ -621,6 +621,17 @@ describe('the project link', () => {
     expect(
       await runCli(['project', 'publish', '--project', 'acme/docs', '--prod', '--format', 'json'])
     ).toMatchSnapshot();
+    expect(
+      await runCli([
+        'project',
+        'publish',
+        '--project',
+        'acme/cafe-api',
+        '--prod',
+        '--format',
+        'json',
+      ])
+    ).toMatchSnapshot();
     expect(existsSync(join(workspace, '.redocly'))).toBe(false);
   });
 
@@ -726,6 +737,9 @@ describe('the project link', () => {
       ])
     ).toMatchSnapshot();
     expect(await runCli(['project', 'publish', '--prod', '--format', 'json'])).toMatchSnapshot();
+    expect(
+      await runCli(['project', 'publish', '--project', 'acme/docs', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
     expect(readFileSync(join(workspace, '.redocly/project.json'), 'utf8')).toBe(linkFile());
   });
 
