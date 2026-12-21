@@ -10,6 +10,26 @@ seo:
 
 <!-- do-not-remove -->
 
+## 2.98.0 (2026-12-21)
+
+### Minor Changes
+
+- Added the inputs and outputs of each workflow, and the outputs of each step that defines them, to the JSON logs of the `respect` command.
+- Updated the `skills` command to install the entire skill folder of a Redocly skill, with the extra files that the skill has, such as references.
+
+### Patch Changes
+
+- Updated the `redocly-cli` agent skill installed by the `skills` command to cover the experimental `diff` command.
+- Fixed an issue where Respect couldn't load an Arazzo source description by its URL, or by a relative path from an Arazzo description loaded from a URL.
+- Fixed an issue where an Arazzo description loaded from a URL could make Respect send any local file with `$file()`.
+
+  **Warning:** In an Arazzo description loaded from a URL, a step that uses `$file()` fails.
+  To send a file, run a local copy of the description.
+
+- Updated @redocly/openapi-core to v2.98.0.
+- Updated @redocly/platform-integration to v2.98.0.
+- Updated @redocly/respect-core to v2.98.0.
+
 ## 2.97.0 (2026-12-18)
 
 ### Minor Changes
