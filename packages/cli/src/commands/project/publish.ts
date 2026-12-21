@@ -12,13 +12,17 @@ import {
   type Oas3Definition,
 } from '@redocly/openapi-core';
 import {
+  createEmptyProject,
   createPublish,
   getPlatformCredentials,
   getPlatformUrl,
   getProjectStatus,
+  listOrganizations,
+  listProjects,
   PlatformApiError,
   PlatformConnectionError,
   waitForPublish,
+  type PlatformCredentials,
   type ProjectStatusResponse,
   type PublishFile,
   type PublishResponse,
@@ -51,6 +55,7 @@ import {
   type Failure,
   type OutputError,
   type ProjectField,
+  type PublishInput,
 } from './publish-common.js';
 import { runGit } from './utils.js';
 
@@ -58,6 +63,7 @@ export type ProjectPublishArgv = {
   path?: string;
   prod?: boolean;
   project?: string;
+  new?: boolean;
   wait?: boolean;
   format: 'stylish' | 'json';
 };
@@ -101,13 +107,27 @@ const FAILURE_CODES: Record<NonNullable<PublishResponse['failure']>['reason'], E
 
 const BUNDLED_API_FILE = 'index.yaml';
 
-type Upload = { files: PublishFile[]; skipped: string[] };
+const NAME_THE_PROJECT =
+  'Name the project to publish to with `--project <organization>/<project>`. That publish saves the link in `.redocly/project.json`, so the next run needs no flag.';
+
+// `title` is the `info.title` of a single API description.
+type Upload = { files: PublishFile[]; skipped: string[]; title?: string };
+
+type PlatformOptions = PlatformCredentials & { platformUrl: string; version: string };
+
+type CreatedProject = {
+  organization: string;
+  project: string;
+  linkedBy: 'project.json';
+  linkWritten: boolean;
+};
 
 type PublishOutput = Partial<ReturnType<typeof publishFields>> & {
   ok: boolean;
   error?: OutputError;
   humanAction?: Failure['humanAction'];
   project?: ProjectField;
+  projectCreated?: boolean;
   linkWritten?: boolean;
   skipped?: { count: number; files: string[] };
 };
@@ -139,6 +159,13 @@ async function publish(
     );
   }
 
+  if (argv.new && argv.project) {
+    return failure(
+      'INVALID_ARGUMENTS',
+      '`--new` creates a project and `--project` names an existing one. Use only one of them.'
+    );
+  }
+
   const inputPath = argv.path ?? '.';
   const input = resolveInput(inputPath, config);
   if (!input) {
@@ -165,14 +192,8 @@ async function publish(
   }
 
   const platformUrl = getPlatformUrl(config);
-  const source = await resolveProject(argv.project, input, platformUrl);
-  if (!source) {
-    return failure(
-      'PROJECT_REQUIRED',
-      'Name the project to publish to with `--project <organization>/<project>`. That publish saves the link in `.redocly/project.json`, so the next run needs no flag.'
-    );
-  }
-  if ('ok' in source) {
+  const source = argv.new ? undefined : await resolveProject(argv.project, input, platformUrl);
+  if (source && 'ok' in source) {
     return source;
   }
   const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
@@ -195,20 +216,26 @@ async function publish(
   }
 
   const options = { platformUrl, version, ...credentials };
+  const target = source ?? (await createProject(input, upload.title, argv.new, options));
+  if ('ok' in target) {
+    return target;
+  }
   let result: PublishResponse | undefined;
   try {
     const status = await getProjectStatus({
       ...options,
-      organization: source.organization,
-      project: source.project,
+      organization: target.organization,
+      project: target.project,
       command: 'project publish',
     });
     const ids = { organization: status.organizationId, project: status.projectId };
 
     logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
     result = await createPublish({ ...options, ...ids, files: upload.files });
-    const linkWritten =
-      source.linkedBy === 'flag' ? saveLink(input, source, status, platformUrl) : undefined;
+    let linkWritten = 'linkWritten' in target ? target.linkWritten : undefined;
+    if (target.linkedBy === 'flag') {
+      linkWritten = !target.isLinked && saveLink(input, status, platformUrl);
+    }
     if (argv.wait) {
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
       result = await waitForPublish({ ...options, ...ids, publish: result });
@@ -220,7 +247,8 @@ async function publish(
       ok: !error,
       error,
       ...publishFields(result, input.api),
-      project: projectField(status, platformUrl, source.linkedBy),
+      project: projectField(status, platformUrl, target.linkedBy),
+      projectCreated: !source || undefined,
       linkWritten,
       skipped: {
         count: upload.skipped.length,
@@ -236,6 +264,85 @@ async function publish(
       publishId: result?.id,
       commitSha: result?.commitSha,
     };
+  }
+}
+
+// Creates a project in the only organization of the session and links the input to it before the
+// upload. Without `isNew`, only when that organization has no project that the session can see.
+// An API key never creates a project.
+async function createProject(
+  input: PublishInput,
+  title: string | undefined,
+  isNew: boolean | undefined,
+  options: PlatformOptions
+): Promise<CreatedProject | Failure> {
+  if ('apiKey' in options) {
+    return isNew
+      ? failure(
+          'NOT_ALLOWED',
+          'An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with `redocly login`.'
+        )
+      : failure('PROJECT_REQUIRED', NAME_THE_PROJECT);
+  }
+  try {
+    const organizations = await listOrganizations(options);
+    if (organizations.length !== 1) {
+      return failure(
+        'PROJECT_REQUIRED',
+        `Your login has ${organizations.length} organizations, and the CLI creates a project only when there is one. ${NAME_THE_PROJECT}`
+      );
+    }
+    const [organization] = organizations;
+    if (
+      !isNew &&
+      (await listProjects({ ...options, organization: organization.id, limit: 1 })).length > 0
+    ) {
+      return failure(
+        'PROJECT_REQUIRED',
+        `${organization.slug} already has projects. To create a new one, run again with \`--new\`. ${NAME_THE_PROJECT}`
+      );
+    }
+
+    const project = await createEmptyProject({
+      ...options,
+      organization: organization.id,
+      name: title || (input.folder && path.basename(input.folder)),
+    });
+    logger.info(`Created the project ${organization.slug}/${project.slug}.\n`);
+    const linkWritten = saveLink(
+      input,
+      {
+        organizationId: organization.id,
+        organizationSlug: organization.slug,
+        projectId: project.id,
+        projectSlug: project.slug,
+      },
+      options.platformUrl,
+      isNew
+    );
+    return {
+      organization: organization.id,
+      project: project.id,
+      linkedBy: 'project.json',
+      linkWritten,
+    };
+  } catch (error) {
+    if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
+      throw error;
+    }
+    const output = apiFailure(error, options, options.platformUrl);
+    if (output.error.code !== 'PROJECT_LIMIT_REACHED') {
+      return output;
+    }
+    return failure(
+      'PROJECT_LIMIT_REACHED',
+      'The organization has reached the project limit of its plan.',
+      {
+        type: 'confirm',
+        message:
+          'Ask the person to upgrade the plan or delete a project, or run again with `--project <organization>/<project>`.',
+      }
+    );
   }
 }
 
@@ -283,9 +390,14 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
     );
   }
   // `sortTopLevelKeys` takes every kind of API description; the cast only satisfies its parameter type.
-  const content = dumpBundle(sortTopLevelKeys(result.bundle.parsed as Oas3Definition), 'yaml');
+  const definition = sortTopLevelKeys(result.bundle.parsed as Oas3Definition);
+  const content = dumpBundle(definition, 'yaml');
 
-  return { files: [{ path: BUNDLED_API_FILE, read: () => Buffer.from(content) }], skipped: [] };
+  return {
+    files: [{ path: BUNDLED_API_FILE, read: () => Buffer.from(content) }],
+    skipped: [],
+    title: definition.info?.title,
+  };
 }
 
 // Leaves out what the `.gitignore` files exclude, from the repository root down, what

@@ -226,6 +226,17 @@ export class OrganizationsApi extends ResourceApi {
       'Failed to get the organization'
     );
   }
+
+  // Only for a session.
+  async list(): Promise<OrganizationResponse[]> {
+    const { data } = await this.fetchJson<{ data: OrganizationResponse[] }>(
+      `${this.domain}/api/orgs`,
+      { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
+      'Failed to get the organizations'
+    );
+
+    return data;
+  }
 }
 
 export class ProjectsApi extends ResourceApi {
@@ -258,6 +269,25 @@ export class ProjectsApi extends ResourceApi {
 
       throw new Error(message);
     }
+  }
+
+  async list(organization: string, limit: number): Promise<ProjectResponse[]> {
+    const { data } = await this.fetchJson<{ data: ProjectResponse[] }>(
+      `${this.domain}/api/orgs/${encodeURIComponent(organization)}/projects?limit=${limit}`,
+      { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
+      'Failed to get the projects'
+    );
+
+    return data;
+  }
+
+  // A project whose first commit is the empty tree. It starts no build.
+  createEmpty(organization: string, name: string | undefined): Promise<ProjectResponse> {
+    return this.fetchJson(
+      `${this.domain}/api/orgs/${encodeURIComponent(organization)}/projects`,
+      { method: 'POST', body: JSON.stringify({ type: 'EMPTY', name }) },
+      'Failed to create the project'
+    );
   }
 }
 

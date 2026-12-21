@@ -61,7 +61,15 @@ export {
   type PushOptions,
   type PushResult,
 } from './push.js';
-export { createPublish, getProjectStatus, waitForPublish, type PublishFile } from './publish.js';
+export {
+  createEmptyProject,
+  createPublish,
+  getProjectStatus,
+  listOrganizations,
+  listProjects,
+  waitForPublish,
+  type PublishFile,
+} from './publish.js';
 export {
   resolveProjectRef,
   type ProjectRef,

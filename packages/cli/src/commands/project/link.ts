@@ -14,11 +14,15 @@ import { invalidProjectMessage, parseProject } from './utils.js';
 type ProjectRef = { organization: string; project: string };
 
 // `organization` and `project` are the slugs or IDs of `--project`, or the IDs of a link. `file` is
-// the link file. For `--project`, `isLinked` says whether the input has a link, also an invalid one,
-// and `configFile` is the redocly.yaml of the folder that is the input.
+// the link file. For `--project`, `isLinked` says whether the input has a link, also an invalid one.
 type ProjectSource =
   | (ProjectRef & { linkedBy: 'project.json' | 'redocly.yaml'; file: string })
-  | (ProjectRef & { linkedBy: 'flag'; isLinked: boolean; configFile?: string });
+  | (ProjectRef & { linkedBy: 'flag'; isLinked: boolean });
+
+type LinkedProject = Pick<
+  ProjectStatusResponse,
+  'organizationId' | 'organizationSlug' | 'projectId' | 'projectSlug'
+>;
 
 type Link = { residency: string; organizationId: string; projectId: string; input?: string };
 
@@ -42,22 +46,19 @@ export async function resolveProject(
   }
   const projectRef = parseProject(projectFlag);
   return projectRef
-    ? { ...projectRef, linkedBy: 'flag', isLinked: link !== undefined, configFile }
+    ? { ...projectRef, linkedBy: 'flag', isLinked: link !== undefined }
     : failure('INVALID_ARGUMENTS', invalidProjectMessage(projectFlag));
 }
 
-// Writes `.redocly/project.json` after a publish with `--project`, only when the input has no link.
-// Never replaces a file. Returns whether it wrote the link.
+// Writes `.redocly/project.json` of the input. Replaces an existing file only with `replace`.
+// Returns whether it wrote the link.
 export function saveLink(
   input: PublishInput,
-  source: Extract<ProjectSource, { linkedBy: 'flag' }>,
-  status: ProjectStatusResponse,
-  platformUrl: string
+  project: LinkedProject,
+  platformUrl: string,
+  replace = false
 ): boolean {
-  if (source.isLinked) {
-    return false;
-  }
-  const projectRef = `${status.organizationSlug}/${status.projectSlug}`;
+  const projectRef = `${project.organizationSlug}/${project.projectSlug}`;
   const file = linkFileOf(input);
   if (!file) {
     logger.warn(
@@ -65,7 +66,7 @@ export function saveLink(
     );
     return false;
   }
-  if (existsSync(file)) {
+  if (!replace && existsSync(file)) {
     logger.warn(
       `${formatPath(file)} links another input, so the link to ${projectRef} was not saved. The next run needs \`--project\`.\n`
     );
@@ -74,13 +75,13 @@ export function saveLink(
 
   const link: Link = {
     residency: platformUrl,
-    organizationId: status.organizationId,
-    projectId: status.projectId,
+    organizationId: project.organizationId,
+    projectId: project.projectId,
     input: input.api && path.basename(input.api.path),
   };
   try {
     mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(link, null, 2)}\n`, { flag: 'wx' });
+    writeFileSync(file, `${JSON.stringify(link, null, 2)}\n`, { flag: replace ? 'w' : 'wx' });
   } catch (error) {
     logger.warn(
       `The link to ${projectRef} was not saved in ${formatPath(file)}: ${error.message}. The next run needs \`--project\`.\n`
@@ -89,20 +90,22 @@ export function saveLink(
   }
 
   logger.info(`Linked to ${projectRef} in ${formatPath(file)}.\n`);
-  if (source.configFile) {
+  const configFile = configFileOf(input);
+  if (configFile) {
     logger.info(
-      `To keep the link in ${formatPath(source.configFile)}, add:\n` +
+      `To keep the link in ${formatPath(configFile)}, add:\n` +
         'platform:\n' +
-        `  organizationId: ${status.organizationId} # ${status.organizationSlug}\n` +
-        `  projectId: ${status.projectId} # ${status.projectSlug}\n`
+        `  organizationId: ${project.organizationId} # ${project.organizationSlug}\n` +
+        `  projectId: ${project.projectId} # ${project.projectSlug}\n`
     );
   }
   return true;
 }
 
 // Says how to publish to another project after a `NOT_ALLOWED` or `PROJECT_NOT_FOUND` of a linked project.
-export function withLinkHint(output: Failure, source: ProjectSource): Failure {
+export function withLinkHint(output: Failure, source: ProjectSource | undefined): Failure {
   if (
+    !source ||
     source.linkedBy === 'flag' ||
     !['NOT_ALLOWED', 'PROJECT_NOT_FOUND'].includes(output.error.code)
   ) {

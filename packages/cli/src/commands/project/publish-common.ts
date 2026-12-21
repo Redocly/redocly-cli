@@ -18,6 +18,7 @@ import { notLoggedInMessage, runGit } from './utils.js';
 export type ErrorCode =
   | 'PREVIEW_NOT_AVAILABLE'
   | 'PROJECT_REQUIRED'
+  | 'PROJECT_LIMIT_REACHED'
   | 'INVALID_LINK'
   | 'WRONG_ORGANIZATION'
   | 'INVALID_ARGUMENTS'

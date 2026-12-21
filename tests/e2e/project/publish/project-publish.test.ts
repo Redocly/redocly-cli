@@ -40,6 +40,9 @@ const PROJECTS: Record<string, { id: string; slug: string }> = {
   },
 };
 const API_KEY = 'sk_test-api-key';
+const ORGANIZATIONS_PATH = '/api/orgs';
+const ORGANIZATION_PROJECTS_PATH = `/api/orgs/${ORGANIZATION_ID}/projects`;
+const ACME = { id: ORGANIZATION_ID, slug: 'acme', name: 'Acme' };
 
 type RecordedRequest = {
   method: string;
@@ -64,6 +67,11 @@ let pollAnswers: Answer[];
 let createAnswer: Answer | undefined;
 // The answer to the session check of `redocly login` credentials; `reset` closes the connection.
 let sessionAnswer: 'valid' | 'expired' | 'reset';
+// The organizations of the session, and the projects of ACME.
+let organizations: (typeof ACME)[];
+let organizationProjects: { id: string; slug: string; name: string }[];
+// The answer to the create call of a project, when it is not a new project.
+let createProjectAnswer: Answer | undefined;
 
 function publish(fields: Record<string, unknown> = {}) {
   return {
@@ -101,6 +109,25 @@ function answer(method: string, path: string): Answer {
   }
   if (method === 'GET' && path === PUBLISH_PATH) {
     return pollAnswers.shift() ?? { status: 200, body: polledPublish };
+  }
+  if (method === 'GET' && path === ORGANIZATIONS_PATH) {
+    return { status: 200, body: { data: organizations } };
+  }
+  if (method === 'GET' && path === ORGANIZATION_PROJECTS_PATH) {
+    return { status: 200, body: { data: organizationProjects } };
+  }
+  if (method === 'POST' && path === ORGANIZATION_PROJECTS_PATH) {
+    return (
+      createProjectAnswer ?? {
+        status: 201,
+        body: {
+          id: PROJECT_ID,
+          slug: 'docs',
+          name: 'docs',
+          uri: `${platformUrl}${ORGANIZATION_PROJECTS_PATH}/${PROJECT_ID}`,
+        },
+      }
+    );
   }
   if (method === 'POST' && path === '/api/device-authorize') {
     return {
@@ -171,6 +198,9 @@ beforeEach(() => {
   pollAnswers = [];
   createAnswer = undefined;
   sessionAnswer = 'valid';
+  organizations = [ACME];
+  organizationProjects = [];
+  createProjectAnswer = undefined;
   polledPublish = publish({ status: 'succeeded', buildUrl: BUILD_URL });
   home = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-home-')));
   workspace = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-')));
@@ -721,6 +751,147 @@ describe('the project link', () => {
     );
     expect(superseded).toMatchSnapshot();
     expect(refused).toMatchSnapshot();
+  });
+});
+
+describe('the first publish', () => {
+  const SESSION = { REDOCLY_AUTHORIZATION: '', REDOCLY_TELEMETRY: 'off' };
+  const isProjectCreate = ({ method, url }: RecordedRequest) =>
+    method === 'POST' && url === ORGANIZATION_PROJECTS_PATH;
+
+  test('creates a project in an organization with no project, links the folder and publishes to it', async () => {
+    writeFiles(workspace, { 'docs/index.md': '# Cafe\n' });
+    await logIn();
+
+    const output = await runCli(
+      ['project', 'publish', 'docs', '--prod', '--format', 'json'],
+      SESSION
+    );
+
+    expect(output).toMatchSnapshot();
+    expect(requests.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      'GET /api/session',
+      `GET ${ORGANIZATIONS_PATH}`,
+      `GET ${ORGANIZATION_PROJECTS_PATH}?limit=1`,
+      `POST ${ORGANIZATION_PROJECTS_PATH}`,
+      `GET /api/orgs/${ORGANIZATION_ID}/projects/${PROJECT_ID}/status`,
+      `POST ${PUBLISHES_PATH}?target=production`,
+    ]);
+    expect(JSON.parse(String(requests.find(isProjectCreate)?.body))).toEqual({
+      type: 'EMPTY',
+      name: 'docs',
+    });
+    expect(readFileSync(join(workspace, 'docs/.redocly/project.json'), 'utf8')).toBe(linkFile());
+  });
+
+  test('keeps the link of the created project when the publish fails, so the next run creates no second project', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+    await logIn();
+    createAnswer = {
+      status: 403,
+      body: { title: 'Forbidden', detail: 'You cannot publish to production in this project.' },
+    };
+
+    const refused = await runCli(['project', 'publish', '--prod', '--format', 'json'], SESSION);
+    createAnswer = undefined;
+    const published = await runCli(['project', 'publish', '--prod', '--format', 'json'], SESSION);
+
+    expect(refused).toMatchSnapshot();
+    expect(published).toMatchSnapshot();
+    expect(requests.filter(isProjectCreate)).toHaveLength(1);
+  });
+
+  test('with --new, creates a project named after the API title and replaces the link', async () => {
+    writeFiles(workspace, {
+      '.redocly/project.json': linkFile({ projectId: API_PROJECT_ID, input: 'openapi.yaml' }),
+      'openapi.yaml': 'openapi: 3.1.0\ninfo:\n  title: Cafe\n  version: 1.0.0\npaths: {}\n',
+    });
+    organizationProjects = [{ id: API_PROJECT_ID, slug: 'cafe-api', name: 'Cafe API' }];
+    await logIn();
+
+    const output = await runCli(
+      ['project', 'publish', 'openapi.yaml', '--new', '--prod', '--format', 'json'],
+      SESSION
+    );
+
+    expect(output).toMatchSnapshot();
+    expect(JSON.parse(String(requests.find(isProjectCreate)?.body))).toEqual({
+      type: 'EMPTY',
+      name: 'Cafe',
+    });
+    expect(readFileSync(join(workspace, '.redocly/project.json'), 'utf8')).toBe(
+      linkFile({ input: 'openapi.yaml' })
+    );
+  });
+
+  test('refuses --new with --project, and with an API key', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+
+    expect(
+      await runCli([
+        'project',
+        'publish',
+        '--new',
+        '--project',
+        'acme/docs',
+        '--prod',
+        '--format',
+        'json',
+      ])
+    ).toMatchSnapshot();
+    expect(
+      await runCli(['project', 'publish', '--new', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
+  test('does not create a project when the organization has one or the login has several organizations', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+    await logIn();
+    organizationProjects = [{ id: API_PROJECT_ID, slug: 'cafe-api', name: 'Cafe API' }];
+
+    const hasProject = await runCli(['project', 'publish', '--prod', '--format', 'json'], SESSION);
+    organizations = [ACME, { id: 'org_01h1s5z6vf2mm1mz3hevnn9va8', slug: 'beta', name: 'Beta' }];
+    const severalOrganizations = await runCli(['project', 'publish', '--prod'], SESSION);
+
+    expect(hasProject).toMatchSnapshot();
+    expect(severalOrganizations).toMatchSnapshot();
+    expect(requests.filter(isProjectCreate)).toEqual([]);
+  });
+
+  test('says what to do when the platform refuses to create the project', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+    await logIn();
+
+    createProjectAnswer = {
+      status: 403,
+      body: {
+        title: 'The organization has reached its project limit',
+        detail: 'The organization has reached its project limit',
+        code: 'PROJECT_LIMIT_REACHED',
+      },
+    };
+    const limitReached = await runCli(
+      ['project', 'publish', '--prod', '--format', 'json'],
+      SESSION
+    );
+    createProjectAnswer = {
+      status: 400,
+      body: {
+        title: 'Organization has no active subscription',
+        detail:
+          'The organization has no active subscription. Choose a plan at https://app.cloud.redocly.com/org/acme/billing',
+        code: 'PLAN_REQUIRED',
+      },
+    };
+    const planRequired = await runCli(
+      ['project', 'publish', '--prod', '--format', 'json'],
+      SESSION
+    );
+
+    expect(limitReached).toMatchSnapshot();
+    expect(planRequired).toMatchSnapshot();
+    expect(existsSync(join(workspace, '.redocly'))).toBe(false);
   });
 });
 

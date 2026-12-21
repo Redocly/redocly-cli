@@ -202,6 +202,90 @@ exports[`project status > reports the login, the project and the state of produc
 Exit code: 0"
 `;
 
+exports[`the first publish > creates a project in an organization with no project, links the folder and publishes to it 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"project.json","gitConnected":false},"projectCreated":true,"linkWritten":true,"skipped":{"count":0,"files":[]}}
+
+Created the project acme/docs.
+Linked to acme/docs in docs/.redocly/project.json.
+Publishing 1 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`the first publish > does not create a project when the organization has one or the login has several organizations 1`] = `
+"{"ok":false,"error":{"code":"PROJECT_REQUIRED","message":"acme already has projects. To create a new one, run again with \`--new\`. Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the first publish > does not create a project when the organization has one or the login has several organizations 2`] = `
+"
+Your login has 2 organizations, and the CLI creates a project only when there is one. Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag.
+
+Exit code: 1"
+`;
+
+exports[`the first publish > keeps the link of the created project when the publish fails, so the next run creates no second project 1`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"Failed to publish. Forbidden. You cannot publish to production in this project."}}
+
+Created the project acme/docs.
+Linked to acme/docs in .redocly/project.json.
+To keep the link in redocly.yaml, add:
+platform:
+  organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
+  projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
+Publishing 2 files to docs.
+
+Exit code: 1"
+`;
+
+exports[`the first publish > keeps the link of the created project when the publish fails, so the next run creates no second project 2`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"project.json","gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 2 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`the first publish > refuses --new with --project, and with an API key 1`] = `
+"{"ok":false,"error":{"code":"INVALID_ARGUMENTS","message":"\`--new\` creates a project and \`--project\` names an existing one. Use only one of them."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the first publish > refuses --new with --project, and with an API key 2`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with \`redocly login\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the first publish > says what to do when the platform refuses to create the project 1`] = `
+"{"ok":false,"error":{"code":"PROJECT_LIMIT_REACHED","message":"The organization has reached the project limit of its plan."},"humanAction":{"type":"confirm","message":"Ask the person to upgrade the plan or delete a project, or run again with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the first publish > says what to do when the platform refuses to create the project 2`] = `
+"{"ok":false,"error":{"code":"PLAN_REQUIRED","message":"Failed to create the project. Organization has no active subscription. The organization has no active subscription. Choose a plan at https://app.cloud.redocly.com/org/acme/billing"}}
+
+
+Exit code: 1"
+`;
+
+exports[`the first publish > with --new, creates a project named after the API title and replaces the link 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"project.json","gitConnected":false},"projectCreated":true,"linkWritten":true,"skipped":{"count":0,"files":[]}}
+
+Created the project acme/docs.
+Linked to acme/docs in .redocly/project.json.
+Publishing 1 files to docs.
+
+Exit code: 0"
+`;
+
 exports[`the project link > links an API file, and names the input and the link file in the hints 1`] = `
 "
 Publishing 1 files to docs.
