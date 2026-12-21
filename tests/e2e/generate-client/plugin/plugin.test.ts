@@ -1,5 +1,6 @@
 // The experimental custom-generator (plugin) API end-to-end: a `generators` entry that is a path
-// specifier is dynamically imported and run alongside the built-ins, and a bad specifier fails fast.
+// or the name of a package is imported and run alongside the built-ins, and an entry that cannot
+// be used fails before the command generates.
 
 import {
   cpSync,
@@ -179,6 +180,36 @@ describe('generate-client custom generator (plugin) API', () => {
 
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
     expect(existsSync(join(dir, 'client.routes.ts'))).toBe(true);
+  });
+
+  it('says why a generator package that is installed cannot be loaded', () => {
+    const packageDir = join(dir, 'node_modules/import-only-generator');
+    mkdirSync(packageDir, { recursive: true });
+    cpSync(plugin, join(packageDir, 'index.mjs'));
+    writeFileSync(
+      join(packageDir, 'package.json'),
+      JSON.stringify({ name: 'import-only-generator', exports: { import: './index.mjs' } }),
+      'utf-8'
+    );
+    const result = runCommandResult(
+      'node',
+      [
+        cliEntry,
+        'generate-client',
+        cafe,
+        '--output',
+        'client.ts',
+        '--generator',
+        'import-only-generator',
+      ],
+      { testPath: dir }
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'Could not load generator "import-only-generator": No "exports" main defined'
+    );
+    expect(result.stderr).not.toContain('not found');
   });
 
   it('resolves a local directory package via its entry point and rejects an empty directory', () => {

@@ -211,7 +211,12 @@ function resolveGenerator(entry: string, baseDir: string): string {
     return createRequire(import.meta.url).resolve(entry, {
       paths: [baseDir, import.meta.dirname],
     });
-  } catch {
+  } catch (error) {
+    // Node found the package and cannot use it, as when its `exports` has no `default` or
+    // `require` condition.
+    if (error.code !== 'MODULE_NOT_FOUND') {
+      throw new HandledError(`\n❌  Could not load generator "${entry}": ${error.message}\n`);
+    }
     throw new HandledError(
       `\n❌  Generator "${entry}" not found.\n   Use the name of a built-in generator, the path of a module, or the name of an installed package.\n`
     );
