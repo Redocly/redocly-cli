@@ -1,5 +1,8 @@
 ---
 slug: /docs/cli/rules/oas/security-defined
+seo:
+  title: security-defined for OpenAPI (CLI v2)
+  description: Verify that every operation or global security section in an OpenAPI description references a defined security scheme with security-defined.
 ---
 
 # security-defined

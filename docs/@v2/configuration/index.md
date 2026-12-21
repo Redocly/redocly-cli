@@ -1,7 +1,7 @@
 ---
 seo:
-  title: Redocly CLI v2 configuration
-  description: Configure Redocly CLI v2 in redocly.yaml with API aliases, extends, lint rules, recheck Markdown linting, diff rules, openapi options, plugins, and resolve.
+  title: Redocly configuration file (CLI v2)
+  description: Configure Redocly tools in redocly.yaml, including API lint rules, documentation styles, API aliases, plugins, and VS Code settings.
 toc:
   maxDepth: 3
 ---
