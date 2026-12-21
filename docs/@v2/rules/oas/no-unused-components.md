@@ -2,7 +2,7 @@
 slug: /docs/cli/rules/oas/no-unused-components
 seo:
   title: no-unused-components (CLI v2)
-  description: Verify that every component in an OpenAPI 3.x description has at least one $ref or security reference using the no-unused-components rule.
+  description: Use the no-unused-components rule to verify that every component in an OpenAPI 3.x description is referenced at least once, by $ref or a security requirement.
 ---
 
 # no-unused-components

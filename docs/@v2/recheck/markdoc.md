@@ -1,7 +1,7 @@
 ---
 seo:
-  title: Markdoc tags in Recheck (CLI v2)
-  description: Parse and validate Markdoc tags in Markdown with the recheck/markdoc preset, extend the tag schema, or generate a tags file from a theme.
+  title: Lint Markdoc tags with Recheck
+  description: Turn on Markdoc parsing in Recheck, validate tags with the recheck/markdoc preset, extend the tag schema, or generate a tags file from a theme.
 ---
 
 # Markdoc tags
