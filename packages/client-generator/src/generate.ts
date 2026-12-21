@@ -5,6 +5,7 @@
 // root: package-mode clients import the root at app runtime, and the root reaches
 // the pipeline only through a dynamic import.
 
+import { collectFindings } from './findings.js';
 import { builtinGenerators, validateGenerators } from './generators/index.js';
 import type {
   EmitOptions,
@@ -14,6 +15,7 @@ import type {
 } from './generators/types.js';
 import type { ApiModel } from './intermediate-representation/index.js';
 import { runGenerators } from './pipeline.js';
+import type { GenerateClientFinding } from './types.js';
 
 // --- Codegen toolkit: build TypeScript the same way the built-in generators do -----------------
 // Source-text templates, not an AST: the `ts.factory`/printer exports were removed
@@ -34,6 +36,7 @@ export { safeIdent } from './printers/typescript.js';
  * Validate the generator selection (see `validateGenerators`), then run each
  * configured generator against the IR and concatenate their files. Throws on a
  * duplicate output path so two generators can't silently clobber each other.
+ * Returns the files together with the warnings of the run.
  */
 export function collectGeneratedFiles(
   model: ApiModel,
@@ -46,16 +49,18 @@ export function collectGeneratedFiles(
     /** The resolved registry (built-ins + custom). Defaults to the built-ins. */
     registry?: Map<string, GeneratorDescriptor>;
   }
-): GeneratedFile[] {
+): { files: GeneratedFile[]; findings: GenerateClientFinding[] } {
   const registry = options.registry ?? builtinGenerators();
-  // Fail fast on an incompatible selection (missing prerequisite, unsupported
-  // error-mode/date-type/runtime) before producing any file.
-  validateGenerators(options.generators, options.emit, registry, options.outputMode);
-  return runGenerators(model, { ...options, registry });
+  const { result: files, findings } = collectFindings(() => {
+    // Fail fast on an incompatible selection (missing prerequisite, unsupported
+    // error-mode/date-type/runtime) before producing any file.
+    validateGenerators(options.generators, options.emit, registry, options.outputMode);
+    return runGenerators(model, { ...options, registry });
+  });
+  return { files, findings };
 }
 
 export { generateClient } from './pipeline.js';
-export { collectFindings } from './findings.js';
 // The composed-cli entry renderer: consumed by the redocly CLI across apis (it needs the
 // embedded runtime text, which must stay off the runtime-only root barrel).
 export { renderComposedCliEntry, type ComposedCliSource } from './generators/cli/render.js';

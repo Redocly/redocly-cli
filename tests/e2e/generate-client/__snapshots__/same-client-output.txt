@@ -1,7 +1,12 @@
 
 
+  Generating client for cafe... 
+generate-client: schema "Error" is a name a generated client already declares, so it is emitted as "Error_2" — the reserved set spans every target language, so one schema keeps one name across the SDKs you generate.
+
+  Generating client for menu... 
+
 ❌  Two APIs write to the same path: <project>/dupe.ts.
-   Give each api a distinct `clientOutput`.
+   The files of cafe and menu differ. Change the `clientOutput` of one of them.
 
 
 

@@ -62,9 +62,9 @@ describe('validateGenerators', () => {
     expect(() => validateGenerators(['python'], { errorMode: 'result' })).not.toThrow();
   });
 
-  it('reports each option that a language SDK ignores', async () => {
+  it('reports each option that a language SDK ignores', () => {
     // `outputMode` travels beside `emit`, hence the trailing argument.
-    const { findings } = await collectFindings(() =>
+    const { findings } = collectFindings(() =>
       validateGenerators(['php'], { runtime: 'inline', argsStyle: 'grouped' }, undefined, 'split')
     );
 
@@ -89,14 +89,14 @@ describe('validateGenerators', () => {
     `);
   });
 
-  it('reports nothing for an option that the user did not set', async () => {
-    const { findings } = await collectFindings(() => validateGenerators(['php'], {}));
+  it('reports nothing for an option that the user did not set', () => {
+    const { findings } = collectFindings(() => validateGenerators(['php'], {}));
 
     expect(findings).toEqual([]);
   });
 
-  it('reports nothing for the typescript generator, which applies every option', async () => {
-    const { findings } = await collectFindings(() =>
+  it('reports nothing for the typescript generator, which applies every option', () => {
+    const { findings } = collectFindings(() =>
       validateGenerators(
         ['typescript'],
         { runtime: 'inline', argsStyle: 'grouped' },
@@ -108,8 +108,8 @@ describe('validateGenerators', () => {
     expect(findings).toEqual([]);
   });
 
-  it('reports `goPackage` when the go generator is not selected', async () => {
-    const { findings } = await collectFindings(() =>
+  it('reports `goPackage` when the go generator is not selected', () => {
+    const { findings } = collectFindings(() =>
       validateGenerators(['python'], { goPackage: 'mypkg' })
     );
 
@@ -124,18 +124,16 @@ describe('validateGenerators', () => {
     `);
   });
 
-  it('reports nothing for `goPackage` when the go generator is one of the selected', async () => {
-    const { findings } = await collectFindings(() =>
+  it('reports nothing for `goPackage` when the go generator is one of the selected', () => {
+    const { findings } = collectFindings(() =>
       validateGenerators(['typescript', 'go'], { goPackage: 'mypkg' })
     );
 
     expect(findings).toEqual([]);
   });
 
-  it('reports `telemetry` when no selected generator writes a telemetry module', async () => {
-    const { findings } = await collectFindings(() =>
-      validateGenerators(['java'], { telemetry: 'on' })
-    );
+  it('reports `telemetry` when no selected generator writes a telemetry module', () => {
+    const { findings } = collectFindings(() => validateGenerators(['java'], { telemetry: 'on' }));
 
     expect(findings).toMatchInlineSnapshot(`
       [
@@ -150,10 +148,8 @@ describe('validateGenerators', () => {
 
   it.each(['typescript', 'go', 'python', 'php'] as const)(
     'reports nothing for `telemetry` with the %s generator',
-    async (name) => {
-      const { findings } = await collectFindings(() =>
-        validateGenerators([name], { telemetry: 'on' })
-      );
+    (name) => {
+      const { findings } = collectFindings(() => validateGenerators([name], { telemetry: 'on' }));
 
       expect(findings).toEqual([]);
     }

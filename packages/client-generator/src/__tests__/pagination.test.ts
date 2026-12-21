@@ -297,9 +297,9 @@ describe('resolveOperationPagination — sources and precedence', () => {
       ).toEqual({});
     });
 
-    it('an explicit rule applies without a documented Link header (specs under-document)', async () => {
+    it('an explicit rule applies without a documented Link header (specs under-document)', () => {
       const op = listOrders();
-      const { result, findings } = await collectFindings(() =>
+      const { result, findings } = collectFindings(() =>
         resolveOperationPagination(op, modelWith([op]), {
           operations: { listOrders: LINK_RULE },
         })
