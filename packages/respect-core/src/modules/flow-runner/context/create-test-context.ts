@@ -138,7 +138,10 @@ export function collectSecretValues(
   if (inputValue === undefined) return;
 
   if (schema.format === 'password' && inputValue) {
-    ctx.secretsSet.add(String(inputValue));
+    // A repeated form field holds its values in an array.
+    for (const value of Array.isArray(inputValue) ? inputValue : [inputValue]) {
+      ctx.secretsSet.add(String(value));
+    }
   }
 
   if (schema.properties) {

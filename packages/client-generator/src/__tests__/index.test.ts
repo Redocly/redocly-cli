@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { outdent } from 'outdent';
 
-import { collectFindings, collectGeneratedFiles } from '../generate.js';
+import { collectGeneratedFiles } from '../generate.js';
 import { generateClient } from '../index.js';
 import type { ApiModel } from '../intermediate-representation/index.js';
 
@@ -48,7 +48,7 @@ const PING = makeDocumentFromString(
 
 describe('collectGeneratedFiles', () => {
   it('returns the files of the selected generator', () => {
-    const files = collectGeneratedFiles(model(), {
+    const { files } = collectGeneratedFiles(model(), {
       outputFileName: 'api.ts',
       outputMode: 'single',
       emit: {},
@@ -94,7 +94,7 @@ describe('collectGeneratedFiles', () => {
         emit: {},
         generators: ['nested'],
         registry,
-      })[0].path
+      }).files[0].path
     ).toBe('fixtures/data.json');
   });
 
@@ -114,7 +114,7 @@ describe('collectGeneratedFiles', () => {
   });
 
   it('supports outputMode: split with no schemas (only the entry file)', () => {
-    const files = collectGeneratedFiles(model(), {
+    const { files } = collectGeneratedFiles(model(), {
       outputFileName: 'api.ts',
       outputMode: 'split',
       emit: {},
@@ -125,20 +125,18 @@ describe('collectGeneratedFiles', () => {
     expect(files[0].content).toContain('// ─── Embedded runtime');
   });
 
-  it('reports its findings to `collectFindings`', async () => {
+  it('returns the warnings of the run with the files', () => {
     const registry = new Map([['silent', { run: () => [] }]]);
 
-    const { result, findings } = await collectFindings(() =>
-      collectGeneratedFiles(model(), {
-        outputFileName: 'api.ts',
-        outputMode: 'single',
-        emit: { docs: true },
-        generators: ['silent'],
-        registry,
-      })
-    );
+    const { files, findings } = collectGeneratedFiles(model(), {
+      outputFileName: 'api.ts',
+      outputMode: 'single',
+      emit: { docs: true },
+      generators: ['silent'],
+      registry,
+    });
 
-    expect(result).toEqual([]);
+    expect(files).toEqual([]);
     expect(findings).toMatchInlineSnapshot(`
       [
         {

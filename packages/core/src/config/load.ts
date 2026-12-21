@@ -14,9 +14,7 @@ import { findNameInOtherLetterCase } from '../utils/path-casing.js';
 import { resolveConfig } from './config-resolvers.js';
 import { Config } from './config.js';
 import { CONFIG_FILE_NAME, IGNORE_FILE } from './constants.js';
-import type { RawUniversalConfig, IgnoreConfig, Plugin } from './types.js';
-
-type IgnoreFileContent = Record<string, Record<string, string[]>>;
+import type { RawUniversalConfig, IgnoreConfig, IgnoreFileContent, Plugin } from './types.js';
 
 // A file in another letter case is found only on some operating systems, so it is not used on any of them.
 function warnAboutNameInOtherLetterCase(filePath: string): boolean {
@@ -96,7 +94,7 @@ export async function loadConfig(
     throw rawConfigDocument;
   }
 
-  const { resolvedConfig, resolvedRefMap, plugins } = await resolveConfig({
+  const { resolvedConfig, resolvedRefMap, plugins, filesWithRewrittenPaths } = await resolveConfig({
     rawConfigDocument: rawConfigDocument ? cloneConfigDocument(rawConfigDocument) : undefined,
     customExtends,
     configPath,
@@ -111,6 +109,7 @@ export async function loadConfig(
     configPath,
     document: rawConfigDocument,
     resolvedRefMap: resolvedRefMap,
+    filesWithRewrittenPaths,
     plugins,
     ignore,
   });
@@ -148,7 +147,7 @@ export async function createConfig(
     rawConfigDocument.parsed = config;
   }
 
-  const { resolvedConfig, resolvedRefMap, plugins } = await resolveConfig({
+  const { resolvedConfig, resolvedRefMap, plugins, filesWithRewrittenPaths } = await resolveConfig({
     rawConfigDocument: cloneConfigDocument(rawConfigDocument),
     configPath,
     externalRefResolver,
@@ -159,6 +158,7 @@ export async function createConfig(
     configPath,
     document: rawConfigDocument,
     resolvedRefMap,
+    filesWithRewrittenPaths,
     plugins,
     ignore,
   });

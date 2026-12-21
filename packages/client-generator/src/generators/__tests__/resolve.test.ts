@@ -106,10 +106,8 @@ describe('resolveGenerators', () => {
 
   it('a custom generator may take over a built-in name (ejected generators shadow their origin)', async () => {
     const custom: CustomGenerator = { name: 'python', run: noopRun, sample: () => undefined };
-    const {
-      result: { selected, registry },
-      findings,
-    } = await collectFindings(() => resolveGenerators(['python'], [custom]));
+    const { result, findings } = collectFindings(() => resolveGenerators(['python'], [custom]));
+    const { selected, registry } = await result;
     expect(selected).toEqual(['python']);
     expect(registry.get('python')?.run).toBe(noopRun);
     expect(typeof registry.get('python')?.sample).toBe('function');

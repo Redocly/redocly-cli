@@ -137,7 +137,7 @@ type GenerateClientResult = {
 
 ### `collectGeneratedFiles`
 
-Runs the configured generators against a built model and returns the files.
+Runs the configured generators against a built model and returns the files with the warnings of the run.
 Imported from `@redocly/client-generator/generate` — the generation-time entry; the package root stays a small authoring surface:
 
 ```ts
@@ -150,16 +150,10 @@ function collectGeneratedFiles(
     generators: string[];
     registry?: Map<string, GeneratorDescriptor>; // defaults to the built-ins
   }
-): GeneratedFile[];
-```
-
-`generateClient` returns the warnings of its run in `findings`.
-To get the warnings of a direct `collectGeneratedFiles` call, run the call inside `collectFindings` from the same entry:
-
-```ts
-const { result: files, findings } = await collectFindings(() =>
-  collectGeneratedFiles(model, options)
-);
+): {
+  files: GeneratedFile[];
+  findings: Array<{ kind: string; message: string; operations: string[] }>;
+};
 ```
 
 ### `defineGenerator`

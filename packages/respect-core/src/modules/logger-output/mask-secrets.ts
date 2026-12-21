@@ -34,6 +34,12 @@ function collectSecretPatterns(secretsSet: Set<string>): string[] {
     // URLSearchParams serializes to `secret=value`; drop the key to keep
     // the form-urlencoded variant (spaces become `+`, unlike encodeURIComponent).
     patterns.add(new URLSearchParams([['secret', secret]]).toString().slice('secret='.length));
+    // A form-urlencoded body sends a nested object as JSON, so the secret is JSON-escaped first.
+    patterns.add(
+      new URLSearchParams([['secret', JSON.stringify(secret).slice(1, -1)]])
+        .toString()
+        .slice('secret='.length)
+    );
   }
   // Longest first: a short secret nested in a longer one would otherwise mask
   // only the prefix and leave the rest of the longer secret visible.

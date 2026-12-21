@@ -16,8 +16,8 @@ import { readFile } from 'node:fs/promises';
 import { basename, dirname, resolve as resolvePath } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { assertWithinDir } from '../../utils/assert-within-dir.js';
 import type { CommandArgs } from '../../wrapper.js';
-import { assertWithinDir } from '../split/utils/assert-within-dir.js';
 import { loadDescription } from './description.js';
 import type { ClientTarget, GenerateClientCommandArgv, GeneratedClient } from './types.js';
 
@@ -64,11 +64,6 @@ export async function generateApiClient(
       files: files.map((file) => {
         const path = resolvePath(outputFolder, file.path);
         // A custom generator names its files, and a name can lead out of the folder of the client.
-        if (path === outputFolder) {
-          throw new HandledError(
-            `Refusing to write "${file.path}": path must name a file inside the output directory.`
-          );
-        }
         assertWithinDir(outputFolder, path, file.path);
         return { ...file, path };
       }),

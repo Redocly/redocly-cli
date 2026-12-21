@@ -1,5 +1,8 @@
 ---
 slug: /docs/cli/rules/oas/no-unresolved-refs
+seo:
+  title: no-unresolved-refs (CLI v2)
+  description: Verify that all $ref references and discriminator mappings resolve in OpenAPI, AsyncAPI, Arazzo, and Overlay descriptions with no-unresolved-refs.
 ---
 
 # no-unresolved-refs

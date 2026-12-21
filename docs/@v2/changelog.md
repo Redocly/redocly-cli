@@ -10,6 +10,80 @@ seo:
 
 <!-- do-not-remove -->
 
+## 2.97.0 (2026-12-18)
+
+### Minor Changes
+
+- Relative file paths in a config file included with `$ref` are now resolved from that file instead of from the root `redocly.yaml`.
+
+  **Warning:** If a config file included with `$ref` is in another folder than the root `redocly.yaml`, rewrite its paths relative to that file.
+
+### Patch Changes
+
+- Fixed an issue where the `push` and `push-status` commands displayed a JSON parse error instead of the HTTP status when Reunite answered with an error page that is not JSON, such as a `502 Bad Gateway` page.
+- Updated @redocly/openapi-core to v2.97.0.
+- Updated @redocly/platform-integration to v2.97.0.
+
+## 2.96.0 (2026-12-18)
+
+### Minor Changes
+
+- Added support for gRPC descriptions (`.proto` files) to the `build-docs` command.
+  Without `--title`, the title of a gRPC or GraphQL page now comes from `info.title` in the `grpc` or `graphql` options.
+- Added checks to the `spec-no-invalid-parameter-combinations` rule for header names that aren't valid HTTP field names and for `allowReserved` where it has no effect.
+
+### Patch Changes
+
+- Fixed an issue where the `drift` and `proxy` commands didn't check a request or response body against its schema when the OpenAPI description declared the media type with a parameter, such as `application/json; charset=utf-8`.
+  For these media types, `drift --coverage` also didn't count the schema properties of the body as covered.
+- Fixed an issue where a GraphQL schema was read as YAML when its URL had a query, for example `schema.graphql?ref=main`.
+- Fixed an issue where Respect displayed password values in the messages of failed checks, such as the part of the response body that a failed schema check quotes.
+- Fixed an issue where Respect failed the content-type check when the OpenAPI description declared a media type with a parameter, such as `application/json; charset=utf-8`.
+  For these media types, Respect also skipped the schema check, didn't mask password fields, and left the schema properties out of `--coverage`.
+- Fixed an issue where `bundle` kept the URI of a security scheme in a security requirement of an OpenAPI 3.2 description unchanged, so the URI did not point to the scheme in the bundled file, and `--remove-unused-components` removed the scheme.
+  `bundle` replaces the URI with the name of the bundled security scheme.
+- Fixed an issue where the `security-defined`, `security-scopes-defined`, and `no-unused-components` rules did not resolve a security requirement that names a security scheme by its URI in OpenAPI 3.2 descriptions.
+  The `security-defined` rule reports a URI that does not resolve, `security-scopes-defined` checks the scopes of the scheme that the URI points to, and `no-unused-components` treats that scheme as used.
+- Updated @redocly/client-generator to v0.12.8.
+- Updated @redocly/openapi-core to v2.96.0.
+- Updated @redocly/platform-integration to v2.96.0.
+- Updated @redocly/respect-core to v2.96.0.
+- Fixed an issue where the `zod` module of the `generate-client` command did not pass `tsc` for long chains of references or large cycles.
+  Each reference now has the type of the TypeScript client, so the `zod` generator also selects the `typescript` generator and writes the client.
+  With `--date-type Date`, `z.infer` gives `Date` for a date in a referenced schema, while the schema parses the string.
+- Changed the `zod` generator of the `generate-client` command.
+  A schema that refers only to itself in a property keeps its full type, so `z.infer` matches the generated client type.
+
+## 2.95.1 (2026-12-17)
+
+### Patch Changes
+
+- Fixed an issue where the `preview` command of the standalone binary failed to start.
+- Fixed an issue where Respect lost values in `application/x-www-form-urlencoded` request bodies.
+  All values of a repeated name in a string payload are sent, an array field is sent once per item instead of comma-joined, and a nested object is sent as JSON instead of `[object Object]`.
+- Fixed an issue where Respect sent a JSON request body as `[object Object]` when the request content type had a parameter, such as `application/json; charset=utf-8`.
+  With such content types, Respect also sent `multipart/form-data` files as text, split `application/x-www-form-urlencoded` input values at `&`, and didn't mask passwords in the `--verbose` output.
+- Updated @redocly/client-generator to v0.12.7.
+- Updated @redocly/openapi-core to v2.95.1.
+- Updated @redocly/platform-integration to v2.95.1.
+- Updated @redocly/respect-core to v2.95.1.
+- Improved the `zod` generator of the `generate-client` command to report only the failing fields of the matching member when a discriminated union fails validation.
+
+## 2.95.0 (2026-12-17)
+
+### Minor Changes
+
+- Updated Redocly CLI to treat `$ref` file paths as case-sensitive on every operating system, as Linux does.
+  The same applies to the paths in `extends`, in `externalValue`, and in the `url` of an Arazzo source description.
+
+  **Warning:** A path whose letter case differs from the name on disk no longer resolves on macOS and Windows, and the message displays the name to use.
+  A configuration file named in another letter case, such as `Redocly.yaml`, is ignored with a warning.
+  Check the letter case of these paths, and name the configuration file `redocly.yaml`.
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.95.0.
+
 ## 2.94.1 (2026-12-17)
 
 ### Patch Changes

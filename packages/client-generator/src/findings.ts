@@ -10,15 +10,15 @@ const runFindings = new AsyncLocalStorage<GenerateClientFinding[]>();
 
 /**
  * Runs `run` and returns its result together with every finding reported during it.
- * `generateClient` returns its own findings. A direct call of `collectGeneratedFiles`
- * reports them only inside `run`.
+ * When `run` returns a promise, the findings are complete after the promise settles.
  */
-export async function collectFindings<Result>(
-  run: () => Result | Promise<Result>
-): Promise<{ result: Result; findings: GenerateClientFinding[] }> {
+export function collectFindings<Result>(run: () => Result): {
+  result: Result;
+  findings: GenerateClientFinding[];
+} {
   const findings: GenerateClientFinding[] = [];
 
-  const result = await runFindings.run(findings, run);
+  const result = runFindings.run(findings, run);
 
   return { result, findings };
 }

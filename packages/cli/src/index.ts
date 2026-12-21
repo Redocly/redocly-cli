@@ -810,6 +810,66 @@ cli
           commandWrapper(handleProjectClone)(argv);
         }
       )
+      .command(
+        'publish [path]',
+        false,
+        (yargs) =>
+          yargs
+            .positional('path', {
+              description:
+                'Docs folder, API description file or API alias to publish. Defaults to the current folder.',
+              type: 'string',
+            })
+            .options({
+              prod: {
+                description: 'Publish to production.',
+                type: 'boolean',
+              },
+              project: {
+                description: 'Project to publish to, as `<organization>/<project>`.',
+                type: 'string',
+              },
+              wait: {
+                description: 'Wait until the site is live or the build fails.',
+                type: 'boolean',
+              },
+              format: {
+                description: 'Use a specific output format.',
+                choices: ['stylish', 'json'] as const,
+                default: 'stylish' as const,
+              },
+            }),
+        async (argv) => {
+          const { handleProjectPublish } = await import('./commands/project/publish.js');
+          commandWrapper(handleProjectPublish)(argv);
+        }
+      )
+      .command(
+        'status [path]',
+        false,
+        (yargs) =>
+          yargs
+            .positional('path', {
+              description:
+                'Docs folder, API description file or API alias. Defaults to the current folder.',
+              type: 'string',
+            })
+            .options({
+              project: {
+                description: 'Project, as `<organization>/<project>`.',
+                type: 'string',
+              },
+              format: {
+                description: 'Use a specific output format.',
+                choices: ['stylish', 'json'] as const,
+                default: 'stylish' as const,
+              },
+            }),
+        async (argv) => {
+          const { handleProjectStatus } = await import('./commands/project/status.js');
+          commandWrapper(handleProjectStatus)(argv);
+        }
+      )
       .command('pr', 'Work with the pull requests of a cloned project.', (yargs) =>
         yargs
           .command(
@@ -978,6 +1038,9 @@ cli
           },
           graphql: {
             describe: 'Redoc configuration. Use dot notation, e.g. graphql.showBuiltInScalars',
+          },
+          grpc: {
+            describe: 'Redoc configuration. Use dot notation, e.g. grpc.importPaths',
           },
           inlineBundle: {
             describe:

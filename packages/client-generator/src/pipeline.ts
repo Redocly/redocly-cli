@@ -239,9 +239,9 @@ export async function generateClient(
     return { files: [], problems, findings: [], operations: [] };
   }
 
-  const { result: generated, findings } = await collectFindings(() => generate(document, options));
+  const { result, findings } = collectFindings(() => generate(document, options));
 
-  return { ...generated, problems, findings };
+  return { ...(await result), problems, findings };
 }
 
 async function generate(

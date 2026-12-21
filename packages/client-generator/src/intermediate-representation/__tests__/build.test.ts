@@ -11,10 +11,10 @@ import type { ApiModel } from '../model.js';
 async function build(
   description: string
 ): Promise<{ model: ApiModel; findings: GenerateClientFinding[] }> {
-  const { result: model, findings } = await collectFindings(() =>
+  const { result, findings } = collectFindings(() =>
     buildApiModel(makeDocumentFromString(description, 'cafe.yaml'))
   );
-  return { model, findings };
+  return { model: await result, findings };
 }
 
 describe('buildApiModel: info and servers', () => {

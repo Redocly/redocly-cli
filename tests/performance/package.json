@@ -14,11 +14,8 @@
     "test": "npm run test:bundle && npm run test:lint && npm run test:check-config"
   },
   "_historicalVersions": {
-    "cli-2.58.1": "npm:@redocly/cli@2.58.1",
-    "cli-2.66.0": "npm:@redocly/cli@2.66.0",
-    "cli-2.70.0": "npm:@redocly/cli@2.70.0",
-    "cli-2.74.0": "npm:@redocly/cli@2.74.0",
     "cli-2.80.0": "npm:@redocly/cli@2.80.0",
+    "cli-2.84.0": "npm:@redocly/cli@2.84.0",
     "cli-latest": "npm:@redocly/cli@latest",
     "cli-next": "file:../../redocly-cli.tgz"
   },

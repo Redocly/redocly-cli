@@ -1,0 +1,3 @@
+apis:
+  orders:
+    $ref: ./apis/orders/config.yaml
