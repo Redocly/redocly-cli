@@ -19,7 +19,7 @@ describe('build-docs', () => {
     it('returns options given as an object as they are', async () => {
       const options = { hideDownloadButtons: true };
 
-      expect(getRedocOptions(options, await createConfig({}), 'openapi')).toBe(options);
+      expect(getRedocOptions(options, await createConfig({}), 'openapi').options).toBe(options);
     });
 
     it('reads options from a JSON file', async () => {
@@ -28,7 +28,7 @@ describe('build-docs', () => {
       vi.mocked(fs.lstatSync).mockReturnValueOnce({ isFile: () => true } as fs.Stats);
       vi.mocked(fs.readFileSync).mockReturnValueOnce('{"hideDownloadButtons":true}');
 
-      expect(getRedocOptions('options.json', redoclyConfig, 'openapi')).toEqual({
+      expect(getRedocOptions('options.json', redoclyConfig, 'openapi').options).toEqual({
         hideDownloadButtons: true,
       });
       expect(fs.readFileSync).toHaveBeenCalledWith('options.json', 'utf-8');
@@ -36,7 +36,7 @@ describe('build-docs', () => {
 
     it('parses options given as a JSON string', async () => {
       expect(
-        getRedocOptions('{"hideDownloadButtons":true}', await createConfig({}), 'openapi')
+        getRedocOptions('{"hideDownloadButtons":true}', await createConfig({}), 'openapi').options
       ).toEqual({ hideDownloadButtons: true });
     });
 
@@ -46,14 +46,14 @@ describe('build-docs', () => {
         { configPath: 'redocly.yaml' }
       );
 
-      expect(getRedocOptions(undefined, redoclyConfig, 'asyncapi')).toEqual({
+      expect(getRedocOptions(undefined, redoclyConfig, 'asyncapi').options).toEqual({
         jsonSamplesDepth: 4,
       });
-      expect(getRedocOptions(undefined, redoclyConfig, 'graphql')).toEqual({});
+      expect(getRedocOptions(undefined, redoclyConfig, 'graphql').options).toEqual({});
     });
 
     it('returns no options without a configuration file', async () => {
-      expect(getRedocOptions(undefined, await createConfig({}), 'openapi')).toEqual({});
+      expect(getRedocOptions(undefined, await createConfig({}), 'openapi').options).toEqual({});
     });
 
     it('rejects a JSON value that is not an object', async () => {

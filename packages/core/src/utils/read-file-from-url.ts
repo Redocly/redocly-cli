@@ -17,7 +17,9 @@ export async function readFileFromUrl(url: string, config: HttpResolveConfig) {
   });
 
   if (!req.ok) {
-    throw new Error(`Failed to load ${url}: ${req.status} ${req.statusText}`);
+    throw Object.assign(new Error(`Failed to load ${url}: ${req.status} ${req.statusText}`), {
+      status: req.status,
+    });
   }
 
   return { body: await req.text(), mimeType: req.headers.get('content-type') };

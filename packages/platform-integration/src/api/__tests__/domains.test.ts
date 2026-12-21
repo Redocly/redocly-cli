@@ -56,6 +56,15 @@ describe('domains', () => {
       expect(getPlatformUrl(config)).toBe('https://app.cloud.eu.redocly.com');
     });
 
+    it('should use fromProjectUrl from the scorecardClassic config when no residency provided', async () => {
+      const config = await createConfig({
+        scorecardClassic: {
+          fromProjectUrl: 'https://app.cloud.eu.redocly.com/org/test/project/test',
+        },
+      });
+      expect(getPlatformUrl(config)).toBe('https://app.cloud.eu.redocly.com');
+    });
+
     it('should prioritize second parameter over config residency and fromProjectUrl', async () => {
       const config = await createConfig({
         residency: 'us',

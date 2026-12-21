@@ -5,6 +5,7 @@ import {
   type BaseResolver,
 } from '@redocly/openapi-core';
 
+import { calculateCoverage } from './modules/api-coverage/calculate-coverage.js';
 import { runTestFile } from './modules/flow-runner/index.js';
 import { displayErrors, displaySummary, calculateTotals } from './modules/logger-output/index.js';
 import { type ExecutedStepsCount, type RunFileResult, type RunOptions } from './types.js';
@@ -30,6 +31,8 @@ export type RespectOptions = {
   externalRefResolver?: BaseResolver;
   skipLint?: boolean;
   noSecretsMasking?: boolean;
+  coverage?: boolean;
+  allowAdditionalProperties?: boolean;
 };
 
 export async function run(options: RespectOptions): Promise<RunFileResult[]> {
@@ -42,15 +45,6 @@ export async function run(options: RespectOptions): Promise<RunFileResult[]> {
   const runAllFilesResult = [];
 
   for (const path of files) {
-    // The runner mutates the parsed Arazzo document in place (adds `workflow.time`
-    // and `step.checks`). When `externalRefResolver` is shared across files, its
-    // cache would return those mutated documents to the lint pass of subsequent
-    // files (e.g. ones previously executed via `$sourceDescriptions.*` workflow
-    // references), producing false "property is not expected here" struct errors.
-    // Clear the cache between files so each file starts from freshly parsed
-    // documents while preserving the resolver's transport config (proxy, mTLS, etc).
-    options.externalRefResolver?.cache.clear();
-
     const result = await runFile({
       options: { ...options, file: path, executionDeadline },
       startedAt: performance.now(),
@@ -85,7 +79,7 @@ async function runFile({
   const hasGlobalTimeoutError = executedWorkflows.some((workflow) => workflow.globalTimeoutError);
 
   if (totals.steps.failed > 0 || totals.steps.warnings > 0 || totals.steps.skipped > 0) {
-    displayErrors(executedWorkflows, options.logger);
+    displayErrors(executedWorkflows, options.logger, ctx);
   }
 
   displaySummary({ startedAt, workflows: executedWorkflows, options });
@@ -101,5 +95,6 @@ async function runFile({
     totalRequests: totals.totalRequests,
     globalTimeoutError: hasGlobalTimeoutError,
     ...(ctx.noSecretsMasking && { secretValues: Array.from(ctx.secretsSet) || [] }),
+    ...(options.coverage && { coverage: calculateCoverage([{ ctx, executedWorkflows }]) }),
   };
 }

@@ -290,6 +290,55 @@ describe('Arazzo 1.1 lint', () => {
     expect(messages).toContain(`Property \`action\` is not expected here.`);
   });
 
+  it('reports a $self with a fragment identifier', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.1.0'
+        $self: https://cafe.cloud.redocly.com/workflows/cafe.arazzo.yaml#/workflows/place-order
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                successCriteria:
+                  - condition: $statusCode == 201
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/$self",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The \`$self\` field must not contain a fragment identifier (the part that starts with \`#\`).",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
   it('applies plugin typeExtension to arazzo1_1 documents without crashing', async () => {
     const document = parseYamlToDocument(
       outdent`
@@ -369,6 +418,54 @@ describe('Arazzo 1.1 lint', () => {
     expect(messages).toContain(
       '`version` can be one of the following only: "rfc9535", "draft-goessner-dispatch-jsonpath-00".'
     );
+  });
+
+  it('reports a channelPath step without an action', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.1.0'
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: account-events
+            type: asyncapi
+            url: asyncapi3.yaml
+        workflows:
+          - workflowId: await-signup
+            steps:
+              - stepId: await-signup-event
+                channelPath: $sourceDescriptions.account-events#/channels/userSignedup
+              - stepId: send-welcome-event
+                operationId: $sourceDescriptions.account-events.sendWelcome
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/0",
+              "reportOnKey": true,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The field \`action\` must be present on this level.",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
   });
 
   it('reports an unknown Expression Type Object type instead of assuming xpath', async () => {
@@ -487,6 +584,90 @@ describe('Arazzo 1.1 lint', () => {
     const messages = results.map((r) => r.message);
     expect(messages).toContain('The field `context` must be present on this level.');
     expect(messages).toContain('The field `type` must be present on this level.');
+  });
+
+  it('reports an invalid Selector Object used as a step or an action parameter value', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.1.0'
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                parameters:
+                  - name: limit
+                    in: query
+                    value:
+                      context: $response.body
+                      selector: $.limit
+                      type: css
+                  - name: filter
+                    in: query
+                    value:
+                      selector: '#main'
+                      attribute: href
+                successCriteria:
+                  - condition: $statusCode == 200
+                onSuccess:
+                  - name: place-order
+                    type: goto
+                    workflowId: place-order
+                    parameters:
+                      - name: limit
+                        value:
+                          context: $response.body
+                          selector: $.limit
+                          type: css
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { struct: 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/0/parameters/0/value/type",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "\`type\` can be one of the following only: "jsonpath", "xpath", "jsonpointer".",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "from": undefined,
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/0/onSuccess/0/parameters/0/value/type",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "\`type\` can be one of the following only: "jsonpath", "xpath", "jsonpointer".",
+          "ruleId": "struct",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
   });
 
   it('accepts a constant object as a requestBody replacement value', async () => {

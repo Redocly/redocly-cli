@@ -5,6 +5,7 @@ import {
   logger,
   getMajorSpecVersion,
   isGraphqlRef,
+  isProtoRef,
   type Config,
   type CollectSpecData,
   type Exact,
@@ -24,7 +25,7 @@ import {
   ejectGeneratorTelemetry,
   generateClientTelemetry,
 } from './utils/client-generator-telemetry.js';
-import type { ExitCode } from './utils/miscellaneous.js';
+import { printUnexpectedError, type ExitCode } from './utils/miscellaneous.js';
 import { version } from './utils/package.js';
 import {
   collectCriterionObjectTypes,
@@ -65,6 +66,11 @@ export function commandWrapper<T extends CommandArgv>(
 
       if (source?.absoluteRef && isGraphqlRef(source.absoluteRef)) {
         specVersion = 'graphql';
+        return;
+      }
+
+      if (source?.absoluteRef && isProtoRef(source.absoluteRef)) {
+        specVersion = 'grpc';
         return;
       }
 
@@ -121,8 +127,9 @@ export function commandWrapper<T extends CommandArgv>(
     };
 
     try {
-      if (argv.config && !doesYamlFileExist(argv.config)) {
-        throw new HandledError('Please provide a valid path to the configuration file.');
+      // yargs gives an object for `--config.key value` and an array for a repeated `--config`.
+      if (argv.config && (typeof argv.config !== 'string' || !doesYamlFileExist(argv.config))) {
+        throw new HandledError('Provide a valid path to the configuration file.');
       }
       config = await loadAndCheckConfig(argv as Exact<T>, version, options.plugins);
       code = 1;
@@ -136,11 +143,7 @@ export function commandWrapper<T extends CommandArgv>(
       } else if (err instanceof HandledError) {
         logger.error(err.message + '\n\n');
       } else {
-        logger.error(
-          'An unexpected error occurred. This is likely a bug that should be reported.\n'
-        );
-        logger.error(err instanceof Error ? err.stack || err.message : String(err));
-        logger.error('\n');
+        printUnexpectedError(err);
       }
     } finally {
       if (isTelemetryEnabled(config)) {
@@ -166,6 +169,7 @@ export function commandWrapper<T extends CommandArgv>(
         });
       }
       process.once('beforeExit', () => {
+        // oxlint-disable-next-line oxlint-redocly-plugin/no-process-exit -- the exit code of a command is set here
         process.exit(code);
       });
     }

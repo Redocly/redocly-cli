@@ -1,7 +1,7 @@
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { getCommandOutput, getParams, cleanupOutput } from '../helpers.js';
+import { getCommandOutput, getParams, cleanupOutput, runCommandResult } from '../helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const indexEntryPoint = join(process.cwd(), 'packages/cli/lib/index.js');
@@ -12,6 +12,7 @@ describe('join', () => {
   describe('without options', () => {
     const testDirNames = [
       'fails-if-no-info-section',
+      'fails-if-invalid-yaml',
       'fails-if-tags-duplication',
       'reference-in-description',
       'two-files-with-no-errors',
@@ -41,6 +42,13 @@ describe('join', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('prints the problems to stderr', async () => {
+    const testPath = join(__dirname, 'prints-problems-to-stderr');
+    const args = getParams(indexEntryPoint, ['join', ...entrypoints]);
+    const { stderr } = runCommandResult('node', args, { testPath });
+    await expect(cleanupOutput(stderr)).toMatchFileSnapshot(join(testPath, 'stderr.txt'));
+  });
+
   describe('with options', () => {
     const options: { name: string; value: string | boolean }[] = [
       { name: 'prefix-tags-with-info-prop', value: 'title' },
@@ -57,6 +65,20 @@ describe('join', () => {
       await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
     });
   });
+
+  test.each(['prefix-components-with-prefixed-names', 'fails-if-prefixed-component-conflicts'])(
+    'prefix-components-with-info-prop: %s',
+    async (dir) => {
+      const testPath = join(__dirname, dir);
+      const args = getParams(indexEntryPoint, [
+        'join',
+        ...entrypoints,
+        '--prefix-components-with-info-prop=x-prefix',
+      ]);
+      const result = getCommandOutput(args, { testPath });
+      await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+    }
+  );
 
   describe('with metadata', () => {
     test('with metadata', async () => {

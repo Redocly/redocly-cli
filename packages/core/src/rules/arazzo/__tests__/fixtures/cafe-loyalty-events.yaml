@@ -1,0 +1,9 @@
+asyncapi: 3.0.0
+info:
+  title: Redocly Cafe Loyalty
+  version: 1.0.0
+channels:
+  pointsEarned:
+    address: cafe/loyalty/points/earned/
+operations:
+  $ref: cafe-loyalty-operations.yaml

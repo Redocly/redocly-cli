@@ -1,6 +1,6 @@
 import { logger } from '@redocly/openapi-core';
 
-import type { ApiModel, SchemaModel } from '../../../intermediate-representation/model.js';
+import type { ApiModel, SchemaModel } from '../../../intermediate-representation/index.js';
 import { JAVA_CAFE } from '../../__tests__/fixtures/cafe-models.js';
 import { generatorInput } from '../../__tests__/fixtures/generator-input.js';
 import { javaDocs, javaGenerator as javaGeneratorEntry, javaSample, javaType } from '../index.js';
@@ -90,6 +90,11 @@ describe('javaType', () => {
       'an inline enum keeps its wire type',
       { kind: 'enum', values: ['a'], scalar: 'string' },
       'String',
+    ],
+    [
+      'an inline integer enum keeps its wire type',
+      { kind: 'enum', values: [1, 2, 3], scalar: 'integer' },
+      'Long',
     ],
     ['a number literal', { kind: 'literal', value: 1 }, 'Double'],
     ['a boolean literal', { kind: 'literal', value: true }, 'Boolean'],

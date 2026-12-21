@@ -1,0 +1,9 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /menu:
+    get:
+      summary: List menu items
+     operationId: listMenuItems

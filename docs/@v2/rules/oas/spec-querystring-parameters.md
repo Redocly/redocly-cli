@@ -23,6 +23,9 @@ This rule ensures that:
   Parameters with `in: querystring` may be defined only once per path/operation parameter set.
 - No mixing `querystring` with `query`.
   Parameters with `in: query` cannot be used together with `in: querystring` in the same operation/path parameter set.
+- A `querystring` parameter uses the `content` field.
+- A `querystring` parameter does not have the `schema`, `style`, `explode`, or `allowReserved` field.
+  These fields describe a parameter with a schema, and the specification does not allow them with `in: querystring`.
 
 ## Configuration
 
@@ -97,6 +100,24 @@ paths:
                 properties:
                   limit: { type: integer }
                   offset: { type: integer }
+```
+
+Example of **incorrect** use (`schema` and `style` instead of `content`):
+
+```yaml
+paths:
+  /events:
+    get:
+      summary: List events
+      parameters:
+        - name: criteria
+          in: querystring
+          style: form
+          schema:
+            type: object
+            properties:
+              startDate: { type: string, format: date }
+              status: { type: string }
 ```
 
 Example of **correct** use (single `querystring` parameter, no `query`):

@@ -17,7 +17,7 @@ import {
 } from '@redocly/openapi-core';
 import { relative, resolve } from 'node:path';
 
-import { getFallbackApisOrExit } from '../utils/miscellaneous.js';
+import { getFallbackApisOrExit, handleError } from '../utils/miscellaneous.js';
 import type { CommandArgs } from '../wrapper.js';
 
 export type InspectNodeTypesArgv = {
@@ -44,7 +44,12 @@ export async function handleInspectNodeTypes({
 }: CommandArgs<InspectNodeTypesArgv>) {
   const [{ path }] = await getFallbackApisOrExit([argv.api], config);
   const externalRefResolver = new BaseResolver(config.resolve);
-  const document = (await externalRefResolver.resolveDocument(null, path, true)) as Document;
+  let document: Document;
+  try {
+    document = (await externalRefResolver.resolveDocument(null, path, true)) as Document;
+  } catch (error) {
+    handleError(error, path);
+  }
   collectSpecData?.(document);
 
   const specVersion = detectSpec(document.parsed);

@@ -1,6 +1,6 @@
 ---
 name: pr
-description: Open a draft pull request in the Redocly CLI repository from a branch without a PR, or a new branch from main — commit the staged files, or the files of the change when nothing is staged, check the changeset, and fill the PR template without removing any of its sections. Use whenever the user asks to open, create, or prepare a PR or draft PR, push work for review, or ship a change, even if they do not say "draft".
+description: Open a draft pull request in the Redocly CLI repository from a branch without a PR, or a new branch from main, or update an open one — commit the staged files, or the files of the change when nothing is staged, check the changeset, and fill the PR template without removing any of its sections. Use whenever the user asks to open, create, prepare, or update a PR or draft PR, push work for review, or ship a change, even if they do not say "draft".
 ---
 
 # Open a draft pull request
@@ -67,7 +67,7 @@ When the change needs a changeset and none exists, write one.
 It is a file of the change: when the user staged the files, ask them to stage it too, and otherwise step 5 stages it.
 
 1. Read the package names in `.changeset/config.json`, and read the top of the package `CHANGELOG.md` to match its wording.
-2. Write `.changeset/<three-random-words>.md`:
+2. Run `npx changeset --empty`, and fill in the file that it creates:
 
    ```md
    ---
@@ -79,10 +79,8 @@ It is a file of the change: when the user staged the files, ask them to stage it
 
 - List only the packages whose behavior changed for users.
   If the code is in another package, such as `@redocly/openapi-core`, but it changes CLI behavior, list `@redocly/cli` too.
-- Write one sentence in the past tense from the user's point of view: "Added …", "Fixed … so that …".
-  Add a short **Note** only when the user has to change something to keep an existing flow working, and say what.
-  A Note that repeats the sentence, such as "lint now reports …" after "Added the … rule", is noise.
-- Changes to docs, tests, CI, or AI instructions need no changeset.
+- Write it by the Changesets section of [`workflow.md`](../../rules/workflow.md), which also says when to edit a pending changeset instead.
+- A refactor and changes to docs, tests, CI, or AI instructions need no changeset.
   The PR then gets the `no changeset needed` label (step 7).
 
 ## 5. Commit
@@ -92,10 +90,7 @@ It is a file of the change: when the user staged the files, ask them to stage it
   Do not use `git add .`, `git add -A`, or a folder path.
   They also stage untracked drafts, and a draft stays in the public history even after you remove it.
 - Before you commit, compare `git diff --cached --name-only` with the files of the change from step 1.
-- Write one Conventional Commits sentence, such as `feat: add the skills command` or `fix(respect): keep cookies between steps`.
-  The types in use are `feat`, `fix`, `docs`, `chore`, and `test`.
-  The scope is optional.
-- Do not add AI co-author or "Generated with" lines.
+- Write the commit message by the Commits section of [`workflow.md`](../../rules/workflow.md).
 - The pre-commit hook lints and formats the staged files.
   If it fails, fix the cause, then stage the fixed file again when you staged it, and otherwise ask the user to review and stage it.
   Do not use `--no-verify`.
@@ -114,7 +109,7 @@ Keep `## Screenshots (optional)` even when it stays empty.
   The reader knows Redocly CLI but has not read this code.
   Describe the changes, and keep the section short:
   - One sentence on why: the current limit or bug that users have.
-  - One sentence on what changes, at the level of commands, options, rules, and output.
+  - One bullet for each important change, at the level of commands, options, rules, and output.
   - A bullet only for a major decision that the code does not show.
     A decision that follows the existing approach is obvious, so it stays out.
   - Leave out the background that does not explain the problem, and what the reader can read in the code, such as the details of the implementation.

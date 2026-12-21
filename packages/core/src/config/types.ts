@@ -74,9 +74,11 @@ export type RawGovernanceConfig<T extends 'built-in' | undefined = undefined> = 
       | 'no-example-value-and-externalValue'
       | 'no-mixed-number-range-constraints'
       | 'spec-no-invalid-tag-parents'
+      | 'spec-no-invalid-xml-combinations'
       | 'spec-no-invalid-encoding-combinations'
       | 'spec-discriminator-defaultMapping'
       | 'spec-querystring-parameters'
+      | 'spec-no-invalid-additionalOperations'
     >,
     RuleConfig,
     T
@@ -87,9 +89,11 @@ export type RawGovernanceConfig<T extends 'built-in' | undefined = undefined> = 
       | 'no-example-value-and-externalValue'
       | 'nullable-type-sibling'
       | 'spec-no-invalid-tag-parents'
+      | 'spec-no-invalid-xml-combinations'
       | 'spec-no-invalid-encoding-combinations'
       | 'spec-discriminator-defaultMapping'
       | 'spec-querystring-parameters'
+      | 'spec-no-invalid-additionalOperations'
     >,
     RuleConfig,
     T
@@ -102,7 +106,16 @@ export type RawGovernanceConfig<T extends 'built-in' | undefined = undefined> = 
   async2Rules?: RuleMap<BuiltInAsync2RuleId, RuleConfig, T>;
   async3Rules?: RuleMap<BuiltInAsync3RuleId, RuleConfig, T>;
   arazzo1Rules?: RuleMap<
-    Exclude<BuiltInArazzo1RuleId, 'spec-querystring-parameters'>,
+    Exclude<
+      BuiltInArazzo1RuleId,
+      | 'no-message-expression-without-asyncapi'
+      | 'spec-querystring-parameters'
+      | 'spec-step-action-asyncapi'
+      | 'spec-step-channelPath-asyncapi'
+      | 'spec-step-correlationId-receive'
+      | 'spec-step-dependsOn-defined'
+      | 'step-dependsOn-unique'
+    >,
     RuleConfig,
     T
   >;
@@ -333,3 +346,5 @@ export type ResolvedConfig = Omit<RawUniversalConfig, 'apis' | 'plugins'> &
   };
 
 export type IgnoreConfig = Record<string, Record<string, Set<string>>>;
+
+export type IgnoreFileContent = Record<string, Record<string, string[]>>;

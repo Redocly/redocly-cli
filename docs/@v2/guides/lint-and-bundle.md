@@ -33,7 +33,7 @@ Successful commands output a value of zero, whereas failed commands return a val
 
 ## Use the logical AND operator
 
-To combine the commands only if succesful, use the logical AND operator `&&`.
+To combine the commands only if successful, use the logical AND operator `&&`.
 The first part of the command must complete successfully for the second one to be run.
 For example, to lint and bundle an API description in the file, `openapi.yaml`, the command would be as shown below:
 
@@ -44,4 +44,4 @@ redocly lint openapi.yaml && redocly bundle openapi.yaml
 Using this syntax, the command only completes successfully if both the `lint` and the `bundle` step are marked as successful.
 If the `lint` step returns errors, then the `bundle` command does not run at all.
 If `lint` succeeds but `bundle` fails, the exit code indicates the failure.
-Helpfully this approach means that even when used in automation, any failure state can be clearly identified, and the second step only proceeds if the first completes succesfully.
+Helpfully this approach means that even when used in automation, any failure state can be clearly identified, and the second step only proceeds if the first completes successfully.

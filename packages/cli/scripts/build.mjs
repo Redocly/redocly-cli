@@ -17,7 +17,7 @@ const result = await build({
   splitting: true,
   platform: 'node',
   format: 'esm',
-  target: 'node20.19',
+  target: 'node22.13',
   minify: true,
   keepNames: false,
   metafile: true,
@@ -50,7 +50,7 @@ for (const chunkPath of startupChunks) {
 const startupInputs = [...startupChunks].flatMap((chunkPath) =>
   Object.keys(result.metafile.outputs[chunkPath].inputs)
 );
-for (const packageName of ['redoc', 'undici']) {
+for (const packageName of ['redoc', 'undici', 'graphql']) {
   if (startupInputs.some((inputPath) => inputPath.includes(`node_modules/${packageName}/`))) {
     throw new Error(
       `${packageName} leaked into the startup chunks — check for stray static imports of it`

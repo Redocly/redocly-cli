@@ -1,6 +1,7 @@
 import { isPlainObject } from '@redocly/openapi-core';
 
 import { deepCopy } from '../../utils/deep-copy.js';
+import { encodePathValue, encodeURIValue } from '../../utils/url-encoding.js';
 
 export const POTENTIALLY_SECRET_FIELDS = [
   'token',
@@ -26,10 +27,19 @@ function collectSecretPatterns(secretsSet: Set<string>): string[] {
     // encodeURIComponent throw; URLSearchParams substitutes U+FFFD instead.
     if (secret.isWellFormed()) {
       patterns.add(encodeURIComponent(secret));
+      patterns.add(encodeURIValue(secret));
+      patterns.add(encodeURIValue(secret, true));
+      patterns.add(encodePathValue(secret, true));
     }
     // URLSearchParams serializes to `secret=value`; drop the key to keep
     // the form-urlencoded variant (spaces become `+`, unlike encodeURIComponent).
     patterns.add(new URLSearchParams([['secret', secret]]).toString().slice('secret='.length));
+    // A form-urlencoded body sends a nested object as JSON, so the secret is JSON-escaped first.
+    patterns.add(
+      new URLSearchParams([['secret', JSON.stringify(secret).slice(1, -1)]])
+        .toString()
+        .slice('secret='.length)
+    );
   }
   // Longest first: a short secret nested in a longer one would otherwise mask
   // only the prefix and leave the rest of the longer secret visible.

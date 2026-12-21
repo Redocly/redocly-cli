@@ -1,3 +1,9 @@
+---
+seo:
+  title: join command in Redocly CLI v2
+  description: Combine multiple OpenAPI YAML or JSON descriptions into one unified file and resolve tag or component conflicts with the Redocly CLI v2 join command.
+---
+
 # `join`
 
 ## Introduction
@@ -142,6 +148,9 @@ Conflict on paths => /tickets/{Id} : get in files: museum.yaml,exhibition.yaml
 
 Please fix conflicts before running join.
 </pre>
+
+The `join` command has no parameter that resolves conflicts on paths or operation IDs.
+To make them unique before the join, see the [Prefix paths and operation IDs before `join`](https://github.com/Redocly/redocly-cli/tree/main/cookbook/custom-plugin-decorators/prefix-paths-for-join) example in the cookbook.
 
 ### Prefix tags with specified `info` property
 

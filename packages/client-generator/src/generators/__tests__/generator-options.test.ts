@@ -1,6 +1,6 @@
 import { logger } from '@redocly/openapi-core';
 
-import type { ApiModel } from '../../intermediate-representation/model.js';
+import type { ApiModel } from '../../intermediate-representation/index.js';
 import { runGenerators } from '../../pipeline.js';
 import { resolveGeneratorOptions } from '../options.js';
 import type { GeneratorDescriptor, GeneratorOptionsSchema } from '../types.js';

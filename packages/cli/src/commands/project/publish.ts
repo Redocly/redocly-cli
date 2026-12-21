@@ -1,0 +1,424 @@
+import {
+  AbortFlowError,
+  BaseResolver,
+  bundle,
+  detectSpec,
+  formatProblems,
+  getTotals,
+  isPlainObject,
+  logger,
+  pluralize,
+  type Config,
+  type Oas3Definition,
+} from '@redocly/openapi-core';
+import {
+  createPublish,
+  getPlatformCredentials,
+  getPlatformUrl,
+  getProjectStatus,
+  PlatformApiError,
+  PlatformConnectionError,
+  waitForPublish,
+  type ProjectStatusResponse,
+  type PublishFile,
+  type PublishResponse,
+} from '@redocly/platform-integration';
+import ignore, { type Ignore } from 'ignore';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import * as path from 'node:path';
+
+import type { Entrypoint } from '../../types.js';
+import {
+  dumpBundle,
+  formatPath,
+  getAliasOverlays,
+  sortTopLevelKeys,
+} from '../../utils/miscellaneous.js';
+import type { CommandArgs } from '../../wrapper.js';
+import {
+  apiFailure,
+  failure,
+  findRepositoryRoot,
+  formatBuildError,
+  loginRequired,
+  projectField,
+  readMode,
+  resolveInput,
+  sessionCheckFailure,
+  type ErrorCode,
+  type Failure,
+  type OutputError,
+  type ProjectField,
+} from './publish-common.js';
+import { invalidProjectMessage, parseProject, runGit } from './utils.js';
+
+export type ProjectPublishArgv = {
+  path?: string;
+  prod?: boolean;
+  project?: string;
+  wait?: boolean;
+  format: 'stylish' | 'json';
+};
+
+const MAX_LISTED_FILES = 100;
+
+// Never published, whatever the `.gitignore` files say. A matching folder is skipped as a whole.
+const NEVER_PUBLISHED = [
+  '.git',
+  'node_modules',
+  '.redocly',
+  '.env',
+  '.env.*',
+  '*.pem',
+  '*.key',
+  '.DS_Store',
+  '.npmrc',
+  '.netrc',
+  '.pypirc',
+  'id_rsa*',
+  'id_ed25519*',
+  '*.p12',
+  '*.pfx',
+  'credentials.json',
+  '*.kdbx',
+];
+
+const PUBLISH_STATES: Partial<
+  Record<PublishResponse['status'], ProjectStatusResponse['publishState']>
+> = {
+  building: 'building',
+  succeeded: 'published',
+  failed: 'failed',
+};
+
+const FAILURE_CODES: Record<NonNullable<PublishResponse['failure']>['reason'], ErrorCode> = {
+  build: 'BUILD_FAILED',
+  checks: 'CHECKS_FAILED',
+  deployment: 'DEPLOY_FAILED',
+};
+
+const BUNDLED_API_FILE = 'index.yaml';
+
+type Upload = { files: PublishFile[]; skipped: string[] };
+
+type PublishOutput = Partial<ReturnType<typeof publishFields>> & {
+  ok: boolean;
+  error?: OutputError;
+  humanAction?: Failure['humanAction'];
+  project?: ProjectField;
+  skipped?: { count: number; files: string[] };
+};
+
+// Exits 0 for `ok: true` and 1 otherwise.
+export async function handleProjectPublish({
+  argv,
+  config,
+  version,
+}: CommandArgs<ProjectPublishArgv>) {
+  const output = await publish(argv, config, version);
+
+  printOutput(output, argv.format);
+
+  if (!output.ok) {
+    throw new AbortFlowError();
+  }
+}
+
+async function publish(
+  argv: ProjectPublishArgv,
+  config: Config,
+  version: string
+): Promise<PublishOutput> {
+  if (!argv.prod) {
+    return failure(
+      'PREVIEW_NOT_AVAILABLE',
+      'Previews are not available yet. Run the command with `--prod` to publish to production.'
+    );
+  }
+  if (!argv.project) {
+    return failure(
+      'PROJECT_REQUIRED',
+      'Name the project to publish to with `--project <organization>/<project>`.'
+    );
+  }
+  const projectRef = parseProject(argv.project);
+  if (!projectRef) {
+    return failure('INVALID_ARGUMENTS', invalidProjectMessage(argv.project));
+  }
+
+  const inputPath = argv.path ?? '.';
+  const input = resolveInput(inputPath, config);
+  if (!input) {
+    return failure('INVALID_ARGUMENTS', `${inputPath} does not exist.`);
+  }
+  if (
+    input.kind === 'folder' &&
+    (input.folder === realpathSync(homedir()) || input.folder === path.parse(input.folder).root)
+  ) {
+    return failure(
+      'NOT_A_DOCS_FOLDER',
+      `${inputPath} is your home folder or the root of the file system, which is never published. Give the path of a docs folder.`
+    );
+  }
+  const mode = await readMode(input.folder);
+  if (typeof mode !== 'string') {
+    return mode;
+  }
+  if (mode === 'git') {
+    return failure(
+      'GIT_CHECKOUT',
+      'This folder is a clone of a Redocly project. Use `git push` and `redocly project pr create` instead.'
+    );
+  }
+
+  const platformUrl = getPlatformUrl(config);
+  const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
+  if (!credentials) {
+    return loginRequired(platformUrl);
+  }
+  if ('ok' in credentials) {
+    return credentials;
+  }
+
+  const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);
+  if (!('files' in upload)) {
+    return upload;
+  }
+  if (upload.files.length === 0) {
+    return failure(
+      'NOTHING_TO_PUBLISH',
+      'The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them.'
+    );
+  }
+
+  const options = { platformUrl, version, ...credentials };
+  let result: PublishResponse | undefined;
+  try {
+    const status = await getProjectStatus({
+      ...options,
+      ...projectRef,
+      command: 'project publish',
+    });
+    const ids = { organization: status.organizationId, project: status.projectId };
+
+    logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
+    result = await createPublish({ ...options, ...ids, files: upload.files });
+    if (argv.wait) {
+      logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
+      result = await waitForPublish({ ...options, ...ids, publish: result });
+    }
+    const error = argv.wait ? outcomeError(result, argv.project) : undefined;
+
+    return {
+      ok: !error,
+      error,
+      ...publishFields(result, input.api),
+      project: projectField(status, platformUrl),
+      skipped: {
+        count: upload.skipped.length,
+        files: upload.skipped.slice(0, MAX_LISTED_FILES),
+      },
+    };
+  } catch (error) {
+    if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
+      throw error;
+    }
+    return {
+      ...apiFailure(error, credentials, platformUrl),
+      publishId: result?.id,
+      commitSha: result?.commitSha,
+    };
+  }
+}
+
+async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Failure> {
+  const bundleFailure = (message: string) =>
+    failure('BUNDLE_FAILED', `${formatPath(api.path)} does not bundle: ${message}`);
+  const aliasConfig = config.forAlias(api.alias);
+  const externalRefResolver = new BaseResolver(aliasConfig.resolve);
+  const document = await externalRefResolver.resolveDocument(null, api.path, true);
+  if (document instanceof Error) {
+    return bundleFailure(document.message);
+  }
+  if (!isPlainObject(document.parsed)) {
+    return failure(
+      'BUNDLE_FAILED',
+      `${formatPath(api.path)} is not an OpenAPI, AsyncAPI or Arazzo description. To publish a docs folder, give the path of the folder.`
+    );
+  }
+  try {
+    if (detectSpec(document.parsed) === 'overlay1') {
+      return failure(
+        'BUNDLE_FAILED',
+        `${formatPath(api.path)} is an Overlay, not an OpenAPI, AsyncAPI or Arazzo description.`
+      );
+    }
+  } catch (error) {
+    return bundleFailure(error.message);
+  }
+
+  const result = await bundle({
+    doc: document,
+    externalRefResolver,
+    config: aliasConfig,
+    overlays: getAliasOverlays(aliasConfig),
+  }).catch((error: Error) => error);
+  if (result instanceof Error) {
+    return bundleFailure(result.message);
+  }
+  const totals = getTotals(result.problems);
+  // Not `lint`, so the problems go to stderr and `--format json` keeps one object on stdout.
+  formatProblems(result.problems, { totals });
+  if (totals.errors > 0) {
+    return bundleFailure(
+      `${totals.errors} ${pluralize('error', totals.errors)}, printed above with their locations.`
+    );
+  }
+  // `sortTopLevelKeys` takes every kind of API description; the cast only satisfies its parameter type.
+  const content = dumpBundle(sortTopLevelKeys(result.bundle.parsed as Oas3Definition), 'yaml');
+
+  return { files: [{ path: BUNDLED_API_FILE, read: () => Buffer.from(content) }], skipped: [] };
+}
+
+// Leaves out what the `.gitignore` files exclude, from the repository root down, what
+// `.git/info/exclude` excludes, and NEVER_PUBLISHED.
+async function readFolder(folder: string): Promise<Upload> {
+  const repositoryRoot = findRepositoryRoot(folder);
+  const root = repositoryRoot ?? folder;
+  const rules = ignore().add(NEVER_PUBLISHED);
+  if (repositoryRoot) {
+    // Git resolves the path also in a worktree, where `.git` is a file.
+    const exclude = await runGit(['-C', root, 'rev-parse', '--git-path', 'info/exclude'], {
+      capture: true,
+    });
+    if (exclude.code === 0) {
+      addIgnoreFile(rules, path.resolve(root, exclude.output), '');
+    }
+  }
+  const files: string[] = [];
+  const skipped: string[] = [];
+
+  const visit = (rootRelative: string, folderRelative: string) => {
+    addIgnoreFile(rules, path.join(root, rootRelative, '.gitignore'), rootRelative);
+    for (const entry of readdirSync(path.join(root, rootRelative), { withFileTypes: true })) {
+      const filePath = path.posix.join(folderRelative, entry.name);
+      const rulePath = path.posix.join(rootRelative, entry.name);
+      const isIgnored = rules.ignores(entry.isDirectory() ? `${rulePath}/` : rulePath);
+
+      if (entry.isDirectory() && !isIgnored) {
+        visit(rulePath, filePath);
+      } else if (entry.isFile() && !isIgnored) {
+        files.push(filePath);
+      } else {
+        skipped.push(entry.isDirectory() ? `${filePath}/` : filePath);
+      }
+    }
+  };
+  // The `.gitignore` files above the folder apply too.
+  let rootRelative = '';
+  for (const segment of path.relative(root, folder).split(path.sep).filter(Boolean)) {
+    addIgnoreFile(rules, path.join(root, rootRelative, '.gitignore'), rootRelative);
+    rootRelative = path.posix.join(rootRelative, segment);
+  }
+  visit(rootRelative, '');
+
+  if (skipped.length > 0) {
+    logger.info(`Skipped ${skipped.length} files: ${skipped.slice(0, 10).join(', ')}\n`);
+  }
+
+  return {
+    files: files.map((file) => ({ path: file, read: () => readFileSync(path.join(folder, file)) })),
+    skipped,
+  };
+}
+
+// `base` is the folder that the patterns of `file` are relative to, from the root of the rules.
+function addIgnoreFile(rules: Ignore, file: string, base: string) {
+  if (!existsSync(file)) {
+    return;
+  }
+
+  // NEVER_PUBLISHED comes again after each file, so that no negation in it applies.
+  rules.add(scopePatterns(readFileSync(file, 'utf8'), base)).add(NEVER_PUBLISHED);
+}
+
+// The patterns of an ignore file relative to `base`, made relative to the root of the rules.
+function scopePatterns(content: string, base: string): string[] {
+  return content.split(/\r?\n/).map((line) => {
+    if (!base || !line.trim() || line.startsWith('#')) {
+      return line;
+    }
+    const negation = line.startsWith('!') ? '!' : '';
+    const pattern = line.slice(negation.length);
+    // As in Git, a pattern with a slash before its end is relative to its `.gitignore`, and any
+    // other pattern matches at any depth below it.
+    return pattern.slice(0, -1).includes('/')
+      ? `${negation}${base}/${pattern.startsWith('/') ? pattern.slice(1) : pattern}`
+      : `${negation}${base}/**/${pattern}`;
+  });
+}
+
+// The build reports `index.yaml`, the bundle. A line of the bundle is not a line of the input, because
+// bundling reorders the keys, drops the comments and writes the YAML again.
+function publishFields(publish: PublishResponse, api: Entrypoint | undefined) {
+  return {
+    publishId: publish.id,
+    target: publish.target,
+    publishState: PUBLISH_STATES[publish.status],
+    siteUrl: publish.siteUrl,
+    commitSha: publish.commitSha,
+    hasChanges: publish.hasChanges,
+    buildUrl: publish.buildUrl ?? undefined,
+    buildErrors: publish.buildErrors?.map((buildError) =>
+      api && buildError.file === BUNDLED_API_FILE
+        ? { ...buildError, file: formatPath(api.path), line: null }
+        : buildError
+    ),
+    buildErrorCount: publish.buildErrorCount,
+  };
+}
+
+function outcomeError(publish: PublishResponse, project: string): OutputError | undefined {
+  const statusCommand = `redocly project status --project ${project}`;
+  if (publish.status === 'building') {
+    return {
+      code: 'WAIT_TIMEOUT',
+      message: `The build of commit ${publish.commitSha} did not finish in 10 minutes. Run \`${statusCommand}\` and compare the commitSha.`,
+    };
+  }
+  if (publish.status === 'superseded') {
+    return {
+      code: 'PUBLISH_SUPERSEDED',
+      message: `A newer commit replaced this one before it went live. Run \`${statusCommand}\`.`,
+    };
+  }
+  if (publish.status === 'failed') {
+    return {
+      code: (publish.failure && FAILURE_CODES[publish.failure.reason]) ?? 'BUILD_FAILED',
+      message: publish.failure?.message ?? 'The publish failed.',
+    };
+  }
+  return undefined;
+}
+
+function printOutput(output: PublishOutput, format: ProjectPublishArgv['format']) {
+  if (format === 'json') {
+    logger.output(`${JSON.stringify(output)}\n`);
+    return;
+  }
+
+  if (output.error) {
+    logger.error(`${output.error.message}\n`);
+    for (const buildError of output.buildErrors ?? []) {
+      logger.error(formatBuildError(buildError));
+    }
+    return;
+  }
+
+  logger.output(
+    output.publishState === 'published'
+      ? `Published to ${output.siteUrl}\n`
+      : `Publish started. The site at ${output.siteUrl} updates when the build ends.\n`
+  );
+}

@@ -7,28 +7,27 @@ import * as process from 'node:process';
 import { compare, valid } from 'semver';
 
 import { renderBanner } from './banner.js';
-import { DEFAULT_FETCH_TIMEOUT } from './constants.js';
+import { DEFAULT_FETCH_TIMEOUT, REDOCLY_HOME_FOLDER } from './constants.js';
 import { cleanColors } from './miscellaneous.js';
 import { version, name } from './package.js';
 import { isStandaloneBinary } from './platform.js';
 
 // Each user sees an announcement once, until its text changes.
 const ANNOUNCEMENT = [
-  `${cyan('Redocly CLI')} comes with skills for AI coding agents:`,
+  'New: find breaking changes in your API before you release it.',
   '',
-  `  ${cyan('redocly-cli')}         lint, bundle, build docs, test, and more`,
-  `  ${cyan('redocly-lint-rules')}  write lint rules and plugins`,
-  `  ${cyan('recheck-lint')}        lint the Markdown that the agent changed`,
-  `  ${cyan('recheck-config')}      set up recheck in redocly.yaml`,
+  `  ${cyan('redocly diff main:openapi.yaml openapi.yaml')}`,
   '',
-  `Install them in your project: \`${cyan('redocly skills')}\`.`,
-  'Docs: https://redocly.com/docs/cli/commands/skills',
+  'The command compares two API descriptions: files, URLs,',
+  'or Git revisions. It rates each change as major, minor, or patch.',
+  '',
+  'Docs: https://redocly.com/docs/cli/commands/diff',
 ];
 // Without colors, because a run without color support would record different text.
 const ANNOUNCEMENT_TEXT = cleanColors(ANNOUNCEMENT.join('\n'));
 
 const VERSION_CACHE_FILE = 'redocly-cli-version';
-const SHOWN_ANNOUNCEMENT_FILE = join(homedir(), '.redocly', 'announcement');
+const SHOWN_ANNOUNCEMENT_FILE = join(homedir(), REDOCLY_HOME_FOLDER, 'announcement');
 const INTERVAL_TO_CHECK = 1000 * 60 * 60 * 12;
 const SHOULD_NOT_NOTIFY =
   process.env.NODE_ENV === 'test' ||

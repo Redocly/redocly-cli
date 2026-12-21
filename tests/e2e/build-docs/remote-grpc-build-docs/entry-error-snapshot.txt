@@ -1,0 +1,17 @@
+
+
+    ╔════════════════════════════════════════════════════════════════════════════╗
+    ║                                                                            ║
+    ║  build-docs renders docs with Redoc 3.                                     ║
+    ║  Theme options and custom templates may need updates.                      ║
+    ║  To keep the Redoc 2 output: npx @redocly/cli@v1-archive build-docs <api>  ║
+    ║  Learn more: https://redocly.com/redoc-ce                                  ║
+    ║                                                                            ║
+    ╚════════════════════════════════════════════════════════════════════════════╝
+
+Failed to resolve API description at http://127.0.0.1:<port>/private/cafe/v1/cafe.proto:
+
+  - Failed to load http://127.0.0.1:<port>/private/cafe/v1/cafe.proto: 403 Forbidden
+
+
+Exit code: 1

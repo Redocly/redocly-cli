@@ -143,13 +143,12 @@ Two agent skills teach an AI coding assistant to work with Recheck:
 - `recheck-lint` runs the command on the Markdown the assistant touched, applies `--fix`, and fixes the rest by hand before the change is committed.
 - `recheck-config` writes and tunes the `recheck` block from measured counts instead of guesses.
 
-Install them with the other Redocly CLI skills:
+Install them with the other Redocly skills:
 
 ```bash
 redocly skills
 ```
 
-Without Redocly CLI, use `npx skills add https://redocly.com`.
 See the [`skills` command](../commands/skills.md) for the supported agents.
 
 ## Related pages

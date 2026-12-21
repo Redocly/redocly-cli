@@ -38,13 +38,16 @@ export function getRedocOptions(
   specOptions: unknown,
   config: Config,
   specType: SpecType
-): Record<string, unknown> {
+): { options: Record<string, unknown>; baseFolder: string } {
   if (specOptions === undefined) {
     if (config?.configPath) {
       logger.info(`Found ${config.configPath} and using '${specType}' options\n`);
-      return config.resolvedConfig[specType] ?? {};
+      return {
+        options: config.resolvedConfig[specType] ?? {},
+        baseFolder: path.dirname(path.resolve(config.configPath)),
+      };
     }
-    return {};
+    return { options: {}, baseFolder: process.cwd() };
   }
 
   const options =
@@ -54,7 +57,7 @@ export function getRedocOptions(
     throw new HandledError(invalidOptionsMessage(specType, specOptions));
   }
 
-  return options;
+  return { options, baseFolder: process.cwd() };
 }
 
 function parseJsonOrFile(value: string, specType: SpecType): unknown {
@@ -109,9 +112,7 @@ export async function getPageHTML(
       ? path.resolve(configPath ? path.dirname(configPath) : '', redocOptions.htmlTemplate)
       : undefined);
 
-  const templateSource = customTemplate
-    ? readFileSync(customTemplate, 'utf-8')
-    : DEFAULT_TEMPLATE_SOURCE;
+  const templateSource = customTemplate ? readTemplate(customTemplate) : DEFAULT_TEMPLATE_SOURCE;
   const template = handlebars.compile(templateSource);
 
   const redocBundleUrl = `https://cdn.redocly.com/redoc/v${redocVersion}/bundles/redoc.standalone.js`;
@@ -123,12 +124,11 @@ export async function getPageHTML(
     : `<link rel="modulepreload" href="${redocBundleUrl}" integrity="${getRedocStandaloneSri()}" crossorigin="anonymous" />` +
       css;
 
-  const definitionTitle =
-    typeof definition === 'string'
-      ? undefined
-      : (definition.info as { title?: string } | undefined)?.title;
+  const definitionInfo = typeof definition === 'string' ? undefined : definition.info;
+  const definitionTitle = ((definitionInfo ?? redocOptions.info) as { title?: string } | undefined)
+    ?.title;
 
-  return template({
+  const templateData = {
     redocHTML: `
       <div id="redoc">${html}</div>
       <script type="module">
@@ -144,7 +144,23 @@ export async function getPageHTML(
     redocHead,
     title: title || definitionTitle || 'ReDoc documentation',
     templateOptions,
-  });
+  };
+
+  try {
+    return template(templateData);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new HandledError(`Cannot render the template file ${customTemplate}: ${reason}`);
+  }
+}
+
+function readTemplate(templatePath: string): string {
+  try {
+    return readFileSync(templatePath, 'utf-8');
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new HandledError(`Cannot read the template file: ${reason}`);
+  }
 }
 
 const redocStandalonePath = fileURLToPath(import.meta.resolve('#redoc.standalone.js'));

@@ -1,5 +1,5 @@
 import type { ArazzoDefinition } from '@redocly/openapi-core';
-import { existsSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -244,13 +244,19 @@ describe('collectCriterionObjectTypes', () => {
 });
 
 describe('cacheAnonymousId and getCachedAnonymousId', () => {
-  const anonymousIdFile = join(tmpdir(), ANONYMOUS_ID_CACHE_FILE);
+  const sandboxDir = mkdtempSync(join(tmpdir(), 'redocly-cli-'));
+  const anonymousIdFile = join(sandboxDir, '.redocly', ANONYMOUS_ID_CACHE_FILE);
 
   beforeEach(() => {
     if (existsSync(anonymousIdFile)) {
       unlinkSync(anonymousIdFile);
     }
     vi.unstubAllEnvs();
+    vi.stubEnv('HOME', sandboxDir);
+    vi.stubEnv('TMPDIR', sandboxDir);
+    // Windows reads the home and the temporary folders from these variables.
+    vi.stubEnv('USERPROFILE', sandboxDir);
+    vi.stubEnv('TEMP', sandboxDir);
   });
 
   afterEach(() => {
@@ -258,6 +264,10 @@ describe('cacheAnonymousId and getCachedAnonymousId', () => {
       unlinkSync(anonymousIdFile);
     }
     vi.unstubAllEnvs();
+  });
+
+  afterAll(() => {
+    rmSync(sandboxDir, { recursive: true, force: true });
   });
 
   it('should cache and retrieve anonymous ID if it is not in CI', () => {
@@ -301,5 +311,17 @@ describe('cacheAnonymousId and getCachedAnonymousId', () => {
     cacheAnonymousId('');
 
     expect(existsSync(anonymousIdFile)).toBe(false);
+  });
+
+  // FIXME: remove this test later, together with the fallback that reads the ID from the temporary folder.
+  it('should keep the anonymous ID that an earlier version stored in the temporary folder', () => {
+    process.env.CI = '';
+    const temporaryAnonymousIdFile = join(sandboxDir, ANONYMOUS_ID_CACHE_FILE);
+    writeFileSync(temporaryAnonymousIdFile, 'ann_01JZ8Q4V6Y3N2M1K0H9G8F7E6D');
+
+    expect(getCachedAnonymousId()).toBe('ann_01JZ8Q4V6Y3N2M1K0H9G8F7E6D');
+    expect(readFileSync(anonymousIdFile, 'utf8')).toBe('ann_01JZ8Q4V6Y3N2M1K0H9G8F7E6D');
+
+    unlinkSync(temporaryAnonymousIdFile);
   });
 });

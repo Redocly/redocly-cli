@@ -75,6 +75,13 @@ describe('maskSecrets', () => {
     expect(result).toEqual('********');
   });
 
+  it('should mask a secret that is JSON-escaped and then form-encoded', () => {
+    const secret = 'quo"te\\back';
+    const body = new URLSearchParams({ filter: JSON.stringify({ secret }) }).toString();
+    const result = maskSecrets(body, new Set([secret]));
+    expect(result).toEqual('filter=%7B%22secret%22%3A%22********%22%7D');
+  });
+
   it('should mask secrets in different casing', () => {
     const result = maskSecrets('token123456', new Set(['token123456']));
     expect(result).toEqual('********');
@@ -106,6 +113,14 @@ describe('maskSecrets', () => {
   it('should mask a URL-encoded occurrence of a secret', () => {
     const result = maskSecrets('password=p%40ss+word', new Set(['p@ss word']));
     expect(result).toEqual('password=********');
+  });
+
+  it('should mask a secret as a parameter value encodes it', () => {
+    const result = maskSecrets(
+      '/hooks/p%20ss%2Aw%2Fd%3F and /hooks/p%20ss*w%2Fd%3F and /hooks?url=p%20ss*w/d?',
+      new Set(['p ss*w/d?'])
+    );
+    expect(result).toEqual('/hooks/******** and /hooks/******** and /hooks?url=********');
   });
 
   it('should mask a JSON-escaped occurrence of a secret', () => {

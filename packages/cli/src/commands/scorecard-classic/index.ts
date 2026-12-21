@@ -48,7 +48,7 @@ export async function handleScorecardClassic({
   const startedAt = performance.now();
   const { verbose } = argv;
 
-  const [{ path, alias }] = await getFallbackApisOrExit(argv.api ? [argv.api] : [], config);
+  const [{ path, alias }] = await getFallbackApisOrExit([argv.api], config);
   const matchedAlias = getAliasOrPath(config, path).alias || alias;
 
   const projectUrl =
@@ -76,7 +76,7 @@ export async function handleScorecardClassic({
     );
   }
 
-  const auth = apiKey || (await handleLoginAndFetchToken(config, version, verbose));
+  const auth = apiKey || (await handleLoginAndFetchToken(config, projectUrl, version, verbose));
 
   if (!auth) {
     throw new HandledError('Failed to obtain access token or API key.');

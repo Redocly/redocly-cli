@@ -1,6 +1,6 @@
 import { logger } from '@redocly/openapi-core';
 
-import type { OperationMethod } from '../../types.js';
+import type { OperationMethod, Step, TestContext } from '../../types.js';
 import {
   normalizeHeaders,
   isJsonContentType,
@@ -214,6 +214,77 @@ describe('ApiFetcher', () => {
       );
     });
 
+    it('should repeat the name of an array field in a form-urlencoded request body', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi.fn(
+        async () => new Response('{}', { headers: { 'content-type': 'application/json' } })
+      );
+      const ctx = {
+        options: { logger, fetch, maxFetchTimeout: 1000 },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as any;
+      const requestData = {
+        serverUrl: { url: 'https://api.example.com' },
+        path: '/orders',
+        method: 'post' as OperationMethod,
+        parameters: [
+          {
+            in: 'header' as const,
+            name: 'content-type',
+            value: 'application/x-www-form-urlencoded; charset=utf-8',
+          },
+        ],
+        requestBody: { tag: ['a', 'b'], filter: { size: 'large' }, limit: 1 },
+      };
+
+      await apiFetcher.fetchResult({ ctx, step: {} as any, requestData, workflowId: 'test' });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.example.com/orders',
+        expect.objectContaining({
+          body: 'tag=a&tag=b&filter=%7B%22size%22%3A%22large%22%7D&limit=1',
+        })
+      );
+    });
+
+    it('should send a JSON request body when the content type has parameters', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi.fn(
+        async () => new Response('{}', { headers: { 'content-type': 'application/json' } })
+      );
+      const ctx = {
+        options: { logger, fetch, maxFetchTimeout: 1000 },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as unknown as TestContext;
+      const requestData = {
+        serverUrl: { url: 'https://api.cafe.redocly.com' },
+        path: '/orders',
+        method: 'post' as OperationMethod,
+        parameters: [
+          {
+            in: 'header' as const,
+            name: 'content-type',
+            value: 'application/json; charset=utf-8',
+          },
+        ],
+        requestBody: { customerName: 'Mary Ann' },
+      };
+
+      await apiFetcher.fetchResult({ ctx, step: {} as Step, requestData, workflowId: 'test' });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.cafe.redocly.com/orders',
+        expect.objectContaining({
+          headers: expect.objectContaining({ 'content-type': 'application/json; charset=utf-8' }),
+          body: '{"customerName":"Mary Ann"}',
+        })
+      );
+    });
+
     it('should resolve path parameters in the host of the response verbose logs', async () => {
       const apiFetcher = new ApiFetcher({});
       const ctx = {
@@ -271,6 +342,221 @@ describe('ApiFetcher', () => {
       expect(apiFetcher.getVerboseResponseLogs()?.host).toBe(
         'https://api.cafe.redocly.com/share/********/orders'
       );
+    });
+
+    it('should encode path parameters even with allowReserved while keeping server variables raw', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi.fn(
+        async () => new Response('{}', { headers: { 'content-type': 'application/json' } })
+      );
+      const ctx = {
+        options: {
+          logger,
+          fetch,
+          maxFetchTimeout: 1000,
+        },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as unknown as TestContext;
+      const requestData = {
+        serverUrl: { url: 'https://{host}/{basePath}' },
+        path: '/items/{itemId}',
+        method: 'get' as OperationMethod,
+        parameters: [
+          { in: 'path' as const, name: 'host', value: 'api.example.com:8443' },
+          { in: 'path' as const, name: 'basePath', value: 'v1/public' },
+          { in: 'path' as const, name: 'itemId', value: 'a/b?c#d', allowReserved: true },
+        ],
+        requestBody: undefined,
+      };
+
+      await apiFetcher.fetchResult({ ctx, step: {} as Step, requestData, workflowId: 'test' });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.example.com:8443/v1/public/items/a%2Fb%3Fc%23d',
+        expect.any(Object)
+      );
+    });
+
+    async function fetchSetCookies(setCookies: string[], format?: string) {
+      const apiFetcher = new ApiFetcher({});
+      const ctx = {
+        options: {
+          logger,
+          fetch: async () =>
+            new Response('{}', {
+              headers: [
+                ['content-type', 'application/json'],
+                ...setCookies.map((setCookie): [string, string] => ['set-cookie', setCookie]),
+              ],
+            }),
+          maxFetchTimeout: 1000,
+        },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set<string>(),
+      } as unknown as TestContext;
+
+      await apiFetcher.fetchResult({
+        ctx,
+        step: {} as unknown as Step,
+        requestData: {
+          serverUrl: { url: 'https://api.example.com' },
+          path: '/login',
+          method: 'post' as OperationMethod,
+          parameters: [],
+          requestBody: undefined,
+          openapiOperation: {
+            method: 'post' as OperationMethod,
+            path: '/login',
+            descriptionName: 'api',
+            responses: {
+              '200': { headers: { 'Set-Cookie': { schema: { type: 'string', format } } } },
+            },
+          },
+        },
+        workflowId: 'test',
+      });
+
+      return { apiFetcher, ctx };
+    }
+
+    it('should mask a response header described with format password', async () => {
+      const { apiFetcher } = await fetchSetCookies(
+        ['remember=abc123; Path=/; HttpOnly'],
+        'password'
+      );
+
+      expect(apiFetcher.getVerboseResponseLogs()?.headerParams?.['set-cookie']).toBe('********');
+    });
+
+    it('should not mask a response header without format password', async () => {
+      const { apiFetcher } = await fetchSetCookies(['remember=abc123; Path=/; HttpOnly']);
+
+      expect(apiFetcher.getVerboseResponseLogs()?.headerParams?.['set-cookie']).toBe(
+        'remember=abc123; Path=/; HttpOnly'
+      );
+    });
+
+    it('should mask every Set-Cookie of a response, not only the last', async () => {
+      const { ctx } = await fetchSetCookies(
+        ['remember=abc123; Path=/', 'theme=dark; Path=/'],
+        'password'
+      );
+
+      expect(ctx.secretsSet).toEqual(
+        new Set(['remember=abc123; Path=/', 'abc123', 'theme=dark; Path=/', 'dark'])
+      );
+    });
+
+    it('should not take the name of a Set-Cookie without a value as a secret', async () => {
+      const { ctx } = await fetchSetCookies(['remember; Path=/'], 'password');
+
+      expect(ctx.secretsSet).toEqual(new Set(['remember; Path=/']));
+    });
+
+    it('should mask a Set-Cookie value when a later request sends the cookie back', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response('{}', {
+            headers: {
+              'content-type': 'application/json',
+              'set-cookie': 'remember=abc123; Path=/; HttpOnly',
+            },
+          })
+        )
+        .mockResolvedValueOnce(
+          new Response('{}', { headers: { 'content-type': 'application/json' } })
+        );
+      const ctx = {
+        options: { logger, fetch, maxFetchTimeout: 1000 },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as unknown as TestContext;
+      const step = {} as unknown as Step;
+      const serverUrl = { url: 'https://api.example.com' };
+      const openapiOperation = {
+        method: 'post' as OperationMethod,
+        path: '/login',
+        descriptionName: 'api',
+        responses: {
+          '200': { headers: { 'Set-Cookie': { schema: { type: 'string', format: 'password' } } } },
+        },
+      };
+
+      await apiFetcher.fetchResult({
+        ctx,
+        step,
+        requestData: {
+          serverUrl,
+          path: '/login',
+          method: 'post' as OperationMethod,
+          parameters: [],
+          requestBody: undefined,
+          openapiOperation,
+        },
+        workflowId: 'test',
+      });
+      await apiFetcher.fetchResult({
+        ctx,
+        step,
+        requestData: {
+          serverUrl,
+          path: '/me',
+          method: 'get' as OperationMethod,
+          parameters: [{ in: 'cookie' as const, name: 'remember', value: 'abc123' }],
+          requestBody: undefined,
+        },
+        workflowId: 'test',
+      });
+
+      expect(apiFetcher.getVerboseLogs()?.headerParams?.cookie).toBe('remember=********');
+    });
+
+    it('should repeat the request with a Digest Authorization header after the challenge', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response('', {
+            status: 401,
+            headers: { 'www-authenticate': 'Digest realm="r", nonce="n", qop="auth"' },
+          })
+        )
+        .mockResolvedValueOnce(
+          new Response('{}', { headers: { 'content-type': 'application/json' } })
+        );
+      const ctx = {
+        options: { logger, fetch, maxFetchTimeout: 1000 },
+        $workflows: { test: { steps: { 'get-pets': { request: {} } } } },
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as unknown as TestContext;
+      const requestData = {
+        serverUrl: { url: 'https://api.example.com' },
+        path: '/pets',
+        method: 'get' as OperationMethod,
+        parameters: [],
+        requestBody: {},
+        digestCredentials: { username: 'user', password: 'pass' },
+      };
+
+      await apiFetcher.fetchResult({
+        ctx,
+        step: { stepId: 'get-pets' } as unknown as Step,
+        requestData,
+        workflowId: 'test',
+      });
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+      const [, challengeInit] = fetch.mock.calls[0];
+      expect(challengeInit.headers).not.toHaveProperty('authorization');
+      const [, authedInit] = fetch.mock.calls[1];
+      expect(authedInit.headers.authorization).toMatch(/^Digest /);
     });
   });
 });

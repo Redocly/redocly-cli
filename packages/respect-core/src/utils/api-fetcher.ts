@@ -3,9 +3,11 @@ import { bgRed, inverse } from 'colorette';
 
 import { UnexpectedError, StatusCodeError } from '../modules/checks/checks.js';
 import { resolvePath } from '../modules/context-parser/index.js';
-import { getResponseSchema } from '../modules/description-parser/index.js';
+import {
+  getResponseHeadersSchema,
+  getResponseSchema,
+} from '../modules/description-parser/index.js';
 import { collectSecretValues, type RequestData } from '../modules/flow-runner/index.js';
-import { resolveSecurityScheme } from '../modules/flow-runner/resolve-security-scheme.js';
 import {
   getVerboseLogs,
   conditionallyMaskSecrets,
@@ -22,7 +24,14 @@ import { isBinaryContentType } from './binary-content-type-checker.js';
 import { generateDigestAuthHeader } from './digest-auth/generate-digest-auth-header.js';
 import { parseWwwAuthenticateHeader } from './digest-auth/parse-www-authenticate-header.js';
 import { isEmpty } from './is-empty.js';
-import { buildQueryString, encodeQuerystring } from './url-encoding.js';
+import {
+  buildQueryString,
+  encodeFormFields,
+  encodePathValue,
+  encodeQuerystring,
+  getMediaType,
+  isFormUrlencoded,
+} from './url-encoding.js';
 
 interface IFetcher {
   verboseLogs?: VerboseLog;
@@ -144,6 +153,7 @@ export class ApiFetcher implements IFetcher {
       requestBody,
       openapiOperation,
       querystringMediaType,
+      digestCredentials,
     } = requestData;
     if (!serverUrl?.url) {
       ctx.options.logger.error(bgRed(` No server url provided `));
@@ -153,6 +163,7 @@ export class ApiFetcher implements IFetcher {
     const headers: Record<string, string> = {};
     const searchParams = [];
     const pathParams: Record<string, string | number | boolean> = {};
+    const encodedPathParams: Record<string, string> = {};
     const cookies: Record<string, string> = {};
 
     for (const param of parameters) {
@@ -169,6 +180,7 @@ export class ApiFetcher implements IFetcher {
           break;
         case 'path':
           pathParams[param.name] = String(param.value);
+          encodedPathParams[param.name] = encodePathValue(param.value, param.allowReserved);
           break;
         case 'cookie':
           cookies[param.name] = String(param.value);
@@ -193,8 +205,9 @@ export class ApiFetcher implements IFetcher {
         .join('; ');
     }
 
-    const resolvedPath = resolvePath(path, pathParams) || '';
+    const resolvedPath = resolvePath(path, encodedPathParams) || '';
     const pathWithSearchParams = `${resolvedPath}${queryString ? `?${queryString}` : ''}`;
+    // A server variable holds a part of the URL, such as a host with a port, so it is not encoded.
     const resolvedServerUrl = resolvePath(serverUrl.url, pathParams) || '';
     const urlToFetch = `${trimTrailingSlash(resolvedServerUrl)}${pathWithSearchParams}`;
 
@@ -214,9 +227,11 @@ export class ApiFetcher implements IFetcher {
     }
 
     let encodedBody;
-    if (contentType === 'application/x-www-form-urlencoded') {
-      encodedBody = new URLSearchParams(requestBody).toString();
-    } else if (isJsonContentType(contentType || '')) {
+    if (isFormUrlencoded(contentType)) {
+      encodedBody = isPlainObject(requestBody)
+        ? encodeFormFields(requestBody)
+        : new URLSearchParams(requestBody).toString();
+    } else if (isJsonContentType(getMediaType(contentType))) {
       encodedBody = JSON.stringify(requestBody);
     } else if (isXmlContentType(contentType)) {
       encodedBody = requestBody;
@@ -266,7 +281,7 @@ export class ApiFetcher implements IFetcher {
         }
       }
       maskedBody = maskedFormData;
-    } else if (isJsonContentType(contentType) && encodedBody) {
+    } else if (isJsonContentType(getMediaType(contentType)) && encodedBody) {
       maskedBody = conditionallyMaskSecrets({
         value: JSON.parse(encodedBody),
         noSecretsMasking: ctx.noSecretsMasking,
@@ -322,27 +337,9 @@ export class ApiFetcher implements IFetcher {
       }),
     };
 
-    const workflowLevelXSecurityParameters =
-      ctx.workflows.find((workflow) => workflow.workflowId === workflowId)?.['x-security'] || [];
-
-    const lastDigestSecurityScheme = [
-      ...workflowLevelXSecurityParameters,
-      ...(step['x-security'] || []),
-    ]
-      .reverse()
-      .find((security) => {
-        const scheme = resolveSecurityScheme({
-          ctx,
-          security,
-          operation: openapiOperation,
-        });
-
-        return scheme?.type === 'http' && scheme?.scheme?.toLowerCase() === 'digest';
-      });
-
     step.requestSent = true;
 
-    if (lastDigestSecurityScheme) {
+    if (digestCredentials) {
       // FETCH WITH DIGEST AUTH
       // Digest auth perform two requests to establish the connection
       // We need to wait for the second request to complete before returning the response
@@ -382,12 +379,12 @@ export class ApiFetcher implements IFetcher {
 
       const { realm, nonce, opaque, qop, algorithm } =
         parseWwwAuthenticateHeader(wwwAuthenticateHeader);
-      const { username, password } = lastDigestSecurityScheme.values;
+      const { username, password } = digestCredentials;
       const uri = new URL(urlToFetch).pathname + new URL(urlToFetch).search;
 
       const digestAuthHeader = generateDigestAuthHeader({
-        username: username as string,
-        password: password as string,
+        username,
+        password,
         realm,
         nonce,
         opaque,
@@ -433,9 +430,8 @@ export class ApiFetcher implements IFetcher {
       throw new Error('Failed to fetch, no result received');
     }
 
-    const [responseContentType] = fetchResult.headers.get('content-type')?.split(';') || [
-      'application/json',
-    ];
+    const contentTypeHeader = fetchResult.headers.get('content-type');
+    const [responseContentType] = contentTypeHeader?.split(';') || ['application/json'];
 
     if (isBinaryContentType(responseContentType)) {
       responseBody = await fetchResult.arrayBuffer();
@@ -451,11 +447,28 @@ export class ApiFetcher implements IFetcher {
       : {};
     const responseSchema = getResponseSchema({
       statusCode: fetchResult.status,
-      contentType: responseContentType,
+      contentType: contentTypeHeader ?? responseContentType,
       descriptionResponses: openapiOperation?.responses,
     });
 
     collectSecretValues(ctx, responseSchema, transformedBody);
+
+    const responseHeadersSchema = getResponseHeadersSchema({
+      statusCode: fetchResult.status,
+      descriptionResponses: openapiOperation?.responses,
+    });
+    // Each `Set-Cookie` is its own entry, which `Object.fromEntries` would collapse to the last one.
+    for (const [name, value] of fetchResult.headers?.entries() || []) {
+      collectSecretValues(ctx, responseHeadersSchema, { [name]: value });
+
+      // A later request sends the cookie back as its value alone, without the attributes.
+      if (name === 'set-cookie' && ctx.secretsSet.has(value)) {
+        const [cookie] = value.split(';');
+        const separator = cookie.indexOf('=');
+        const cookieValue = separator === -1 ? '' : cookie.slice(separator + 1).trim();
+        if (cookieValue) ctx.secretsSet.add(cookieValue);
+      }
+    }
 
     const foundResponseBodySecrets = findPotentiallySecretObjectFields(transformedBody);
     for (const secretItem of foundResponseBodySecrets) {

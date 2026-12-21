@@ -4,14 +4,14 @@
 // Operations with a JSON request or response body additionally land in the
 // `operationSchemas` map, which powers the `zodValidation` client middleware.
 //
-// Only the refinement methods stable across zod 3.23 and 4 are emitted
-// (`.min/.max/.int/.gt/.lt/.regex`); format helpers (`.email/.uuid/.url`) diverge
-// between major versions and are deferred. Refs become `z.lazy(() => …Schema)`,
-// which sidesteps declaration ordering and recursion uniformly.
+// Only the `.min/.max/.int/.gt/.lt/.regex` refinements are emitted; format helpers
+// (`.email/.uuid/.url`) are deferred. A ref is typed with the client's type of its schema
+// (see `refExpression`).
 
 import {
   allOperations,
   type ApiModel,
+  type DiscriminatorModel,
   type PropertyModel,
   type ScalarKind,
   type SchemaMetadata,
@@ -30,6 +30,19 @@ function schemaConstName(name: string): string {
 type SchemaByName = ReadonlyMap<string, SchemaModel>;
 
 const NO_SCHEMAS: SchemaByName = new Map();
+
+/** The namespace the module imports the client's types under. */
+const CLIENT_TYPES = 'Sdk';
+
+/**
+ * A ref to the named schema `name`, typed with the client's type of that schema
+ * (`Sdk.<name>`). tsc then never infers the type of a ref, so the module passes tsc whatever
+ * the cycles and the length of the ref chains. The cast skips the check of the schema against
+ * the client's type, which fails under `exactOptionalPropertyTypes` and `--date-type Date`.
+ */
+function refExpression(name: string): string {
+  return `z.lazy((): z.ZodType<${CLIENT_TYPES}.${name}, any> => ${schemaConstName(name)} as z.ZodType<any, any>)`;
+}
 
 /** Map an IR schema to the Zod expression (source text) that validates it. */
 export function schemaToZodExpression(
@@ -51,13 +64,13 @@ function baseExpression(schema: SchemaModel, byName: SchemaByName, indent: strin
     case 'record':
       return `z.record(z.string(), ${schemaToZodExpression(schema.value, byName, indent)})`;
     case 'ref':
-      return `z.lazy(() => ${schemaConstName(schema.name)})`;
+      return refExpression(schema.name);
     case 'literal':
       return `z.literal(${codeLiteral(schema.value)})`;
     case 'enum':
       return enumExpression(schema.values);
     case 'union':
-      return unionExpression(schema.members, byName, indent);
+      return unionExpression(schema.members, schema.discriminator, byName, indent);
     case 'intersection':
       return schema.members
         .map((member) => schemaToZodExpression(member, byName, indent))
@@ -116,11 +129,89 @@ function enumExpression(values: Array<string | number | boolean>): string {
   return `z.union([${values.map((value) => `z.literal(${codeLiteral(value)})`).join(', ')}])`;
 }
 
-/** `z.union([…])`; a single member collapses to that member's expression. */
-function unionExpression(members: SchemaModel[], byName: SchemaByName, indent: string): string {
+/** `z.discriminatedUnion(…)` or `z.union([…])`; a single member collapses to that member's expression. */
+function unionExpression(
+  members: SchemaModel[],
+  discriminator: DiscriminatorModel | undefined,
+  byName: SchemaByName,
+  indent: string
+): string {
   const exprs = members.map((member) => schemaToZodExpression(member, byName, indent));
   if (exprs.length === 1) return exprs[0];
-  return `z.union([${exprs.join(', ')}])`;
+  return (
+    discriminatedUnionExpression(members, discriminator, byName) ?? `z.union([${exprs.join(', ')}])`
+  );
+}
+
+/**
+ * `z.discriminatedUnion(…)` when the discriminator mapping covers exactly the members and
+ * every member pins the discriminator as a required literal or enum with exactly its
+ * mapped values. Otherwise `undefined`, and the union stays `z.union`.
+ * zod cannot read the discriminant through an `allOf` intersection, so each option pipes
+ * a loose object with the literal values into the ref to the member schema, whose `any`
+ * input lets `.pipe()` compile.
+ */
+function discriminatedUnionExpression(
+  members: SchemaModel[],
+  discriminator: DiscriminatorModel | undefined,
+  byName: SchemaByName
+): string | undefined {
+  if (!discriminator?.mapping.length) return undefined;
+  const valuesByMember = new Map<string, string[]>();
+  for (const member of members) {
+    if (member.kind !== 'ref' || valuesByMember.has(member.name)) return undefined;
+    valuesByMember.set(member.name, []);
+  }
+  for (const entry of discriminator.mapping) {
+    const values = valuesByMember.get(entry.schemaName);
+    if (!values) return undefined;
+    values.push(entry.value);
+  }
+  for (const [name, values] of valuesByMember) {
+    if (!values.length) return undefined;
+    const target = byName.get(name);
+    const pinned = target && pinnedValues(target, discriminator.propertyName);
+    if (
+      !pinned ||
+      pinned.length !== values.length ||
+      !values.every((value) => pinned.includes(value))
+    )
+      return undefined;
+  }
+
+  const key = propertyKeyText(discriminator.propertyName);
+  const options = [...valuesByMember].map(([name, values]) => {
+    const literal =
+      values.length === 1
+        ? codeLiteral(values[0])
+        : `[${values.map((value) => codeLiteral(value)).join(', ')}]`;
+    return `z.looseObject({ ${key}: z.literal(${literal}) }).pipe(${refExpression(name)})`;
+  });
+  return `z.discriminatedUnion(${codeLiteral(discriminator.propertyName)}, [${options.join(', ')}])`;
+}
+
+/**
+ * The values a schema pins a required property to (a literal or an enum), looking at its
+ * inline object and the inline objects of an `allOf` intersection. Refs are not followed.
+ */
+function pinnedValues(
+  schema: SchemaModel,
+  propertyName: string
+): Array<string | number | boolean> | undefined {
+  if (schema.kind === 'object') {
+    const property = schema.properties.find((prop) => prop.name === propertyName);
+    if (!property?.required) return undefined;
+    if (property.schema.kind === 'literal') return [property.schema.value];
+    if (property.schema.kind === 'enum') return property.schema.values;
+    return undefined;
+  }
+  if (schema.kind === 'intersection') {
+    for (const member of schema.members) {
+      const values = pinnedValues(member, propertyName);
+      if (values) return values;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -181,7 +272,7 @@ function applyOmit(
 }
 
 /**
- * Chain the stable-subset metadata refinements onto `expr`. Order: numeric/length
+ * Chain the metadata refinements onto `expr`. Order: numeric/length
  * bounds, then `.regex` (the `.int()` for integers is already on the base).
  * `.optional()` is NOT applied here — optionality is a property-level concern
  * handled in `objectExpression`, so a top-level schema is never spuriously optional.
@@ -310,9 +401,9 @@ export class ZodValidationError extends Error {
     }
 }
 
-// Flatten zod issues into leaf violations. Union branches (zod 3 \`unionErrors\`, zod 4
-// nested \`errors\`) are recursed into, so the message names the actual failing fields
-// instead of just the union root ("Invalid input").
+// Flatten zod issues into leaf violations. Union branches (the nested \`errors\` of an
+// \`invalid_union\` issue) are recursed into, so the message names the actual failing
+// fields instead of just the union root ("Invalid input").
 function flattenIssues(
     issues: z.ZodError["issues"],
     value: unknown,
@@ -321,7 +412,7 @@ function flattenIssues(
     const violations: ZodViolation[] = [];
     for (const issue of issues) {
         const path = [...base, ...issue.path];
-        const nested = nestedIssueLists(issue);
+        const nested = issue.code === "invalid_union" ? issue.errors : [];
         if (nested.length > 0) {
             for (const sub of nested) violations.push(...flattenIssues(sub, value, path));
         } else {
@@ -333,17 +424,6 @@ function flattenIssues(
         }
     }
     return violations;
-}
-
-/** The nested issue lists of a union-ish issue, across zod 3 (\`unionErrors\`) and zod 4 (\`errors\`). */
-function nestedIssueLists(issue: unknown): Array<z.ZodError["issues"]> {
-    const candidate = issue as {
-        unionErrors?: Array<{ issues: z.ZodError["issues"] }>;
-        errors?: Array<z.ZodError["issues"]>;
-    };
-    if (Array.isArray(candidate.unionErrors)) return candidate.unionErrors.map((error) => error.issues);
-    if (Array.isArray(candidate.errors)) return candidate.errors;
-    return [];
 }
 
 function valueAt(value: unknown, path: PropertyKey[]): unknown {
@@ -434,20 +514,25 @@ export function zodValidation(options: ZodValidationOptions = {}) {
 /**
  * Render the full zod module source: the component schemas, then — when any operation
  * has a JSON body — the `operationSchemas` map and the `zodValidation` middleware.
+ * The module imports the client's types from `sdkModule` (type-only) when it has a ref.
  * `''` when there is nothing to emit.
  */
-export function renderZodModule(model: ApiModel): string {
+export function renderZodModule(model: ApiModel, options: { sdkModule: string }): string {
   const byName: SchemaByName = new Map(model.schemas.map((named) => [named.name, named.schema]));
   const entries = operationSchemaEntries(model, byName);
   if (model.schemas.length === 0 && entries.length === 0) return '';
-  const blocks = [
-    'import { z } from "zod";',
-    ...model.schemas.map(
-      (named) =>
-        `export const ${schemaConstName(named.name)} = ${schemaToZodExpression(named.schema, byName)};`
-    ),
-  ];
-  if (entries.length === 0) return blocks.join('\n\n');
-  blocks.push(operationSchemasBlock(entries));
-  return `${blocks.join('\n\n')}\n${VALIDATION_SUPPORT}\n`;
+  const declarations = model.schemas.map(
+    (named) =>
+      `export const ${schemaConstName(named.name)} = ${schemaToZodExpression(named.schema, byName)};`
+  );
+  const blocks = [...declarations, ...(entries.length > 0 ? [operationSchemasBlock(entries)] : [])];
+  const usesClientTypes = blocks.some((block) => block.includes(`z.ZodType<${CLIENT_TYPES}.`));
+  const imports = [
+    'import { z } from "zod/v4";',
+    ...(usesClientTypes
+      ? [`import type * as ${CLIENT_TYPES} from ${JSON.stringify(options.sdkModule)};`]
+      : []),
+  ].join('\n');
+  const source = [imports, ...blocks].join('\n\n');
+  return entries.length === 0 ? source : `${source}\n${VALIDATION_SUPPORT}\n`;
 }

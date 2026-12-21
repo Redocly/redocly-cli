@@ -33,6 +33,7 @@ import { type ProxyArgv } from './commands/proxy/index.js';
 import { type RecheckFormat } from './commands/recheck/types.js';
 import type { RespectArgv } from './commands/respect/index.js';
 import { validateMtlsCommandOption } from './commands/respect/mtls/validate-mtls-command-option.js';
+import type { ScoreFormat } from './commands/score/types.js';
 import type {
   ScorecardClassicArgv,
   ScorecardClassicOutputFormat,
@@ -56,23 +57,17 @@ const cli = yargs(hideBin(process.argv));
 // eslint-disable-next-line @typescript-eslint/no-unused-expressions
 cli
   .scriptName('redocly')
-  .version(false)
-  .option('version', { type: 'boolean', description: 'Show version number.', global: false })
-  .middleware((argv) => {
-    if (argv.version && argv._.length === 0) {
-      logger.output(`${version}\n`);
-      process.exit(0);
-    }
-  }, true)
+  .version(version)
+  .option('version', { description: 'Show version number.', global: false })
   .help('help', 'Show help.')
   .parserConfiguration({ 'greedy-arrays': false, 'boolean-negation': false })
   .command(
-    'stats [api]',
+    'stats <api>',
     'Show statistics for an API description.',
     (yargs) =>
       yargs
         .env('REDOCLY_CLI_STATS')
-        .positional('api', { type: 'string' })
+        .positional('api', { type: 'string', demandOption: true })
         .option({
           config: { description: 'Path to the config file.', type: 'string' },
           'lint-config': {
@@ -203,12 +198,12 @@ cli
     }
   )
   .command(
-    'score [api]',
-    'Score an API description for integration simplicity and agent readiness.',
+    'score <apis...>',
+    'Score API descriptions for integration simplicity and agent readiness.',
     (yargs) =>
       yargs
         .env('REDOCLY_CLI_SCORE')
-        .positional('api', { type: 'string' })
+        .positional('apis', { array: true, type: 'string', demandOption: true })
         .option({
           config: { description: 'Path to the config file.', type: 'string' },
           'lint-config': {
@@ -218,8 +213,8 @@ cli
           },
           format: {
             description: 'Use a specific output format.',
-            choices: ['stylish', 'json'] as ReadonlyArray<OutputFormat>,
-            default: 'stylish' as OutputFormat,
+            choices: ['stylish', 'json', 'ndjson'] as ReadonlyArray<ScoreFormat>,
+            default: 'stylish' as ScoreFormat,
           },
           'operation-details': {
             description: 'Print per-operation metric details.',
@@ -815,6 +810,66 @@ cli
           commandWrapper(handleProjectClone)(argv);
         }
       )
+      .command(
+        'publish [path]',
+        false,
+        (yargs) =>
+          yargs
+            .positional('path', {
+              description:
+                'Docs folder, API description file or API alias to publish. Defaults to the current folder.',
+              type: 'string',
+            })
+            .options({
+              prod: {
+                description: 'Publish to production.',
+                type: 'boolean',
+              },
+              project: {
+                description: 'Project to publish to, as `<organization>/<project>`.',
+                type: 'string',
+              },
+              wait: {
+                description: 'Wait until the site is live or the build fails.',
+                type: 'boolean',
+              },
+              format: {
+                description: 'Use a specific output format.',
+                choices: ['stylish', 'json'] as const,
+                default: 'stylish' as const,
+              },
+            }),
+        async (argv) => {
+          const { handleProjectPublish } = await import('./commands/project/publish.js');
+          commandWrapper(handleProjectPublish)(argv);
+        }
+      )
+      .command(
+        'status [path]',
+        false,
+        (yargs) =>
+          yargs
+            .positional('path', {
+              description:
+                'Docs folder, API description file or API alias. Defaults to the current folder.',
+              type: 'string',
+            })
+            .options({
+              project: {
+                description: 'Project, as `<organization>/<project>`.',
+                type: 'string',
+              },
+              format: {
+                description: 'Use a specific output format.',
+                choices: ['stylish', 'json'] as const,
+                default: 'stylish' as const,
+              },
+            }),
+        async (argv) => {
+          const { handleProjectStatus } = await import('./commands/project/status.js');
+          commandWrapper(handleProjectStatus)(argv);
+        }
+      )
       .command('pr', 'Work with the pull requests of a cloned project.', (yargs) =>
         yargs
           .command(
@@ -889,7 +944,7 @@ cli
         async (argv) => {
           const { handleProjectGitCredentials } =
             await import('./commands/project/git-credentials.js');
-          process.stdout.write(
+          logger.output(
             await handleProjectGitCredentials({
               operation: argv.operation,
               input: process.stdin,
@@ -949,11 +1004,11 @@ cli
     }
   )
   .command(
-    'build-docs [api]',
+    'build-docs <api>',
     'Produce API documentation as an HTML file',
     (yargs) =>
       yargs
-        .positional('api', { type: 'string' })
+        .positional('api', { type: 'string', demandOption: true })
         .options({
           o: {
             describe: 'Output destination file.',
@@ -983,6 +1038,9 @@ cli
           },
           graphql: {
             describe: 'Redoc configuration. Use dot notation, e.g. graphql.showBuiltInScalars',
+          },
+          grpc: {
+            describe: 'Redoc configuration. Use dot notation, e.g. grpc.importPaths',
           },
           inlineBundle: {
             describe:
@@ -1179,6 +1237,18 @@ cli
             type: 'boolean',
             default: false,
           },
+          coverage: {
+            describe:
+              'Show how much of the OpenAPI source descriptions the executed steps covered. With --verbose, show the coverage of every operation and what is not covered in it [experimental].',
+            type: 'boolean',
+            default: false,
+          },
+          'allow-additional-properties': {
+            describe:
+              'Accept response properties that the schema does not describe in the schema check.',
+            type: 'boolean',
+            default: false,
+          },
         });
     },
     async (argv) => {
@@ -1255,7 +1325,8 @@ cli
         .options({
           output: {
             alias: 'o',
-            describe: 'Output file path for the generated client (must end in .ts).',
+            describe:
+              'Output file path for the generated client. Must end in .ts for every generator.',
             type: 'string',
             requiresArg: true,
           },
@@ -1389,7 +1460,7 @@ cli
   )
   .command(
     'skills',
-    'Install the Redocly CLI agent skills for AI coding agents.',
+    'Install the Redocly agent skills for AI coding agents.',
     (yargs) =>
       yargs.options({
         agent: {
@@ -1404,7 +1475,12 @@ cli
           default: false,
         },
         list: {
-          description: 'List the bundled skills without installing them.',
+          description: 'List the skills without installing them.',
+          type: 'boolean',
+          default: false,
+        },
+        'cli-only': {
+          description: 'Install only the Redocly CLI skills, without a network request.',
           type: 'boolean',
           default: false,
         },
@@ -1547,10 +1623,10 @@ cli
     }
   )
   .command(
-    'scorecard-classic [api]',
+    'scorecard-classic <api>',
     'Run quality scorecards with multiple rule levels to validate and maintain API description standards.',
     (yargs) => {
-      return yargs.positional('api', { type: 'string' }).option({
+      return yargs.positional('api', { type: 'string', demandOption: true }).option({
         config: {
           describe: 'Path to the config file.',
           type: 'string',

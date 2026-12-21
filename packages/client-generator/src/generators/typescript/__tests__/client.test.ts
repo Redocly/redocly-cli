@@ -8,7 +8,7 @@ import {
   response,
   SCALAR,
 } from '../../../__tests__/fixtures.js';
-import type { ApiModel } from '../../../intermediate-representation/model.js';
+import type { ApiModel } from '../../../intermediate-representation/index.js';
 import { resolveModelPagination } from '../../../pagination.js';
 import type { EmitOptions } from '../../types.js';
 import { emitClientSingleFile, emitRuntimeFiles } from '../client.js';
@@ -411,7 +411,7 @@ describe('emitClientSingleFile (embedded runtime)', () => {
 
   // The full inline output is not snapshotted here: the runtime bytes are pinned by
   // runtime-sources.test.ts, the wiring by the trimmed snapshots above, and a real
-  // full inline client by the e2e cafe.snapshot.ts.
+  // full inline client by the e2e cafe snapshot.
 });
 
 describe('runtime: module', () => {
@@ -437,7 +437,9 @@ describe('runtime: module', () => {
     expect(factory).toContain("import { resolveAuth } from './auth.js';");
     expect(factory).toContain("import { sse } from './sse.js';");
     expect(factory).not.toContain("from './paginate.js'");
-    expect(factory).toContain("export { ApiError, TimeoutError } from './errors.js';");
+    expect(factory).toContain(
+      "export { ApiError, TimeoutError, unwrapResult } from './errors.js';"
+    );
     expect(factory).toContain("export type * from './types.js';");
     // The raw modules keep their imports — nothing is stripped in module mode.
     const send = files.find((file) => file.name === 'send.ts')!.content;

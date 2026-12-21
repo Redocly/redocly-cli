@@ -1,4 +1,4 @@
-import type { NamedSchemaModel, SchemaModel } from '../../../intermediate-representation/model.js';
+import type { NamedSchemaModel, SchemaModel } from '../../../intermediate-representation/index.js';
 import { renderTypeAliases, tsType } from '../types.js';
 
 // Literal expectations for the TS type renderer — the formatting contract every
@@ -15,6 +15,7 @@ describe('tsType', () => {
     ['ref', { kind: 'ref', name: 'Order' }, 'Order'],
     ['literal', { kind: 'literal', value: 'fixed' }, '"fixed"'],
     ['enum', { kind: 'enum', values: ['a', 'b'], scalar: 'string' }, '"a" | "b"'],
+    ['integer enum', { kind: 'enum', values: [1, 2, 3], scalar: 'integer' }, '1 | 2 | 3'],
     ['array of ref', { kind: 'array', items: { kind: 'ref', name: 'Order' } }, 'Order[]'],
     [
       'array of union (parenthesized)',

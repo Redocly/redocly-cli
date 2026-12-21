@@ -1,3 +1,8 @@
+---
+seo:
+  description: Control client generation output from Redocly CLI generate-client using publisher defaults, ejected generators, and custom generators.
+---
+
 # Customize client generation
 
 Learn how to control the output of [`generate-client`](../commands/generate-client.md).
@@ -97,6 +102,8 @@ For other artifacts from the same description, write a **custom generator**.
 Examples are validators in another library, a permissions map, or an SDK in your house style.
 A custom generator reads the same API model as the built-in generators.
 Because of this, its output always agrees with the description.
+Do not change the model in a generator.
+The generators of one run share the model, and one schema model can sit in several places of it.
 
 A generator adds artifacts _next to_ the client.
 It does not change the behavior of the generated client.
@@ -362,7 +369,17 @@ The [`valibot-generator` example](https://github.com/Redocly/redocly-cli/tree/ma
 **A framework wrapper.**
 The built-in `tanstack-query` and `swr` generators forward to the client's operation functions.
 A wrapper for another framework is the same job: read the operations, emit one function or hook per operation, and forward to the generated call.
-Declare `requires: ['typescript']` so the client it wraps is always there, and `errorModes: ['throw']` if the wrapper expects a thrown error.
+Declare `requires: ['typescript']` so the client it wraps is always there.
+If the framework expects a thrown error, choose one of these options:
+
+- Read `emit.errorMode`.
+  When the value is `result`, import `unwrapResult` from the generated client and pass each call to it.
+  The client exports `unwrapResult` in both error modes.
+  `unwrapResult` returns the `data` of the `{ data, error, response }` result.
+  For a failed request, `unwrapResult` throws `ApiError` with the error body in `body`.
+  The built-in wrappers do this.
+- Declare `errorModes: ['throw']`.
+  Generation then stops with an error when the error mode is `result`.
 
 **A shape your codebase already uses.**
 A resource facade, a permissions matrix, a route map, a fixtures file.

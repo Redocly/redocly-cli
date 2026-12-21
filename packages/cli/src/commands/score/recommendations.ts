@@ -40,7 +40,7 @@ export function getRecommendations(
       kind,
       subscore,
       impact,
-      count: touched.reduce((sum, metrics) => sum + missing(metrics), 0),
+      count: new Set(touched.flatMap((metrics) => metrics.editTargets[kind])).size,
       operations: touched.map(toOperationRef),
       safe,
     });

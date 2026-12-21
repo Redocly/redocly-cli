@@ -31,12 +31,38 @@ describe('generate-client zod generator', () => {
     expect(existsSync(zodOut)).toBe(true);
 
     const zodSource = readFileSync(zodOut, 'utf-8');
-    expect(zodSource).toContain('import { z } from "zod"');
+    expect(zodSource).toContain('import { z } from "zod/v4"');
     expect(zodSource).toContain('export const PageSchema = z.object(');
 
     // strict-tsc the emitted zod module against REAL zod, plus the schema ↔ type
     // agreement check in consumer/check.ts.
     expectTscPasses(['-p', join(dir, 'tsconfig.check.json')]);
+  });
+
+  it('the zod module compiles when the client types dates as Date', async () => {
+    dir = copyConsumer(join(__dirname, 'consumer'));
+    await generateClient({
+      api: join(__dirname, '../../fixtures', 'cafe.yaml'),
+      output: join(dir, 'client.ts'),
+      generators: ['typescript', 'zod'],
+      dateType: 'Date',
+    });
+
+    expectTscPasses(['-p', join(dir, 'tsconfig.check.json')]);
+  });
+
+  it('imports the client types with the configured extension', async () => {
+    dir = copyConsumer(join(__dirname, 'consumer'));
+    await generateClient({
+      api: join(__dirname, 'openapi.yaml'),
+      output: join(dir, 'client.ts'),
+      generators: ['typescript', 'zod'],
+      importExt: 'ts',
+    });
+
+    expect(readFileSync(join(dir, 'client.zod.ts'), 'utf-8')).toContain(
+      'import type * as Sdk from "./client.ts";'
+    );
   });
 
   it('zodValidation middleware validates requests before the wire and JSON responses after it', async () => {
@@ -48,11 +74,17 @@ describe('generate-client zod generator', () => {
     });
 
     expectTscPasses(['-p', join(dir, 'tsconfig.driver.json')], dir);
+    expectTscPasses(['-p', join(dir, 'tsconfig.exact.json')]);
 
     const run = spawnSync('node', ['driver.js'], { cwd: dir, encoding: 'utf-8' });
     expect(run.status, run.stderr).toBe(0);
     expect(JSON.parse(run.stdout)).toEqual([
+      'recursive:b:true:true',
+      'chain:end',
       'request-rejected:request:calls=0',
+      'union-rejected:card|iban',
+      'drink-rejected:volume',
+      'drink-rejected:category',
       'response-off-passes',
       'response-rejected:response',
       'valid:o2',

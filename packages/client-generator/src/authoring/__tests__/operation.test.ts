@@ -1,4 +1,4 @@
-import type { ServerModel } from '../../intermediate-representation/model.js';
+import type { ServerModel } from '../../intermediate-representation/index.js';
 import { isBinaryContentType, serverUrlParts } from '../operation.js';
 
 describe('isBinaryContentType', () => {

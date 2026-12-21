@@ -20,18 +20,21 @@ Read `redocly.yaml` first. It tells you:
 - Which decorators transform the output at bundle time.
 
 A command run (like lint or bundle) with no API argument applies to every entry in `apis`.
+`build-docs`, `stats`, and `scorecard-classic` process one API, so always pass it: `redocly build-docs my-api`.
+`score` processes the APIs you pass, and `--format=ndjson` prints one JSON line for each of them.
 Point at a different config with `--config <path>`.
 
 ## Quick reference
 
-Install: `npm i @redocly/cli@latest`, or run without installing: `npx @redocly/cli@latest <command>`. Docker image: `redocly/cli`. Standalone binaries that need no Node.js, with a `SHA256SUMS` file, are attached to each `@redocly/cli@<version>` GitHub release.
+Install: `npm i @redocly/cli@latest`, or run without installing: `npx @redocly/cli@latest <command>`. Docker image: `redocly/cli`.
+Standalone binaries that need no Node.js, with a `SHA256SUMS` file, are attached to each `@redocly/cli@<version>` GitHub release.
 
 | Command              | Purpose                                                                                                           | Group                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------- |
 | `lint`               | Validate an API description against the configured rules                                                          | API authoring         |
 | `split`              | Break a single-file description into a multi-file structure                                                       | API authoring         |
 | `introspect-mcp`     | Record a live MCP server's tools, prompts, and resources in `x-mcp` [experimental]                                | API authoring         |
-| `build-docs`         | Render an OpenAPI, AsyncAPI, or GraphQL description to an HTML page (Redoc)                                       | Docs rendering        |
+| `build-docs`         | Render an OpenAPI, AsyncAPI, GraphQL, or gRPC description to an HTML page (Redoc)                                 | Docs rendering        |
 | `preview`            | Local preview of a Redocly project                                                                                | Docs rendering        |
 | `recheck`            | Lint Markdown structure, prose style, and Markdoc tags; `--fix` repairs most structural findings                  | Docs linting          |
 | `bundle`             | Resolve all `$ref`s into one self-contained file; apply decorators and overlays                                   | CI and delivery       |
@@ -52,7 +55,7 @@ Install: `npm i @redocly/cli@latest`, or run without installing: `npx @redocly/c
 | `project clone`      | Clone a Redocly-hosted project as a Git repository [early access]                                                 | Platform              |
 | `project pr create`  | Open a pull request for the current branch of a cloned project [early access]                                     | Platform              |
 | `project pr status`  | Show the state, review, checks, and preview URL of that pull request [early access]                               | Platform              |
-| `skills`             | Install the Redocly CLI agent skills into `.agents/skills/` and detected agent folders                            | Agent setup           |
+| `skills`             | Install the Redocly agent skills into `.agents/skills/` and detected agent folders                                | Agent setup           |
 | `completion`         | Generate shell autocomplete commands                                                                              | Shell setup           |
 
 Exit codes: `0` success, `1` problems found or execution failed, `2` configuration error.
@@ -115,7 +118,7 @@ The `recheck-lint` skill covers running it on touched files, and `recheck-config
 
 ## Transform with decorators
 
-Decorators rewrite the description at bundle time — `lint` checks the source as written; `bundle`, `build-docs`, and `push` see the decorated output.
+Decorators rewrite the description at bundle time — `lint` checks the source as written; `bundle`, `build-docs`, `push`, and `score` see the decorated output.
 Built-ins include `remove-x-internal`, `filter-in` / `filter-out`, `info-override`, `remove-unused-components`, and the `*-description-override` family.
 `join` skips every decorator, so a transformation that a join needs runs in a `bundle` of each API first.
 
@@ -211,6 +214,10 @@ The platform builds a preview in a few minutes; `redocly project pr status` then
 Start from `generate-arazzo <openapi>` to scaffold the workflows, then refine the steps and success criteria by hand.
 A step that leaves out `parameters` or `requestBody` takes them from the description's examples, or generates them from the schema.
 Inputs that don't match a workflow's `inputs` schema produce a warning before the workflow runs, and the workflow still runs with the inputs as given.
+Input values are checked against the same formats as `SCHEMA_CHECK`.
+The schema check fails on a response property that the schema does not describe; `--allow-additional-properties` accepts such properties.
+Add `--coverage` (experimental) to see, for every OpenAPI source description, how many of its operations, parameters, schema properties, and response codes the executed steps reached.
+With `--verbose` as well, it shows the coverage of every operation in numbers and lists what no step covered in it.
 
 ## Workflow
 
@@ -224,12 +231,14 @@ Inputs that don't match a workflow's `inputs` schema produce a warning before th
 
 ## Gotchas
 
-- v2 is ESM-only: Node.js v22.12.0+ (or v20.19.0+).
+- v2 is ESM-only: Node.js v22.13.0+.
 - `bundle` and `join` differ: `bundle` collapses one multi-file API into one file; `join` merges separate APIs into one description.
 - `respect` currently covers only synchronous HTTP flow.
 - A `respect` step that lists any `parameters` takes no parameters from the API description; list every required one.
 - An `in: querystring` parameter of a `respect` step needs `arazzo: 1.1.0` and sets the whole query string; it cannot be combined with `in: query` parameters.
 - `respect` evaluates an Arazzo 1.1.0 Selector Object (`context`, `selector`, `type`) in `outputs`, parameter values, request body payloads, and replacement values, for the `jsonpath` and `jsonpointer` types only; a `jsonpath` selector with a filter, a wildcard, or a slice gives a list, so read one item with a JSON Pointer such as `$steps.<stepId>.outputs.<name>#/0`.
+- A `jsonpath` criterion of a `respect` step queries its `context` value when the condition starts with a member name, as in `$.items[?(@.id == 1)]`, the same way as a selector; any other condition tests the `context` value itself, so filter the items of a list with `$[*][?(@.id == 1)]` in a criterion and with `$[?(@.id == 1)]` in a selector; with `type: { type: jsonpath, version: rfc9535 }` in an Arazzo 1.1.0 description, every condition of the criterion queries the `context` value as a selector does.
+- File paths in a `$ref`, in `extends`, in `externalValue`, and in the `url` of an Arazzo source description are case-sensitive on every operating system: `$ref: ./Pet.yaml` fails for a file named `pet.yaml` on macOS and Windows too; `Redocly.yaml` is not picked up as the configuration file, and a warning says to rename it.
 - Any `redocly.yaml` in the working directory configures every command — a stray one changes lint results silently.
 - `--extends` on the command line sets the base ruleset for that run; useful for a quick `--extends=spec` conformance check.
 - `bundle` takes a URL: `redocly bundle https://example.com/openapi.yaml -o openapi.yaml` fetches a remote description and its `$ref`s into one local file, with no `curl`. It also fetches `externalValue` URLs and writes no output when one is unreachable; add `--force` to write it anyway.

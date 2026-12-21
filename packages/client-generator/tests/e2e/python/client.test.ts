@@ -113,6 +113,7 @@ describe('generate-client python generator, parameter names an SDK cannot take l
       api: join(__dirname, '../fixtures/repeated-params.yaml'),
       output: join(dir, 'client.ts'),
       generators: ['python'],
+      codeSamples: true,
     });
   });
 
@@ -128,12 +129,19 @@ describe('generate-client python generator, parameter names an SDK cannot take l
     expect(source).toContain('def make_thing(self, body_2: str, ctx: str, body: Thing, *,');
     expect(source).toContain('timeout_2: Optional[str] = None');
     // The request is unchanged: the descriptor and the query keys keep the wire names.
-    expect(source).toContain('params["id"] = encode(id_2)');
-    expect(source).toContain('params["timeout"] = encode(timeout_2)');
+    expect(source).toContain('_params["id"] = encode(id_2)');
+    expect(source).toContain('_params["timeout"] = encode(timeout_2)');
     const result = spawnSync('python3', ['-m', 'py_compile', join(dir, 'client.py')], {
       encoding: 'utf-8',
     });
     expect(result.status, result.stderr).toBe(0);
+  });
+
+  it('calls the method by its own argument names in the docs snippet', () => {
+    const samples = readFileSync(join(dir, 'client.code-samples.yaml'), 'utf-8');
+    // The path parameter `body` is the argument `body_2`: a snippet that passed `body=`
+    // twice would not even parse.
+    expect(samples).toContain('client.make_thing(body_2="<body_2>", ctx="<ctx>", body=...)');
   });
 });
 
@@ -181,5 +189,61 @@ describe('generate-client python generator, a paginated operation under a path p
     } finally {
       await server.close();
     }
+  });
+});
+
+describe('generate-client python generator, parameters named like what a method uses', () => {
+  const spec = join(__dirname, '../fixtures/local-name-params-python.yaml');
+  let dir: string;
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'python-local-names-'));
+    await generateClient({
+      api: spec,
+      output: join(dir, 'client.ts'),
+      generators: ['python'],
+    });
+  });
+
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('sends the values the caller passed', async () => {
+    const server = await MockServer.start(spec, {
+      handlers: {
+        getThing: () => ({ status: 200, body: { name: 'x' } }),
+        listStoreItems: ({ request }) => ({
+          status: 200,
+          body: { items: [{}], next: request.query.cursor === undefined ? 'c2' : undefined },
+        }),
+      },
+    });
+    try {
+      const result = await runCommand('python3', [
+        join(__dirname, 'consumer/local_name_params.py'),
+        dir,
+        server.url,
+      ]);
+      expect(result.status, `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`).toBe(0);
+      expect(result.stdout).toContain('PYTHON_LOCAL_NAMES_OK');
+      expect(server.requests.map((request) => request.url)).toEqual([
+        '/things/t1?params=p1&encode=e1&cast=c1&str=s1',
+        '/stores/s1/items?base=b1&send=n1',
+        '/stores/s1/items?base=b1&send=n1&cursor=c2',
+      ]);
+      expect(server.handlerErrors).toEqual([]);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('passes mypy --strict', () => {
+    const result = spawnSync(
+      'python3',
+      ['-m', 'mypy', '--strict', '--no-incremental', join(dir, 'client.py')],
+      { encoding: 'utf-8' }
+    );
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
   });
 });

@@ -926,4 +926,317 @@ describe('Arazzo outputs-defined', () => {
       ]
     `);
   });
+
+  it('should check step outputs within the workflow when two workflows share a stepId', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                outputs:
+                  hasNextPage: $response.body#/page/hasNextPage
+            outputs:
+              hasNextPage: $steps.list-menu-items.outputs.hasNextPage
+          - workflowId: get-menu-cursor
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                outputs:
+                  endCursor: $response.body#/page/endCursor
+            outputs:
+              endCursor: $steps.list-menu-items.outputs.endCursor
+              hasNextPage: $steps.list-menu-items.outputs.hasNextPage
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'outputs-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/1/outputs/hasNextPage",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "Output key "hasNextPage" is not defined in step "list-menu-items". Available outputs: [ endCursor ].",
+          "ruleId": "outputs-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should check a reusable action against the steps of every workflow', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                onSuccess:
+                  - reference: $components.successActions.end-on-last-page
+                outputs:
+                  hasNextPage: $response.body#/page/hasNextPage
+                  limit: $response.body#/page/limit
+          - workflowId: get-menu-cursor
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                outputs:
+                  endCursor: $response.body#/page/endCursor
+                  limit: $response.body#/page/limit
+        components:
+          successActions:
+            end-on-last-page:
+              name: end-on-last-page
+              type: end
+              criteria:
+                - condition: $steps.list-menu-items.outputs.hasNextPage == false
+                - condition: $steps.list-menu-items.outputs.total == 0
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'outputs-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/components/successActions/end-on-last-page/criteria/1/",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "Output key "total" is not defined in step "list-menu-items". Available outputs: [ hasNextPage, limit, endCursor ].",
+          "ruleId": "outputs-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should NOT report a step that two workflows share through $ref', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: list-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                outputs:
+                  hasNextPage: $response.body#/page/hasNextPage
+            outputs:
+              hasNextPage: $steps.list-menu-items.outputs.hasNextPage
+          - workflowId: list-menu-again
+            steps:
+              - $ref: '#/workflows/0/steps/0'
+            outputs:
+              hasNextPage: $steps.list-menu-items.outputs.hasNextPage
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'outputs-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should report a step that does not exist in the context of a criterion', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: create-and-get-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                outputs:
+                  order: $response.body
+              - stepId: get-order
+                operationId: cafe-api.getOrderById
+                successCriteria:
+                  - context: $steps.create-order.outputs.order
+                    condition: $.id
+                    type: jsonpath
+                  - context: $steps.missing-step.outputs.order
+                    condition: $.id
+                    type: jsonpath
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'outputs-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/1/successCriteria/1/",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "Step "missing-step" referenced in runtime expression "$steps.missing-step.outputs.order" is not defined or has no outputs.",
+          "ruleId": "outputs-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should NOT report a defined output followed by punctuation or named with a dot', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: create-and-get-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                outputs:
+                  orderId: $response.body#/id
+                  order.status: $response.body#/status
+              - stepId: get-order
+                operationId: cafe-api.getOrderById
+                parameters:
+                  - name: orderId
+                    in: path
+                    value: $steps.create-order.outputs.orderId
+                successCriteria:
+                  - condition: $steps.create-order.outputs.orderId==$response.body#/id
+                  - condition: ($steps.create-order.outputs.order.status == 'placed') && $statusCode == 200
+                  - context: $response.body
+                    condition: $[?(@.id == $steps.create-order.outputs.orderId)]
+                    type: jsonpath
+            outputs:
+              summary: 'Order "$steps.create-order.outputs.orderId", status $steps.create-order.outputs.order.status.'
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'outputs-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should name the whole output path when no output matches a name with a dot', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - workflowId: create-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                outputs:
+                  orderId: $response.body#/id
+                  order.status: $response.body#/status
+            outputs:
+              state: $steps.create-order.outputs.order.state
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'outputs-defined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/outputs/state",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "Output key "order.state" is not defined in step "create-order". Available outputs: [ orderId, order.status ].",
+          "ruleId": "outputs-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
 });

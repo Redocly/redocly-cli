@@ -2,6 +2,7 @@ import { isPlainObject } from '@redocly/openapi-core';
 import * as path from 'node:path';
 
 import { type TestContext, type RequestBody } from '../../types.js';
+import { getMediaType, isFormUrlencoded } from '../../utils/url-encoding.js';
 
 const KNOWN_BINARY_CONTENT_TYPES_REGEX =
   /^image\/(png|jpeg|gif|bmp|webp|svg\+xml)|application\/pdf$/;
@@ -99,7 +100,7 @@ export async function parseRequestBody(
   descriptionContentType?: string
 ): Promise<
   Omit<RequestBody, 'payload'> & {
-    payload:
+    payload?:
       | string
       | number
       | boolean
@@ -107,8 +108,7 @@ export async function parseRequestBody(
       | Array<unknown>
       | BodyInit
       | FormData
-      | URLSearchParams
-      | undefined;
+      | URLSearchParams;
   }
 > {
   if (!stepRequestBody) {
@@ -122,7 +122,10 @@ export async function parseRequestBody(
 
   const { payload, contentType } = stepRequestBody;
 
-  if ((contentType || descriptionContentType) === 'multipart/form-data' && isPlainObject(payload)) {
+  if (
+    getMediaType(contentType || descriptionContentType || '') === 'multipart/form-data' &&
+    isPlainObject(payload)
+  ) {
     return {
       ...stepRequestBody,
       payload: await loadFiles(payload, ctx),
@@ -136,11 +139,18 @@ export async function parseRequestBody(
       payload: await getRequestBodyOctetStream(payload, ctx),
       contentType: 'application/octet-stream',
     };
-  } else if (contentType === 'application/x-www-form-urlencoded' && typeof payload === 'string') {
+  } else if (contentType && isFormUrlencoded(contentType) && typeof payload === 'string') {
+    const fields = new URLSearchParams(payload);
+
     return {
       ...stepRequestBody,
-      payload: Object.fromEntries(new URLSearchParams(payload).entries()),
-      contentType: 'application/x-www-form-urlencoded',
+      // A repeated name keeps all its values, as an array
+      payload: Object.fromEntries(
+        [...new Set(fields.keys())].map((name) => {
+          const values = fields.getAll(name);
+          return [name, values.length > 1 ? values : values[0]];
+        })
+      ),
     };
   }
 

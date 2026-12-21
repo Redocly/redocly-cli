@@ -1,4 +1,4 @@
-import { createConfig, logger } from '@redocly/openapi-core';
+import { createConfig, logger, type Oas3_1Schema } from '@redocly/openapi-core';
 
 import {
   createTestContext,
@@ -873,6 +873,31 @@ describe('storeSecretValues', () => {
     expect(ctx.secretsSet).toEqual(new Set(['password', 'nested-password']));
   });
 
+  it('should store secret fields of a recursive schema', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    // A dereferenced `$ref` is a copy of its target, so the copy shares `properties` with the target.
+    const properties = {
+      password: { type: 'string', format: 'password' },
+      nested: {},
+    };
+    const schema = { type: 'object', properties };
+    properties.nested = { ...schema };
+
+    const inputs = {
+      password: 'password',
+      nested: {
+        password: 'nested-password',
+      },
+    };
+
+    collectSecretValues(ctx, schema, inputs);
+
+    expect(ctx.secretsSet).toEqual(new Set(['password', 'nested-password']));
+  });
+
   it('should not store secret fields if not password format', () => {
     const ctx = {
       secretsSet: new Set<string>(),
@@ -918,6 +943,140 @@ describe('storeSecretValues', () => {
     };
 
     collectSecretValues(ctx, schema, inputs, ['tocken']);
+
+    expect(ctx.secretsSet).toEqual(new Set(['secret-token']));
+  });
+
+  it.each(['allOf', 'anyOf', 'oneOf'] as const)(
+    'should store secret fields under %s',
+    (keyword) => {
+      const ctx = {
+        secretsSet: new Set<string>(),
+      } as unknown as TestContext;
+
+      const schema: Oas3_1Schema = {
+        [keyword]: [
+          { type: 'object', properties: { status: { type: 'string' } } },
+          {
+            type: 'object',
+            properties: {
+              user: {
+                type: 'object',
+                properties: { authToken: { type: 'string', format: 'password' } },
+              },
+            },
+          },
+        ],
+      };
+
+      const inputs = {
+        user: {
+          authToken: 'secret-token',
+        },
+      };
+
+      collectSecretValues(ctx, schema, inputs);
+
+      expect(ctx.secretsSet).toEqual(new Set(['secret-token']));
+    }
+  );
+
+  it('should store secret fields of schemas that refer to each other through composition', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    // A dereferenced `$ref` is the target itself, so `Animal` and `Dog` hold each other.
+    const animal: Oas3_1Schema = { type: 'object', properties: { kind: { type: 'string' } } };
+    const dog: Oas3_1Schema = {
+      allOf: [
+        animal,
+        { type: 'object', properties: { apiKey: { type: 'string', format: 'password' } } },
+      ],
+    };
+    animal.oneOf = [dog];
+
+    collectSecretValues(ctx, animal, { kind: 'dog', apiKey: 'secret-key' });
+
+    expect(ctx.secretsSet).toEqual(new Set(['secret-key']));
+  });
+
+  it('should skip a composition keyword that is not a list', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    const schema = { allOf: { type: 'object' } } as unknown as Oas3_1Schema;
+
+    expect(() => collectSecretValues(ctx, schema, { name: 'x' })).not.toThrow();
+  });
+
+  it('should store secret fields inside array items', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      properties: {
+        recoveryCodes: { type: 'array', items: { type: 'string', format: 'password' } },
+        sessions: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              token: { type: 'string', format: 'password' },
+            },
+          },
+        },
+      },
+    };
+
+    const inputs = {
+      recoveryCodes: ['code-1', 'code-2'],
+      sessions: [
+        { name: 'desktop', token: 'token-1' },
+        { name: 'phone', token: 'token-2' },
+      ],
+    };
+
+    collectSecretValues(ctx, schema, inputs);
+
+    expect(ctx.secretsSet).toEqual(new Set(['code-1', 'code-2', 'token-1', 'token-2']));
+  });
+
+  it('should collect each value of a repeated password field', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      properties: {
+        password: { type: 'string', format: 'password' },
+      },
+    };
+
+    collectSecretValues(ctx, schema, { password: ['firstSecret1', 'secondSecret2'] });
+
+    expect(ctx.secretsSet).toEqual(new Set(['firstSecret1', 'secondSecret2']));
+  });
+
+  it('should skip a boolean subschema', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      properties: {
+        status: true as unknown as Oas3_1Schema,
+        token: { type: 'string', format: 'password' },
+      },
+    };
+
+    collectSecretValues(ctx, schema, { status: 'active', token: 'secret-token' });
 
     expect(ctx.secretsSet).toEqual(new Set(['secret-token']));
   });

@@ -9,6 +9,33 @@ export { isTruthy } from './utils/is-truthy.js';
 export { keysOf } from './utils/keys-of.js';
 export { pause } from './utils/pause.js';
 export { pluralize } from './utils/pluralize.js';
+export { isPropertyExcludedFromTarget, toAjvSchema } from './utils/to-ajv-schema.js';
+export {
+  createAjv,
+  getAjvDialect,
+  type AjvContext,
+  type AjvDialect,
+  type AjvErrorObject,
+  type AjvInstance,
+  type AjvOptions,
+  type AjvValidateFunction,
+  type JSONSchemaType,
+} from './utils/create-ajv.js';
+export {
+  getSchemaPropertyNames,
+  getSchemaPropertyPaths,
+  getValuePropertyPaths,
+} from './utils/schema-property-paths.js';
+export {
+  addCoverageEntry,
+  getCoverageTotals,
+  markCoverageEntry,
+  type CoverageCount,
+  type CoverageEntries,
+  type CoverageEntry,
+  type CoverageItem,
+  type CoverageTotals,
+} from './utils/coverage-entries.js';
 export { capitalize } from './utils/capitalize.js';
 export { readFileFromUrl } from './utils/read-file-from-url.js';
 export { slash } from './utils/slash.js';
@@ -20,7 +47,7 @@ export { Oas3_2Types } from './types/oas3_2.js';
 export { AsyncApi2Types } from './types/asyncapi2.js';
 export { AsyncApi3Types } from './types/asyncapi3.js';
 export { Arazzo1Types } from './types/arazzo.js';
-export { Arazzo1_1Types } from './types/arazzo1_1.js';
+export { Arazzo1_1Types, isSelectorObject } from './types/arazzo1_1.js';
 export { Overlay1Types } from './types/overlay.js';
 export { OpenRpcTypes } from './types/openrpc.js';
 export { ConfigTypes, createConfigTypes } from './types/redocly-yaml.js';
@@ -63,6 +90,7 @@ export {
   unescapePointerFragment,
   parsePointer,
   isRef,
+  isRefWithSiblings,
   isMappingRef,
   isAbsoluteUrl,
   getDir,
@@ -73,6 +101,9 @@ export {
 export { detectSpec, getMajorSpecVersion } from './detect-spec.js';
 export { getTypes, type SpecVersion, type SpecMajorVersion } from './oas-types.js';
 export { isGraphqlRef } from './graphql/detect-graphql.js';
+export { isProtoRef } from './grpc/detect-grpc.js';
+export { createProtoReader, type ProtoReader } from './grpc/create-proto-reader.js';
+export { parseRuntimeExpression } from './runtime-expressions/index.js';
 export {
   normalizeVisitors,
   type Oas3Visitor,
@@ -145,6 +176,11 @@ export { displaySide } from './diff/changes.js';
 export { nameOf, typeOf } from './diff/diff-node.js';
 export { HandledError, AbortFlowError } from './utils/error.js';
 export { isSupportedExtension } from './utils/is-supported-extension.js';
+export {
+  getOAuth2ValueOptions,
+  describeOAuth2ValueOptions,
+  type OAuth2ValueOption,
+} from './utils/oauth2-value-options.js';
 export { isBrowser } from './env.js';
 export type { CollectSpecData, Exact } from './utils/types.js';
 export type * from './typings/openapi.js';

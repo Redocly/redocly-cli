@@ -1,14 +1,15 @@
 import type { Context as AjvContext } from '@redocly/ajv/dist/2020.js';
 import { distance as levenshtein } from 'fastest-levenshtein';
 
-import { isRef, Location } from '../ref-utils.js';
+import { isMappingRef, isRef, Location } from '../ref-utils.js';
 import type { ResolvedRefChainHop } from '../resolve.js';
-import type { SourceDescription, Workflow } from '../typings/arazzo.js';
+import type { Parameter, SourceDescription, Step, Workflow } from '../typings/arazzo.js';
 import type { Async2Operation, Async2OperationTrait } from '../typings/asyncapi2.js';
 import type { Async3Operation, Async3OperationTrait } from '../typings/asyncapi3.js';
 import type {
   Oas3Example,
   Oas3Schema,
+  Oas3SecurityScheme,
   Oas3Tag,
   Oas3_2Tag,
   Oas3_1Schema,
@@ -147,6 +148,18 @@ export function oasTypeOf(value: unknown) {
 
 type SecuredOperation = Async2Operation | Async3Operation;
 type SecuredTrait = Async2OperationTrait | Async3OperationTrait;
+
+// In OpenAPI 3.2, a Security Requirement Object can name a security scheme by its URI.
+export function resolveSecuritySchemeUri(
+  name: string,
+  { resolve, specVersion }: Pick<UserContext, 'resolve' | 'specVersion'>
+): { node: Oas3SecurityScheme; location: Location } | undefined {
+  if (specVersion !== 'oas3_2' || !isMappingRef(name)) return undefined;
+
+  const { node, location } = resolve<Oas3SecurityScheme>({ $ref: name });
+  if (!location || !isPlainObject(node)) return undefined;
+  return { node, location };
+}
 
 export function hasSecurityRequirements(node: { security?: unknown } | undefined): boolean {
   const security = node?.security;
@@ -420,6 +433,9 @@ export function getTagName(tag: Oas2Tag | Oas3Tag | Oas3_2Tag, ignoreCase: boole
   return ignoreCase ? tag.name.toLowerCase() : tag.name;
 }
 
+// The name in `$sourceDescriptions.<name>.<reference>` and in `{$sourceDescriptions.<name>.url}#/paths/...`
+export const SOURCE_DESCRIPTION_REFERENCE = /\$sourceDescriptions\.([^.}#]+)/;
+
 // The `workflowId` of an Arazzo step or action references a workflow of the document,
 // or a workflow of another Arazzo document: $sourceDescriptions.<name>.<workflowId>
 export function validateWorkflowIdDefined({
@@ -467,4 +483,77 @@ export function validateWorkflowIdDefined({
   if (!workflows.some((workflow) => workflow?.workflowId === workflowId)) {
     reportUndefined(`The workflow \`${workflowId}\` is not defined in \`workflows\`.`);
   }
+}
+
+// A reusable object points to a parameter with `$components.parameters.<name>`,
+// and resolves to `undefined` when `components` does not define that parameter.
+// The struct rule reports parameters of a wrong type, so the rules only have to skip them.
+export function resolveArazzoParameters(
+  parameters: Parameter[] | undefined,
+  reusableParameters: Record<string, Parameter> | undefined
+): (Parameter | undefined)[] {
+  if (!Array.isArray(parameters)) {
+    return [];
+  }
+
+  return parameters.map((parameter) => {
+    if (typeof parameter?.reference !== 'string') {
+      return parameter;
+    }
+
+    return isPlainObject(reusableParameters)
+      ? reusableParameters[parameter.reference.replace('$components.parameters.', '')]
+      : undefined;
+  });
+}
+
+// The `type` of the source description that a step calls, and `arazzo` for a step that runs a workflow.
+// `undefined` when the source description of the step is not known or has no `type`.
+export function getArazzoStepSourceType(
+  step: Step,
+  sourceDescriptions: SourceDescription[]
+): string | undefined {
+  if (step.workflowId !== undefined) return 'arazzo';
+  // the Respect `x-operation` extension sends an HTTP request, as a call to an OpenAPI operation does
+  if (step['x-operation'] !== undefined) return 'openapi';
+
+  // the source description of a step with `channelPath` is not looked up
+  const reference = step.operationId ?? step.operationPath;
+  if (typeof reference !== 'string') return undefined;
+
+  // an `arazzo` source description defines workflows, not operations, so it is in neither collection
+  const operationSourceTypes = new Set<string | undefined>();
+  const operationSourceTypesByName = new Map<string, string | undefined>();
+  for (const sourceDescription of sourceDescriptions) {
+    if (sourceDescription?.type === 'arazzo') continue;
+
+    // every other source description counts: one without a `name` still defines operations,
+    // and the `type` of one behind a `$ref` is not known here
+    operationSourceTypes.add(sourceDescription?.type);
+    if (typeof sourceDescription?.name === 'string') {
+      operationSourceTypesByName.set(sourceDescription.name, sourceDescription.type);
+    }
+  }
+
+  const sourceName = reference.match(SOURCE_DESCRIPTION_REFERENCE)?.[1];
+  if (sourceName) return operationSourceTypesByName.get(sourceName);
+
+  // Respect also accepts the short form <sourceDescriptionName>.<operationId>
+  const [shortFormName, ...operationIdParts] = reference.split('.');
+  if (operationIdParts.length > 0 && operationSourceTypesByName.has(shortFormName)) {
+    return operationSourceTypesByName.get(shortFormName);
+  }
+
+  // An `operationId` without a source name belongs to one of the source descriptions that
+  // define operations, so the kind of the step is known when they all have the same type.
+  return operationSourceTypes.size === 1 ? [...operationSourceTypes][0] : undefined;
+}
+
+// An expression embedded in a string, such as `{$sourceDescriptions.<name>.url}` in
+// `{$sourceDescriptions.<name>.url}#/paths/~1orders~1{orderId}/get`. Spaces can surround it.
+// A group without `$`, such as the path template `{orderId}`, is not an expression.
+const EMBEDDED_EXPRESSION = /\{\s*(\$[^{}]*)\}/g;
+
+export function embeddedExpressions(text: string): string[] {
+  return Array.from(text.matchAll(EMBEDDED_EXPRESSION), ([, expression]) => expression.trimEnd());
 }

@@ -254,7 +254,8 @@ export type Oas3ParameterStyle =
   | 'simple'
   | 'spaceDelimited'
   | 'pipeDelimited'
-  | 'deepObject';
+  | 'deepObject'
+  | 'cookie'; //  added in OAS 3.2
 
 export interface Oas3RequestBody<T extends Oas3Schema | Oas3_1Schema = Oas3Schema | Oas3_1Schema> {
   description?: string;

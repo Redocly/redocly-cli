@@ -17,6 +17,7 @@ Key directories:
 - `src/decorators/` — Built-in decorators for transforming API descriptions.
 - `src/bundle/` — Bundling logic that resolves `$ref` across multiple files.
 - `src/resolve.ts` — Document resolution for multi-file specs (local and remote).
+- `src/runtime-expressions/` — The PEG grammar and the generated parser of Arazzo runtime expressions, used by the Arazzo rules and by Respect.
 - `src/types/` — TypeScript type definitions for OAS2, OAS3, AsyncAPI, Arazzo.
 
 ## `packages/cli` (@redocly/cli)
@@ -44,8 +45,9 @@ An export without an importer in this repository can still be in use.
 Everything that talks to the Redocly platform: the API client, authentication, and the
 functions behind the `push`, `push-status`, `login`, `logout`, and `scorecard-classic` commands.
 Keep Redocly platform API calls and credential handling here, not in `packages/cli`.
-One function here chooses the credential, the API key from `REDOCLY_AUTHORIZATION` or the
-`redocly login` token, and every command accepts both through it.
+One function here, `getPlatformCredentials`, chooses the credential, and every command gets it
+through that function: the API key from `REDOCLY_AUTHORIZATION`, for a command on one project a
+short-lived key that the GitHub Actions OIDC token is exchanged for, or the `redocly login` token.
 A restriction such as "pull requests accept only a user session" lives next to the API that
 enforces it, not in a command.
 The package is also published so other programs, such as GitHub actions, can call it, so its
@@ -56,7 +58,8 @@ The CLI command handler in `packages/cli/src/commands/` maps `argv` to those opt
 result, and maps the remaining errors to `HandledError`.
 
 - `src/api/` — the Redocly platform API client, residency and domain resolution, and the wire types.
-- `src/auth/` — the OAuth device flow and the encrypted credentials store.
+- `src/auth/` — the OAuth device flow, the encrypted credentials store, `getPlatformCredentials`, and
+  the GitHub Actions OIDC exchange.
 - `src/push.ts`, `src/push-status.ts` — `pushFiles`, `getPushStatus`, and `waitForDeployment`.
 - `src/scorecard-classic/` — fetching a project's scorecard and plugins, target matching, plugin
   evaluation, and `validateScorecard`.
@@ -70,3 +73,17 @@ plus the `python`, `go`, `php`, and `java` SDKs, the generated CLI, and its Mark
 - `src/emitters/` — the renderers that turn that model into source text.
 - `src/generators/` — one folder per generator: a thin entry plus the design skill it must match.
 - `src/authoring/` — the language-neutral toolkit generators are written with, ours and users'.
+
+## Commands that do a similar job
+
+Commands that do a similar job do it the same way: they reuse the same code where they can, and at least do not contradict each other.
+
+The list below holds examples and is not complete, because such connections appear and disappear:
+
+- `lint` and `respect` check a value against a schema with `createAjv` from `@redocly/openapi-core`.
+- `generate-client` and `respect` both build requests from an OpenAPI description.
+  The goal is that each implements the specification as the more correct of the two does, and that the TypeScript client shares code with `respect`.
+- An option that several commands have, such as `--coverage` of `drift` and `respect`, means the same in each.
+
+The existing discrepancies can stay.
+When a change touches what a command shares with another command, tell the user in chat which other command does the same job and whether the change makes them differ, and say it in the PR description, because this is a good time to reconsider how the commands connect.

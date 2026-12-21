@@ -1,4 +1,10 @@
-import { isRef, type Oas3Schema, type Oas3_1Schema, type Referenced } from '@redocly/openapi-core';
+import {
+  isPlainObject,
+  isRef,
+  type Oas3Schema,
+  type Oas3_1Schema,
+  type Referenced,
+} from '@redocly/openapi-core';
 import { dirname, resolve } from 'node:path';
 
 import {
@@ -27,7 +33,8 @@ export async function createTestContext(
   testDescription: TestDescription,
   options: AppOptions,
   apiClient: ApiFetcher,
-  secretsSet = new Set<string>()
+  secretsSet = new Set<string>(),
+  oauth2TokenCache: TestContext['oauth2TokenCache'] = new Map()
 ): Promise<TestContext> {
   const sourceDescriptions = testDescription?.sourceDescriptions;
 
@@ -43,8 +50,9 @@ export async function createTestContext(
             base: options.filePath,
             externalRefResolver: options?.externalRefResolver,
           });
-          const { paths, servers, info, security, components } = parsedDocument;
+          const { openapi, paths, servers, info, security, components } = parsedDocument;
           bundledDescriptions[sourceDescription.name] = {
+            openapi,
             paths,
             servers,
             info,
@@ -99,6 +107,7 @@ export async function createTestContext(
     sourceDescriptions: testDescription.sourceDescriptions || [],
     noSecretsMasking: options.noSecretsMasking || false,
     secretsSet,
+    oauth2TokenCache,
     severity: resolveSeverityConfiguration(options.severity),
     apiClient,
   };
@@ -117,14 +126,22 @@ export function collectSecretValues(
   ctx: TestContext,
   schema: InputSchema | Referenced<Oas3Schema | Oas3_1Schema> | undefined,
   inputs: Record<string, any> | undefined,
-  path: string[] = []
+  path: string[] = [],
+  visitedSchemas = new Set<object>()
 ) {
-  if (!schema || isRef(schema) || !inputs) return;
+  if (!isPlainObject(schema) || isRef(schema) || !inputs || visitedSchemas.has(schema)) return;
+  visitedSchemas.add(schema);
 
   const inputValue = getNestedValue(inputs, path);
 
+  // A recursive schema has no end, so the search stops where the values end.
+  if (inputValue === undefined) return;
+
   if (schema.format === 'password' && inputValue) {
-    ctx.secretsSet.add(inputValue);
+    // A repeated form field holds its values in an array.
+    for (const value of Array.isArray(inputValue) ? inputValue : [inputValue]) {
+      ctx.secretsSet.add(String(value));
+    }
   }
 
   if (schema.properties) {
@@ -132,5 +149,21 @@ export function collectSecretValues(
       const currentPath = [...path, key];
       collectSecretValues(ctx, value, inputs, currentPath);
     });
+  }
+
+  const items = 'items' in schema ? schema.items : undefined;
+  if (isPlainObject(items) && Array.isArray(inputValue)) {
+    inputValue.forEach((_, index) => {
+      collectSecretValues(ctx, items, inputs, [...path, String(index)]);
+    });
+  }
+
+  // Composition keeps the path, so only the schemas already visited there end a cycle through it.
+  for (const keyword of ['allOf', 'anyOf', 'oneOf'] as const) {
+    const subschemas = schema[keyword];
+    if (!Array.isArray(subschemas)) continue;
+    for (const subschema of subschemas) {
+      collectSecretValues(ctx, subschema, inputs, path, visitedSchemas);
+    }
   }
 }

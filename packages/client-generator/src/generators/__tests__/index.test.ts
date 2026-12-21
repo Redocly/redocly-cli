@@ -24,15 +24,11 @@ describe('validateGenerators', () => {
     expect(() => validateGenerators(['typescript'], {})).not.toThrow();
   });
 
-  it('accepts zod alone — it requires nothing', () => {
-    expect(() => validateGenerators(['zod'], {})).not.toThrow();
-  });
-
   it('accepts sdk + tanstack-query with the default error-mode', () => {
     expect(() => validateGenerators(['typescript', 'tanstack-query'], {})).not.toThrow();
   });
 
-  it.each(['tanstack-query', 'transformers', 'swr', 'mock'] as const)(
+  it.each(['zod', 'tanstack-query', 'transformers', 'swr', 'mock'] as const)(
     'rejects %s without typescript, naming the fix',
     (generator) => {
       expect(() => validateGenerators([generator], {})).toThrow(
@@ -53,12 +49,6 @@ describe('validateGenerators', () => {
     expect(() =>
       validateGenerators(['typescript', 'transformers'], { dateType: 'Date' })
     ).not.toThrow();
-  });
-
-  it.each(['tanstack-query', 'swr'] as const)('rejects %s with result error mode', (generator) => {
-    expect(() => validateGenerators(['typescript', generator], { errorMode: 'result' })).toThrow(
-      /does not support --error-mode "result".*throw/
-    );
   });
 
   it('rejects --error-mode result for the go, php, and java SDKs (their idiom IS the error mode)', () => {
@@ -116,7 +106,7 @@ describe('validateGenerators', () => {
       expect(warn).not.toHaveBeenCalled();
 
       warn.mockClear();
-      validateGenerators(['zod'], { telemetry: 'on' });
+      validateGenerators(['java'], { telemetry: 'on' });
       expect(warn.mock.calls.map(([message]) => message).join('')).toContain(
         'telemetry is ignored'
       );

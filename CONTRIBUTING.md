@@ -47,10 +47,10 @@ Before submitting a pull request, please make sure the following is done:
 1. It's your responsibility to ensure your contribution does not violate copyright laws.
 1. Each feat/fix PR should also contain a changeset (to create one, run `npx changeset`).
    If your changes are scoped to `packages/core`, `packages/respect-core`, or other packages, but also affect Redocly CLI behavior, include the `@redocly/cli` package as well.
-   Describe what you've done in this PR using sentence case (you can refer to our [changelog](https://redocly.com/docs/cli/changelog/)).
+   Describe what the PR changes for the user, as the [changeset rules](./.claude/rules/workflow.md#changesets) say (you can refer to our [changelog](https://redocly.com/docs/cli/changelog/)).
    This creates a file in the `.changeset` folder.
    Commit this file with your changes.
-   If the PR doesn't need a changeset (for example, it is a small change, or updates only documentation), add the `no changeset needed` label to the PR.
+   If the PR doesn't need a changeset (for example, it is a refactor, or updates only documentation or tests), add the `no changeset needed` label to the PR.
 1. Use the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) format for commit messages.
 
 **Please do not modify the PR template.**
@@ -72,7 +72,7 @@ Checklist for experimental features:
 
 ## Development guidelines
 
-[Node.js](http://nodejs.org) at v22.12.0+ and NPM v11+ are required.
+[Node.js](http://nodejs.org) at v22.13.0+ and NPM v11+ are required.
 
 After forking the repo, run:
 
@@ -226,7 +226,7 @@ There are two options for testing local changes in other local applications:
 #### NPM linking
 
 To test the local source code of the packages in other local applications, you can use npm linking.
-To learn how to use npm linking, see the [offical docs](https://docs.npmjs.com/cli/v9/commands/npm-link).
+To learn how to use npm linking, see the [official docs](https://docs.npmjs.com/cli/v9/commands/npm-link).
 
 #### Local packing and installing
 
@@ -306,6 +306,11 @@ The tests of the `generate-client` and `eject-generator` commands are e2e tests 
 
 Tests that need an HTTP server use `MockServer` from `packages/client-generator/tests/e2e/helpers/mock-server.ts`.
 While the server runs, start a consumer with the async `runTsx` or `runCommand`, because a synchronous spawn blocks the server.
+
+### Lint output comparison
+
+A CI check compares the lint output of a pull request with a base build on production API descriptions.
+See [tests/lint-output/README.md](./tests/lint-output/README.md).
 
 ### Smoke tests
 

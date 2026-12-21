@@ -27,6 +27,7 @@ Config {
   },
   "doNotResolveExamples": false,
   "document": undefined,
+  "filesWithRewrittenPaths": Set {},
   "ignore": {},
   "plugins": [],
   "preprocessors": {

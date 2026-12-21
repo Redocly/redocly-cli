@@ -1,4 +1,3 @@
-// Copied from @redocly/cli.
 import {
   Agent,
   type FormData as UndiciFormData,
@@ -7,23 +6,35 @@ import {
   fetch,
 } from 'undici';
 
+import { DEFAULT_FETCH_TIMEOUT } from './constants.js';
 import { getProxyUrl, shouldBypassProxy } from './proxy-env.js';
 
 export type FetchWithTimeoutOptions = Omit<RequestInit, 'body'> & {
   body?: BodyInit | UndiciFormData;
   timeout?: number;
+  // Sends the request instead of undici, which then applies no proxy settings of its own.
+  fetch?: typeof globalThis.fetch;
 };
 
-export default async (url: string, { timeout, ...options }: FetchWithTimeoutOptions = {}) => {
-  const proxyUrl = getProxyUrl();
-  const useProxy = proxyUrl && !shouldBypassProxy(url);
-  let dispatcher: Agent | ProxyAgent | undefined;
+// All requests share one pool. Sequential requests reuse an open connection.
+// Idle connections stay open longer than the 5 s interval of the push status poll.
+const agent = new Agent({ keepAliveTimeout: 30_000, connect: { timeout: DEFAULT_FETCH_TIMEOUT } });
 
-  if (useProxy) {
-    dispatcher = new ProxyAgent({ uri: proxyUrl });
-  } else if (timeout) {
-    dispatcher = new Agent({ connect: { timeout } });
+export default async (
+  url: string,
+  { timeout, fetch: callerFetch, ...options }: FetchWithTimeoutOptions = {}
+) => {
+  if (callerFetch) {
+    // `options.body` can be an undici `FormData`, which the caller's `fetch` may not accept.
+    return callerFetch(url, {
+      signal: timeout ? AbortSignal.timeout(timeout) : undefined,
+      ...options,
+    } as RequestInit);
   }
+
+  const proxyUrl = getProxyUrl();
+  const dispatcher =
+    proxyUrl && !shouldBypassProxy(url) ? new ProxyAgent({ uri: proxyUrl }) : agent;
 
   try {
     // undici declares its own Fetch API types, which do not match the global ones callers use.
@@ -37,7 +48,9 @@ export default async (url: string, { timeout, ...options }: FetchWithTimeoutOpti
   } catch (error) {
     // A request that times out while a proxy is still opening the tunnel leaves that socket
     // open, and the open socket keeps the process alive.
-    await dispatcher?.destroy();
+    if (dispatcher !== agent) {
+      await dispatcher.destroy();
+    }
     throw error;
   }
 };

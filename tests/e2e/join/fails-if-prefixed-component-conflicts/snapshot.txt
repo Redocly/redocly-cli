@@ -1,0 +1,6 @@
+
+Conflict on components => schemas : menu_Item in files: foo.yaml,bar.yaml 
+Please fix conflicts before running join.
+
+
+Exit code: 1

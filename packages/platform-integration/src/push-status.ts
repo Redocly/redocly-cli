@@ -1,4 +1,4 @@
-import { PlatformApi, type SunsetWarning } from './api/index.js';
+import { PlatformApi, type PlatformCredentials, type SunsetWarning } from './api/index.js';
 import type { PushResponse } from './api/types.js';
 import { resolveProjectRef, type ProjectRefResolution } from './resolve-project-ref.js';
 import { retryUntilConditionMet } from './utils/retry-until-condition-met.js';
@@ -9,9 +9,8 @@ const PENDING_DEPLOYMENT_STATUSES = ['pending', 'running'];
 
 export type BuildType = 'preview' | 'production';
 
-export type PushStatusOptions = {
+export type PushStatusOptions = PlatformCredentials & {
   domain: string;
-  apiKey: string;
   organization: string;
   project: string;
   pushId: string;
@@ -70,8 +69,11 @@ export async function waitForDeployment({
   }
 }
 
-function createClient({ domain, apiKey, version }: PushStatusOptions) {
-  return new PlatformApi({ domain, apiKey, command: 'push-status', version });
+function createClient({ domain, version, ...options }: PushStatusOptions) {
+  const credentials =
+    'apiKey' in options ? { apiKey: options.apiKey } : { accessToken: options.accessToken };
+
+  return new PlatformApi({ domain, command: 'push-status', version, ...credentials });
 }
 
 // Runs whether the request succeeded or not: the client keeps the headers of every response it got.

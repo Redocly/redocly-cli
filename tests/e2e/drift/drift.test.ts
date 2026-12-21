@@ -13,6 +13,10 @@ const snapshots = join(__dirname, '__snapshots__');
 // The report embeds a random run id and random per-finding ids.
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
+function getDriftOutput(args: string[]): string {
+  return cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(UUID_RE, '<uuid>');
+}
+
 describe('drift - validate mode', () => {
   test('clean traffic against a matching spec produces no findings', async () => {
     const args = getParams(indexEntryPoint, [
@@ -23,10 +27,7 @@ describe('drift - validate mode', () => {
       '--rules',
       'undocumented-endpoint,schema-consistency',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-clean.txt'));
   });
 
@@ -39,10 +40,7 @@ describe('drift - validate mode', () => {
       '--rules',
       'undocumented-endpoint',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-undocumented.txt'));
   });
 
@@ -55,11 +53,22 @@ describe('drift - validate mode', () => {
       '--rules',
       'schema-consistency',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-schema-mismatch.txt'));
+  });
+
+  test('content keys with media type parameters are matched by their media type', async () => {
+    const args = getParams(indexEntryPoint, [
+      'drift',
+      'traffic-media-type-parameters.ndjson',
+      '--api',
+      'media-type-parameters-openapi.yaml',
+      '--rules',
+      'schema-consistency',
+      '--coverage',
+    ]);
+    const output = getDriftOutput(args);
+    await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-media-type-parameters.txt'));
   });
 
   test('missing authentication is reported against a secured spec', async () => {
@@ -71,10 +80,7 @@ describe('drift - validate mode', () => {
       '--rules',
       'security-baseline',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-security.txt'));
   });
 
@@ -89,10 +95,7 @@ describe('drift - validate mode', () => {
       '--rules',
       'undocumented-endpoint,schema-consistency',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-server.txt'));
   });
 
@@ -105,11 +108,21 @@ describe('drift - validate mode', () => {
       '--rules',
       'schema-consistency',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-readonly.txt'));
+  });
+
+  test('checks the schemas of an OpenAPI 3.0 description as JSON Schema draft 4', async () => {
+    const args = getParams(indexEntryPoint, [
+      'drift',
+      'traffic-openapi-3-0.ndjson',
+      '--api',
+      'cafe-openapi-3-0.yaml',
+      '--rules',
+      'schema-consistency',
+    ]);
+    const output = getDriftOutput(args);
+    await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-openapi-3-0.txt'));
   });
 
   test('validates the whole query against a querystring parameter', async () => {
@@ -124,10 +137,7 @@ describe('drift - validate mode', () => {
       '40',
       '--coverage',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-querystring.txt'));
   });
 
@@ -140,10 +150,7 @@ describe('drift - validate mode', () => {
       '--rules',
       'schema-consistency',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-composition.txt'));
   });
 
@@ -156,10 +163,7 @@ describe('drift - validate mode', () => {
       '--rules',
       'undocumented-endpoint',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-host-mismatch.txt'));
   });
 
@@ -172,10 +176,7 @@ describe('drift - validate mode', () => {
       '--rules',
       'undocumented-endpoint',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-colliding-specs.txt'));
   });
 
@@ -188,11 +189,23 @@ describe('drift - validate mode', () => {
       '--rules',
       'schema-consistency',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-recursive.txt'));
+  });
+
+  test('loads every description of a folder when they share a file with a recursive schema', async () => {
+    const args = getParams(indexEntryPoint, [
+      'drift',
+      'traffic-shared-recursive-schema.ndjson',
+      '--api',
+      'shared-recursive-schema',
+      '--rules',
+      'undocumented-endpoint,schema-consistency',
+    ]);
+    const output = getDriftOutput(args);
+    await expect(output).toMatchFileSnapshot(
+      join(snapshots, 'validate-shared-recursive-schema.txt')
+    );
   });
 
   test('discards findings below --min-severity', async () => {
@@ -206,10 +219,7 @@ describe('drift - validate mode', () => {
       '--min-severity',
       'error',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'validate-min-severity.txt'));
   });
 
@@ -254,11 +264,23 @@ describe('drift - input formats', () => {
       '--rules',
       'undocumented-endpoint',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'format-har.txt'));
+  });
+
+  test('reads a multipart HAR body as the request body', async () => {
+    const args = getParams(indexEntryPoint, [
+      'drift',
+      'traffic.har',
+      '--api',
+      'openapi.yaml',
+      '--traffic-format',
+      'har',
+      '--rules',
+      'schema-consistency',
+    ]);
+    const output = getDriftOutput(args);
+    await expect(output).toMatchFileSnapshot(join(snapshots, 'format-har-multipart.txt'));
   });
 
   test('parses Kong traffic', async () => {
@@ -272,10 +294,7 @@ describe('drift - input formats', () => {
       '--rules',
       'undocumented-endpoint',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'format-kong.txt'));
   });
 
@@ -290,10 +309,7 @@ describe('drift - input formats', () => {
       '--rules',
       'undocumented-endpoint',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'format-nginx-json.txt'));
   });
 
@@ -308,10 +324,7 @@ describe('drift - input formats', () => {
       '--rules',
       'undocumented-endpoint',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'format-apache-json.txt'));
   });
 
@@ -326,10 +339,7 @@ describe('drift - input formats', () => {
       '--rules',
       'undocumented-endpoint',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'format-auto-ndjson.txt'));
   });
 });
@@ -346,10 +356,7 @@ describe('drift - output formats', () => {
       '--format',
       'json',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'output-json.txt'));
   });
 
@@ -364,10 +371,7 @@ describe('drift - output formats', () => {
       '--format',
       'csv',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'output-csv.txt'));
   });
 
@@ -382,10 +386,7 @@ describe('drift - output formats', () => {
       '--format',
       'sarif',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'output-sarif.txt'));
   });
 
@@ -400,10 +401,7 @@ describe('drift - output formats', () => {
       '--max-findings',
       '0',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'output-max-findings-0.txt'));
   });
 });
@@ -419,10 +417,7 @@ describe('drift - coverage', () => {
       'undocumented-endpoint',
       '--coverage',
     ]);
-    const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-      UUID_RE,
-      '<uuid>'
-    );
+    const output = getDriftOutput(args);
     await expect(output).toMatchFileSnapshot(join(snapshots, 'coverage-overview.txt'));
   });
 
@@ -461,10 +456,7 @@ describe('drift - coverage', () => {
         '--coverage-output',
         outputFile,
       ]);
-      const output = cleanupOutput(getCommandOutput(args, { testPath: fixtures })).replace(
-        UUID_RE,
-        '<uuid>'
-      );
+      const output = getDriftOutput(args);
       await expect(output.replaceAll(outputDir, '<output-dir>')).toMatchFileSnapshot(
         join(snapshots, 'coverage-output-file.txt')
       );

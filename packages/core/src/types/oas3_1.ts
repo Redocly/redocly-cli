@@ -3,7 +3,7 @@ import { Oas3Types } from './oas3.js';
 
 const Root: NodeType = {
   properties: {
-    openapi: null,
+    openapi: { type: 'string', pattern: /^3\.1\.\d+(-.+)?$/ },
     info: 'Info',
     servers: 'ServerList',
     security: 'SecurityRequirementList',
@@ -17,6 +17,7 @@ const Root: NodeType = {
       description:
         'The default value for the $schema keyword within Schema Objects contained within this OAS document. This MUST be in the form of a URI.',
     },
+    'x-tagGroups': 'TagGroups',
   },
   required: ['openapi', 'info'],
   requiredOneOf: ['paths', 'components', 'webhooks'],
@@ -213,9 +214,11 @@ const SchemaProperties: NodeType = {
   },
 };
 
+export const SECURITY_SCHEME_TYPES = ['apiKey', 'http', 'oauth2', 'openIdConnect', 'mutualTLS'];
+
 const SecurityScheme: NodeType = {
   properties: {
-    type: { enum: ['apiKey', 'http', 'oauth2', 'openIdConnect', 'mutualTLS'] },
+    type: { enum: SECURITY_SCHEME_TYPES },
     description: { type: 'string' },
     name: { type: 'string' },
     in: { type: 'string', enum: ['query', 'header', 'cookie'] },

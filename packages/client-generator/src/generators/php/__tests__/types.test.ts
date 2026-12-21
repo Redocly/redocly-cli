@@ -1,4 +1,4 @@
-import type { ApiModel, SchemaModel } from '../../../intermediate-representation/model.js';
+import type { ApiModel, SchemaModel } from '../../../intermediate-representation/index.js';
 import { phpType } from '../types.js';
 
 const STRING: SchemaModel = { kind: 'scalar', scalar: 'string' };
@@ -95,5 +95,11 @@ describe('phpType — unions', () => {
 
   it('deduplicates members that map to the same PHP type', () => {
     expect(phpType({ kind: 'union', members: [STRING, ENUM] }, base)).toBe('string');
+  });
+});
+
+describe('phpType — enums', () => {
+  it('keeps the integer wire type of an inline integer enum', () => {
+    expect(phpType({ kind: 'enum', values: [1, 2, 3], scalar: 'integer' }, model({}))).toBe('int');
   });
 });

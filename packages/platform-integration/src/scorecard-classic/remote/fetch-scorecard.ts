@@ -1,6 +1,11 @@
 import { HandledError } from '@redocly/openapi-core';
 
+import { createAuthHeaders } from '../../api/auth-headers.js';
+import { DEFAULT_FETCH_TIMEOUT } from '../../utils/constants.js';
 import type { RemoteScorecardAndPlugins, Project } from '../types.js';
+
+// The plugins bundle is a file download, which can take longer than an API call.
+const PLUGINS_FETCH_TIMEOUT = 30_000;
 
 export type RemoteScorecardErrorReason =
   | 'forbidden'
@@ -24,6 +29,8 @@ export type FetchRemoteScorecardAndPluginsParams = {
   isApiKey?: boolean;
   // Receives a line for each step of the fetch, for step-by-step debugging.
   onDebug?: (message: string) => void;
+  // Sends both requests instead of the global `fetch`, for example to apply the caller's proxy settings.
+  fetch?: typeof globalThis.fetch;
 };
 
 export async function fetchRemoteScorecardAndPlugins({
@@ -31,6 +38,7 @@ export async function fetchRemoteScorecardAndPlugins({
   auth,
   isApiKey = false,
   onDebug,
+  fetch = globalThis.fetch,
 }: FetchRemoteScorecardAndPluginsParams): Promise<RemoteScorecardAndPlugins> {
   const parsedProjectUrl = parseProjectUrl(projectUrl);
 
@@ -44,6 +52,7 @@ export async function fetchRemoteScorecardAndPlugins({
       auth,
       isApiKey,
       onDebug,
+      fetch,
     });
     const scorecard = project.config.scorecardClassic || project.config.scorecard;
 
@@ -52,7 +61,7 @@ export async function fetchRemoteScorecardAndPlugins({
     }
 
     const pluginsUrl = project.config.pluginsUrl;
-    const plugins = pluginsUrl ? await fetchPlugins(pluginsUrl, onDebug) : undefined;
+    const plugins = pluginsUrl ? await fetchPlugins(pluginsUrl, fetch, onDebug) : undefined;
 
     return { scorecard, plugins, pluginsUrl };
   } catch (error: unknown) {
@@ -93,6 +102,7 @@ async function fetchProjectConfigBySlugs({
   auth,
   isApiKey,
   onDebug,
+  fetch,
 }: {
   residency: string;
   orgSlug: string;
@@ -100,9 +110,13 @@ async function fetchProjectConfigBySlugs({
   auth: string;
   isApiKey: boolean;
   onDebug?: (message: string) => void;
+  fetch: typeof globalThis.fetch;
 }): Promise<Project> {
   const projectUrl = new URL(`${residency}/api/orgs/${orgSlug}/projects/${projectSlug}`);
-  const projectResponse = await fetch(projectUrl, { headers: createAuthHeaders(auth, isApiKey) });
+  const projectResponse = await fetch(projectUrl, {
+    headers: createAuthHeaders(isApiKey ? { apiKey: auth } : { accessToken: auth }),
+    signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT),
+  });
 
   onDebug?.(`Project fetch response status: ${projectResponse.status}`);
 
@@ -130,12 +144,15 @@ async function fetchProjectConfigBySlugs({
 // A plugins bundle that cannot be fetched is treated as no plugins.
 async function fetchPlugins(
   pluginsUrl: string,
+  fetch: typeof globalThis.fetch,
   onDebug?: (message: string) => void
 ): Promise<string | undefined> {
   onDebug?.(`Fetching plugins from: ${pluginsUrl}`);
 
   try {
-    const pluginsResponse = await fetch(pluginsUrl);
+    const pluginsResponse = await fetch(pluginsUrl, {
+      signal: AbortSignal.timeout(PLUGINS_FETCH_TIMEOUT),
+    });
 
     onDebug?.(`Plugins fetch response status: ${pluginsResponse.status}`);
 
@@ -144,17 +161,9 @@ async function fetchPlugins(
       return;
     }
 
-    return pluginsResponse.text();
+    return await pluginsResponse.text();
   } catch (error) {
     onDebug?.(`Error fetching plugins: ${error instanceof Error ? error.message : String(error)}`);
     return;
   }
-}
-
-function createAuthHeaders(auth: string, isApiKey: boolean): Record<string, string> {
-  if (isApiKey) {
-    return { Authorization: `Bearer ${auth}` };
-  }
-
-  return { Cookie: `accessToken=${auth}` };
 }

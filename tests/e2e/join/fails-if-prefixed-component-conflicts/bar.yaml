@@ -1,0 +1,26 @@
+openapi: 3.1.0
+info:
+  title: Redocly Cafe drinks
+  version: 1.0.0
+  x-prefix: menu
+servers:
+  - url: https://redocly.com/_mock/demo/openapi/cafe
+paths:
+  /drinks:
+    get:
+      operationId: listDrinks
+      responses:
+        '200':
+          description: Drinks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+components:
+  schemas:
+    Item:
+      description: A drink on the menu.
+      type: object
+      properties:
+        name:
+          type: string

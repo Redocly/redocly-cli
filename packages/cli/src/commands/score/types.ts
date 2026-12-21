@@ -1,3 +1,7 @@
+import type { OutputFormat } from '@redocly/openapi-core';
+
+export type ScoreFormat = Extract<OutputFormat, 'stylish' | 'json'> | 'ndjson';
+
 export interface OperationMetrics {
   path: string;
   method: string;
@@ -32,6 +36,8 @@ export interface OperationMetrics {
   ambiguousIdentifierCount: number;
 
   refsUsed: Set<string>;
+  /** The nodes each kind of edit changes in this operation, so that a recommendation counts a shared node once. */
+  editTargets: Record<RecommendationKind, unknown[]>;
 }
 
 export interface DocumentMetrics {
@@ -170,5 +176,7 @@ export interface SchemaStats {
   hasPropertyExamples: boolean;
   writableTopLevelFields: number;
   refsUsed: string[];
+  propertiesWithoutDescription: unknown[];
+  propertiesWithoutConstraint: unknown[];
   debugEntries?: DebugSchemaEntry[];
 }

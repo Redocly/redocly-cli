@@ -1,4 +1,4 @@
-import Ajv from '@redocly/ajv/dist/2020.js';
+import { createAjv, toAjvSchema } from '@redocly/openapi-core';
 
 import type { InputSchema } from '../../../types.js';
 
@@ -15,25 +15,18 @@ export function resolveInputValuesToSchema(
     return {};
   }
 
-  const ajv = new (Ajv as any)({
-    allErrors: true,
+  const ajv = createAjv('2020', {
     useDefaults: true,
     removeAdditional: 'all',
     coerceTypes: true,
-    strictTypes: false,
-    strictSchema: false,
-    // Without it, `98.8` fails `multipleOf: 0.1` because of floating point division.
-    multipleOfPrecision: 6,
+    // An invalid inputs schema stops the run with the place of the mistake.
+    validateSchema: true,
+    // Ajv stops on a discriminator that has no `const` or `enum` in its variants.
+    discriminator: false,
   });
 
-  // Add custom formats
-  ajv.addFormat('password', true);
-  ajv.addFormat('int32', true);
-  ajv.addFormat('int64', true);
-  ajv.addFormat('float', true);
-  ajv.addFormat('double', true);
-
-  const validate = ajv.compile(schema);
+  // The Arazzo description is dereferenced, so a recursive schema holds a copy of itself.
+  const validate = ajv.compile(toAjvSchema(schema));
   const result = { ...value };
 
   // Defaults, coercion, and removal of extra properties happen first, so only the problems the user has to fix are reported.
