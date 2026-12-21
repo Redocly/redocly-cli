@@ -165,7 +165,7 @@ async function publish(
   }
 
   const platformUrl = getPlatformUrl(config);
-  const source = resolveProject(argv.project, input, config, platformUrl);
+  const source = resolveProject(argv.project, input, platformUrl);
   if (!source) {
     return failure(
       'PROJECT_REQUIRED',

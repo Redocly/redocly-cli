@@ -392,8 +392,36 @@ Publishing 2 files to docs.
 Exit code: 0"
 `;
 
+exports[`the project link > reads the redocly.yaml link of the input folder, also from another folder 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"redocly.yaml","gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 2 files to cafe-api.
+
+Exit code: 0"
+`;
+
+exports[`the project link > reads the redocly.yaml link of the input folder, also from another folder 2`] = `
+"Publish started. The site at https://acme-docs.redocly.app updates when the build ends.
+
+Publishing 2 files to docs.
+Linked to acme/docs in guides/.redocly/project.json.
+To keep the link in guides/redocly.yaml, add:
+platform:
+  organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
+  projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
+
+Exit code: 0"
+`;
+
 exports[`the project link > refuses a link of another residency before it sends the credentials 1`] = `
 "{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":".redocly/project.json links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml, or run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml and run \`redocly login --residency https://app.cloud.eu.redocly.com\`, then run this command again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the project link > refuses a link of another residency before it sends the credentials 2`] = `
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":".redocly/project.json links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml, or run again with \`--project <organization>/<project>\`."}}
 
 
 Exit code: 1"

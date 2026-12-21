@@ -1,6 +1,6 @@
-import { isAbsoluteUrl, isPlainObject, logger, type Config } from '@redocly/openapi-core';
+import { isPlainObject, logger, parseYaml } from '@redocly/openapi-core';
 import { isValidPlatformUrl, type ProjectStatusResponse } from '@redocly/platform-integration';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 
 import { formatPath } from '../../utils/miscellaneous.js';
@@ -23,16 +23,16 @@ const PROJECT_ID = /^prj_[0-9abcdefghjkmnpqrstvwxyz]{26}$/;
 const LINK_INPUT = /^(?!\/)(?!.*(^|\/)\.\.(\/|$)).+$/;
 
 // `--project`, else `.redocly/project.json` of the input, else `platform.organizationId` and
-// `platform.projectId` of the redocly.yaml in the folder that is the input. Undefined when none of
-// them names a project. `INVALID_LINK` and `WRONG_ORGANIZATION` come before any request.
+// `platform.projectId` of the redocly.yaml in the folder that is the input, whatever the current
+// folder and `--config`. Undefined when none of them names a project. `INVALID_LINK` and
+// `WRONG_ORGANIZATION` come before any request.
 export function resolveProject(
   projectFlag: string | undefined,
   input: PublishInput,
-  config: Config,
   platformUrl: string
 ): ProjectSource | Failure | undefined {
-  const configFile = configFileOf(input, config);
-  const link = findLink(input, configFile, config, platformUrl);
+  const configFile = configFileOf(input);
+  const link = findLink(input, configFile, platformUrl);
   if (projectFlag === undefined) {
     return link;
   }
@@ -116,7 +116,6 @@ export function withLinkHint(output: Failure, source: ProjectSource): Failure {
 function findLink(
   input: PublishInput,
   configFile: string | undefined,
-  config: Config,
   platformUrl: string
 ): ProjectSource | Failure | undefined {
   const file = linkFileOf(input);
@@ -151,11 +150,14 @@ function findLink(
   if (!configFile) {
     return undefined;
   }
-  // The cast goes away when `@redocly/config` types these keys (Redocly/redocly#38341).
-  const { organizationId, projectId } = (config.resolvedConfig.platform ?? {}) as {
-    organizationId?: unknown;
-    projectId?: unknown;
-  };
+  let config: unknown;
+  try {
+    config = parseYaml(readFileSync(configFile, 'utf8'));
+  } catch (error) {
+    return failure('INVALID_LINK', `${formatPath(configFile)} is not valid YAML: ${error.message}`);
+  }
+  const platform = isPlainObject(config) && isPlainObject(config.platform) ? config.platform : {};
+  const { organizationId, projectId } = platform;
   if (organizationId === undefined && projectId === undefined) {
     return undefined;
   }
@@ -202,15 +204,9 @@ function isLinkOf(link: Link, input: PublishInput): boolean {
   return linkInput === (input.api ? path.basename(input.api.path) : '.');
 }
 
-// The loaded redocly.yaml, when it is in the folder that is the input.
-function configFileOf(input: PublishInput, config: Config): string | undefined {
-  const configFile =
-    config.configPath && !isAbsoluteUrl(config.configPath) && path.resolve(config.configPath);
-  return input.kind === 'folder' &&
-    configFile &&
-    realpathSync(path.dirname(configFile)) === input.folder
-    ? configFile
-    : undefined;
+function configFileOf(input: PublishInput): string | undefined {
+  const configFile = input.kind === 'folder' && path.join(input.folder, 'redocly.yaml');
+  return configFile && existsSync(configFile) ? configFile : undefined;
 }
 
 function matches(value: unknown, pattern: RegExp): value is string {

@@ -634,10 +634,25 @@ describe('the project link', () => {
       'index.md': '# Cafe\n',
     });
 
-    const output = await runCli(['project', 'publish', '--prod', '--format', 'json']);
-
-    expect(output).toMatchSnapshot();
+    expect(await runCli(['project', 'publish', '--prod', '--format', 'json'])).toMatchSnapshot();
+    expect(await runCli(['project', 'status', '--format', 'json'])).toMatchSnapshot();
     expect(requests).toEqual([]);
+  });
+
+  test('reads the redocly.yaml link of the input folder, also from another folder', async () => {
+    writeFiles(workspace, {
+      'docs/redocly.yaml': `${CONFIG_LINK}\n`,
+      'docs/index.md': '# Cafe\n',
+      'guides/redocly.yaml': 'theme: {}\n',
+      'guides/index.md': '# Guides\n',
+    });
+
+    expect(
+      await runCli(['project', 'publish', 'docs', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
+    expect(
+      await runCli(['project', 'publish', 'guides', '--project', 'acme/docs', '--prod'])
+    ).toMatchSnapshot();
   });
 
   test('links the folder after a publish with --project, and does not replace that link for an API file', async () => {
