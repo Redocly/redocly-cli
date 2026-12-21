@@ -18,6 +18,8 @@ import { notLoggedInMessage, runGit } from './utils.js';
 export type ErrorCode =
   | 'PREVIEW_NOT_AVAILABLE'
   | 'PROJECT_REQUIRED'
+  | 'INVALID_LINK'
+  | 'WRONG_ORGANIZATION'
   | 'INVALID_ARGUMENTS'
   | 'NOT_A_DOCS_FOLDER'
   | 'NOTHING_TO_PUBLISH'
@@ -49,13 +51,15 @@ type HumanAction = { type: 'confirm'; message: string };
 // The output of a command that failed. `humanAction` is set when only a person can fix the cause.
 export type Failure = { ok: false; error: OutputError; humanAction?: HumanAction };
 
+export type LinkedBy = 'flag' | 'project.json' | 'redocly.yaml';
+
 export type ProjectField = {
   id: string;
   slug: string;
   organizationId: string;
   organizationSlug: string;
   residency: string;
-  linkedBy: 'flag';
+  linkedBy: LinkedBy;
   gitConnected: boolean;
   repositoryUrl?: string;
 };
@@ -178,14 +182,18 @@ export function loginRequired(platformUrl: string): Failure {
   });
 }
 
-export function projectField(status: ProjectStatusResponse, platformUrl: string): ProjectField {
+export function projectField(
+  status: ProjectStatusResponse,
+  platformUrl: string,
+  linkedBy: LinkedBy
+): ProjectField {
   return {
     id: status.projectId,
     slug: status.projectSlug,
     organizationId: status.organizationId,
     organizationSlug: status.organizationSlug,
     residency: platformUrl,
-    linkedBy: 'flag',
+    linkedBy,
     gitConnected: status.gitConnected,
     repositoryUrl: status.repositoryUrl,
   };
