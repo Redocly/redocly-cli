@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import type * as fs from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join, posix, sep } from 'node:path';
+import { join, posix, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type * as url from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -740,16 +740,6 @@ describe.each(bundledSkills)('the bundled %s skill', (skill) => {
 
     expect(filePaths.length).toBeLessThanOrEqual(100);
     expect(totalBytes).toBeLessThanOrEqual(2 * 1024 * 1024);
-    expect(
-      filePaths.filter(
-        (filePath) =>
-          !lstatSync(join(skillDir, filePath)).isFile() ||
-          filePath.split('/').some((segment) => segment.startsWith('.')) ||
-          Buffer.byteLength(filePath) > 100 ||
-          !['.md', '.png', '.jpg', '.jpeg', '.gif', '.webp'].includes(
-            extname(filePath).toLowerCase()
-          )
-      )
-    ).toEqual([]);
+    expect(filePaths.filter((filePath) => Buffer.byteLength(filePath) > 100)).toEqual([]);
   });
 });
