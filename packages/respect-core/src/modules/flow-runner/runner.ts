@@ -1,6 +1,6 @@
-import type { CollectSpecData, Config } from '@redocly/openapi-core';
+import { BaseResolver, type CollectSpecData, type Config } from '@redocly/openapi-core';
 import { blue, red } from 'colorette';
-import { basename, dirname, resolve } from 'node:path';
+import { basename } from 'node:path';
 
 import type {
   TestDescription,
@@ -457,7 +457,10 @@ function findSourceDescriptionUrl(
   } else if (sourceDescription.type === 'openapi') {
     return sourceDescription.url;
   } else if (sourceDescription.type === 'arazzo') {
-    return resolve(dirname(options.filePath), sourceDescription.url);
+    return (options.externalRefResolver ?? new BaseResolver()).resolveExternalRef(
+      options.filePath,
+      sourceDescription.url
+    );
   } else {
     throw new Error(
       `Unknown source description type ${(sourceDescription as SourceDescription).type}`

@@ -1,6 +1,6 @@
 ---
 name: redocly-cli
-description: Redocly CLI for OpenAPI, AsyncAPI, Arazzo, and Overlay descriptions, and for Markdown docs. Use when the user wants to lint, bundle, split, or join an API description, apply decorators or overlays, build or preview API docs, lint Markdown or prose with recheck, test a live API with respect or Arazzo, capture traffic or check drift, get stats or a score, generate a TypeScript client, document an MCP server in an OpenAPI description, push to the Redocly platform, clone a Redocly-hosted project and open its pull requests, or find the node type a rule or plugin should target. Not for designing, writing, or debugging a configurable or plugin lint rule (use redocly-lint-rules).
+description: Redocly CLI for OpenAPI, AsyncAPI, Arazzo, and Overlay descriptions, and for Markdown docs. Use when the user wants to lint, bundle, split, or join an API description, apply decorators or overlays, build or preview API docs, lint Markdown or prose with recheck, test a live API with respect or Arazzo, capture traffic or check drift, diff API descriptions for breaking changes, get stats or a score, generate a TypeScript client, document an MCP server in an OpenAPI description, push to the Redocly platform, clone a Redocly-hosted project and open its pull requests, or find the node type a rule or plugin should target. Not for designing, writing, or debugging a configurable or plugin lint rule (use redocly-lint-rules).
 ---
 
 # Redocly CLI usage
@@ -40,6 +40,7 @@ Standalone binaries that need no Node.js, with a `SHA256SUMS` file, are attached
 | `recheck`            | Lint Markdown structure, prose style, and Markdoc tags; `--fix` repairs most structural findings                  | Docs linting          |
 | `bundle`             | Resolve all `$ref`s into one self-contained file; apply decorators and overlays                                   | CI and delivery       |
 | `join`               | Merge several API descriptions into one [experimental]                                                            | CI and delivery       |
+| `diff`               | Compare two API descriptions and rate changes by required semver bump [experimental]                              | CI and delivery       |
 | `respect`            | Run API tests described in an Arazzo description against a live API                                               | API testing and drift |
 | `generate-arazzo`    | Scaffold an Arazzo description from an OpenAPI description                                                        | API testing and drift |
 | `proxy`              | Capture live HTTP traffic into a HAR file, with optional validation [experimental]                                | API testing and drift |
@@ -119,7 +120,7 @@ The `recheck-lint` skill covers running it on touched files, and `recheck-config
 
 ## Transform with decorators
 
-Decorators rewrite the description at bundle time — `lint` checks the source as written; `bundle`, `build-docs`, `push`, and `score` see the decorated output.
+Decorators rewrite the description at bundle time — `lint` checks the source as written; `bundle`, `build-docs`, `diff`, `push`, and `score` see the decorated output.
 Built-ins include `remove-x-internal`, `filter-in` / `filter-out`, `info-override`, `remove-unused-components`, and the `*-description-override` family.
 `join` skips every decorator, so a transformation that a join needs runs in a `bundle` of each API first.
 
@@ -220,6 +221,26 @@ The schema check fails on a response property that the schema does not describe;
 Add `--coverage` (experimental) to see, for every OpenAPI source description, how many of its operations, parameters, schema properties, and response codes the executed steps reached.
 With `--verbose` as well, it shows the coverage of every operation in numbers and lists what no step covered in it.
 
+## Compare API descriptions with diff
+
+`diff <base> <revision>` (experimental) rates changes between two API descriptions as `major`, `minor`, or `patch`.
+Each argument can be a file path, URL, `apis` alias, or Git revision (`origin/main:openapi.yaml`).
+Git revision paths start at the repo root unless prefixed with `./`, resolve `$ref`s from the same revision, and yield to an existing file or alias with the same name.
+Without `redocly.yaml`, `diff` uses `diff-recommended`; with a `redocly.yaml` that omits it from `extends`, no diff rules run and every change is `minor` or `patch` — add it to `extends` or pass `--extends=diff-recommended`:
+
+```yaml
+extends: [recommended, diff-recommended]
+diff: # impacts: major, minor, patch, off; root-only (or oas3_0Diff, oas3_1Diff, oas3_2Diff, async3Diff); not under apis
+  enum-values-added: minor
+  schema-constraint-changed: off
+```
+
+`diff` applies the revision API's decorators to both descriptions, requires both to have the same spec type, and fails on revision errors or unresolved `$ref`s.
+Diff rules cover only OpenAPI 3.x and AsyncAPI 3; for other types every change is `minor` or `patch`, so `diff` can't detect breaking changes there.
+`diff` exits `1` on `major` changes by default; adjust with `--fail-on=major|minor|patch|none`, ignore rules with `--skip-rule=<rule>`, or verify `info.version` bumps with `--check-version`.
+Formats: `--format=stylish|json|markdown|html|github-actions|next-version`, with `-o <file>` for every format except `github-actions`.
+Pair `--format=next-version` with `--fail-on=none` in scripts so a `major` change doesn't stop the script.
+
 ## Workflow
 
 1. Read `redocly.yaml` to learn the registered APIs, ruleset, and decorators.
@@ -229,6 +250,7 @@ With `--verbose` as well, it shows the coverage of every operation in numbers an
    - After editing Markdown in a project with a `recheck` block or preset: `redocly recheck <files>` exits `0`.
    - After editing `redocly.yaml`: `redocly check-config` reports no problems.
    - After changing `$ref` structure or decorators: `redocly bundle -o /tmp/bundled.yaml` succeeds and the output contains what you intended.
+   - Before merging an API edit: `redocly diff origin/main:./<api-file> <api-file>` (add `--extends=diff-recommended` if `redocly.yaml` omits it).
 
 ## Gotchas
 
@@ -249,6 +271,7 @@ With `--verbose` as well, it shows the coverage of every operation in numbers an
 
 - [Command reference](https://redocly.com/docs/cli/commands)
 - [Built-in rules](https://redocly.com/docs/cli/rules)
+- [Diff rules](https://redocly.com/docs/cli/rules/diff-rules)
 - [Decorators](https://redocly.com/docs/cli/decorators)
 - [Configuration](https://redocly.com/docs/cli/configuration)
 - [Markdown and prose linting](https://redocly.com/docs/cli/recheck)
