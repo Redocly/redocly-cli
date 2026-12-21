@@ -5,6 +5,7 @@ import {
   logger,
   getMajorSpecVersion,
   isGraphqlRef,
+  isProtoRef,
   type Config,
   type CollectSpecData,
   type Exact,
@@ -63,6 +64,11 @@ export function commandWrapper<T extends CommandArgv>(
 
       if (source?.absoluteRef && isGraphqlRef(source.absoluteRef)) {
         specVersion = 'graphql';
+        return;
+      }
+
+      if (source?.absoluteRef && isProtoRef(source.absoluteRef)) {
+        specVersion = 'grpc';
         return;
       }
 

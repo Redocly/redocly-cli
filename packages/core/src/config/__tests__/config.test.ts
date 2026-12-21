@@ -1,5 +1,12 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { outdent } from 'outdent';
+
 import { type SpecVersion } from '../../oas-types.js';
+import { Source } from '../../resolve.js';
 import { Config } from '../config.js';
+import { IGNORE_FILE } from '../constants.js';
 import { createConfig } from '../index.js';
 
 // Create the config and clean up not needed props for consistency
@@ -77,6 +84,7 @@ describe('Config.forAlias', () => {
             "mimeType": undefined,
           },
         },
+        "filesWithRewrittenPaths": Set {},
         "ignore": {},
         "plugins": [],
         "preprocessors": {
@@ -265,5 +273,35 @@ describe('generation ignore object', () => {
     config.resolvedConfig = 'resolvedConfig stub' as any;
 
     expect(config).toMatchSnapshot();
+  });
+});
+
+describe('Config.saveIgnore', () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'save-ignore-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('should write the ignore file and keep the ignore entries of the config', async () => {
+    const config = await createConfig({}, { configPath: path.join(dir, 'redocly.yaml') });
+    const source = new Source(path.join(dir, 'cafe.yaml'), '');
+    const pointer = '#/paths/~1orders/get/operationId';
+
+    config.addIgnore({ ruleId: 'operation-operationId', location: [{ source, pointer }] });
+    config.saveIgnore();
+
+    expect(fs.readFileSync(path.join(dir, IGNORE_FILE), 'utf-8')).toContain(outdent`
+      cafe.yaml:
+        operation-operationId:
+          - '#/paths/~1orders/get/operationId'
+    `);
+    expect(config.ignore).toEqual({
+      [source.absoluteRef]: { 'operation-operationId': new Set([pointer]) },
+    });
   });
 });

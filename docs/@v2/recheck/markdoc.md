@@ -54,7 +54,7 @@ recheck:
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `schema`          | **Required.** `realm` validates tags against the built-in Redocly schema. `false` parses and pairs tags without a schema check. |
 | `extend.tags`     | Your own tags, merged over the schema.                                                                                          |
-| `extend.tagsFile` | A YAML file of tags, relative to `redocly.yaml`. Inline `tags` win over it. Set `tags`, `tagsFile`, or both.                    |
+| `extend.tagsFile` | A relative link to a YAML file of tags. Inline `tags` win over it. Set `tags`, `tagsFile`, or both.                             |
 
 With `schema: false`, tag pairing and the `markdoc.tag` scope still work, and `markdoc-syntax` and `markdoc-pairing` still report.
 Only `markdoc-unknown-tag` and `markdoc-attributes` go quiet, because there is no schema to check against.
@@ -118,7 +118,8 @@ Commit the file and point `extend.tagsFile` at it.
 Turning `markdoc` on changes how every rule sees a tag, not only the Markdoc rules:
 
 - **Prose scopes leave the tag out.**
-  `paragraph`, `heading`, `list-item`, `blockquote`, and table cell scopes blank out the `{% ... %}` span before a rule runs, with the same width, so a `swap` or `pattern` match cannot fire on tag syntax, and a `length` count does not include it.
+  `paragraph`, `heading`, `list-item`, `blockquote`, and table cell scopes blank out the `{% ... %}` span before a rule runs, with the same width.
+  A `swap` or `pattern` match cannot fire on tag syntax, and a `length` count does not include it.
   A heading or cell whose whole text is a tag produces no segment.
 - **`--fix` never rewrites a tag.**
   A fix that would change the bytes of a tag is withheld and reported as a skipped fix.

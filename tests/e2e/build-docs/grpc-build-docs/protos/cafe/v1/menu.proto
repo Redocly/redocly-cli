@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package cafe.v1;
+
+// A drink or a dish on the menu.
+message MenuItem {
+  string id = 1;
+  string name = 2;
+}

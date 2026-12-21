@@ -1,5 +1,20 @@
 # @redocly/respect-core
 
+## 2.97.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.97.0.
+
+## 2.96.0
+
+### Patch Changes
+
+- Fixed an issue where Respect displayed password values in the messages of failed checks, such as the part of the response body that a failed schema check quotes.
+- Fixed an issue where Respect failed the content-type check when the OpenAPI description declared a media type with a parameter, such as `application/json; charset=utf-8`.
+  For these media types, Respect also skipped the schema check, didn't mask password fields, and left the schema properties out of `--coverage`.
+- Updated @redocly/openapi-core to v2.96.0.
+
 ## 2.95.1
 
 ### Patch Changes
