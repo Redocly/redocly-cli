@@ -11,6 +11,7 @@ export type ScalarSchema = {
   directResolveAs?: string;
   directResolveKeyAs?: string;
   minimum?: number;
+  format?: string;
   description?: string;
   documentationLink?: string;
 };
@@ -27,6 +28,7 @@ export type NormalizedScalarSchema = {
   directResolveKeyAs?: NormalizedNodeType;
   resolvable: boolean;
   minimum?: number;
+  format?: string;
   description?: string;
   documentationLink?: string;
 };
@@ -179,4 +181,16 @@ export function normalizeTypes(
 
 export function isNamedType(t: NormalizedPropType): t is NormalizedNodeType {
   return typeof t?.name === 'string';
+}
+
+// the format of a property that holds file paths: one path or a list of paths (`uri-reference`),
+// an icon name, an image path or `<path> <name>` pairs (`icon-src`); undefined when it holds none
+export function getUriReferenceKind(
+  prop: NormalizedPropType | NormalizedResolveTypeFn
+): 'uri-reference' | 'icon-src' | undefined {
+  if (typeof prop === 'function' || !prop || isNamedType(prop)) {
+    return undefined;
+  }
+  const format = prop.format ?? prop.items?.format;
+  return format === 'uri-reference' || format === 'icon-src' ? format : undefined;
 }

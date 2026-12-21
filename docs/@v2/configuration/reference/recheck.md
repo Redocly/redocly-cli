@@ -13,7 +13,8 @@ An unknown preset name, such as `recheck/nope`, is a configuration error.
 
 Rules merge by key.
 A severity string changes only the severity of a preset rule.
-A rule object sets its own keys over the preset's, and its `assertions` merge by assertion id: an assertion you set replaces the preset's assertion of the same id as a whole, options included.
+A rule object sets its own keys over the preset's, and its `assertions` merge by assertion ID.
+An assertion you set replaces the preset's assertion of the same id as a whole, options included.
 A severity string for a key that no preset defines is a configuration error, because the rule has no assertions.
 
 ## Options
@@ -217,7 +218,7 @@ Use a rule object to change a preset rule's options or to add a rule.
 
 - tagsFile
 - string
-- Path to a YAML file that maps tag names to tag schemas, relative to `redocly.yaml`.
+- Relative link to a YAML file that maps tag names to tag schemas.
   Inline `tags` win over the file.
   The [`--generate-markdoc-schema`](../../commands/recheck.md#generate-a-markdoc-tag-schema) action writes this file from a theme module.
 

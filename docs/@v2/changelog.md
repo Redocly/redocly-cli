@@ -10,6 +10,20 @@ seo:
 
 <!-- do-not-remove -->
 
+## 2.97.0 (2026-12-18)
+
+### Minor Changes
+
+- Relative file paths in a config file included with `$ref` are now resolved from that file instead of from the root `redocly.yaml`.
+
+  **Warning:** If a config file included with `$ref` is in another folder than the root `redocly.yaml`, rewrite its paths relative to that file.
+
+### Patch Changes
+
+- Fixed an issue where the `push` and `push-status` commands displayed a JSON parse error instead of the HTTP status when Reunite answered with an error page that is not JSON, such as a `502 Bad Gateway` page.
+- Updated @redocly/openapi-core to v2.97.0.
+- Updated @redocly/platform-integration to v2.97.0.
+
 ## 2.96.0 (2026-12-18)
 
 ### Minor Changes
