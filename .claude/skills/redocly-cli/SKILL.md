@@ -234,7 +234,8 @@ diff: # impacts: major, minor, patch, off; root-only (or oas3_0Diff, oas3_1Diff,
   schema-constraint-changed: off
 ```
 
-`diff` applies the revision API's decorators to both descriptions, checks OpenAPI 3.x and AsyncAPI 3 (matching spec types only), and fails on revision errors or unresolved `$ref`s.
+`diff` applies the revision API's decorators to both descriptions, requires both to have the same spec type, and fails on revision errors or unresolved `$ref`s.
+Diff rules cover only OpenAPI 3.x and AsyncAPI 3; for other types every change is `minor` or `patch`, so `diff` can't detect breaking changes there.
 `diff` exits `1` on `major` changes by default; adjust with `--fail-on=major|minor|patch|none`, ignore rules with `--skip-rule=<rule>`, or verify `info.version` bumps with `--check-version`.
 Formats: `--format=stylish|json|markdown|html|github-actions|next-version`, with `-o <file>` for every format except `github-actions`.
 Pair `--format=next-version` with `--fail-on=none` in scripts so a `major` change doesn't stop the script.
@@ -248,7 +249,7 @@ Pair `--format=next-version` with `--fail-on=none` in scripts so a `major` chang
    - After editing Markdown in a project with a `recheck` block or preset: `redocly recheck <files>` exits `0`.
    - After editing `redocly.yaml`: `redocly check-config` reports no problems.
    - After changing `$ref` structure or decorators: `redocly bundle -o /tmp/bundled.yaml` succeeds and the output contains what you intended.
-   - Before merging an API edit: `redocly diff origin/main:<api> <api>` (add `--extends=diff-recommended` if `redocly.yaml` omits it).
+   - Before merging an API edit: `redocly diff origin/main:./<api-file> <api-file>` (add `--extends=diff-recommended` if `redocly.yaml` omits it).
 
 ## Gotchas
 
