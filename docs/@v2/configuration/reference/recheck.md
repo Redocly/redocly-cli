@@ -1,3 +1,9 @@
+---
+seo:
+  title: recheck configuration block (CLI v2)
+  description: Configure the recheck block in redocly.yaml to override rules from Recheck presets, add Markdown and prose rules, exclude files, and turn on Markdoc parsing.
+---
+
 # `recheck`
 
 ## Introduction
