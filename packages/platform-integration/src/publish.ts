@@ -2,14 +2,16 @@ import { pause } from '@redocly/openapi-core';
 import { brotliCompressSync, constants } from 'node:zlib';
 
 import {
+  OrganizationsApi,
   PlatformApiClient,
   PlatformApiError,
   PlatformConnectionError,
+  ProjectsApi,
   PublishesApi,
 } from './api/api-client.js';
 import { createAuthHeaders, type PlatformCredentials } from './api/auth-headers.js';
 import type { PublishResponse } from './api/types.js';
-import type { HostedProject } from './hosted-project.js';
+import type { HostedProject, HostedProjectOptions } from './hosted-project.js';
 import { retryUntilConditionMet } from './utils/retry-until-condition-met.js';
 
 const CREATE_ATTEMPTS = 3;
@@ -37,7 +39,30 @@ export function getProjectStatus({
   command,
   ...options
 }: PublishClientOptions & HostedProject & { command: string }) {
-  return createApi(options, command).getProjectStatus(organization, project);
+  return createApis(options, command).publishes.getProjectStatus(organization, project);
+}
+
+// The organizations of a `redocly login` session.
+export function listOrganizations(options: Omit<HostedProjectOptions, 'organization' | 'project'>) {
+  return createApis(options).organizations.list();
+}
+
+// At most `limit` projects of the organization that the credentials can see.
+export function listProjects({
+  organization,
+  limit,
+  ...options
+}: PublishClientOptions & { organization: string; limit: number }) {
+  return createApis(options).projects.list(organization, limit);
+}
+
+// Creates a project whose first commit is the empty tree. The server derives the slug from `name`.
+export function createEmptyProject({
+  organization,
+  name,
+  ...options
+}: Omit<HostedProjectOptions, 'project'> & { name?: string }) {
+  return createApis(options).projects.createEmpty(organization, name);
 }
 
 // Sends the create call again after a `503` or a lost connection, at most 2 times: the same files on
@@ -49,7 +74,7 @@ export async function createPublish({
   files,
   ...options
 }: PublishClientOptions & HostedProject & { files: PublishFile[] }) {
-  const publishes = createApi(options, 'project publish');
+  const { publishes } = createApis(options);
   const compressedFiles = files.map((file) => ({
     path: file.path,
     content: new Blob([brotliCompressSync(file.read(), BROTLI_OPTIONS)]),
@@ -80,7 +105,7 @@ export async function waitForPublish({
   publish,
   ...options
 }: PublishClientOptions & HostedProject & { publish: PublishResponse }) {
-  const publishes = createApi(options, 'project publish');
+  const { publishes } = createApis(options);
   const startTime = Date.now();
   let lastPublish = publish;
 
@@ -105,11 +130,16 @@ export async function waitForPublish({
   });
 }
 
-function createApi(
+function createApis(
   { platformUrl, version, ...credentials }: PublishClientOptions,
-  command: string
+  command = 'project publish'
 ) {
   const client = new PlatformApiClient(command, version);
+  const authHeaders = createAuthHeaders(credentials);
 
-  return new PublishesApi(client, platformUrl, createAuthHeaders(credentials));
+  return {
+    organizations: new OrganizationsApi(client, platformUrl, authHeaders),
+    projects: new ProjectsApi(client, platformUrl, authHeaders),
+    publishes: new PublishesApi(client, platformUrl, authHeaders),
+  };
 }

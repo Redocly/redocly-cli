@@ -15,7 +15,7 @@ Exit code: 1"
 `;
 
 exports[`project publish > bundles a single API description and uploads it as index.yaml 1`] = `
-"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"flag","gitConnected":false},"linkWritten":true,"skipped":{"count":0,"files":[]}}
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":true},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 Publishing 1 files to docs.
 Linked to acme/docs in .redocly/project.json.
@@ -130,12 +130,11 @@ Exit code: 0"
 `;
 
 exports[`project publish > with --wait, gives the build errors of a failed build 1`] = `
-"{"ok":false,"error":{"code":"BUILD_FAILED","message":"The build failed with 1 error."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"failed","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1","buildErrors":[{"file":"index.md","line":1,"message":"Link to ./menu.md is broken.","code":"BROKEN_LINK"}],"buildErrorCount":1,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"flag","gitConnected":false},"linkWritten":true,"skipped":{"count":0,"files":[]}}
+"{"ok":false,"error":{"code":"BUILD_FAILED","message":"The build failed with 1 error."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"failed","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1","buildErrors":[{"file":"index.md","line":1,"message":"Link to ./menu.md is broken.","code":"BROKEN_LINK"}],"buildErrorCount":1,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":true},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 Publishing 2 files to docs.
 Linked to acme/docs in .redocly/project.json.
-To keep the link in redocly.yaml, add:
-platform:
+To keep the link in redocly.yaml, set these keys under \`platform\`:
   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
 Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
@@ -148,8 +147,7 @@ exports[`project publish > with --wait, gives the publish id and the commit when
 
 Publishing 2 files to docs.
 Linked to acme/docs in .redocly/project.json.
-To keep the link in redocly.yaml, add:
-platform:
+To keep the link in redocly.yaml, set these keys under \`platform\`:
   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
 Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
@@ -162,8 +160,7 @@ exports[`project publish > with --wait, keeps polling after a 503 1`] = `
 
 Publishing 2 files to docs.
 Linked to acme/docs in .redocly/project.json.
-To keep the link in redocly.yaml, add:
-platform:
+To keep the link in redocly.yaml, set these keys under \`platform\`:
   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
 Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
@@ -188,6 +185,7 @@ Exit code: 1"
 exports[`project status > reads the state of production in a clone of the project 1`] = `
 "Logged in: yes, with api-key
 Project: docs
+Link: none
 State: published
 Site: https://acme-docs.redocly.app
 
@@ -196,8 +194,112 @@ Exit code: 0"
 `;
 
 exports[`project status > reports the login, the project and the state of production 1`] = `
-"{"ok":true,"login":{"loggedIn":true,"method":"api-key","residency":"http://127.0.0.1:<port>","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme"},"mode":"folder","input":{"path":".","kind":"folder"},"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"flag","gitConnected":false},"canPublishProd":true,"publishState":"published","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1"}
+"{"ok":true,"login":{"loggedIn":true,"method":"api-key","residency":"http://127.0.0.1:<port>","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme"},"mode":"folder","input":{"path":".","kind":"folder"},"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"not-linked"},"gitConnected":false},"canPublishProd":true,"publishState":"published","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1"}
 
+
+Exit code: 0"
+`;
+
+exports[`the first publish > creates a project in an organization with no project, links the folder in place of a dangling symlink and publishes to it 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":"docs/.redocly/project.json","written":true},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Created the project acme/docs.
+Linked to acme/docs in docs/.redocly/project.json.
+Publishing 1 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`the first publish > does not create a project when the organization has one or the login has several organizations 1`] = `
+"{"ok":false,"error":{"code":"PROJECT_REQUIRED","message":"acme already has projects. To create a new one, run again with \`--new\`. Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the first publish > does not create a project when the organization has one or the login has several organizations 2`] = `
+"
+Your login has 2 organizations, and the CLI creates a project only when there is one. Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag.
+
+Exit code: 1"
+`;
+
+exports[`the first publish > keeps the link of the created project when the publish fails, so the next run creates no second project 1`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"Failed to publish. Forbidden. You cannot publish to production in this project."},"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":true},"gitConnected":false},"projectCreated":true}
+
+Created the project acme/docs.
+Linked to acme/docs in .redocly/project.json.
+To keep the link in redocly.yaml, set these keys under \`platform\`:
+  organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
+  projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
+Publishing 2 files to docs.
+
+Exit code: 1"
+`;
+
+exports[`the first publish > keeps the link of the created project when the publish fails, so the next run creates no second project 2`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":false},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 2 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`the first publish > refuses --new with --project, and with an API key 1`] = `
+"{"ok":false,"error":{"code":"INVALID_ARGUMENTS","message":"\`--new\` creates a project and \`--project\` names an existing one. Use only one of them."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the first publish > refuses --new with --project, and with an API key 2`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with \`redocly login\`."},"humanAction":{"type":"confirm","message":"Ask the person to unset REDOCLY_AUTHORIZATION and run \`redocly login\` in a terminal, then run this command again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the first publish > says what to do when the platform refuses to create the project 1`] = `
+"{"ok":false,"error":{"code":"PROJECT_LIMIT_REACHED","message":"Failed to create the project. The organization has reached its project limit. The organization has reached its project limit"},"humanAction":{"type":"confirm","message":"Ask the person to upgrade the plan or delete a project, or run again with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the first publish > says what to do when the platform refuses to create the project 2`] = `
+"{"ok":false,"error":{"code":"PLAN_REQUIRED","message":"Failed to create the project. Organization has no active subscription. The organization has no active subscription. Choose a plan at https://app.cloud.redocly.com/org/acme/billing"},"humanAction":{"type":"confirm","message":"Ask the person to choose a plan for the organization, or run again with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the first publish > with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link, not the target of a symlink 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":true},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Created the project acme/docs.
+Linked to acme/docs in .redocly/project.json.
+Publishing 1 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`the first publish > with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link, not the target of a symlink 2`] = `
+"{"ok":false,"error":{"code":"PUBLISH_SUPERSEDED","message":"A newer commit replaced this one before it went live. Run \`redocly project status orders.yaml --project acme/docs\`."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"file-links-another-input","path":".redocly/project.json"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Created the project acme/docs.
+.redocly/project.json links another input, so the link to acme/docs was not saved. The next run needs \`--project\`.
+Publishing 1 files to docs.
+Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
+
+Exit code: 1"
+`;
+
+exports[`the first publish > with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link, not the target of a symlink 3`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":"docs/.redocly/project.json","written":true},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Created the project acme/docs.
+Linked to acme/docs in docs/.redocly/project.json.
+Publishing 1 files to docs.
 
 Exit code: 0"
 `;
@@ -214,18 +316,17 @@ Exit code: 1"
 exports[`the project link > links an API file, and names the input and the link file in the hints 2`] = `
 "
 Publishing 1 files to docs.
-Failed to publish. Forbidden. You cannot publish to production in this project. The project comes from the link in apis/.redocly/project.json. To publish to another project, remove the link or run again with \`--project <organization>/<project>\`.
+Failed to publish. Forbidden. You cannot publish to production in this project. The project comes from the link in apis/.redocly/project.json. To publish to another project, remove the link, publish with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`.
 
 Exit code: 1"
 `;
 
 exports[`the project link > links the folder after a publish with --project, and does not replace that link for an API file 1`] = `
-"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"flag","gitConnected":false},"linkWritten":true,"skipped":{"count":0,"files":[]}}
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":true},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 Publishing 3 files to docs.
 Linked to acme/docs in .redocly/project.json.
-To keep the link in redocly.yaml, add:
-platform:
+To keep the link in redocly.yaml, set these keys under \`platform\`:
   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
 
@@ -233,7 +334,7 @@ Exit code: 0"
 `;
 
 exports[`the project link > links the folder after a publish with --project, and does not replace that link for an API file 2`] = `
-"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"flag","gitConnected":false},"linkWritten":false,"skipped":{"count":0,"files":[]}}
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"file-links-another-input","path":".redocly/project.json"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 Publishing 1 files to cafe-api.
 .redocly/project.json links another input, so the link to acme/cafe-api was not saved. The next run needs \`--project\`.
@@ -242,7 +343,26 @@ Exit code: 0"
 `;
 
 exports[`the project link > links the folder after a publish with --project, and does not replace that link for an API file 3`] = `
-"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"project.json","gitConnected":false},"skipped":{"count":0,"files":[]}}
+"Logged in: yes, with api-key
+Project: cafe-api
+Link: none, .redocly/project.json links another input
+State: published
+Site: https://acme-docs.redocly.app
+
+
+Exit code: 0"
+`;
+
+exports[`the project link > links the folder after a publish with --project, and does not replace that link for an API file 4`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":false},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 3 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`the project link > links the folder after a publish with --project, and does not replace that link for an API file 5`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":false},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 Publishing 3 files to docs.
 
@@ -250,7 +370,7 @@ Exit code: 0"
 `;
 
 exports[`the project link > publishes to the project of .redocly/project.json before the one of redocly.yaml 1`] = `
-"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"project.json","gitConnected":false},"skipped":{"count":0,"files":[]}}
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":false},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 [1] redocly.yaml:3:3 at #/platform/organizationId
 
@@ -286,7 +406,7 @@ Exit code: 0"
 `;
 
 exports[`the project link > reads platform.organizationId and platform.projectId of redocly.yaml, and --project does not replace them 1`] = `
-"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"redocly.yaml","gitConnected":false},"skipped":{"count":0,"files":[]}}
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"redocly.yaml","path":"redocly.yaml"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 [1] redocly.yaml:3:3 at #/platform/organizationId
 
@@ -322,7 +442,7 @@ Exit code: 0"
 `;
 
 exports[`the project link > reads platform.organizationId and platform.projectId of redocly.yaml, and --project does not replace them 2`] = `
-"{"ok":true,"login":{"loggedIn":true,"method":"api-key","residency":"http://127.0.0.1:<port>","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme"},"mode":"folder","input":{"path":".","kind":"folder"},"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"redocly.yaml","gitConnected":false},"canPublishProd":true,"publishState":"published","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1"}
+"{"ok":true,"login":{"loggedIn":true,"method":"api-key","residency":"http://127.0.0.1:<port>","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme"},"mode":"folder","input":{"path":".","kind":"folder"},"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"redocly.yaml","path":"redocly.yaml"},"gitConnected":false},"canPublishProd":true,"publishState":"published","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1"}
 
 [1] redocly.yaml:3:3 at #/platform/organizationId
 
@@ -357,7 +477,7 @@ Exit code: 0"
 `;
 
 exports[`the project link > reads platform.organizationId and platform.projectId of redocly.yaml, and --project does not replace them 3`] = `
-"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"flag","gitConnected":false},"linkWritten":false,"skipped":{"count":0,"files":[]}}
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"linked-to-another-project","path":"redocly.yaml","linkedProject":"org_01h1s5z6vf2mm1mz3hevnn9va7/prj_01hh1t9sa6gwfv5naz04gr7ehn"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 [1] redocly.yaml:3:3 at #/platform/organizationId
 
@@ -392,8 +512,122 @@ Publishing 2 files to docs.
 Exit code: 0"
 `;
 
+exports[`the project link > reads platform.organizationId and platform.projectId of redocly.yaml, and --project does not replace them 4`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"redocly.yaml","path":"redocly.yaml"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+[1] redocly.yaml:3:3 at #/platform/organizationId
+
+Property \`organizationId\` is not expected here.
+
+1 | residency: http://127.0.0.1:<port>
+2 | platform:
+3 |   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7
+  |   ^^^^^^^^^^^^^^
+4 |   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehn
+5 |
+
+Warning was generated by the configuration struct rule.
+
+
+[2] redocly.yaml:4:3 at #/platform/projectId
+
+Property \`projectId\` is not expected here.
+
+2 | platform:
+3 |   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7
+4 |   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehn
+  |   ^^^^^^^^^
+5 |
+
+Warning was generated by the configuration struct rule.
+
+
+⚠️ Your config has 2 warnings.
+Publishing 2 files to cafe-api.
+
+Exit code: 0"
+`;
+
+exports[`the project link > reads platform.organizationId and platform.projectId of redocly.yaml, and --project does not replace them 5`] = `
+"Logged in: yes, with api-key
+Project: cafe-api
+Link: redocly.yaml
+State: published
+Site: https://acme-docs.redocly.app
+
+[1] redocly.yaml:3:3 at #/platform/organizationId
+
+Property \`organizationId\` is not expected here.
+
+1 | residency: http://127.0.0.1:<port>
+2 | platform:
+3 |   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7
+  |   ^^^^^^^^^^^^^^
+4 |   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehn
+5 |
+
+Warning was generated by the configuration struct rule.
+
+
+[2] redocly.yaml:4:3 at #/platform/projectId
+
+Property \`projectId\` is not expected here.
+
+2 | platform:
+3 |   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7
+4 |   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehn
+  |   ^^^^^^^^^
+5 |
+
+Warning was generated by the configuration struct rule.
+
+
+⚠️ Your config has 2 warnings.
+
+Exit code: 0"
+`;
+
+exports[`the project link > reads platform.organizationId and platform.projectId of redocly.yaml, and --project does not replace them 6`] = `
+"Logged in: yes, with api-key
+Project: docs
+Link: none, redocly.yaml links org_01h1s5z6vf2mm1mz3hevnn9va7/prj_01hh1t9sa6gwfv5naz04gr7ehn
+State: published
+Site: https://acme-docs.redocly.app
+
+[1] redocly.yaml:3:3 at #/platform/organizationId
+
+Property \`organizationId\` is not expected here.
+
+1 | residency: http://127.0.0.1:<port>
+2 | platform:
+3 |   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7
+  |   ^^^^^^^^^^^^^^
+4 |   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehn
+5 |
+
+Warning was generated by the configuration struct rule.
+
+
+[2] redocly.yaml:4:3 at #/platform/projectId
+
+Property \`projectId\` is not expected here.
+
+2 | platform:
+3 |   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7
+4 |   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehn
+  |   ^^^^^^^^^
+5 |
+
+Warning was generated by the configuration struct rule.
+
+
+⚠️ Your config has 2 warnings.
+
+Exit code: 0"
+`;
+
 exports[`the project link > reads the redocly.yaml link of the input folder, also from another folder 1`] = `
-"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"redocly.yaml","gitConnected":false},"skipped":{"count":0,"files":[]}}
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"redocly.yaml","path":"docs/redocly.yaml"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 Publishing 2 files to cafe-api.
 
@@ -405,8 +639,7 @@ exports[`the project link > reads the redocly.yaml link of the input folder, als
 
 Publishing 2 files to docs.
 Linked to acme/docs in guides/.redocly/project.json.
-To keep the link in guides/redocly.yaml, add:
-platform:
+To keep the link in guides/redocly.yaml, set these keys under \`platform\`:
   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
 
@@ -441,7 +674,15 @@ exports[`the project link > refuses a link of another residency before it sends 
 Exit code: 1"
 `;
 
-exports[`the project link > refuses an invalid link, also when redocly.yaml has a link 1`] = `
+exports[`the project link > refuses a link of another residency before it sends the credentials 5`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"wrong-organization","path":".redocly/project.json"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 4 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`the project link > refuses an invalid link, also when redocly.yaml has a link, and names it with --project 1`] = `
 "{"ok":false,"error":{"code":"INVALID_LINK","message":".redocly/project.json is not a valid project link. It needs \`residency\`, \`organizationId\` (\`org_\` and 26 characters) and \`projectId\` (\`prj_\` and 26 characters). Fix or delete the file."}}
 
 [1] redocly.yaml:3:3 at #/platform/organizationId
@@ -476,8 +717,47 @@ Warning was generated by the configuration struct rule.
 Exit code: 1"
 `;
 
+exports[`the project link > refuses an invalid link, also when redocly.yaml has a link, and names it with --project 2`] = `
+"Logged in: yes, with api-key
+Project: docs
+Link: none, .redocly/project.json is not a valid project link
+State: published
+Site: https://acme-docs.redocly.app
+
+[1] redocly.yaml:3:3 at #/platform/organizationId
+
+Property \`organizationId\` is not expected here.
+
+1 | residency: http://127.0.0.1:<port>
+2 | platform:
+3 |   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7
+  |   ^^^^^^^^^^^^^^
+4 |   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehn
+5 |
+
+Warning was generated by the configuration struct rule.
+
+
+[2] redocly.yaml:4:3 at #/platform/projectId
+
+Property \`projectId\` is not expected here.
+
+2 | platform:
+3 |   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7
+4 |   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehn
+  |   ^^^^^^^^^
+5 |
+
+Warning was generated by the configuration struct rule.
+
+
+⚠️ Your config has 2 warnings.
+
+Exit code: 0"
+`;
+
 exports[`the project link > takes the residency of a redocly.yaml link as the command does, also from scorecardClassic.fromProjectUrl 1`] = `
-"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"redocly.yaml","gitConnected":false},"skipped":{"count":0,"files":[]}}
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"redocly.yaml","path":"docs/redocly.yaml"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 Publishing 2 files to cafe-api.
 
@@ -485,7 +765,7 @@ Exit code: 0"
 `;
 
 exports[`the project link > uses a link only for its own input 1`] = `
-"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"project.json","gitConnected":false},"skipped":{"count":0,"files":[]}}
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":false},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 [1] redocly.yaml:3:3 at #/platform/organizationId
 
@@ -519,7 +799,7 @@ Exit code: 0"
 `;
 
 exports[`the project link > uses a link only for its own input 2`] = `
-"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","linkedBy":"redocly.yaml","gitConnected":false},"skipped":{"count":0,"files":[]}}
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"redocly.yaml","path":"redocly.yaml"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 [1] redocly.yaml:3:3 at #/platform/organizationId
 
