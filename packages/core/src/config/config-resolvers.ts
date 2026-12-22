@@ -383,7 +383,7 @@ export async function resolvePlugins(
                 !pluginInstance.rules.graphql
               ) {
                 throw new Error(
-                  `Plugin rules must have \`oas3\`, \`oas2\`, \`async2\`, \`async3\`, \`arazzo\`, \`overlay1\`, \`openrpc1\`, or \`graphql\` rules "${p}.`
+                  `Plugin rules must have \`oas3\`, \`oas2\`, \`async2\`, \`async3\`, \`arazzo1\`, \`overlay1\`, \`openrpc1\`, or \`graphql\` rules "${p}.`
                 );
               }
               plugin.rules = {};

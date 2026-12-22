@@ -4,7 +4,6 @@ import {
   parseYaml,
   stringifyYaml,
   isAbsoluteUrl,
-  isEmptyObject,
   isNotEmptyArray,
   isNotEmptyObject,
   pluralize,
@@ -528,24 +527,15 @@ function sortDocumentKeys<T extends object>(document: T, orderedKeys: string[]):
 }
 
 export function checkIfRulesetExist(rules: Config['rules']) {
-  const ruleset = {
-    ...rules.oas2,
-    ...rules.oas3_0,
-    ...rules.oas3_1,
-    ...rules.oas3_2,
-    ...rules.async2,
-    ...rules.async3,
-    ...rules.arazzo1,
-    ...rules.overlay1,
-    ...rules.openrpc1,
-    ...rules.graphql,
-  };
-
-  if (isEmptyObject(ruleset)) {
-    throw new HandledError(
-      '⚠️ No rules were configured. Learn how to configure rules: https://redocly.com/docs/cli/rules/'
-    );
+  for (const versionRules of Object.values(rules)) {
+    if (isNotEmptyObject(versionRules)) {
+      return;
+    }
   }
+
+  throw new HandledError(
+    '⚠️ No rules were configured. Learn how to configure rules: https://redocly.com/docs/cli/rules/'
+  );
 }
 
 export function cleanColors(input: string): string {

@@ -531,6 +531,23 @@ describe('checkIfRulesetExist', () => {
     };
     expect(() => checkIfRulesetExist(rules)).not.toThrow();
   });
+
+  it('should not throw an error if only `arazzo1_1` rules are provided', () => {
+    const rules = {
+      oas2: {},
+      oas3_0: {},
+      oas3_1: {},
+      oas3_2: {},
+      async2: {},
+      async3: {},
+      arazzo1: {},
+      arazzo1_1: { 'workflowId-unique': 'error' as openapiCore.RuleConfig },
+      overlay1: {},
+      openrpc1: {},
+      graphql: {},
+    };
+    expect(() => checkIfRulesetExist(rules)).not.toThrow();
+  });
 });
 
 describe('cleanColors', () => {

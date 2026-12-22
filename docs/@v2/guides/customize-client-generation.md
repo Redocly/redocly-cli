@@ -217,9 +217,9 @@ Because of this, a generator in any output language does not implement schema se
 These helpers plus `Printer` are the ONE way to write a generator, in any output language.
 No part of the authoring path depends on the `typescript` package.
 Because of this, a generator also runs in the browser or in another embedded host.
-Only one step of `generate-client` parses TypeScript: the step that bakes a `--setup` module.
-For this reason, `typescript` is an optional peer dependency.
-Install it if you use that flag, and do not install it otherwise.
+Only one step of the generation parses TypeScript: the step that bakes a setup module.
+The CLI includes TypeScript, so you do not need to install it for the `--setup` flag.
+If your program calls `@redocly/client-generator` directly with the `setupSource` option, install its optional peer dependency `typescript@6`.
 
 `redocly eject-generator <name>` writes this guidance into your repository as an agent skill.
 Your coding agent then has the contract, the model reference, and this helper table without instructions from you.
