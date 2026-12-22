@@ -271,8 +271,8 @@ Resolve them in this order.
   A named type can exist in one version and not in another.
   `HeadersMap` is a type in OpenAPI 3.
   In OpenAPI 2 the response `headers` map is anonymous and has no type name, so a `HeadersMap` subject under `oas2Rules` never reports.
-  Redocly warns about an unresolved rule id, but **not** about an unresolved `subject.type`.
-  So a wrong type gives you a rule that never reports and never complains.
+  Redocly warns about a misspelled `subject.type`, but **not** about a type that the spec version does not have.
+  So such a type gives you a rule that never reports and never complains.
 
 **2. Parent-key filters: `filterInParentKeys`, `filterOutParentKeys`, `matchParentKeys`.**
 
@@ -661,10 +661,13 @@ A fixture with everything inline does not test this.
 Rules for GraphQL use AST kinds, such as `ObjectTypeDefinition` and `FieldDefinition`, instead of Redocly node types.
 The `inspect-node-types` command does not read `.graphql` files.
 Take each kind from the [GraphQL examples](https://redocly.com/docs/cli/rules/configurable-rules#graphql-examples) or from the `Kind` list of [GraphQL.js](https://www.graphql-js.org/api-v16/language/#kind).
-A wrong kind matches nothing, and nothing reports the mistake.
+A misspelled kind in a configurable rule gives a config warning.
+A Redocly node type, such as `Schema`, or a wrong visitor key in a plugin matches nothing, and nothing reports the mistake.
 
 **Configurable rule.**
 Use an AST kind as the `type` of the `subject` and of each `where` entry.
+The CLI silently ignores the parent-key filters, so select the parent with a `where` entry.
+It checks only the first entry of a `property` list, so write one rule for each property.
 
 **Plugin rule.**
 Put the rule under the `graphql` key, and use AST kinds as the visitor keys.
