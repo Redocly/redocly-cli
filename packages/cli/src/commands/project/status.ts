@@ -180,26 +180,19 @@ function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) 
 }
 
 function describeLink(link: ProjectLink): string {
-  switch (link.kind) {
-    case 'project.json':
-    case 'redocly.yaml':
-      return link.path;
-    case 'none':
-      switch (link.reason) {
-        case 'not-linked':
-          return 'none';
-        case 'linked-to-another-project':
-          return `none, ${link.path} links ${link.linkedProject}`;
-        case 'file-links-another-input':
-          return `none, ${link.path} links another input`;
-        default:
-          return unknownValue(link.reason);
-      }
-    default:
-      return unknownValue(link);
+  if (link.kind !== 'none') {
+    return link.path;
   }
-}
-
-function unknownValue(value: never): never {
-  throw new Error(`Unknown value: ${JSON.stringify(value)}`);
+  switch (link.reason) {
+    case 'not-linked':
+      return 'none';
+    case 'linked-to-another-project':
+      return `none, ${link.path} links ${link.linkedProject}`;
+    case 'file-links-another-input':
+      return `none, ${link.path} links another input`;
+    case 'invalid-link':
+      return `none, ${link.path} is not a valid project link`;
+    case 'wrong-organization':
+      return `none, ${link.path} links a project in another residency`;
+  }
 }

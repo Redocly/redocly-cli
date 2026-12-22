@@ -240,7 +240,9 @@ async function publish(
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
       result = await waitForPublish({ ...options, ...ids, publish: result });
     }
-    const statusCommand = `redocly project status${argv.path ? ` ${argv.path}` : ''}${argv.project ? ` --project ${argv.project}` : ''}`;
+    const projectFlag =
+      link.kind === 'none' ? ` --project ${status.organizationSlug}/${status.projectSlug}` : '';
+    const statusCommand = `redocly project status${argv.path ? ` ${argv.path}` : ''}${projectFlag}`;
     const error = argv.wait ? outcomeError(result, statusCommand) : undefined;
 
     return {

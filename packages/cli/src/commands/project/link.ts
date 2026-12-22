@@ -21,11 +21,19 @@ type InputLink = {
   projectId: string;
 };
 
+// A link of the input that stops every run without `--project` with `failure`.
+type BrokenLink = {
+  kind: 'broken';
+  reason: 'invalid-link' | 'wrong-organization';
+  path: string;
+  failure: Failure;
+};
+
 // The run target: the slugs or IDs of `--project`, or the IDs of the link. With `--project`, `link`
-// is the link of the input, also one that does not hold (a `Failure`), or undefined when it has none.
+// is the link of the input, also a broken one, or undefined when it has none.
 export type ProjectSource =
   | (ProjectRef & { fromFlag: false; link: InputLink })
-  | (ProjectRef & { fromFlag: true; link: InputLink | Failure | undefined });
+  | (ProjectRef & { fromFlag: true; link: InputLink | BrokenLink | undefined });
 
 type LinkedProject = Pick<
   ProjectStatusResponse,
@@ -49,9 +57,12 @@ export async function resolveProject(
 ): Promise<ProjectSource | Failure | undefined> {
   const link = await findLink(input, platformUrl);
   if (projectFlag === undefined) {
-    return link && !('ok' in link)
-      ? { organization: link.organizationId, project: link.projectId, fromFlag: false, link }
-      : link;
+    if (link?.kind === 'broken') {
+      return link.failure;
+    }
+    return (
+      link && { organization: link.organizationId, project: link.projectId, fromFlag: false, link }
+    );
   }
   const projectRef = parseProject(projectFlag);
   return projectRef
@@ -62,8 +73,11 @@ export async function resolveProject(
 // The link of a result whose run target is `project`, for a run that writes no link.
 export function linkOf(source: ProjectSource, project: LinkedProject): ProjectLink {
   const { link } = source;
-  if (!link || 'ok' in link) {
+  if (!link) {
     return { kind: 'none', reason: 'not-linked' };
+  }
+  if (link.kind === 'broken') {
+    return { kind: 'none', reason: link.reason, path: link.path };
   }
   if (link.organizationId !== project.organizationId || link.projectId !== project.projectId) {
     return {
@@ -154,13 +168,13 @@ export function withLinkHint(output: Failure, source: ProjectSource | undefined)
 async function findLink(
   input: PublishInput,
   platformUrl: string
-): Promise<InputLink | Failure | undefined> {
+): Promise<InputLink | BrokenLink | undefined> {
   const file = linkFileOf(input);
   if (file && existsSync(file)) {
     const link = readLinkFile(file);
     if (!link) {
-      return failure(
-        'INVALID_LINK',
+      return invalidLink(
+        file,
         `${formatPath(file)} is not a valid project link. It needs \`residency\`, \`organizationId\` (\`org_\` and 26 characters) and \`projectId\` (\`prj_\` and 26 characters). Fix or delete the file.`
       );
     }
@@ -185,7 +199,7 @@ async function findLink(
   try {
     config = await loadConfig({ configPath: configFile, skipPluginEval: true });
   } catch (error) {
-    return failure('INVALID_LINK', `${formatPath(configFile)} cannot be read: ${error.message}`);
+    return invalidLink(configFile, `${formatPath(configFile)} cannot be read: ${error.message}`);
   }
   // The cast goes away when `@redocly/config` types these keys (Redocly/redocly#38341).
   const { organizationId, projectId } = (config.resolvedConfig.platform ?? {}) as {
@@ -196,8 +210,8 @@ async function findLink(
     return undefined;
   }
   if (!matches(organizationId, ORGANIZATION_ID) || !matches(projectId, PROJECT_ID)) {
-    return failure(
-      'INVALID_LINK',
+    return invalidLink(
+      configFile,
       `${formatPath(configFile)} needs both \`platform.organizationId\` (\`org_\` and 26 characters) and \`platform.projectId\` (\`prj_\` and 26 characters) to link the folder to a project.`
     );
   }
@@ -208,8 +222,17 @@ async function findLink(
   return { kind: 'redocly.yaml', path: formatPath(configFile), organizationId, projectId };
 }
 
-function wrongOrganization(file: string, residency: string, platformUrl: string): Failure {
-  return failure(
+function invalidLink(file: string, message: string): BrokenLink {
+  return {
+    kind: 'broken',
+    reason: 'invalid-link',
+    path: formatPath(file),
+    failure: failure('INVALID_LINK', message),
+  };
+}
+
+function wrongOrganization(file: string, residency: string, platformUrl: string): BrokenLink {
+  const wrongOrganizationFailure = failure(
     'WRONG_ORGANIZATION',
     `${formatPath(file)} links to a project in ${residency}, but this command uses ${platformUrl}. Set \`residency: ${residency}\` in redocly.yaml, or run again with \`--project <organization>/<project>\`.`,
     {
@@ -217,6 +240,12 @@ function wrongOrganization(file: string, residency: string, platformUrl: string)
       message: `Ask the person to set \`residency: ${residency}\` in redocly.yaml and run \`redocly login --residency ${residency}\`, then run this command again.`,
     }
   );
+  return {
+    kind: 'broken',
+    reason: 'wrong-organization',
+    path: formatPath(file),
+    failure: wrongOrganizationFailure,
+  };
 }
 
 function linkFileOf(input: PublishInput): string | undefined {

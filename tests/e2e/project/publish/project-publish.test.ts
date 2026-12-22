@@ -632,6 +632,8 @@ describe('the project link', () => {
         'json',
       ])
     ).toMatchSnapshot();
+    expect(await runCli(['project', 'status'])).toMatchSnapshot();
+    expect(await runCli(['project', 'status', '--project', 'acme/docs'])).toMatchSnapshot();
     expect(existsSync(join(workspace, '.redocly'))).toBe(false);
   });
 
@@ -657,7 +659,7 @@ describe('the project link', () => {
     ).toMatchSnapshot();
   });
 
-  test('refuses an invalid link, also when redocly.yaml has a link', async () => {
+  test('refuses an invalid link, also when redocly.yaml has a link, and names it with --project', async () => {
     writeFiles(workspace, {
       'redocly.yaml': `residency: ${platformUrl}\n${CONFIG_LINK}\n`,
       '.redocly/project.json': linkFile({ organizationId: 'acme' }),
@@ -668,6 +670,7 @@ describe('the project link', () => {
 
     expect(output).toMatchSnapshot();
     expect(requests).toEqual([]);
+    expect(await runCli(['project', 'status', '--project', 'acme/docs'])).toMatchSnapshot();
   });
 
   test('refuses a link of another residency before it sends the credentials', async () => {
@@ -685,6 +688,9 @@ describe('the project link', () => {
     ).toMatchSnapshot();
     expect(await runCli(['project', 'status', 'eu', '--format', 'json'])).toMatchSnapshot();
     expect(requests).toEqual([]);
+    expect(
+      await runCli(['project', 'publish', '--project', 'acme/docs', '--prod', '--format', 'json'])
+    ).toMatchSnapshot();
   });
 
   test('reads the redocly.yaml link of the input folder, also from another folder', async () => {
@@ -835,8 +841,9 @@ describe('the first publish', () => {
       ['project', 'publish', 'openapi.yaml', '--new', '--prod', '--format', 'json'],
       SESSION
     );
+    polledPublish = publish({ status: 'superseded' });
     const otherInput = await runCli(
-      ['project', 'publish', 'orders.yaml', '--new', '--prod', '--format', 'json'],
+      ['project', 'publish', 'orders.yaml', '--new', '--prod', '--wait', '--format', 'json'],
       SESSION
     );
     const invalidLink = await runCli(

@@ -59,7 +59,12 @@ export type ProjectLink =
   | { kind: 'redocly.yaml'; path: string }
   | {
       kind: 'none';
-      reason: 'not-linked' | 'linked-to-another-project' | 'file-links-another-input';
+      reason:
+        | 'not-linked'
+        | 'linked-to-another-project'
+        | 'file-links-another-input'
+        | 'invalid-link'
+        | 'wrong-organization';
       path?: string;
       linkedProject?: string;
     };
