@@ -29,7 +29,7 @@ AsyncAPI source descriptions are not supported either; if you need them, upvote 
 ## Usage
 
 ```sh
-npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--severity] [--no-secrets-masking] [--coverage] [--allow-additional-properties]
+npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--mtls] [--severity] [--no-secrets-masking] [--coverage] [--allow-additional-properties]
 ```
 
 ## Options
@@ -134,6 +134,16 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   You can also pass multiple server overrides as an environment variable by separating them with commas, as in the following example:
 
   `REDOCLY_CLI_RESPECT_SERVER="sourceDescriptionName1=https://test.com,sourceDescriptionName2=https://test2.com"`
+
+---
+
+- --mtls
+- [string]
+- Client certificates for mutual TLS, as a JSON object with a hostname or an origin as the key:
+
+  `npx @redocly/cli@latest respect test-file.yaml --mtls '{"https://localhost:3443": {"clientCert": "./client.crt", "clientKey": "./client.key"}}'`
+
+  See [Use mTLS](https://redocly.com/docs/respect/guides/mtls-cli) for more details.
 
 ---
 
