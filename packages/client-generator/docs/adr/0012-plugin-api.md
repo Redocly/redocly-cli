@@ -22,6 +22,7 @@ A custom generator is the internal `GeneratorDescriptor` plus a `name`: `{ name,
 
 - **Loading is dual.** A `generators` entry resolves as a built-in name, an inline `customGenerators` entry (from a `defineConfig` file — type-safe, no dynamic import), or an **import specifier** (a path resolved against the config dir, or an installed package) that is dynamically `import()`ed and default-exported (mirroring how config files load). A new `resolveGenerators` performs this before emission, producing a name→descriptor registry that `validateGenerators` and the run loop consume.
 - **Surface + stability.** The package root (`@redocly/client-generator`) exports `defineGenerator`, the IR types, and a curated codegen toolkit (`ts`, `printStatements`, `parseStatements`, `operationSignature`, `schemaToTypeNode`, `pascalCase`, `safeIdent`) — the same internals the built-in generators use, re-surfaced (no new logic). The whole surface is **`@experimental`**: it may change between minor versions until real plugins exercise it and it is stabilized.
+  Since the package stopped reading files, the `generate-client` command resolves and imports a specifier, and the package takes the generator in `customGenerators`.
 - **Fail fast.** Collisions (a custom name equal to a built-in or another custom), invalid exports, unloadable specifiers, and unmet `requires`/`facades`/`errorModes`/`dateTypes` all throw an actionable error before any file is written.
 
 ## Consequences

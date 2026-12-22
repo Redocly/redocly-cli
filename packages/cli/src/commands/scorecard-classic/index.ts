@@ -189,14 +189,15 @@ async function evaluatePlugins(
 
     return plugins;
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     if (verbose) {
       logger.error(`❌ Failed to evaluate plugins.\n`);
-      logger.error(`Error details: ${error.message}\n`);
-      if (error.stack) {
+      logger.error(`Error details: ${message}\n`);
+      if (error instanceof Error && error.stack) {
         logger.error(`Stack trace:\n${error.stack}\n`);
       }
     }
-    logger.warn(`Something went wrong during plugins evaluation: ${error.message}\n`);
+    logger.warn(`Something went wrong during plugins evaluation: ${message}\n`);
     return [];
   }
 }
@@ -220,8 +221,8 @@ async function fetchScorecard({
   } catch (error) {
     if (verbose) {
       logger.error(`❌ Failed to fetch remote scorecard configuration.\n`);
-      logger.error(`Error details: ${error.message}\n`);
-      if (error.stack) {
+      logger.error(`Error details: ${error instanceof Error ? error.message : String(error)}\n`);
+      if (error instanceof Error && error.stack) {
         logger.error(`Stack trace:\n${error.stack}\n`);
       }
     }

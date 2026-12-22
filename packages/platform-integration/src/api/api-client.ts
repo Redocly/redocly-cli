@@ -83,14 +83,18 @@ export class PlatformApiClient implements BaseApiClient {
 
         return response;
       } catch (err) {
-        const reason = err.cause ?? err;
+        const reason = err instanceof Error && err.cause instanceof Error ? err.cause : err;
+        const code = reason instanceof Error && 'code' in reason ? reason.code : undefined;
 
-        if (attempt < attempts && RETRIED_ERROR_CODES.has(reason.code)) continue;
+        if (attempt < attempts && typeof code === 'string' && RETRIED_ERROR_CODES.has(code)) {
+          continue;
+        }
 
-        let errorMessage = `Failed to fetch. Caused by ${reason.message || reason.name}.`;
+        const cause = reason instanceof Error ? reason.message || reason.name : String(reason);
+        let errorMessage = `Failed to fetch. Caused by ${cause}.`;
 
-        if (typeof reason.code === 'string') {
-          errorMessage += ` Code: ${reason.code}`;
+        if (typeof code === 'string') {
+          errorMessage += ` Code: ${code}`;
         }
 
         throw new PlatformConnectionError(errorMessage);
@@ -164,7 +168,7 @@ abstract class ResourceApi {
 
       return await this.getParsedResponse<T>(response);
     } catch (err) {
-      const message = `${failure}. ${err.message}`;
+      const message = `${failure}. ${err instanceof Error ? err.message : String(err)}`;
 
       if (err instanceof PlatformApiError) {
         throw new PlatformApiError(message, err.status, err.details);
@@ -260,7 +264,7 @@ export class ProjectsApi extends ResourceApi {
 
       return await this.getParsedResponse<ProjectResponse>(response);
     } catch (err) {
-      const message = `Failed to fetch project. ${err.message}`;
+      const message = `Failed to fetch project. ${err instanceof Error ? err.message : String(err)}`;
 
       if (err instanceof PlatformApiError) {
         throw new PlatformApiError(message, err.status);
@@ -351,7 +355,7 @@ class RemotesApi extends ResourceApi {
 
       return source.branchName;
     } catch (err) {
-      const message = `Failed to fetch default branch. ${err.message}`;
+      const message = `Failed to fetch default branch. ${err instanceof Error ? err.message : String(err)}`;
 
       if (err instanceof PlatformApiError) {
         throw new PlatformApiError(message, err.status);
@@ -390,7 +394,7 @@ class RemotesApi extends ResourceApi {
 
       return await this.getParsedResponse<UpsertRemoteResponse>(response);
     } catch (err) {
-      const message = `Failed to upsert remote. ${err.message}`;
+      const message = `Failed to upsert remote. ${err instanceof Error ? err.message : String(err)}`;
 
       if (err instanceof PlatformApiError) {
         throw new PlatformApiError(message, err.status);
@@ -456,7 +460,7 @@ class RemotesApi extends ResourceApi {
 
       return await this.getParsedResponse<PushResponse>(response);
     } catch (err) {
-      const message = `Failed to push. ${err.message}`;
+      const message = `Failed to push. ${err instanceof Error ? err.message : String(err)}`;
 
       if (err instanceof PlatformApiError) {
         throw new PlatformApiError(message, err.status);
@@ -490,7 +494,7 @@ class RemotesApi extends ResourceApi {
 
       return await this.getParsedResponse<PushResponse>(response);
     } catch (err) {
-      const message = `Failed to get push status. ${err.message}`;
+      const message = `Failed to get push status. ${err instanceof Error ? err.message : String(err)}`;
 
       if (err instanceof PlatformApiError) {
         throw new PlatformApiError(message, err.status);

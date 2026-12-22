@@ -1,5 +1,4 @@
-import { logger } from '@redocly/openapi-core';
-
+import { collectFindings } from '../findings.js';
 import type {
   ApiModel,
   OperationModel,
@@ -299,18 +298,25 @@ describe('resolveOperationPagination — sources and precedence', () => {
     });
 
     it('an explicit rule applies without a documented Link header (specs under-document)', () => {
-      vi.spyOn(logger, 'warn').mockImplementation(() => {});
       const op = listOrders();
-      const result = resolveOperationPagination(op, modelWith([op]), {
-        operations: { listOrders: LINK_RULE },
-      });
+      const { result, findings } = collectFindings(() =>
+        resolveOperationPagination(op, modelWith([op]), {
+          operations: { listOrders: LINK_RULE },
+        })
+      );
       expect(result.error).toBeUndefined();
       expect(result.spec).toEqual({ style: 'link', items: '/orders' });
-      expect(logger.warn).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'follows the Link header, but the success response does not document one'
-        )
-      );
+      expect(findings).toMatchInlineSnapshot(`
+        [
+          {
+            "kind": "undocumented-header",
+            "message": "pagination for operation "listorders" (pagination.operations["listorders"]) follows the Link header, but the success response does not document one.",
+            "operations": [
+              "listOrders",
+            ],
+          },
+        ]
+      `);
     });
 
     it('still verifies the items pointer', () => {

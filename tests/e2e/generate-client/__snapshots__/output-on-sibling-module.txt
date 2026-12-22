@@ -1,0 +1,14 @@
+
+
+  Generating client for a... 
+generate-client: schema "Error" is a name a generated client already declares, so it is emitted as "Error_2" — the reserved set spans every target language, so one schema keeps one name across the SDKs you generate.
+
+  Generating client for b... 
+generate-client: schema "Error" is a name a generated client already declares, so it is emitted as "Error_2" — the reserved set spans every target language, so one schema keeps one name across the SDKs you generate.
+
+❌  Two APIs write to the same path: <project>/a.zod.ts.
+   The files of a and b differ. Change the `clientOutput` of one of them.
+
+
+
+Exit code: 1

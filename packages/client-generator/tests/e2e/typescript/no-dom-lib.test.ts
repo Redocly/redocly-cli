@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expectTscPasses, repoRoot, writeStrictTsconfig } from '../helpers/helpers.js';
+import {
+  expectTscPasses,
+  readDescription,
+  repoRoot,
+  writeGeneratedFiles,
+  writeStrictTsconfig,
+} from '../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../fixtures/base.yaml');
@@ -15,7 +21,14 @@ describe('generated client without the DOM lib', () => {
   it('type-checks strict and clean with only the ES and Node.js types', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'no-dom-consumer-'));
     try {
-      await generateClient({ api: fixture, output: join(dir, 'client.ts'), telemetry: 'on' });
+      writeGeneratedFiles(
+        dir,
+        await generateClient({
+          api: await readDescription(fixture),
+          outputFileName: 'client.ts',
+          telemetry: 'on',
+        })
+      );
       writeStrictTsconfig(dir, ['**/*.ts'], {
         lib: ['ES2022'],
         types: ['node'],

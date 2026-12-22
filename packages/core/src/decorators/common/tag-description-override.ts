@@ -20,7 +20,7 @@ export const TagDescriptionOverride: Oas3Decorator | Oas2Decorator = ({ tagNames
             );
           } catch (e) {
             report({
-              message: `Failed to read markdown override file for tag "${tag.name}".\n${e.message}`,
+              message: `Failed to read markdown override file for tag "${tag.name}".\n${e instanceof Error ? e.message : String(e)}`,
             });
           }
         }

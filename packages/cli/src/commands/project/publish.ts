@@ -380,7 +380,7 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
       );
     }
   } catch (error) {
-    return bundleFailure(error.message);
+    return bundleFailure(error instanceof Error ? error.message : String(error));
   }
 
   const result = await bundle({

@@ -1,7 +1,8 @@
-import { logger } from '@redocly/openapi-core';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { BaseResolver, makeDocumentFromString, type Document } from '@redocly/openapi-core';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { outdent } from 'outdent';
 
 import { collectGeneratedFiles } from '../generate.js';
@@ -19,88 +20,47 @@ function model(): ApiModel {
   };
 }
 
-describe('generateClient output validation', () => {
-  it("rejects output paths with a literal 'undefined' or 'null' segment (interpolation-bug telltale)", async () => {
-    const { generateClient } = await import('../index.js');
-    for (const output of ['undefined/api.ts', 'out/null/api.ts', 'undefined']) {
-      await expect(generateClient({ api: 'unused.yaml', output })).rejects.toThrow(
-        /looks like an interpolation bug/
-      );
-    }
-    // A file merely NAMED undefined.* is legitimate — only exact segments are rejected.
-    await expect(
-      generateClient({ api: 'unused.yaml', output: 'out/undefined.ts' })
-    ).rejects.not.toThrow(/interpolation/);
-  });
-});
+async function readDescription(path: string): Promise<Document> {
+  const document = await new BaseResolver().resolveDocument(null, path, true);
+  if (document instanceof Error) throw document;
+  return document;
+}
 
-describe('generateClient setup validation', () => {
-  it('rejects a URL setup specifier upfront (local file paths only)', async () => {
-    const { generateClient } = await import('../index.js');
-    for (const url of ['https://cdn.example.com/setup.ts', 'file:///tmp/setup.ts']) {
-      await expect(
-        generateClient({ api: 'unused.yaml', output: '/tmp/never.ts', setup: url })
-      ).rejects.toThrow(/local file path/);
-    }
-    // A Windows-style drive path must NOT be mistaken for a URL scheme (it fails
-    // later on file reading, not on the scheme guard).
-    await expect(
-      generateClient({ api: 'unused.yaml', output: '/tmp/never.ts', setup: 'C:\\team\\setup.ts' })
-    ).rejects.not.toThrow(/local file path/);
-  });
-
-  it('resolves a relative setup path against configDir, as documented', async () => {
-    // The test runs with a cwd far from `dir`, so a cwd-based resolve would ENOENT.
-    const dir = await mkdtemp(join(tmpdir(), 'setup-configdir-'));
-    try {
-      await writeFile(
-        join(dir, 'openapi.yaml'),
-        outdent`
-          openapi: 3.1.0
-          info: { title: t, version: '1' }
-          paths:
-            /a:
-              get:
-                operationId: getA
-                responses:
-                  '204': { description: no content }
-        `
-      );
-      await writeFile(
-        join(dir, 'setup.ts'),
-        `export default { config: { serverUrl: 'https://baked.example.com' } };`
-      );
-      await generateClient({
-        api: join(dir, 'openapi.yaml'),
-        output: join(dir, 'client.ts'),
-        setup: './setup.ts',
-        configDir: dir,
-      });
-      expect(await readFile(join(dir, 'client.ts'), 'utf-8')).toContain(
-        'https://baked.example.com'
-      );
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-});
+const PING = makeDocumentFromString(
+  outdent`
+    openapi: 3.0.3
+    info:
+      title: Tiny
+      version: 1.0.0
+    paths:
+      /ping:
+        get:
+          operationId: ping
+          responses:
+            '200':
+              description: OK
+              content:
+                application/json:
+                  schema: { type: string }
+  `,
+  '/api.yaml'
+);
 
 describe('collectGeneratedFiles', () => {
-  it('runs the given generators and concatenates their files', () => {
-    const files = collectGeneratedFiles(model(), {
-      outputPath: '/out/api.ts',
+  it('returns the files of the selected generator', () => {
+    const { files } = collectGeneratedFiles(model(), {
+      outputFileName: 'api.ts',
       outputMode: 'single',
       emit: {},
       generators: ['typescript'],
     });
-    expect(files).toHaveLength(1);
-    expect(files[0].path).toBe('/out/api.ts');
+    expect(files.map((file) => file.path)).toEqual(['api.ts']);
   });
 
   it('throws when two generators emit the same path', () => {
     expect(() =>
       collectGeneratedFiles(model(), {
-        outputPath: '/out/api.ts',
+        outputFileName: 'api.ts',
         outputMode: 'single',
         emit: {},
         generators: ['typescript', 'typescript'],
@@ -108,58 +68,42 @@ describe('collectGeneratedFiles', () => {
     ).toThrow(/already emitted/);
   });
 
-  it('rejects a generated file path that escapes the output directory', () => {
-    const escapes = [
-      { name: 'traversal', path: '../../outside.txt' },
-      { name: 'absolute', path: '/etc/outside.txt' },
-    ];
-    for (const attempt of escapes) {
-      const registry = new Map([['rogue', { run: () => [{ path: attempt.path, content: 'x' }] }]]);
+  it.each(['/out/api.ts', 'out/api.ts', 'out\\api.ts', '', '.', '..'])(
+    'rejects the output file name %j, which is not the name of a file',
+    (outputFileName) => {
       expect(() =>
         collectGeneratedFiles(model(), {
-          outputPath: '/out/api.ts',
+          outputFileName,
           outputMode: 'single',
           emit: {},
-          generators: ['rogue'],
-          registry,
+          generators: ['typescript'],
         })
-      ).toThrow(/Generator "rogue" failed: .*escapes the output directory/);
+      ).toThrow(`outputFileName must be a file name without a folder, got "${outputFileName}"`);
     }
-    // A relative path resolves against the output directory — the same base the guard
-    // checked — never against the cwd at write time.
-    const relativeRegistry = new Map([
-      ['relative', { run: () => [{ path: 'fixtures/data.json', content: '{}' }] }],
-    ]);
-    expect(
-      collectGeneratedFiles(model(), {
-        outputPath: '/out/api.ts',
-        outputMode: 'single',
-        emit: {},
-        generators: ['relative'],
-        registry: relativeRegistry,
-      })[0].path
-    ).toBe('/out/fixtures/data.json');
-    // Subdirectories under the output directory stay legal (mock fixtures, split files).
+  );
+
+  // Mock fixtures and the files of the split mode go there.
+  it('accepts a generated file in a folder under the output folder', () => {
     const registry = new Map([
-      ['nested', { run: () => [{ path: '/out/fixtures/data.json', content: '{}' }] }],
+      ['nested', { run: () => [{ path: 'fixtures/data.json', content: '{}' }] }],
     ]);
     expect(
       collectGeneratedFiles(model(), {
-        outputPath: '/out/api.ts',
+        outputFileName: 'api.ts',
         outputMode: 'single',
         emit: {},
         generators: ['nested'],
         registry,
-      })
-    ).toHaveLength(1);
+      }).files[0].path
+    ).toBe('fixtures/data.json');
   });
 
   it('rejects a run() result that is not an array of { path, content } files', () => {
-    for (const bad of [undefined, 'files', [{ path: '', content: 'x' }], [{ path: '/out/a' }]]) {
+    for (const bad of [undefined, 'files', [{ path: '', content: 'x' }], [{ path: 'a' }]]) {
       const registry = new Map([['broken', { run: () => bad as never }]]);
       expect(() =>
         collectGeneratedFiles(model(), {
-          outputPath: '/out/api.ts',
+          outputFileName: 'api.ts',
           outputMode: 'single',
           emit: {},
           generators: ['broken'],
@@ -170,34 +114,165 @@ describe('collectGeneratedFiles', () => {
   });
 
   it('supports outputMode: split with no schemas (only the entry file)', () => {
-    const files = collectGeneratedFiles(model(), {
-      outputPath: '/out/api.ts',
+    const { files } = collectGeneratedFiles(model(), {
+      outputFileName: 'api.ts',
       outputMode: 'split',
       emit: {},
       generators: ['typescript'],
     });
     // No schemas in the model → only the entry file.
-    expect(files.map((f) => f.path)).toEqual(['/out/api.ts']);
+    expect(files.map((f) => f.path)).toEqual(['api.ts']);
     expect(files[0].content).toContain('// ─── Embedded runtime');
+  });
+
+  it('returns the warnings of the run with the files', () => {
+    const registry = new Map([['silent', { run: () => [] }]]);
+
+    const { files, findings } = collectGeneratedFiles(model(), {
+      outputFileName: 'api.ts',
+      outputMode: 'single',
+      emit: { docs: true },
+      generators: ['silent'],
+      registry,
+    });
+
+    expect(files).toEqual([]);
+    expect(findings).toMatchInlineSnapshot(`
+      [
+        {
+          "kind": "option-ignored",
+          "message": "docs is on, but no selected generator writes documentation (silent).",
+          "operations": [],
+        },
+      ]
+    `);
   });
 });
 
-describe('generateClient — end-to-end orchestration', () => {
-  let workDir: string;
+describe('generateClient', () => {
+  it('returns the files with paths relative to the entry file', async () => {
+    const { files } = await generateClient({
+      api: PING,
+      outputFileName: 'api.ts',
+      generators: ['typescript', 'zod'],
+      runtime: 'module',
+    });
 
-  beforeEach(async () => {
-    workDir = await mkdtemp(join(tmpdir(), 'client-gen-index-'));
+    expect(files.map((file) => file.path)).toMatchInlineSnapshot(`
+      [
+        "api.ts",
+        "runtime/types.ts",
+        "runtime/errors.ts",
+        "runtime/url.ts",
+        "runtime/parse.ts",
+        "runtime/retry.ts",
+        "runtime/send.ts",
+        "runtime/create-client.ts",
+        "runtime/factory.ts",
+        "api.zod.ts",
+      ]
+    `);
   });
 
-  afterEach(async () => {
-    await rm(workDir, { recursive: true, force: true });
+  it('returns the operations of the description with their names in the client', async () => {
+    const { operations } = await generateClient({ api: PING, outputFileName: 'api.ts' });
+
+    expect(operations).toEqual([{ id: 'ping', name: 'ping' }]);
   });
 
-  it('reports a parameter name used in two locations, which every SDK has to spell once', async () => {
-    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
-    const api = join(workDir, 'repeated.yaml');
-    await writeFile(
-      api,
+  it('names the schemas of another file of a description that is not bundled', async () => {
+    const { files, problems } = await generateClient({
+      api: await readDescription(
+        fileURLToPath(new URL('../../../../resources/cafe-split/cafe.yaml', import.meta.url))
+      ),
+      outputFileName: 'client.ts',
+    });
+
+    expect(problems).toEqual([]);
+    expect(files[0].content).toContain('export type ListMenuItemsResult = MenuItemList;');
+  });
+
+  it('reports a struct problem at its place in the file that holds it', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'client-generator-'));
+    try {
+      writeFileSync(
+        join(folder, 'openapi.yaml'),
+        outdent`
+          openapi: 3.0.3
+          info:
+            title: Tiny
+            version: 1.0.0
+          paths:
+            /ping:
+              $ref: ./ping.yaml
+        `
+      );
+      writeFileSync(
+        join(folder, 'ping.yaml'),
+        outdent`
+          get:
+            operationId: ping
+            parameters: none
+            responses:
+              '200':
+                description: OK
+        `
+      );
+
+      const { files, problems } = await generateClient({
+        api: await readDescription(join(folder, 'openapi.yaml')),
+        outputFileName: 'api.ts',
+      });
+
+      expect(files).toEqual([]);
+      expect(problems).toMatchObject([
+        {
+          ruleId: 'struct',
+          message: 'Expected type `ParameterList` (array) but got `string`',
+          location: [
+            { pointer: '#/get/parameters', source: { absoluteRef: join(folder, 'ping.yaml') } },
+          ],
+        },
+      ]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('returns the struct problems and no files for an invalid description', async () => {
+    const document = makeDocumentFromString(
+      outdent`
+        openapi: 3.0.3
+        info:
+          title: Tiny
+          version: 1.0.0
+        paths:
+          /ping:
+            get:
+              operationId: ping
+              parameters: none
+              responses:
+                '200':
+                  description: OK
+      `,
+      '/api.yaml'
+    );
+
+    const { files, problems } = await generateClient({ api: document, outputFileName: 'api.ts' });
+
+    expect(files).toEqual([]);
+    expect(problems).toMatchObject([
+      {
+        ruleId: 'struct',
+        severity: 'error',
+        message: 'Expected type `ParameterList` (array) but got `string`',
+        location: [{ pointer: '#/paths/~1ping/get/parameters' }],
+      },
+    ]);
+  });
+
+  it('returns the findings of the run', async () => {
+    const document = makeDocumentFromString(
       outdent`
         openapi: 3.1.0
         info: { title: Repeated, version: 1.0.0 }
@@ -215,90 +290,69 @@ describe('generateClient — end-to-end orchestration', () => {
                     application/json:
                       schema: { type: object }
       `,
-      'utf-8'
+      '/api.yaml'
     );
-    await generateClient({ api, output: join(workDir, 'client.ts') });
-    expect(warn.mock.calls.map(([message]) => message).join('\n')).toContain(
-      'operation "getThing" uses "id" in more than one parameter location'
-    );
+
+    const { findings } = await generateClient({ api: document, outputFileName: 'client.ts' });
+
+    expect(findings).toMatchInlineSnapshot(`
+      [
+        {
+          "kind": "name-changed",
+          "message": "operation "getThing" uses "id" in more than one parameter location. Every SDK sends both, and the SDKs whose methods take one argument per parameter give the later one a suffixed name — rename it in the description to choose the name yourself.",
+          "operations": [
+            "getThing",
+          ],
+        },
+      ]
+    `);
   });
 
-  it('writes the generated file to disk and reports its size', async () => {
-    const api = join(workDir, 'spec.yaml');
-    await writeFile(
-      api,
-      outdent`
-        openapi: 3.0.3
-        info:
-          title: Tiny
-          version: 1.0.0
-        paths:
-          /ping:
-            get:
-              operationId: ping
-              responses:
-                '200':
-                  description: OK
-                  content:
-                    application/json:
-                      schema: { type: string }
-      `,
-      'utf-8'
-    );
+  it('rejects a generator name that is not registered', async () => {
+    await expect(
+      generateClient({
+        api: PING,
+        outputFileName: 'api.ts',
+        generators: ['./tools/response-map.ts'],
+      })
+    ).rejects.toThrow('Unknown generator: ./tools/response-map.ts');
+  });
 
-    const output = join(workDir, 'nested/dir/api.ts');
-    const result = await generateClient({ api, output });
+  it('rejects a folder in outputFileName', async () => {
+    await expect(
+      generateClient({
+        api: PING,
+        outputFileName: '/out/api.ts',
+      })
+    ).rejects.toThrow('outputFileName must be a file name without a folder, got "/out/api.ts"');
+  });
 
-    expect(result.outputPath).toBe(output);
-    expect(result.bytes).toBeGreaterThan(0);
+  it('bakes the setup source into the client', async () => {
+    const { files } = await generateClient({
+      api: PING,
+      outputFileName: 'client.ts',
+      setupSource: `export default { config: { serverUrl: 'https://baked.example.com' } };`,
+    });
 
-    const contents = await readFile(output, 'utf-8');
-    expect(contents).toContain('export const { ping } = client;');
-    expect(contents).toContain('// Generated by @redocly/client-generator');
-    // bytes should match what we wrote.
-    expect(result.bytes).toBe(Buffer.byteLength(contents, 'utf-8'));
+    expect(files[0].content).toContain('https://baked.example.com');
   });
 
   it('emits the result shape when errorMode is `result`', async () => {
-    const api = join(workDir, 'errmode.yaml');
-    await writeFile(
-      api,
-      outdent`
-        openapi: 3.0.3
-        info:
-          title: Tiny
-          version: 1.0.0
-        paths:
-          /ping:
-            get:
-              operationId: ping
-              responses:
-                '200':
-                  description: OK
-                  content:
-                    application/json:
-                      schema: { type: string }
-      `,
-      'utf-8'
-    );
+    const withResult = await generateClient({
+      api: PING,
+      outputFileName: 'result.ts',
+      errorMode: 'result',
+    });
+    expect(withResult.files[0].content).toContain('errorMode: "result"');
+    expect(withResult.files[0].content).toContain('result: Result<PingResult, unknown>;');
 
-    const resultOutput = join(workDir, 'result.ts');
-    await generateClient({ api, output: resultOutput, errorMode: 'result' });
-    const resultContents = await readFile(resultOutput, 'utf-8');
-    expect(resultContents).toContain('errorMode: "result"');
-    expect(resultContents).toContain('result: Result<PingResult, unknown>;');
-
-    const throwOutput = join(workDir, 'throw.ts');
-    await generateClient({ api, output: throwOutput });
-    const throwContents = await readFile(throwOutput, 'utf-8');
-    expect(throwContents).not.toContain('errorMode: "result"');
-    expect(throwContents).toContain('result: PingResult;');
+    const withThrow = await generateClient({ api: PING, outputFileName: 'throw.ts' });
+    expect(withThrow.files[0].content).not.toContain('errorMode: "result"');
+    expect(withThrow.files[0].content).toContain('result: PingResult;');
   });
 
   it('passes the pagination config through to the emitter', async () => {
-    const api = join(workDir, 'paginated.yaml');
-    await writeFile(
-      api,
+    const document = makeDocumentFromString(
       outdent`
         openapi: 3.0.3
         info:
@@ -323,13 +377,12 @@ describe('generateClient — end-to-end orchestration', () => {
                             items: { type: string }
                           nextCursor: { type: string }
       `,
-      'utf-8'
+      '/api.yaml'
     );
 
-    const output = join(workDir, 'paginated.ts');
-    await generateClient({
-      api,
-      output,
+    const { files } = await generateClient({
+      api: document,
+      outputFileName: 'paginated.ts',
       pagination: {
         style: 'cursor',
         cursorParam: 'cursor',
@@ -337,19 +390,18 @@ describe('generateClient — end-to-end orchestration', () => {
         items: '/orders',
       },
     });
-    const contents = await readFile(output, 'utf-8');
-    expect(contents).toContain(
+
+    const [{ content }] = files;
+    expect(content).toContain(
       'pagination: { style: "cursor", param: "cursor", nextCursor: "/nextCursor", items: "/orders" }'
     );
-    expect(contents).toContain('item: string;');
+    expect(content).toContain('item: string;');
     // `.pages`/`.items` ride the client method the binding points at.
-    expect(contents).toContain('export const { listOrders } = client;');
+    expect(content).toContain('export const { listOrders } = client;');
   });
 
   it('normalizes a Swagger 2.0 document before generating', async () => {
-    const api = join(workDir, 'swagger2.yaml');
-    await writeFile(
-      api,
+    const document = makeDocumentFromString(
       outdent`
         swagger: '2.0'
         info:
@@ -376,16 +428,14 @@ describe('generateClient — end-to-end orchestration', () => {
             properties:
               id: { type: integer }
       `,
-      'utf-8'
+      '/api.yaml'
     );
 
-    const output = join(workDir, 'api2.ts');
-    const result = await generateClient({ api, output });
+    const { files } = await generateClient({ api: document, outputFileName: 'api2.ts' });
 
-    expect(result.bytes).toBeGreaterThan(0);
-    const contents = await readFile(output, 'utf-8');
-    expect(contents).toContain('export const { listItems } = client;');
-    expect(contents).toContain('export type Item');
-    expect(contents).toContain('serverUrl: "https://api.example.com/v1"');
+    const [{ content }] = files;
+    expect(content).toContain('export const { listItems } = client;');
+    expect(content).toContain('export type Item');
+    expect(content).toContain('serverUrl: "https://api.example.com/v1"');
   });
 });

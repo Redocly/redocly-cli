@@ -21,7 +21,7 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "clear": "rm -rf packages/**/lib packages/**/node_modules packages/**/*.tsbuildinfo node_modules && git checkout package-lock.json",
-    "typecheck": "tsc --noEmit --skipLibCheck --allowImportingTsExtensions",
+    "typecheck": "tsc --noEmit --allowImportingTsExtensions",
     "compile": "npm run prepare -w @redocly/client-generator && tsc -b tsconfig.build.json && npm run runtime-expressions:parser:generate && npm run compile:cli:bundle",
     "compile:cli:bundle": "npm --workspace packages/cli run build",
     "prepare": "husky && npm run compile",
@@ -78,8 +78,7 @@
     "slackify-markdown": "^4.3.1",
     "swr": "^2.4.1",
     "tsx": "^4.19.3",
-    "typescript": "6.0.2",
-    "typescript7": "npm:typescript@7.0.2",
+    "typescript": "7.1.2",
     "valibot": "^1.4.2",
     "vitest": "^4.1.12",
     "zod": "^4.6.6"

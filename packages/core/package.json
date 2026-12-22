@@ -1,6 +1,6 @@
 {
   "name": "@redocly/openapi-core",
-  "version": "2.97.0",
+  "version": "2.98.0",
   "description": "",
   "type": "module",
   "types": "lib/index.d.ts",
@@ -53,7 +53,7 @@
   ],
   "dependencies": {
     "@redocly/ajv": "^8.18.3",
-    "@redocly/config": "^0.91.1",
+    "@redocly/config": "^0.92.0",
     "ajv": "npm:@redocly/ajv@^8.18.3",
     "ajv-formats": "^3.0.1",
     "colorette": "^2.0.20",
@@ -68,7 +68,6 @@
   },
   "devDependencies": {
     "@types/picomatch": "^4.0.2",
-    "@types/pluralize": "^0.0.29",
-    "typescript": "6.0.2"
+    "@types/pluralize": "^0.0.29"
   }
 }

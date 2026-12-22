@@ -17,6 +17,10 @@ describe('assertWithinDir', () => {
     expect(() => assertWithinDir('out', 'out/../tmp/foo.yaml', '../tmp/foo')).toThrow(HandledError);
   });
 
+  it('aborts on the output directory itself', () => {
+    expect(() => assertWithinDir('out', 'out/components/..', '.')).toThrow(HandledError);
+  });
+
   it('aborts on a sibling directory that shares a name prefix', () => {
     expect(() => assertWithinDir('out', 'outsider/foo.yaml', 'foo')).toThrow(HandledError);
   });

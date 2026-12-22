@@ -136,7 +136,7 @@ export function saveLink(
     writeFileSync(file, `${JSON.stringify(link, null, 2)}\n`, { flag: 'wx' });
   } catch (error) {
     logger.warn(
-      `The link to ${projectRef} was not saved in ${formatPath(file)}: ${error.message}. The next run needs \`--project\`.\n`
+      `The link to ${projectRef} was not saved in ${formatPath(file)}: ${error instanceof Error ? error.message : String(error)}. The next run needs \`--project\`.\n`
     );
     return { kind: 'none', reason: 'not-linked' };
   }
@@ -205,7 +205,10 @@ async function findLink(
   try {
     config = await loadConfig({ configPath: configFile, skipPluginEval: true });
   } catch (error) {
-    return invalidLink(configFile, `${formatPath(configFile)} cannot be read: ${error.message}`);
+    return invalidLink(
+      configFile,
+      `${formatPath(configFile)} cannot be read: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
   // The cast goes away when `@redocly/config` types these keys (Redocly/redocly#38341).
   const { organizationId, projectId } = (config.resolvedConfig.platform ?? {}) as {
