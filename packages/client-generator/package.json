@@ -87,19 +87,12 @@
     "Roman Marshevskyi <roman.marshevskyy@redocly.com> (https://redocly.com/)"
   ],
   "dependencies": {
+    "@babel/parser": "^7.29.20",
     "@redocly/openapi-core": "2.98.0"
-  },
-  "peerDependencies": {
-    "typescript": ">=5.5.0"
-  },
-  "peerDependenciesMeta": {
-    "typescript": {
-      "optional": true
-    }
   },
   "devDependencies": {
     "@redocly/cli-otel": "0.4.2",
-    "typescript": "6.0.2"
+    "typescript": "7.1.2"
   },
   "files": [
     "lib",

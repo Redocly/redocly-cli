@@ -17,7 +17,7 @@ export const InfoDescriptionOverride: Oas3Decorator | Oas2Decorator = ({ filePat
           );
         } catch (e) {
           report({
-            message: `Failed to read markdown override file for "info.description".\n${e.message}`,
+            message: `Failed to read markdown override file for "info.description".\n${e instanceof Error ? e.message : String(e)}`,
             location: location.child('description'),
           });
         }

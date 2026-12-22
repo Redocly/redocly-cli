@@ -61,7 +61,7 @@ async function requestGitHubIdToken(
 
     return value;
   } catch (err) {
-    const message = `Failed to get the GitHub OIDC token. ${err.message}`;
+    const message = `Failed to get the GitHub OIDC token. ${err instanceof Error ? err.message : String(err)}`;
 
     throw err instanceof PlatformApiError
       ? new PlatformApiError(message, err.status)

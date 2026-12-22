@@ -337,7 +337,7 @@ function readSkillArchive(archive: Buffer): Map<string, Buffer> {
     tar = gunzipSync(archive, { maxOutputLength: 2 * MAX_SKILL_BYTES });
   } catch (error) {
     throw new Error(
-      error.code === 'ERR_BUFFER_TOO_LARGE'
+      error instanceof Error && 'code' in error && error.code === 'ERR_BUFFER_TOO_LARGE'
         ? 'the archive is larger than 2 MiB unpacked.'
         : 'the archive is not a valid .tar.gz file.'
     );
