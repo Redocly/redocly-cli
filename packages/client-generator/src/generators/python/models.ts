@@ -9,6 +9,7 @@ import {
   flattenAllOf,
   type PropertyModel,
   type SchemaModel,
+  unwrapNullable,
 } from '@redocly/client-generator';
 import { PythonPrinter } from '@redocly/client-generator/printers/python';
 
@@ -72,6 +73,7 @@ export function pydanticDiscriminators(model: ApiModel): {
 
 function writeDataclass(
   printer: PythonPrinter,
+  model: ApiModel,
   name: string,
   properties: PropertyModel[],
   dateType: DateType,
@@ -110,7 +112,7 @@ function writeDataclass(
       const baseType =
         pinned?.property === property.name
           ? `Literal[${naming.literal(pinned.value)}]`
-          : pythonType(property.schema, dateType);
+          : pythonType(property.schema, dateType, model);
       if (property.required) {
         const value = alias === undefined ? '' : ` = Field(${alias})`;
         printer.line(`${python}: ${baseType}${value}`);
@@ -184,11 +186,15 @@ export function renderPythonModels(
       printer.blank();
       continue;
     }
-    if (schema.kind === 'object' || schema.kind === 'intersection') {
-      const flat = flattenAllOf(schema, model);
+    // A nullable object (`nullable: true` in 3.0, `type: [object, 'null']` in 3.1) is still
+    // a class: the null travels on the fields that reference it.
+    const bare = unwrapNullable(schema);
+    if (bare.kind === 'object' || bare.kind === 'intersection') {
+      const flat = flattenAllOf(bare, model);
       if (flat !== undefined) {
         writeDataclass(
           printer,
+          model,
           name,
           flat.properties,
           dateType,
@@ -214,8 +220,8 @@ export function renderPythonModels(
     const field = unions.get(name);
     const union =
       field === undefined
-        ? pythonType(schema, dateType)
-        : `Annotated[${pythonType(schema, dateType)}, Field(discriminator=${naming.string(field)})]`;
+        ? pythonType(schema, dateType, model)
+        : `Annotated[${pythonType(schema, dateType, model)}, Field(discriminator=${naming.string(field)})]`;
     printer.line(`${className(name)} = ${union}`);
     printer.blank();
   }
