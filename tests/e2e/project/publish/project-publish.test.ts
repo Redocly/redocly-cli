@@ -1093,10 +1093,11 @@ describe('the choice of a project', () => {
     );
   });
 
-  test('in a terminal, asks for the organization of a new project', async () => {
+  test('in a terminal, asks for the organization of a new project, with --new also when a project list fails', async () => {
     organizations = [ACME, BETA];
 
     const picked = await runInTerminal([...PUBLISH, 'docs'], ['1\r', '2\r']);
+    betaProjectsAnswer = { status: 503, body: { title: 'Service Unavailable' } };
     const withNew = await runInTerminal([...PUBLISH, 'docs', '--new'], ['2\r']);
 
     expect(picked).toMatchSnapshot();

@@ -392,11 +392,16 @@ async function askForProject(
     );
   }
 
-  const projects = argv.new && organization ? [] : await listProjectChoices(organizations, options);
+  const isInteractive = argv.format !== 'json' && process.stdin.isTTY && process.stdout.isTTY;
+  // With `--new`, only the output outside a terminal shows the projects.
+  const projects =
+    argv.new && (organization || isInteractive)
+      ? []
+      : await listProjectChoices(organizations, options);
   if (organization && projects.length === 0) {
     return organization;
   }
-  if (argv.format === 'json' || !process.stdin.isTTY || !process.stdout.isTTY) {
+  if (!isInteractive) {
     const nextRun = `run again with \`--project <organization>/<project>\`, or with \`--new${organization ? '' : ' --org <organization>'}\` to create a project`;
     return {
       ...failure('CHOOSE_PROJECT', `No project is named or linked. Choose one and ${nextRun}.`, {
@@ -409,7 +414,7 @@ async function askForProject(
   }
 
   const canceled = failure('CHOOSE_PROJECT', 'No project was chosen. Nothing was published.');
-  if (!argv.new && projects.length > 0) {
+  if (projects.length > 0) {
     const index = await pickOption('Which project do you want to publish to?', [
       'Create a new project',
       ...projects.map(({ project, name }) => `${project} (${name})`),
