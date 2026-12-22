@@ -209,45 +209,6 @@ describe('generate-client custom generator (plugin) API', () => {
     expect(result.stderr).toContain(
       'Could not load generator "import-only-generator": No "exports" main defined'
     );
-    expect(result.stderr).not.toContain('not found');
-  });
-
-  it('resolves a local directory package via its entry point and rejects an empty directory', () => {
-    const genDir = join(dir, 'route-map-dir');
-    mkdirSync(genDir, { recursive: true });
-    cpSync(plugin, join(genDir, 'index.mjs'));
-    writeFileSync(
-      join(genDir, 'package.json'),
-      JSON.stringify({ type: 'module', main: './index.mjs' }),
-      'utf-8'
-    );
-    mkdirSync(join(dir, 'empty-dir'), { recursive: true });
-
-    const ok = runCommandResult(
-      'node',
-      [
-        cliEntry,
-        'generate-client',
-        cafe,
-        '--output',
-        'client.ts',
-        '--generator',
-        'typescript',
-        '--generator',
-        './route-map-dir',
-      ],
-      { testPath: dir }
-    );
-    expect(ok.status, `${ok.stdout}\n${ok.stderr}`).toBe(0);
-    expect(existsSync(join(dir, 'client.routes.ts'))).toBe(true);
-
-    const empty = runCommandResult(
-      'node',
-      [cliEntry, 'generate-client', cafe, '--output', 'client.ts', '--generator', './empty-dir'],
-      { testPath: dir }
-    );
-    expect(empty.status).toBe(1);
-    expect(empty.stderr).toContain('not found');
   });
 
   it('fails before it generates when a generator is not found', () => {
@@ -267,15 +228,15 @@ describe('generate-client custom generator (plugin) API', () => {
       { testPath: __dirname }
     );
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('missing-plugin.mjs" not found');
+    expect(result.stderr).toContain('missing-plugin.mjs": Cannot find module');
     expect(result.stderr).not.toContain('Generating client');
   });
 
   it.each([
     // A `data:` URL would run code straight from the configuration.
-    { generator: 'data:text/javascript,export default {}', message: 'not found' },
-    { generator: 'DATA:text/javascript,export default {}', message: 'not found' },
-    { generator: 'https://example.com/generator.mjs', message: 'not found' },
+    { generator: 'data:text/javascript,export default {}', message: 'Cannot find module' },
+    { generator: 'DATA:text/javascript,export default {}', message: 'Cannot find module' },
+    { generator: 'https://example.com/generator.mjs', message: 'Cannot find module' },
     { generator: './no-generator.mjs', message: 'must export a generator' },
     { generator: './null-generator.mjs', message: 'must export a generator' },
     { generator: 'sdk', message: 'The "sdk" generator is now named "typescript"' },

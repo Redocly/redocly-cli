@@ -171,6 +171,33 @@ function isPluginResolveInfo(plugin: Plugin | PluginResolveInfo): plugin is Plug
   return 'isModule' in plugin;
 }
 
+/**
+ * The absolute path of a module that a configuration names: a path that exists, then a package
+ * of the project, then a package that is installed beside the CLI.
+ * Throws the error of Node when it finds none.
+ */
+export function resolveModulePath(
+  modulePath: string,
+  baseDir: string,
+  projectDir: string
+): { absolutePath: string; isModule: boolean } {
+  const maybeAbsolutePath = path.resolve(baseDir, modulePath);
+  if (fs.existsSync(maybeAbsolutePath)) {
+    return { absolutePath: maybeAbsolutePath, isModule: false };
+  }
+  return {
+    absolutePath: module.createRequire(import.meta.url ?? __dirname).resolve(modulePath, {
+      paths: [
+        // Modules imported from the node_modules in the project directory
+        projectDir,
+        // Modules imported from the node_modules in the package install directory (for example, npx cache directory)
+        import.meta.url ? path.dirname(url.fileURLToPath(import.meta.url)) : __dirname,
+      ],
+    }),
+    isModule: true,
+  };
+}
+
 export const preResolvePluginPath = (
   plugin: string | Plugin,
   base: string,
@@ -179,26 +206,8 @@ export const preResolvePluginPath = (
   if (!isString(plugin)) {
     return plugin;
   }
-
-  const maybeAbsolutePluginPath = path.resolve(path.dirname(base), plugin);
-
-  if (fs.existsSync(maybeAbsolutePluginPath)) {
-    return { absolutePath: maybeAbsolutePluginPath, rawPath: plugin, isModule: false };
-  }
-
   try {
-    return {
-      absolutePath: module.createRequire(import.meta.url ?? __dirname).resolve(plugin, {
-        paths: [
-          // Plugins imported from the node_modules in the project directory
-          rootConfigDir,
-          // Plugins imported from the node_modules in the package install directory (for example, npx cache directory)
-          import.meta.url ? path.dirname(url.fileURLToPath(import.meta.url)) : __dirname,
-        ],
-      }),
-      isModule: true,
-      rawPath: plugin,
-    };
+    return { ...resolveModulePath(plugin, path.dirname(base), rootConfigDir), rawPath: plugin };
   } catch {
     throw new Error(`Plugin "${plugin}" not found.`);
   }

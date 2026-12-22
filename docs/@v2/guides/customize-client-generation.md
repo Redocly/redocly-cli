@@ -270,7 +270,7 @@ apis:
         - '@acme/openapi-valibot' # published package
 ```
 
-The command looks for a package in the `node_modules` folder of the project first.
+When the `exports` field of a generator package has conditions, the command reads the `default` and `require` conditions, and not the `import` condition.
 
 Or register a generator **inline** with the programmatic API and select it by name:
 

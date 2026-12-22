@@ -1,7 +1,11 @@
 import { BUILTIN_GENERATOR_NAMES } from '@redocly/client-generator';
-import { HandledError, isAbsoluteUrl, isPlainObject, type Config } from '@redocly/openapi-core';
-import { statSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import {
+  HandledError,
+  isAbsoluteUrl,
+  isPlainObject,
+  resolveModulePath,
+  type Config,
+} from '@redocly/openapi-core';
 import { basename, extname, resolve as resolvePath } from 'node:path';
 
 import type { Entrypoint } from '../../types.js';
@@ -191,8 +195,7 @@ function withAbsolutePaths(client: ClientConfig, baseDir: string): ClientConfig 
 
 /**
  * The name of a built-in generator, or the absolute path of the module of a custom one.
- * The module is found as a plugin of redocly.yaml is: a file, then a package of the project, then
- * a package that is installed beside the CLI.
+ * The module is found as a plugin of redocly.yaml is.
  */
 function resolveGenerator(entry: string, baseDir: string): string {
   if (BUILTIN_GENERATOR_NAMES.includes(entry)) {
@@ -203,23 +206,11 @@ function resolveGenerator(entry: string, baseDir: string): string {
       `\n❌  The "sdk" generator is now named "typescript". Update the \`generators\` list or the --generator flag.\n`
     );
   }
-  const filePath = resolvePath(baseDir, entry);
-  if (statSync(filePath, { throwIfNoEntry: false })?.isFile()) {
-    return filePath;
-  }
   try {
-    return createRequire(import.meta.url).resolve(entry, {
-      paths: [baseDir, import.meta.dirname],
-    });
+    return resolveModulePath(entry, baseDir, baseDir).absolutePath;
   } catch (error) {
-    if (!(error instanceof Error)) throw error;
-    if ('code' in error && error.code === 'MODULE_NOT_FOUND') {
-      throw new HandledError(
-        `\n❌  Generator "${entry}" not found.\n   Use the name of a built-in generator, the path of a module, or the name of an installed package.\n`
-      );
-    }
-    // Node found the package and cannot use it, as when its `exports` has no `default` or
-    // `require` condition.
-    throw new HandledError(`\n❌  Could not load generator "${entry}": ${error.message}\n`);
+    // The first line is the reason, and the next ones list the modules of the CLI.
+    const [reason] = (error instanceof Error ? error.message : String(error)).split('\n');
+    throw new HandledError(`\n❌  Could not load generator "${entry}": ${reason}\n`);
   }
 }
