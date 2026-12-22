@@ -2,23 +2,26 @@ import { HandledError, logger } from '@redocly/openapi-core';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import type * as fs from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type * as url from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { fetch, Response } from 'undici';
 import type * as undici from 'undici';
 
+import { bundledSkills } from '../../utils/package.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { handleSkills, type SkillsArgv } from '../skills.js';
 
@@ -702,5 +705,41 @@ describe('handleSkills', () => {
       );
       expect(existsSync(join(project, '.agents/skills/archive-skill'))).toBe(false);
     });
+  });
+});
+
+describe.each(bundledSkills)('the bundled %s skill', (skill) => {
+  const skillDir = join(import.meta.dirname, '../../../../../.claude/skills', skill);
+  const filePaths = readdirSync(skillDir, { recursive: true, encoding: 'utf-8' })
+    .filter((filePath) => !statSync(join(skillDir, filePath)).isDirectory())
+    .map((filePath) => filePath.split(sep).join('/'));
+  const skillFile = readFileSync(join(skillDir, 'SKILL.md'), 'utf-8');
+
+  // One AI client cuts a preloaded skill body at 24,000 bytes.
+  it('has a SKILL.md body of at most 24,000 bytes', () => {
+    const body = skillFile.replace(/^---\n[\s\S]*?\n---\n/, '');
+
+    expect(Buffer.byteLength(body)).toBeLessThanOrEqual(24_000);
+  });
+
+  it('links only to files in the skill folder', () => {
+    const prose = skillFile.replace(/^```[\s\S]*?^```/gm, '').replace(/`[^`\n]*`/g, '');
+    const relativeLinks = [...prose.matchAll(/\]\(([^)\s]+)\)/g)]
+      .map(([, link]) => link.split('#')[0])
+      .filter((link) => link && !/^[a-z][a-z\d+.-]*:/i.test(link));
+    const brokenLinks = relativeLinks.filter((link) => !filePaths.includes(posix.normalize(link)));
+
+    expect(brokenLinks).toEqual([]);
+  });
+
+  it('obeys the limits of a skill folder that redocly.com publishes', () => {
+    const totalBytes = filePaths.reduce(
+      (sum, filePath) => sum + lstatSync(join(skillDir, filePath)).size,
+      0
+    );
+
+    expect(filePaths.length).toBeLessThanOrEqual(100);
+    expect(totalBytes).toBeLessThanOrEqual(2 * 1024 * 1024);
+    expect(filePaths.filter((filePath) => Buffer.byteLength(filePath) > 100)).toEqual([]);
   });
 });
