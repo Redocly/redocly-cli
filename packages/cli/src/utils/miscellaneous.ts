@@ -198,7 +198,7 @@ export function dumpBundle(obj: any, format: OutputExtension, dereference?: bool
     try {
       return JSON.stringify(obj, null, 2);
     } catch (e) {
-      if (e.message.indexOf('circular') > -1) {
+      if (e instanceof Error && e.message.indexOf('circular') > -1) {
         throw new CircularJSONNotSupportedError(e);
       }
       throw e;
@@ -314,7 +314,8 @@ export function getAndValidateFileExtension(fileName: string): NonNullable<Outpu
   return 'yaml';
 }
 
-export function handleError(e: Error, ref: string): never {
+export function handleError(e: unknown, ref: string): never {
+  if (!(e instanceof Error)) throw e;
   switch (e.constructor) {
     case HandledError: {
       throw e;

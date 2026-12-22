@@ -55,7 +55,7 @@ export async function handleScore({ argv, config, collectSpecData }: CommandArgs
   }
 
   // Each argument resolves on its own, so a missing file fails alone, like a file that can't be scored.
-  const targets: ({ api: string; entrypoint: Entrypoint } | { api: string; error: Error })[] = [];
+  const targets: ({ api: string; entrypoint: Entrypoint } | { api: string; error: unknown })[] = [];
   for (const arg of apis) {
     try {
       const entrypoints = await getFallbackApisOrExit([arg], config);
@@ -220,11 +220,12 @@ function printScore(
   printExecutionTime('score', startedAt, api);
 }
 
-function printFailure(api: string, startedAt: number, error: Error, format: ScoreFormat) {
+function printFailure(api: string, startedAt: number, error: unknown, format: ScoreFormat) {
   if (!(error instanceof HandledError)) printUnexpectedError(error);
   if (format === 'ndjson') {
     const totalTimeMs = Math.ceil(performance.now() - startedAt);
-    logger.output(`${JSON.stringify({ api, totalTimeMs, error: error.message })}\n`);
+    const message = error instanceof Error ? error.message : String(error);
+    logger.output(`${JSON.stringify({ api, totalTimeMs, error: message })}\n`);
   } else if (error instanceof HandledError) {
     logger.error(`${error.message}\n\n`);
   }

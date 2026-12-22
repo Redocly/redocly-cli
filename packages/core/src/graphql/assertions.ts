@@ -1,10 +1,6 @@
+import type { AssertionFnContext } from '../config/types.js';
 import { Location } from '../ref-utils.js';
-import {
-  asserts,
-  runOnKeysSet,
-  runOnValuesSet,
-  type AssertionFnContext,
-} from '../rules/common/assertions/asserts.js';
+import { asserts, runOnKeysSet, runOnValuesSet } from '../rules/common/assertions/asserts.js';
 import type { Assertion, AssertionDefinition } from '../rules/common/assertions/index.js';
 import {
   getFilenameFromPath,

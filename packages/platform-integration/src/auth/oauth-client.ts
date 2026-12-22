@@ -179,7 +179,9 @@ export class RedoclyOAuthClient {
       const encryptedCredentials = this.encryptCredentials(credentials);
       await this.credentialsStore.write(encryptedCredentials);
     } catch (error) {
-      throw new Error(`Failed to save credentials: ${error.message}`);
+      throw new Error(
+        `Failed to save credentials: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
   }
 

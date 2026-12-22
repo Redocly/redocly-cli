@@ -265,7 +265,8 @@ export async function resolvePlugins(
 
       return getCachedPlugins(absolutePluginPath);
     } catch (e) {
-      throw new Error(`Failed to load plugin "${plugin}": ${e.message}\n\n${e.stack}`);
+      const reason = e instanceof Error ? `${e.message}\n\n${e.stack}` : String(e);
+      throw new Error(`Failed to load plugin "${plugin}": ${reason}`);
     }
   };
 

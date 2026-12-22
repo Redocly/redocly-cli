@@ -70,8 +70,7 @@
     "@types/picomatch": "^2.3.4",
     "dictionary-en": "^4.0.0",
     "micromark-util-types": "^2.0.2",
-    "nspell": "^2.1.5",
-    "typescript": "6.0.2"
+    "nspell": "^2.1.5"
   },
   "files": [
     "lib",
