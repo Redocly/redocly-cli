@@ -40,7 +40,16 @@ REDOCLY_AUTHORIZATION=<api-key> redocly push-status <pushId> --organization <org
 | --lint-config                 | string  | Severity level for configuration file linting. <br/> **Possible values:** `warn`, `error`, `off`. Default value is `warn`.     |
 | --wait                        | boolean | Waits until the build is completed if it is in progress. Default value is `false`.                                             |
 | --max-execution-time          | number  | Maximum wait time for build completion in seconds (used in conjunction with the `--wait` option). Default value is `1200`.     |
-| --continue-on-deploy-failures | boolean | Prevents the command from returning a non-zero exit code when the deployment fails. Default value is `false`.                  |
+| Option                        | Type    | Description                                                                                                                    |
+| ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| pushId                        | string  | **REQUIRED.** Identifier of the push you are tracking. Returned as result of the [`push`](./push.md) command.                  |
+| --organization, -o            | string  | **REQUIRED.** [Organization ID](#find-ids), for example `org_01h1s5z6vf2mm1mz3hevnn9va7`.                                      |
+| --project, -p                 | string  | **REQUIRED.** [Project ID](#find-ids), for example `prj_01hh1t9sa6gwfv5naz04gr7ehm`.                                           |
+| --domain, -d                  | string  | The domain that the `push` command pushed to. Default value is [https://app.cloud.redocly.com](https://app.cloud.redocly.com). |
+| --lint-config                 | string  | Severity level for configuration file linting. <br/> **Possible values:** `warn`, `error`, `off`. Default: `warn`.             |
+| --wait                        | boolean | Waits until the build is completed if it is in progress. Default: `false`.                                                     |
+| --max-execution-time          | number  | Maximum wait time for build completion in seconds (used in conjunction with the `--wait` option). Default: `1200`.             |
+| --continue-on-deploy-failures | boolean | Prevents the command from returning a non-zero exit code when the deployment fails. Default: `false`.                          |
 
 <details>
 <summary>How to find the organization and project IDs<a id="find-ids"></a></summary>

@@ -18,13 +18,13 @@ redocly eject --help
 
 ## Options
 
-| Option                | Type    | Description                                                                                                                |
-| --------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `component-path`      | string  | Path to the component or a glob pattern for multiple components.                                                           |
-| `--force`, `-f`       | boolean | Skip the "overwrite existing" confirmation when ejecting a component that already exists in the destination.               |
-| `--project-dir`, `-d` | string  | Path to the project directory. The default value is `.` (current directory).                                               |
-| `--lint-config`       | string  | Severity level for configuration file linting. <br/> **Possible values:** `warn`, `error`, `off`. Default value is `warn`. |
-| `--help`              | boolean | Show help.                                                                                                                 |
+| Option                | Type    | Description                                                                                                        |
+| --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `component-path`      | string  | Path to the component or a glob pattern for multiple components.                                                   |
+| `--force`, `-f`       | boolean | Skip the "overwrite existing" confirmation when ejecting a component that already exists in the destination.       |
+| `--project-dir`, `-d` | string  | Path to the project directory. Default: `.` (current directory).                                                   |
+| `--lint-config`       | string  | Severity level for configuration file linting. <br/> **Possible values:** `warn`, `error`, `off`. Default: `warn`. |
+| `--help`              | boolean | Display help.                                                                                                      |
 
 ## Examples
 

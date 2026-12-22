@@ -24,7 +24,13 @@ redocly preview --plan=scale --project-dir=./my-docs-project --port=4001
 | --plan            | string  | Plan whose features the preview enables. <br/> **Possible values:** `pro`, `scale`, `enterprise`. The default value is `enterprise`. For more details, see [plans](https://redocly.com/pricing/). |
 | --project-dir, -d | string  | Path to the project directory. The default value is `.` (current directory).                                                                                                                      |
 | --lint-config     | string  | Severity level for configuration file linting. <br/> **Possible values:** `warn`, `error`, `off`. Default value is `warn`.                                                                        |
-| --port, -p        | number  | The port to run the preview server on. The default value is `4000`.                                                                                                                               |
+| Option            | Type    | Description                                                                                                                                                                           |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| --help            | boolean | Display help.                                                                                                                                                                         |
+| --plan            | string  | Plan whose features the preview enables. <br/> **Possible values:** `pro`, `scale`, `enterprise`. Default: `enterprise`. For more details, see [plans](https://redocly.com/pricing/). |
+| --project-dir, -d | string  | Path to the project directory. Default: `.` (current directory).                                                                                                                      |
+| --lint-config     | string  | Severity level for configuration file linting. <br/> **Possible values:** `warn`, `error`, `off`. Default: `warn`.                                                                    |
+| --port, -p        | number  | The port to run the preview server on. Default: `4000`.                                                                                                                               |
 
 ## Examples
 
