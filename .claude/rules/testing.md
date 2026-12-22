@@ -12,29 +12,27 @@ paths:
    One focused, clear test is enough.
    Do not write conditional tests: no `if`, `skipIf`, or `runIf` that decides whether a test or an assertion runs.
 1. Test a behavior where a user sees it.
-   Behavior a user can see through the CLI belongs to an e2e test: a fixture directory with a snapshot
-   under `tests/e2e/`, or a `generate-client` bar that compiles and runs the generated output.
-   A unit test belongs to a pure function. It may fake the network, the clock, and the file system,
-   but not the modules of this repository: a fake that returns what the assertion checks proves nothing.
+   Behavior a user can see through the CLI belongs to an e2e test.
+   An e2e test is a fixture directory with a snapshot under `tests/e2e/`, or a `generate-client` bar that compiles and runs the generated output.
+   A unit test belongs to a pure function.
+   It may fake the network, the clock, and the file system, but not the modules of this repository.
+   A fake that returns what the assertion checks proves nothing.
    When an e2e test and a unit test prove the same contract, keep the e2e test.
 1. If you need to check the public TypeScript types, write a type test: a `<name>.test-d.ts` file in the `__tests__` folder.
    Run it with `npm run unit:types`.
 1. A unit test lives in a `__tests__` folder beside the file it tests, and mirrors its name:
    `src/commands/eject-generator.ts` is tested by `src/commands/__tests__/eject-generator.test.ts`.
-   Do not rebuild the source tree inside a `__tests__` folder (`src/__tests__/commands/…`) — the
-   older tests that do are historical, and a reviewer should not have to guess which layout a
-   new test follows. One module gets one test file: split a long one by `describe`, not by adding
-   a second file for the same source.
+   Do not rebuild the source tree inside a `__tests__` folder (`src/__tests__/commands/…`).
+   The older tests that do are historical, and a reviewer should not have to guess which layout a new test follows.
+   One module gets one test file: split a long one by `describe`, not by adding a second file for the same source.
    A large rule can be the exception: the `struct` tests are split by node type in a `struct/` folder.
-   A scenario test that covers several modules (for example `bundle-oas.test.ts`) has no single
-   source to sit beside: put it in the `__tests__` folder of the closest common parent, and name it
-   after the scenario.
-1. Rule tests are unit tests by convention: parse a YAML document, run `lintDocument`, and assert
-   with `toMatchInlineSnapshot` — a behavior test in itself (given this input, these problems).
+   A scenario test that covers several modules (for example `bundle-oas.test.ts`) has no single source to sit beside.
+   Put it in the `__tests__` folder of the closest common parent, and name it after the scenario.
+1. Rule tests are unit tests by convention: parse a YAML document, run `lintDocument`, and assert with `toMatchInlineSnapshot`.
+   Such a test is a behavior test in itself (given this input, these problems).
    Generate new snapshots and update stale ones as part of the change.
    When the rule must report no problems, assert `toEqual([])` — a snapshot adds nothing there.
-1. Base the API description in a new test on the Redocly Cafe API (`resources/cafe.yaml`, or the
-   multi-file `resources/cafe-split/`) when you can.
+1. Base the API description in a new test on the Redocly Cafe API (`resources/cafe.yaml`, or the multi-file `resources/cafe-split/`) when you can.
    Copy only the part the test needs, and change it to show the case.
    Use a different description only when Cafe (even modified) cannot show the case.
 
@@ -77,9 +75,8 @@ paths:
    Unit tests import from `lib/` (compiled output), not `src/` — run `npm run compile` after every change.
 
 1. All packages share one test setup.
-   Do not work around the compile step, and do not give one package or one part of the code its
-   own test setup: no module aliases in `vitest.config.ts`, no `paths` or other `tsconfig` changes,
-   and no new Vitest suite made only for it.
+   Do not work around the compile step, and do not give one package or one part of the code its own test setup.
+   That means no module aliases in `vitest.config.ts`, no `paths` or other `tsconfig` changes, and no new Vitest suite made only for it.
    If a test sees stale code, compile — do not change the config.
    The one exception is the `client-generators` projects below.
 
@@ -89,13 +86,15 @@ paths:
    These bars compile real Python, Go, PHP, Java, and TypeScript output, some of it from large real-world descriptions.
    They need toolchains that no other test needs, so a separate CI job installs them.
    The large-description tests generate from real-world descriptions and take the longest.
-   There is one project per toolchain, and one folder per project: `client-generators` runs `typescript/`,
-   and `client-generators-go`, `-php`, `-java`, and `-python` run `go/`, `php/`, `java/`, and `python/`.
+   There is one project per toolchain, and one folder per project.
+   `client-generators` runs `typescript/`, and `client-generators-go`, `-php`, `-java`, and `-python` run `go/`, `php/`, `java/`, and `python/`.
    The tests of the `generate-client` and `eject-generator` commands are e2e tests in `tests/e2e/generate-client`.
    A language project runs a setup that checks its toolchain and stops the run when the toolchain is missing.
    Apart from that check, the projects only select test files: they compile and resolve code the same way as every other suite.
-1. Smoke tests (`tests/smoke`, run by the `smoke-*` workflows) cover only what can fail an entire release: a Node.js version, a platform, a package manager, or the production bundle.
-   They are added by hand after such a failure and kept deliberately small.
+1. Smoke tests (`tests/smoke`, run by the `smoke-*` workflows) cover only what can fail an entire release.
+   Such a failure comes from a Node.js version, a platform, a package manager, or the production bundle.
+   Add a smoke test by hand after such a failure, and keep the suite small.
    A case that a unit or e2e test can cover does not belong there.
 1. Coverage thresholds (`vitest.config.ts`) are a guide, not a number to game.
-   If a feature or fix is already covered by e2e tests, propose lowering the threshold rather than padding the suite with unit tests that only chase coverage.
+   If e2e tests already cover a feature or fix, propose a lower threshold.
+   Do not pad the suite with unit tests that only chase coverage.
