@@ -1,3 +1,10 @@
+---
+paths:
+  - 'packages/core/src/**'
+  - 'packages/cli/src/commands/**'
+  - 'packages/client-generator/src/intermediate-representation/**'
+---
+
 # Walker, Visitors, and Nodes
 
 The pattern behind every traversal of an API description in this repository.

@@ -1,3 +1,11 @@
+---
+paths:
+  - '**/__tests__/**'
+  - 'tests/**'
+  - 'packages/client-generator/tests/**'
+  - 'vitest.config.ts'
+---
+
 # Testing
 
 1. Write meaningful tests that exercise real behavior — not tests that exist only to raise coverage.
