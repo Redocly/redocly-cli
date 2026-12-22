@@ -418,6 +418,13 @@ function cleanGenerator(value: string): string {
   return cleanedValue === value && !BUILTIN_GENERATOR_NAMES.has(value) ? 'custom' : cleanedValue;
 }
 
+// `push` takes a project alone, the `project` commands take `<organization>/<project>`.
+function cleanProject(value: string): string {
+  return value.includes('/') && !isAbsoluteUrl(value)
+    ? value.replace(/^.*\//s, `${SECRET_REPLACEMENT}/`)
+    : cleanString(value);
+}
+
 function replaceArgs(
   commandInput: string,
   targets: string | string[],
@@ -491,7 +498,12 @@ export function cleanArgs(
 
   for (const [key, value] of Object.entries(parsedArgs)) {
     const optionNames = [key, ...(aliases[key] ?? [])];
-    const cleanValue = key === 'generator' ? cleanGenerator : cleanString;
+    const cleanValue =
+      key === 'generator'
+        ? cleanGenerator
+        : optionNames.includes('project')
+          ? cleanProject
+          : cleanString;
     if (optionNames.some((optionName) => KEYS_TO_CLEAN.includes(optionName))) {
       commandArguments[key] = SECRET_REPLACEMENT;
       commandInput = replaceArgs(commandInput, value, SECRET_REPLACEMENT);
