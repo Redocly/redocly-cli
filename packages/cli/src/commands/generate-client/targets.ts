@@ -212,13 +212,14 @@ function resolveGenerator(entry: string, baseDir: string): string {
       paths: [baseDir, import.meta.dirname],
     });
   } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    if ('code' in error && error.code === 'MODULE_NOT_FOUND') {
+      throw new HandledError(
+        `\n❌  Generator "${entry}" not found.\n   Use the name of a built-in generator, the path of a module, or the name of an installed package.\n`
+      );
+    }
     // Node found the package and cannot use it, as when its `exports` has no `default` or
     // `require` condition.
-    if (error.code !== 'MODULE_NOT_FOUND') {
-      throw new HandledError(`\n❌  Could not load generator "${entry}": ${error.message}\n`);
-    }
-    throw new HandledError(
-      `\n❌  Generator "${entry}" not found.\n   Use the name of a built-in generator, the path of a module, or the name of an installed package.\n`
-    );
+    throw new HandledError(`\n❌  Could not load generator "${entry}": ${error.message}\n`);
   }
 }
