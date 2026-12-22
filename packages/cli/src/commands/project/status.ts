@@ -132,7 +132,7 @@ async function readStatus(
         organizationId: status.organizationId,
         organizationSlug: status.organizationSlug,
       },
-      project: projectField(status, platformUrl, linkOf(source, status)),
+      project: projectField(status, platformUrl, linkOf(source, status, input)),
       canPublishProd: status.canPublishProd,
       publishState: status.publishState,
       siteUrl: status.siteUrl,

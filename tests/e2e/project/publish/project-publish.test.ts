@@ -742,6 +742,9 @@ describe('the project link', () => {
         'json',
       ])
     ).toMatchSnapshot();
+    expect(
+      await runCli(['project', 'status', 'openapi.yaml', '--project', 'acme/cafe-api'])
+    ).toMatchSnapshot();
     expect(await runCli(['project', 'publish', '--prod', '--format', 'json'])).toMatchSnapshot();
     expect(
       await runCli(['project', 'publish', '--project', 'acme/docs', '--prod', '--format', 'json'])

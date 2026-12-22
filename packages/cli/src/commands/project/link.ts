@@ -71,10 +71,17 @@ export async function resolveProject(
 }
 
 // The link of a result whose run target is `project`, for a run that writes no link.
-export function linkOf(source: ProjectSource, project: LinkedProject): ProjectLink {
+export function linkOf(
+  source: ProjectSource,
+  project: LinkedProject,
+  input: PublishInput
+): ProjectLink {
   const { link } = source;
   if (!link) {
-    return { kind: 'none', reason: 'not-linked' };
+    const file = linkFileOf(input);
+    return file && linksAnotherInput(file, input)
+      ? { kind: 'none', reason: 'file-links-another-input', path: formatPath(file) }
+      : { kind: 'none', reason: 'not-linked' };
   }
   if (link.kind === 'broken') {
     return { kind: 'none', reason: link.reason, path: link.path };
@@ -107,7 +114,7 @@ export function saveLink(
     );
     return { kind: 'none', reason: 'not-linked' };
   }
-  if (existsSync(file) && linksAnotherInput(file, input)) {
+  if (linksAnotherInput(file, input)) {
     logger.warn(
       `${formatPath(file)} links another input, so the link to ${projectRef} was not saved. The next run needs \`--project\`.\n`
     );
@@ -138,8 +145,7 @@ export function saveLink(
   const configFile = configFileOf(input);
   if (configFile) {
     logger.info(
-      `To keep the link in ${formatPath(configFile)}, add:\n` +
-        'platform:\n' +
+      `To keep the link in ${formatPath(configFile)}, set these keys under \`platform\`:\n` +
         `  organizationId: ${project.organizationId} # ${project.organizationSlug}\n` +
         `  projectId: ${project.projectId} # ${project.projectSlug}\n`
     );
@@ -160,7 +166,7 @@ export function withLinkHint(output: Failure, source: ProjectSource | undefined)
     ...output,
     error: {
       ...output.error,
-      message: `${output.error.message} The project comes from the link in ${source.link.path}. To publish to another project, remove the link, run again with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`.`,
+      message: `${output.error.message} The project comes from the link in ${source.link.path}. To publish to another project, remove the link, publish with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`.`,
     },
   };
 }

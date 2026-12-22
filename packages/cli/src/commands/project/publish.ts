@@ -284,7 +284,7 @@ function linkOfRun(
   if (target.fromFlag && !target.link) {
     return saveLink(input, status, platformUrl);
   }
-  return linkOf(target, status);
+  return linkOf(target, status, input);
 }
 
 // Creates a project in the only organization of the session and links the input to it before the

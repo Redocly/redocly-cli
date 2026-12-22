@@ -134,8 +134,7 @@ exports[`project publish > with --wait, gives the build errors of a failed build
 
 Publishing 2 files to docs.
 Linked to acme/docs in .redocly/project.json.
-To keep the link in redocly.yaml, add:
-platform:
+To keep the link in redocly.yaml, set these keys under \`platform\`:
   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
 Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
@@ -148,8 +147,7 @@ exports[`project publish > with --wait, gives the publish id and the commit when
 
 Publishing 2 files to docs.
 Linked to acme/docs in .redocly/project.json.
-To keep the link in redocly.yaml, add:
-platform:
+To keep the link in redocly.yaml, set these keys under \`platform\`:
   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
 Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
@@ -162,8 +160,7 @@ exports[`project publish > with --wait, keeps polling after a 503 1`] = `
 
 Publishing 2 files to docs.
 Linked to acme/docs in .redocly/project.json.
-To keep the link in redocly.yaml, add:
-platform:
+To keep the link in redocly.yaml, set these keys under \`platform\`:
   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
 Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
@@ -232,8 +229,7 @@ exports[`the first publish > keeps the link of the created project when the publ
 
 Created the project acme/docs.
 Linked to acme/docs in .redocly/project.json.
-To keep the link in redocly.yaml, add:
-platform:
+To keep the link in redocly.yaml, set these keys under \`platform\`:
   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
 Publishing 2 files to docs.
@@ -320,7 +316,7 @@ Exit code: 1"
 exports[`the project link > links an API file, and names the input and the link file in the hints 2`] = `
 "
 Publishing 1 files to docs.
-Failed to publish. Forbidden. You cannot publish to production in this project. The project comes from the link in apis/.redocly/project.json. To publish to another project, remove the link, run again with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`.
+Failed to publish. Forbidden. You cannot publish to production in this project. The project comes from the link in apis/.redocly/project.json. To publish to another project, remove the link, publish with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`.
 
 Exit code: 1"
 `;
@@ -330,8 +326,7 @@ exports[`the project link > links the folder after a publish with --project, and
 
 Publishing 3 files to docs.
 Linked to acme/docs in .redocly/project.json.
-To keep the link in redocly.yaml, add:
-platform:
+To keep the link in redocly.yaml, set these keys under \`platform\`:
   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
 
@@ -348,6 +343,17 @@ Exit code: 0"
 `;
 
 exports[`the project link > links the folder after a publish with --project, and does not replace that link for an API file 3`] = `
+"Logged in: yes, with api-key
+Project: cafe-api
+Link: none, .redocly/project.json links another input
+State: published
+Site: https://acme-docs.redocly.app
+
+
+Exit code: 0"
+`;
+
+exports[`the project link > links the folder after a publish with --project, and does not replace that link for an API file 4`] = `
 "{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":false},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 Publishing 3 files to docs.
@@ -355,7 +361,7 @@ Publishing 3 files to docs.
 Exit code: 0"
 `;
 
-exports[`the project link > links the folder after a publish with --project, and does not replace that link for an API file 4`] = `
+exports[`the project link > links the folder after a publish with --project, and does not replace that link for an API file 5`] = `
 "{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":false},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
 Publishing 3 files to docs.
@@ -633,8 +639,7 @@ exports[`the project link > reads the redocly.yaml link of the input folder, als
 
 Publishing 2 files to docs.
 Linked to acme/docs in guides/.redocly/project.json.
-To keep the link in guides/redocly.yaml, add:
-platform:
+To keep the link in guides/redocly.yaml, set these keys under \`platform\`:
   organizationId: org_01h1s5z6vf2mm1mz3hevnn9va7 # acme
   projectId: prj_01hh1t9sa6gwfv5naz04gr7ehm # docs
 
