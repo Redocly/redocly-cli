@@ -1,3 +1,10 @@
+---
+paths:
+  - 'packages/core/src/**'
+  - 'packages/cli/src/commands/**'
+  - 'packages/client-generator/src/intermediate-representation/**'
+---
+
 # Walker, Visitors, and Nodes
 
 The pattern behind every traversal of an API description in this repository.
@@ -18,7 +25,8 @@ Write new traversal as a visitor instead of parsing or drilling into documents b
   It traverses the parsed document, resolves each `$ref`, and calls the visitor hooks at every node.
 
 Do not add the `allowed` function to a node type (`NodeType` in `packages/core/src/types/index.ts`), because the function is deprecated.
-When a field is valid only with a value of another field, first try to describe the case with node types: a function in `properties`, `items`, or `additionalProperties` of the parent type returns a different node type for each case.
+When a field is valid only with a value of another field, first try to describe the case with node types.
+In `properties`, `items`, or `additionalProperties` of the parent type, use a function that returns a different node type for each case.
 When node types cannot describe the case, write a rule that reports the field.
 
 There is no `Reference` node: a `$ref` and its target share the target's type.
@@ -26,7 +34,8 @@ The `ref` visitor key visits the references themselves.
 A typed hook receives the `$ref` target without the keys next to the `$ref`.
 The `ref` hook receives the raw node with them, and the target as its third argument.
 
-When you write a rule or a decorator (or any visitor), run `redocly inspect-node-types <api>` to see the node type tree of the specification you work with.
+When you write a rule, a decorator, or any other visitor, run `redocly inspect-node-types <api>`.
+It shows the node type tree of the specification you work with.
 The names it prints are the visitor keys, and `--type=<Type> --parents` shows where a type can sit.
 
 ## Hooks
@@ -65,7 +74,8 @@ State that spans nodes lives in the factory scope, so it is fresh for every docu
 Collect in `enter` hooks and report in `leave`, often `Root.leave`, when every `$ref` is resolved.
 
 When you author a rule, read the [`redocly-lint-rules` skill](../skills/redocly-lint-rules/SKILL.md) first.
-Its plugin section covers pitfalls that apply to built-in rules too: raw versus resolved children, the context fields, and how to prove a rule with a violating and a conforming fixture.
+Its plugin section covers pitfalls that apply to built-in rules too, such as raw versus resolved children and the context fields.
+It also shows how to prove a rule with a violating and a conforming fixture.
 
 ```ts
 // packages/core/src/rules/oas3/no-server-trailing-slash.ts

@@ -2,25 +2,14 @@
   "compilerOptions": {
     "types": ["vitest/globals", "node"],
     "composite": true,
-    "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
     "module": "nodenext",
     "target": "es2023",
-    "noImplicitAny": true,
     "noImplicitReturns": true,
-    "noImplicitThis": true,
     "resolveJsonModule": true,
-    "strict": false,
-    "strictPropertyInitialization": true,
-    "strictNullChecks": true,
-    "strictFunctionTypes": true,
-    "forceConsistentCasingInFileNames": true,
-    "allowJs": false,
     "lib": ["ESNext", "DOM", "dom.iterable"],
-    "skipLibCheck": true,
-    "moduleResolution": "nodenext",
-    "esModuleInterop": true
+    "skipLibCheck": true
   },
   "exclude": [
     "packages/client-generator/examples",
