@@ -960,7 +960,11 @@ describe('the choice of a project', () => {
 
   // Runs the command as in a terminal and gives the next answer at each prompt. A terminal does not
   // keep the process alive after the last prompt, but an open pipe does, so the last answer ends it.
-  async function runInTerminal(args: string[], answers: string[]) {
+  async function runInTerminal(
+    args: string[],
+    answers: string[],
+    env: Record<string, string> = {}
+  ) {
     const child = spawn('node', ['--import', TERMINAL, CLI, ...args], {
       cwd: workspace,
       env: {
@@ -970,6 +974,7 @@ describe('the choice of a project', () => {
         FORCE_COLOR: '0',
         ...cliEnv(),
         ...SESSION,
+        ...env,
       },
     });
     let stdout = '';
@@ -1005,13 +1010,21 @@ describe('the choice of a project', () => {
     const oneOrganization = await runCli([...PUBLISH, 'docs', '--format', 'json'], SESSION);
     organizations = [ACME, BETA];
     const severalOrganizations = await runCli([...PUBLISH, 'docs', '--format', 'json'], SESSION);
-    const newProject = await runCli([...PUBLISH, 'docs', '--new', '--format', 'json'], SESSION);
     const stylish = await runCli([...PUBLISH, 'docs'], SESSION);
 
     expect(oneOrganization).toMatchSnapshot();
     expect(severalOrganizations).toMatchSnapshot();
-    expect(newProject).toBe(severalOrganizations);
     expect(stylish).toMatchSnapshot();
+    expect(writes()).toEqual([]);
+  });
+
+  test('outside a terminal, asks for the organization with --new, also when a project list fails', async () => {
+    organizations = [ACME, BETA];
+    betaProjectsAnswer = { status: 503, body: { title: 'Service Unavailable' } };
+
+    expect(
+      await runCli([...PUBLISH, 'docs', '--new', '--format', 'json'], SESSION)
+    ).toMatchSnapshot();
     expect(writes()).toEqual([]);
   });
 
@@ -1028,7 +1041,11 @@ describe('the choice of a project', () => {
     };
 
     const output = await runCli([...PUBLISH, 'docs', '--format', 'json'], SESSION);
+    const prompt = await runInTerminal([...PUBLISH, 'docs'], [CTRL_C]);
 
+    expect(prompt).toContain(
+      'Which project do you want to publish to? This list has the 50 newest projects. To publish to an older one, run again with `--project <organization>/<project>`.\n'
+    );
     expect(JSON.parse(output.split('\n')[0]).projects).toEqual(
       projects.slice(0, 50).map(({ slug, name }, index) => ({
         project: `${index % 2 === 0 ? 'acme' : 'beta'}/${slug}`,
@@ -1117,6 +1134,13 @@ describe('the choice of a project', () => {
     expect(json).toContain('"organizations":[');
     expect(writes()).toEqual([]);
     expect(existsSync(join(workspace, 'docs/.redocly'))).toBe(false);
+  });
+
+  test('in a terminal with CI set, does not ask', async () => {
+    const output = await runInTerminal([...PUBLISH, 'docs'], [CTRL_C], { CI: 'true' });
+
+    expect(output).toContain('Projects: acme/cafe-api');
+    expect(output).not.toContain('Type a number');
   });
 
   test('does not link the folder to a picked project that is connected to Git', async () => {

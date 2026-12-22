@@ -23,6 +23,7 @@ import {
   PlatformConnectionError,
   waitForPublish,
   type OrganizationResponse,
+  type ProjectResponse,
   type PublishClientOptions,
   type ProjectStatusResponse,
   type PublishFile,
@@ -38,6 +39,7 @@ import {
   dumpBundle,
   formatPath,
   getAliasOverlays,
+  isNonInteractiveEnvironment,
   promptUser,
   sortTopLevelKeys,
 } from '../../utils/miscellaneous.js';
@@ -123,6 +125,8 @@ const CREATE_ACTIONS: Partial<Record<string, string>> = {
 
 const NAME_THE_PROJECT =
   'Name the project to publish to with `--project <organization>/<project>`. That publish saves the link in `.redocly/project.json`, so the next run needs no flag.';
+
+type ListedProject = ProjectResponse & { organizationSlug: string };
 
 type Upload = { files: PublishFile[]; skipped: string[]; apiTitle?: string };
 
@@ -283,8 +287,8 @@ async function publish(
   }
 }
 
-// The link that the create wrote, else the link that a publish with `--project` writes for an input
-// with no link, else the link of the input.
+// The link that the create wrote, else the link that a publish to a named or picked project writes for
+// an input with no link, else the link of the input.
 function linkOfRun(
   target: ProjectSource | CreatedProject,
   input: PublishInput,
@@ -294,7 +298,7 @@ function linkOfRun(
   if ('created' in target) {
     return target.created.link;
   }
-  if (target.fromFlag && !target.link) {
+  if (!target.fromLink && !target.link) {
     return saveLink(input, status, platformUrl);
   }
   return linkOf(target, status, input);
@@ -362,14 +366,16 @@ async function chooseProject(
       humanAction: { type: 'confirm', message: action },
       projects:
         output.error.code === 'PROJECT_LIMIT_REACHED'
-          ? await listProjectChoices(organizations, options).catch(() => undefined)
+          ? await listNewestProjects(organizations, options)
+              .then((projects) => projects.map(toProjectChoice))
+              .catch(() => undefined)
           : undefined,
     };
   }
 }
 
-// The organization to create a project in, or an existing project. Asks only in a terminal, and only
-// when the login has projects or several organizations.
+// The organization to create a project in, or an existing project. Asks only in a terminal outside CI,
+// and only when the login has projects or several organizations.
 async function askForProject(
   argv: ProjectPublishArgv,
   organizations: OrganizationResponse[],
@@ -392,39 +398,55 @@ async function askForProject(
     );
   }
 
-  const isInteractive = argv.format !== 'json' && process.stdin.isTTY && process.stdout.isTTY;
-  // With `--new`, only the output outside a terminal shows the projects.
-  const projects =
-    argv.new && (organization || isInteractive)
-      ? []
-      : await listProjectChoices(organizations, options);
+  const projects = argv.new ? [] : await listNewestProjects(organizations, options);
   if (organization && projects.length === 0) {
     return organization;
   }
+  const isInteractive =
+    argv.format !== 'json' && process.stdout.isTTY && !isNonInteractiveEnvironment();
   if (!isInteractive) {
+    const organizationChoices = organizations.map(({ slug, name }) => ({ slug, name }));
+    if (argv.new) {
+      const nextRun = 'run again with `--new --org <organization>`';
+      return {
+        ...failure(
+          'CHOOSE_PROJECT',
+          `No organization is named for the new project. Choose one and ${nextRun}.`,
+          {
+            type: 'choose',
+            message: `Ask the person which organization the new project is for, then ${nextRun}.`,
+          }
+        ),
+        organizations: organizationChoices,
+      };
+    }
     const nextRun = `run again with \`--project <organization>/<project>\`, or with \`--new${organization ? '' : ' --org <organization>'}\` to create a project`;
     return {
       ...failure('CHOOSE_PROJECT', `No project is named or linked. Choose one and ${nextRun}.`, {
         type: 'choose',
         message: `Ask the person which project to publish to, then ${nextRun}. \`projects\` lists at most the ${MAX_LISTED_PROJECTS} newest.`,
       }),
-      organizations: organizations.map(({ slug, name }) => ({ slug, name })),
-      projects,
+      organizations: organizationChoices,
+      projects: projects.map(toProjectChoice),
     };
   }
 
   const canceled = failure('CHOOSE_PROJECT', 'No project was chosen. Nothing was published.');
   if (projects.length > 0) {
-    const index = await pickOption('Which project do you want to publish to?', [
+    const limitNote =
+      projects.length === MAX_LISTED_PROJECTS
+        ? ` This list has the ${MAX_LISTED_PROJECTS} newest projects. To publish to an older one, run again with \`--project <organization>/<project>\`.`
+        : '';
+    const index = await pickOption(`Which project do you want to publish to?${limitNote}`, [
       'Create a new project',
-      ...projects.map(({ project, name }) => `${project} (${name})`),
+      ...projects.map(toProjectChoice).map(({ project, name }) => `${project} (${name})`),
     ]);
     if (index === undefined) {
       return canceled;
     }
     if (index > 0) {
-      const [organizationSlug, project] = projects[index - 1].project.split('/');
-      return { organization: organizationSlug, project, fromFlag: true, link: undefined };
+      const { organizationSlug, slug } = projects[index - 1];
+      return { organization: organizationSlug, project: slug, fromLink: false, link: undefined };
     }
   }
   if (organization) {
@@ -439,10 +461,10 @@ async function askForProject(
 
 // The newest projects of all the organizations. When one of several organizations refuses this login,
 // for example because it needs another sign-in method, a warning takes the place of its projects.
-async function listProjectChoices(
+async function listNewestProjects(
   organizations: OrganizationResponse[],
   options: PublishClientOptions
-): Promise<ProjectChoice[]> {
+): Promise<ListedProject[]> {
   const lists = await Promise.all(
     organizations.map(async (organization) => {
       try {
@@ -466,8 +488,11 @@ async function listProjectChoices(
   return lists
     .flat()
     .sort((first, second) => (first.id < second.id ? 1 : -1))
-    .slice(0, MAX_LISTED_PROJECTS)
-    .map(({ organizationSlug, slug, name }) => ({ project: `${organizationSlug}/${slug}`, name }));
+    .slice(0, MAX_LISTED_PROJECTS);
+}
+
+function toProjectChoice({ organizationSlug, slug, name }: ListedProject): ProjectChoice {
+  return { project: `${organizationSlug}/${slug}`, name };
 }
 
 // The index of the option that the person picks, or undefined after Ctrl+C.

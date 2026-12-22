@@ -24,6 +24,7 @@ import {
   getAliasOrPath,
   getExecutionTime,
   getFallbackApisOrExit,
+  isNonInteractiveEnvironment,
 } from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { printScorecardResultsAsCheckstyle } from './formatters/checkstyle-formatter.js';
@@ -299,12 +300,4 @@ function reportResults({
   if (achievedLevel === 'Non Conformant') {
     throw new AbortFlowError('Scorecard validation failed.');
   }
-}
-
-function isNonInteractiveEnvironment(): boolean {
-  if (process.env.CI || !process.stdin.isTTY) {
-    return true;
-  }
-
-  return false;
 }

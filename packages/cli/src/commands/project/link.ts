@@ -29,11 +29,12 @@ type BrokenLink = {
   failure: Failure;
 };
 
-// The run target: the slugs or IDs of `--project`, or the IDs of the link. With `--project`, `link`
-// is the link of the input, also a broken one, or undefined when it has none.
+// The run target: the IDs of the link, or the slugs or IDs of a project that `--project` names or the
+// person picks. For a named or picked project, `link` is the link of the input, also a broken one, or
+// undefined when it has none.
 export type ProjectSource =
-  | (ProjectRef & { fromFlag: false; link: InputLink })
-  | (ProjectRef & { fromFlag: true; link: InputLink | BrokenLink | undefined });
+  | (ProjectRef & { fromLink: true; link: InputLink })
+  | (ProjectRef & { fromLink: false; link: InputLink | BrokenLink | undefined });
 
 type LinkedProject = Pick<
   ProjectStatusResponse,
@@ -61,12 +62,12 @@ export async function resolveProject(
       return link.failure;
     }
     return (
-      link && { organization: link.organizationId, project: link.projectId, fromFlag: false, link }
+      link && { organization: link.organizationId, project: link.projectId, fromLink: true, link }
     );
   }
   const projectRef = parseProject(projectFlag);
   return projectRef
-    ? { ...projectRef, fromFlag: true, link }
+    ? { ...projectRef, fromLink: false, link }
     : failure('INVALID_ARGUMENTS', invalidProjectMessage(projectFlag));
 }
 
@@ -157,7 +158,7 @@ export function saveLink(
 export function withLinkHint(output: Failure, source: ProjectSource | undefined): Failure {
   if (
     !source ||
-    source.fromFlag ||
+    !source.fromLink ||
     !['NOT_ALLOWED', 'PROJECT_NOT_FOUND'].includes(output.error.code)
   ) {
     return output;

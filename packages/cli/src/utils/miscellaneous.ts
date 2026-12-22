@@ -21,7 +21,6 @@ import * as fs from 'node:fs';
 import { basename, dirname, extname, join, resolve, relative } from 'node:path';
 import * as process from 'node:process';
 import * as readline from 'node:readline';
-import { Writable } from 'node:stream';
 import { performance } from 'perf_hooks';
 
 import { outputExtensions, type Totals, type Entrypoint, type OutputExtension } from '../types.js';
@@ -236,31 +235,12 @@ export function saveFile(filename: string, output: string) {
 }
 
 // Undefined when the person closes the prompt, for example with Ctrl+C.
-export async function promptUser(
-  query: string,
-  hideUserInput = false
-): Promise<string | undefined> {
+export async function promptUser(query: string): Promise<string | undefined> {
   return new Promise((resolve) => {
-    let output: Writable = process.stdout;
-    let isOutputMuted = false;
-
-    if (hideUserInput) {
-      output = new Writable({
-        write: (chunk, encoding, callback) => {
-          if (!isOutputMuted) {
-            // oxlint-disable-next-line oxlint-redocly-plugin/no-stdout-stderr-write -- readline needs a stream, and the logger is not one
-            process.stdout.write(chunk, encoding);
-          }
-          callback();
-        },
-      });
-    }
-
     const rl = readline.createInterface({
       input: process.stdin,
-      output,
+      output: process.stdout,
       terminal: true,
-      historySize: hideUserInput ? 0 : 30,
     });
 
     rl.on('close', () => resolve(undefined));
@@ -268,9 +248,15 @@ export async function promptUser(
       resolve(answer);
       rl.close();
     });
-
-    isOutputMuted = hideUserInput;
   });
+}
+
+export function isNonInteractiveEnvironment(): boolean {
+  if (process.env.CI || !process.stdin.isTTY) {
+    return true;
+  }
+
+  return false;
 }
 
 export function readYaml(filename: string) {
