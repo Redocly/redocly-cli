@@ -25,7 +25,7 @@ import {
 } from './commands/eject-generator.js';
 import type { EjectArgv } from './commands/eject.js';
 import type { GenerateArazzoCommandArgv } from './commands/generate-arazzo/index.js';
-import type { GenerateClientCommandArgv } from './commands/generate-client.js';
+import type { GenerateClientCommandArgv } from './commands/generate-client/types.js';
 import { type GenerateSpecArgv } from './commands/generate-spec/index.js';
 import type { IntrospectMcpCommandArgv } from './commands/introspect-mcp/index.js';
 import { PRODUCT_PACKAGES, PRODUCT_PLANS } from './commands/preview-project/constants.js';
@@ -829,6 +829,10 @@ cli
                 description: 'Project to publish to, as `<organization>/<project>`.',
                 type: 'string',
               },
+              new: {
+                description: 'Create a new project and link the folder to it.',
+                type: 'boolean',
+              },
               wait: {
                 description: 'Wait until the site is live or the build fails.',
                 type: 'boolean',
@@ -1413,6 +1417,11 @@ cli
             type: 'string',
             requiresArg: true,
           },
+          'lint-config': {
+            description: 'Severity level for config file linting.',
+            choices: ['warn', 'error', 'off'] as ReadonlyArray<RuleSeverity>,
+            default: 'warn' as RuleSeverity,
+          },
           report: {
             describe:
               'Path of a JSON file to write with the warnings of the run and the operations of each API.',
@@ -1422,7 +1431,7 @@ cli
         });
     },
     async (argv) => {
-      const { handleGenerateClient } = await import('./commands/generate-client.js');
+      const { handleGenerateClient } = await import('./commands/generate-client/index.js');
       commandWrapper(handleGenerateClient)(argv as Arguments<GenerateClientCommandArgv>);
     }
   )

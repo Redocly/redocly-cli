@@ -29,7 +29,7 @@ AsyncAPI source descriptions are not supported either; if you need them, upvote 
 ## Usage
 
 ```sh
-npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--severity] [--no-secrets-masking] [--coverage] [--allow-additional-properties]
+npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--mtls] [--severity] [--no-secrets-masking] [--coverage] [--allow-additional-properties]
 ```
 
 ## Options
@@ -89,6 +89,9 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 - --json-output
 - string
 - Path for the JSON file for saving logs.
+  The logs include the inputs and outputs of each workflow run, and the outputs of each step that sends a request and defines `outputs`.
+  For a step that calls a workflow, the logs show the outputs of the called workflow.
+  The `env` input is left out, because environment variables can hold secrets.
   For example, the following command runs all workflows from the `test-file.yaml` Arazzo description and saves the logs to the `logs.json` file:
 
   `npx @redocly/cli@latest respect test-file.yaml --json-output='logs.json'`
@@ -131,6 +134,16 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   You can also pass multiple server overrides as an environment variable by separating them with commas, as in the following example:
 
   `REDOCLY_CLI_RESPECT_SERVER="sourceDescriptionName1=https://test.com,sourceDescriptionName2=https://test2.com"`
+
+---
+
+- --mtls
+- [string]
+- Client certificates for mutual TLS, as a JSON object with a hostname or an origin as the key:
+
+  `npx @redocly/cli@latest respect test-file.yaml --mtls '{"https://localhost:3443": {"clientCert": "./client.crt", "clientKey": "./client.key"}}'`
+
+  See [Use mTLS](https://redocly.com/docs/respect/guides/mtls-cli) for more details.
 
 ---
 

@@ -155,10 +155,7 @@ export function noSessionWhenUnchecked(error: unknown): undefined {
   throw error;
 }
 
-export function handlePlatformError(
-  message: string,
-  error: PlatformApiError | DeploymentError | Error
-): never {
+export function handlePlatformError(message: string, error: unknown): never {
   if (error instanceof DeploymentError) {
     throw new HandledError(error.message);
   }
@@ -167,7 +164,9 @@ export function handlePlatformError(
     throw new HandledError(`${message} Reason: ${error.message} (status: ${error.status})\n`);
   }
 
-  throw new HandledError(`${message} Reason: ${error.message}\n`);
+  throw new HandledError(
+    `${message} Reason: ${error instanceof Error ? error.message : String(error)}\n`
+  );
 }
 
 export function printSlugDeprecation({ organizationId, projectId }: ProjectRefResolution): void {

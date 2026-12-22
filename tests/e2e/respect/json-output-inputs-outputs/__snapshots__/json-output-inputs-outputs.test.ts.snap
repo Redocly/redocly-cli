@@ -1,0 +1,296 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`should write the inputs and outputs of workflows and steps to the --json-output file, with secrets masked 1`] = `
+"{
+  "files": {
+    "json-output-inputs-outputs.arazzo.yaml": {
+      "totalRequests": 4,
+      "executedWorkflows": [
+        {
+          "type": "workflow",
+          "workflowId": "place-order",
+          "startTime": "<time>",
+          "endTime": "<time>",
+          "totalTimeMs": "<time>",
+          "executedSteps": [
+            {
+              "type": "step",
+              "stepId": "create-order",
+              "workflowId": "place-order",
+              "request": {
+                "method": "post",
+                "url": "http://127.0.0.1:<port>/orders",
+                "headers": {
+                  "content-type": "application/json",
+                  "accept": "application/json"
+                },
+                "body": {
+                  "customerName": "Mary Ann"
+                }
+              },
+              "response": {
+                "statusCode": 201,
+                "body": {
+                  "id": "********",
+                  "customerName": "Mary Ann",
+                  "status": "placed"
+                },
+                "headers": {
+                  "content-type": "application/json"
+                },
+                "time": "<time>",
+                "size": 66
+              },
+              "outputs": {
+                "orderId": "********"
+              },
+              "checks": [
+                {
+                  "name": "success criteria check",
+                  "passed": true,
+                  "message": "Checking simple criteria: {\\"condition\\":\\"$statusCode == 201\\"}",
+                  "severity": "error",
+                  "condition": "$statusCode == 201",
+                  "status": "success"
+                },
+                {
+                  "name": "status code check",
+                  "passed": true,
+                  "message": "List of valid response codes are inferred from description \\n\\nExpected value to be in the list:\\n  201\\nReceived:\\n  201",
+                  "condition": "$statusCode in [201]",
+                  "severity": "error",
+                  "status": "success"
+                },
+                {
+                  "name": "content-type check",
+                  "passed": true,
+                  "message": "Content type \\"application/json\\" is described in the schema.",
+                  "severity": "error",
+                  "status": "success"
+                },
+                {
+                  "name": "schema check",
+                  "passed": true,
+                  "message": "",
+                  "severity": "error",
+                  "status": "success"
+                }
+              ],
+              "totalTimeMs": "<time>",
+              "status": "success"
+            },
+            {
+              "type": "workflow",
+              "invocationContext": "Child workflow of step check-order",
+              "workflowId": "check-order",
+              "stepId": "check-order",
+              "startTime": "<time>",
+              "endTime": "<time>",
+              "totalTimeMs": "<time>",
+              "executedSteps": [
+                {
+                  "type": "step",
+                  "stepId": "get-order",
+                  "workflowId": "check-order",
+                  "request": {
+                    "method": "get",
+                    "url": "http://127.0.0.1:<port>/orders/********",
+                    "headers": {
+                      "accept": "application/json, application/problem+json"
+                    }
+                  },
+                  "response": {
+                    "statusCode": 200,
+                    "body": {
+                      "id": "********",
+                      "customerName": "Mary Ann",
+                      "status": "placed"
+                    },
+                    "headers": {
+                      "content-type": "application/json"
+                    },
+                    "time": "<time>",
+                    "size": 66
+                  },
+                  "outputs": {
+                    "status": "placed"
+                  },
+                  "checks": [
+                    {
+                      "name": "success criteria check",
+                      "passed": true,
+                      "message": "Checking simple criteria: {\\"condition\\":\\"$statusCode == 200\\"}",
+                      "severity": "error",
+                      "condition": "$statusCode == 200",
+                      "status": "success"
+                    },
+                    {
+                      "name": "status code check",
+                      "passed": true,
+                      "message": "List of valid response codes are inferred from description \\n\\nExpected value to be in the list:\\n  200, 404\\nReceived:\\n  200",
+                      "condition": "$statusCode in [200, 404]",
+                      "severity": "error",
+                      "status": "success"
+                    },
+                    {
+                      "name": "content-type check",
+                      "passed": true,
+                      "message": "Content type \\"application/json\\" is described in the schema.",
+                      "severity": "error",
+                      "status": "success"
+                    },
+                    {
+                      "name": "schema check",
+                      "passed": true,
+                      "message": "",
+                      "severity": "error",
+                      "status": "success"
+                    }
+                  ],
+                  "totalTimeMs": "<time>",
+                  "status": "success"
+                }
+              ],
+              "globalTimeoutError": false,
+              "outputs": {
+                "status": "placed"
+              },
+              "inputs": {
+                "orderId": "********"
+              },
+              "status": "success",
+              "totalRequests": 1
+            }
+          ],
+          "globalTimeoutError": false,
+          "outputs": {
+            "orderId": "********"
+          },
+          "inputs": {
+            "paymentPin": "********",
+            "customerName": "Mary Ann"
+          },
+          "status": "success",
+          "totalRequests": 2
+        },
+        {
+          "type": "workflow",
+          "workflowId": "retry-order-lookup",
+          "startTime": "<time>",
+          "endTime": "<time>",
+          "totalTimeMs": "<time>",
+          "executedSteps": [
+            {
+              "type": "step",
+              "stepId": "get-missing-order",
+              "workflowId": "retry-order-lookup",
+              "request": {
+                "method": "get",
+                "url": "http://127.0.0.1:<port>/orders/ord_missing",
+                "headers": {
+                  "accept": "application/json, application/problem+json"
+                }
+              },
+              "response": {
+                "statusCode": 404,
+                "body": {
+                  "type": "about:blank",
+                  "title": "Order not found",
+                  "status": 404
+                },
+                "headers": {
+                  "content-type": "application/problem+json"
+                },
+                "time": "<time>",
+                "size": 61
+              },
+              "outputs": {
+                "title": "Order not found"
+              },
+              "checks": [
+                {
+                  "name": "success criteria check",
+                  "passed": false,
+                  "message": "Checking simple criteria: {\\"condition\\":\\"$statusCode == 200\\"}",
+                  "severity": "error",
+                  "condition": "$statusCode == 200",
+                  "status": "error"
+                },
+                {
+                  "name": "status code check",
+                  "passed": true,
+                  "message": "List of valid response codes are inferred from description \\n\\nExpected value to be in the list:\\n  200, 404\\nReceived:\\n  404",
+                  "condition": "$statusCode in [200, 404]",
+                  "severity": "error",
+                  "status": "success"
+                },
+                {
+                  "name": "content-type check",
+                  "passed": true,
+                  "message": "Content type \\"application/problem+json\\" is described in the schema.",
+                  "severity": "error",
+                  "status": "success"
+                },
+                {
+                  "name": "schema check",
+                  "passed": true,
+                  "message": "",
+                  "severity": "error",
+                  "status": "success"
+                }
+              ],
+              "totalTimeMs": "<time>",
+              "retriesLeft": 1,
+              "status": "error"
+            },
+            {
+              "type": "step",
+              "stepId": "get-missing-order",
+              "workflowId": "retry-order-lookup",
+              "request": {
+                "method": "get",
+                "url": "http://127.0.0.1:<port>/orders/ord_missing",
+                "headers": {
+                  "accept": "application/json, application/problem+json"
+                }
+              },
+              "response": {
+                "statusCode": 404,
+                "body": {
+                  "type": "about:blank",
+                  "title": "Order not found",
+                  "status": 404
+                },
+                "headers": {
+                  "content-type": "application/problem+json"
+                },
+                "time": "<time>",
+                "size": 61
+              },
+              "checks": [
+                {
+                  "name": "failed network request",
+                  "passed": false,
+                  "message": "fetch failed (cause: UND_ERR_SOCKET)",
+                  "severity": "error",
+                  "status": "error"
+                }
+              ],
+              "totalTimeMs": "<time>",
+              "retriesLeft": 0,
+              "status": "error"
+            }
+          ],
+          "globalTimeoutError": false,
+          "status": "error",
+          "totalRequests": 2
+        }
+      ],
+      "totalTimeMs": "<time>",
+      "globalTimeoutError": false
+    }
+  },
+  "status": "error",
+  "totalTime": "<time>"
+}"
+`;

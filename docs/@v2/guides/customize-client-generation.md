@@ -217,9 +217,6 @@ Because of this, a generator in any output language does not implement schema se
 These helpers plus `Printer` are the ONE way to write a generator, in any output language.
 No part of the authoring path depends on the `typescript` package.
 Because of this, a generator also runs in the browser or in another embedded host.
-Only one step of `generate-client` parses TypeScript: the step that bakes a `--setup` module.
-For this reason, `typescript` is an optional peer dependency.
-Install it if you use that flag, and do not install it otherwise.
 
 `redocly eject-generator <name>` writes this guidance into your repository as an agent skill.
 Your coding agent then has the contract, the model reference, and this helper table without instructions from you.
@@ -277,16 +274,25 @@ Or register a generator **inline** with the programmatic API and select it by na
 
 ```ts
 import { generateClient } from '@redocly/client-generator';
+import { bundle, loadConfig } from '@redocly/openapi-core';
 
 import responseMap from './tools/response-map-generator.ts';
 
-await generateClient({
-  api: './openapi.yaml',
-  output: './src/api/client.ts',
+const { bundle: api } = await bundle({ ref: './openapi.yaml', config: await loadConfig() });
+
+const { files, problems } = await generateClient({
+  api,
+  outputFileName: 'client.ts',
   customGenerators: [responseMap],
   generators: ['typescript', 'response-map'],
 });
 ```
+
+`generateClient` returns the files and doesn't write them.
+Each path in `files` is relative to the folder that you write the client to.
+A custom generator can return a path that leads out of that folder, so check each path before you write the file.
+When the API description has an error, `files` is empty.
+The `problems` list holds the error.
 
 ### Code samples for docs
 

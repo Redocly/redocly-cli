@@ -10,6 +10,50 @@ import { BaseResolver } from '../../../resolve.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 describe('oas3 boolean-parameter-prefixes', () => {
+  it('should report a $ref that a custom resolver fails to load with a plain error', async () => {
+    class FailingResolver extends BaseResolver {
+      async resolveDocument(): Promise<never> {
+        throw new Error('The file is missing.');
+      }
+    }
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.0.0
+        paths:
+          '/test':
+            put:
+              requestBody:
+                $ref: 'invalid.yaml'
+      `,
+      path.join(__dirname, 'foobar.yaml')
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new FailingResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-unresolved-refs': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results, __dirname)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1test/put/requestBody",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Can't resolve $ref: The file is missing.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/no-unresolved-refs",
+          "ruleId": "no-unresolved-refs",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
   it('should report on unresolved $ref', async () => {
     const document = parseYamlToDocument(
       outdent`

@@ -8,6 +8,7 @@ import {
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+import { assertWithinDir } from '../../../utils/assert-within-dir.js';
 import {
   pathToFilename,
   escapeLanguageName,
@@ -15,7 +16,6 @@ import {
   writeToFileByExtension,
 } from '../../../utils/miscellaneous.js';
 import { OPENAPI3_METHOD_NAMES } from '../oas/constants.js';
-import { assertWithinDir } from './assert-within-dir.js';
 import { getFileNamePath } from './get-file-name-path.js';
 import { traverseDirectoryDeep, traverseDirectoryDeepCallback } from './traverse-directory-deep.js';
 

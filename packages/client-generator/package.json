@@ -1,6 +1,6 @@
 {
   "name": "@redocly/client-generator",
-  "version": "0.12.9",
+  "version": "0.12.10",
   "description": "Generate typed, zero-dependency TypeScript clients (fetch, auth, retries, middleware, SSE) from OpenAPI descriptions.",
   "type": "module",
   "types": "lib/index.d.ts",
@@ -87,19 +87,12 @@
     "Roman Marshevskyi <roman.marshevskyy@redocly.com> (https://redocly.com/)"
   ],
   "dependencies": {
-    "@redocly/openapi-core": "2.97.0"
-  },
-  "peerDependencies": {
-    "typescript": ">=5.5.0"
-  },
-  "peerDependenciesMeta": {
-    "typescript": {
-      "optional": true
-    }
+    "@babel/parser": "^7.29.20",
+    "@redocly/openapi-core": "2.98.0"
   },
   "devDependencies": {
     "@redocly/cli-otel": "0.4.2",
-    "typescript": "6.0.2"
+    "typescript": "7.1.2"
   },
   "files": [
     "lib",

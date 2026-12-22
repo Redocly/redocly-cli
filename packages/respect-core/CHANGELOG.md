@@ -1,5 +1,21 @@
 # @redocly/respect-core
 
+## 2.98.0
+
+### Minor Changes
+
+- Added the inputs and outputs of each workflow, and the outputs of each step that defines them, to the JSON logs of the `respect` command.
+
+### Patch Changes
+
+- Fixed an issue where Respect couldn't load an Arazzo source description by its URL, or by a relative path from an Arazzo description loaded from a URL.
+- Fixed an issue where an Arazzo description loaded from a URL could make Respect send any local file with `$file()`.
+
+  **Warning:** In an Arazzo description loaded from a URL, a step that uses `$file()` fails.
+  To send a file, run a local copy of the description.
+
+- Updated @redocly/openapi-core to v2.98.0.
+
 ## 2.97.0
 
 ### Patch Changes

@@ -141,4 +141,34 @@ describe('generate-client custom generator (plugin) API', () => {
     expect(result.status).not.toBe(0);
     expect(`${result.stdout}\n${result.stderr}`).toMatch(/Could not load generator/);
   });
+
+  it.each([
+    // A `data:` URL would run code straight from the configuration.
+    {
+      generator: 'data:text/javascript,export default {}',
+      message: 'Remote generator modules are not supported',
+    },
+    {
+      generator: 'DATA:text/javascript,export default {}',
+      message: 'Remote generator modules are not supported',
+    },
+    {
+      generator: 'https://example.com/generator.mjs',
+      message: 'Remote generator modules are not supported',
+    },
+    { generator: './no-generator.mjs', message: 'must export a generator' },
+    { generator: './null-generator.mjs', message: 'must export a generator' },
+    { generator: 'sdk', message: 'The "sdk" generator is now named "typescript"' },
+  ])('rejects the generator entry $generator', ({ generator, message }) => {
+    writeFileSync(join(dir, 'no-generator.mjs'), 'export const unrelated = 42;\n', 'utf-8');
+    writeFileSync(join(dir, 'null-generator.mjs'), 'export const generator = null;\n', 'utf-8');
+    const result = runCommandResult(
+      'node',
+      [cliEntry, 'generate-client', cafe, '--output', 'client.ts', '--generator', generator],
+      { testPath: dir }
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(message);
+    expect(existsSync(join(dir, 'client.ts'))).toBe(false);
+  });
 });

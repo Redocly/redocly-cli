@@ -1,9 +1,11 @@
 # Recipes for configurable rules
 
-A check that looks like plugin work usually needs one of these. Try them before you choose a plugin.
+A check that looks like plugin work usually needs one of these.
+Try them before you choose a plugin.
 
 **Gate a check about paths with the paths map.**
-The type that holds a path also holds webhook names and callback keys, so a rule about the shape of a URL also reports those unless the gate names the paths map:
+The type that holds a path also holds webhook names and callback keys.
+So a rule about the shape of a URL also reports those unless the gate names the paths map:
 
 ```yaml
 rule/put-path-ends-with-parameter:
@@ -68,7 +70,8 @@ A value assertion cannot match a list, so this gate misses the OpenAPI 3.1 union
 Cover that version with a second entry, or report that the rule is narrower than the source.
 
 **Locate by ancestor, and skip the levels between.**
-"The media types of the 200 and 400 responses of one path" needs two gate entries, and no entry for the operation or the responses map:
+"The media types of the 200 and 400 responses of one path" needs two gate entries.
+It needs no entry for the operation or the responses map:
 
 ```yaml
 rule/health-media-type:
@@ -122,7 +125,8 @@ where:
       const: true
 ```
 
-**Combine assertions in one rule.** All of them must hold:
+**Combine assertions in one rule.**
+All of them must hold:
 
 ```yaml
 assertions:
@@ -130,7 +134,8 @@ assertions:
   mutuallyRequired: [minLength, maxLength]
 ```
 
-**Match without case.** `pattern` and `notPattern` accept inline regular expression flags, so a header-name check needs no plugin:
+**Match without case.**
+`pattern` and `notPattern` accept inline regular expression flags, so a header-name check needs no plugin:
 
 ```yaml
 assertions:
@@ -148,13 +153,18 @@ assertions:
   ref: /^#\/components\/.*/
 ```
 
-**Bound a list.** `minLength` and `maxLength` apply to lists and to strings, so a list type as the subject limits how many members it holds. Use `maxLength: 1` for a single server.
+**Bound a list.**
+`minLength` and `maxLength` apply to lists and to strings, so a list type as the subject limits how many members it holds.
+Use `maxLength: 1` for a single server.
 
-**Forbid a node type.** A subject with `defined: false` and no `property` rejects a construct anywhere in the description.
+**Forbid a node type.**
+A subject with `defined: false` and no `property` rejects a construct anywhere in the description.
 
-**Record an exception.** When the rule is correct and a few nodes are real exceptions, keep the pattern strict and record those nodes in `.redocly.lint-ignore.yaml`.
+**Record an exception.**
+When the rule is correct and a few nodes are real exceptions, keep the pattern strict and record those nodes in `.redocly.lint-ignore.yaml`.
 
-**YAML gotcha.** Quote a `message` that holds a colon followed by a space, or the config fails to parse:
+**YAML gotcha.**
+Quote a `message` that holds a colon followed by a space, or the config fails to parse:
 
 ```yaml
 message: 'Schemas with type: array must define items.'

@@ -6,10 +6,15 @@
 import { generateClient } from '@redocly/client-generator';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -25,7 +30,10 @@ describe('generate-client SSE', () => {
   it('single-file: embedded sse capability + flat typed stream sugar, strict tsc passes', async () => {
     dir = copyConsumer(join(__dirname, 'consumer-types'));
     const out = join(dir, 'client.ts');
-    await generateClient({ api: fixture, output: out });
+    writeGeneratedFiles(
+      dirname(out),
+      await generateClient({ api: await readDescription(fixture), outputFileName: basename(out) })
+    );
     expect(existsSync(out)).toBe(true);
 
     const generated = readFileSync(out, 'utf-8');
@@ -55,7 +63,14 @@ describe('generate-client SSE', () => {
   it('split: SSE ops live in the entry beside the embedded runtime, strict tsc passes over both files', async () => {
     dir = mkdtempSync(join(tmpdir(), 'ots-sse-split-'));
     const entry = join(dir, 'client.ts');
-    await generateClient({ api: fixture, output: entry, outputMode: 'split' });
+    writeGeneratedFiles(
+      dirname(entry),
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: basename(entry),
+        outputMode: 'split',
+      })
+    );
 
     expect(readdirSync(dir).sort()).toEqual(['client.schemas.ts', 'client.ts']);
 

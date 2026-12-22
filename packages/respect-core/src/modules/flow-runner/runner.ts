@@ -25,7 +25,7 @@ import {
 } from '../logger-output/helpers.js';
 import { calculateTotals } from '../logger-output/index.js';
 import { evaluateRuntimeExpressionPayload } from '../runtime-expressions/index.js';
-import { createTestContext } from './context/create-test-context.js';
+import { collectSecretValues, createTestContext } from './context/create-test-context.js';
 import { createRuntimeExpressionCtx, mergeWorkflowInputs } from './context/index.js';
 import { bundleArazzo } from './get-test-description-from-file.js';
 import { getWorkflowsToRun } from './get-workflows-to-run.js';
@@ -212,6 +212,8 @@ export async function runWorkflow({
       },
     },
   };
+  // the inputs that a step or an action passes are known only when the workflow runs
+  collectSecretValues(runCtx, workflowInputSchema, runCtx.$workflows[workflowId].inputs);
 
   if (!fromStepId) {
     printWorkflowSeparator({
@@ -271,6 +273,7 @@ export async function runWorkflow({
   );
 
   // workflow level outputs
+  let workflowOutputs: Record<string, unknown> | undefined;
   if (workflow.outputs && workflowId && !hasFailedTimeoutSteps) {
     if (!ctx.$outputs) {
       ctx.$outputs = {};
@@ -310,6 +313,7 @@ export async function runWorkflow({
     ctx.$outputs[workflowId] = outputs;
     // written to the caller's entry, not the run's copy, so the caller can read them
     ctx.$workflows[workflowId].outputs = outputs;
+    workflowOutputs = outputs;
   }
 
   workflow.time = Math.ceil(performance.now() - workflowStartTime);
@@ -328,6 +332,9 @@ export async function runWorkflow({
     executedSteps: runCtx.executedSteps,
     ctx: runCtx,
     globalTimeoutError: hasFailedTimeoutSteps,
+    // the inputs and outputs of this run, so the JSON logs show what each run received and produced
+    inputs: runCtx.$workflows[workflowId].inputs,
+    outputs: workflowOutputs,
   };
 }
 

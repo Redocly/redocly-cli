@@ -10,6 +10,7 @@ import {
 } from '@redocly/platform-integration';
 
 import type { CommandArgs } from '../../wrapper.js';
+import { linkOf, resolveProject, withLinkHint } from './link.js';
 import {
   apiFailure,
   failure,
@@ -20,9 +21,9 @@ import {
   sessionCheckFailure,
   type OutputError,
   type ProjectField,
+  type ProjectLink,
   type PublishInput,
 } from './publish-common.js';
-import { invalidProjectMessage, parseProject } from './utils.js';
 
 export type ProjectStatusArgv = {
   path?: string;
@@ -72,10 +73,6 @@ async function readStatus(
   config: Config,
   version: string
 ): Promise<StatusOutput> {
-  const projectRef = argv.project === undefined ? undefined : parseProject(argv.project);
-  if (argv.project !== undefined && !projectRef) {
-    return failure('INVALID_ARGUMENTS', invalidProjectMessage(argv.project));
-  }
   const inputPath = argv.path ?? '.';
   const input = resolveInput(inputPath, config);
   if (!input) {
@@ -87,6 +84,10 @@ async function readStatus(
   }
 
   const platformUrl = getPlatformUrl(config);
+  const source = await resolveProject(argv.project, input, platformUrl);
+  if (source && 'ok' in source) {
+    return { ok: false, error: source.error };
+  }
   const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
   if (credentials && 'ok' in credentials) {
     return credentials;
@@ -107,7 +108,7 @@ async function readStatus(
     canPublishProd: false,
   };
 
-  if (!projectRef) {
+  if (!source) {
     return { ...localStatus, publishState: 'unpublished' };
   }
   if (!credentials) {
@@ -119,7 +120,8 @@ async function readStatus(
       platformUrl,
       version,
       ...credentials,
-      ...projectRef,
+      organization: source.organization,
+      project: source.project,
       command: 'project status',
     });
 
@@ -130,7 +132,7 @@ async function readStatus(
         organizationId: status.organizationId,
         organizationSlug: status.organizationSlug,
       },
-      project: projectField(status, platformUrl),
+      project: projectField(status, platformUrl, linkOf(source, status, input)),
       canPublishProd: status.canPublishProd,
       publishState: status.publishState,
       siteUrl: status.siteUrl,
@@ -147,7 +149,7 @@ async function readStatus(
     if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
       throw error;
     }
-    return apiFailure(error, credentials, platformUrl);
+    return withLinkHint(apiFailure(error, credentials, platformUrl), source);
   }
 }
 
@@ -165,11 +167,32 @@ function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) 
   const { login, project, publishState, siteUrl } = output;
   logger.output(`Logged in: ${login?.loggedIn ? `yes, with ${login.method}` : 'no'}\n`);
   logger.output(`Project: ${project?.slug ?? 'none'}\n`);
+  if (project) {
+    logger.output(`Link: ${describeLink(project.link)}\n`);
+  }
   logger.output(`State: ${publishState ?? 'unknown. Run `redocly login` to read it.'}\n`);
   if (siteUrl) {
     logger.output(`Site: ${siteUrl}\n`);
   }
   for (const buildError of output.buildErrors ?? []) {
     logger.output(formatBuildError(buildError));
+  }
+}
+
+function describeLink(link: ProjectLink): string {
+  if (link.kind !== 'none') {
+    return link.path;
+  }
+  switch (link.reason) {
+    case 'not-linked':
+      return 'none';
+    case 'linked-to-another-project':
+      return `none, ${link.path} links ${link.linkedProject}`;
+    case 'file-links-another-input':
+      return `none, ${link.path} links another input`;
+    case 'invalid-link':
+      return `none, ${link.path} is not a valid project link`;
+    case 'wrong-organization':
+      return `none, ${link.path} links a project in another residency`;
   }
 }

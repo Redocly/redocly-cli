@@ -16,7 +16,9 @@ import {
   copyConsumer,
   expectStrictTscPasses,
   expectTscPasses,
+  readDescription,
   runConsumer,
+  writeGeneratedFiles,
 } from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -28,11 +30,14 @@ describe('mock generator — generated client through MSW', () => {
   let dir = '';
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({
-      api: fixture,
-      output: join(dir, 'client.ts'),
-      generators: ['typescript', 'mock'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'mock'],
+      })
+    );
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });
@@ -62,12 +67,15 @@ describe("mock generator — mock + transformers + dateType: 'Date' compile toge
     dir = copyConsumer(join(__dirname, 'consumer'));
     // transformers REQUIRES `dateType: 'Date'`; the sdk then types date fields `Date`,
     // so the mock sampler must bake `new Date(...)` to type-check.
-    await generateClient({
-      api: dateFixture,
-      output: join(dir, 'client.ts'),
-      generators: ['typescript', 'mock', 'transformers'],
-      dateType: 'Date',
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(dateFixture),
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'mock', 'transformers'],
+        dateType: 'Date',
+      })
+    );
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });
@@ -82,13 +90,16 @@ describe('mock generator — faker mode strict-tsc-checks against real @faker-js
   let dir = '';
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({
-      api: fixture,
-      output: join(dir, 'client.ts'),
-      generators: ['typescript', 'mock'],
-      mockData: 'faker',
-      mockSeed: 42,
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'mock'],
+        mockData: 'faker',
+        mockSeed: 42,
+      })
+    );
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });
@@ -119,11 +130,14 @@ describe('mock generator — the mocks satisfy the zod schemas of the same descr
     async (name) => {
       const dir = copyConsumer(join(__dirname, 'consumer'));
       dirs.push(dir);
-      await generateClient({
-        api: join(__dirname, '../../fixtures', name),
-        output: join(dir, 'client.ts'),
-        generators: ['typescript', 'zod', 'mock'],
-      });
+      writeGeneratedFiles(
+        dir,
+        await generateClient({
+          api: await readDescription(join(__dirname, '../../fixtures', name)),
+          outputFileName: 'client.ts',
+          generators: ['typescript', 'zod', 'mock'],
+        })
+      );
       expect(await runConsumer(join(dir, 'zod-validation.ts'))).toEqual([]);
     }
   );
@@ -131,11 +145,14 @@ describe('mock generator — the mocks satisfy the zod schemas of the same descr
   test('pages() over the default cursor and body-link handlers yields exactly one page', async () => {
     const dir = copyConsumer(join(__dirname, 'consumer'));
     dirs.push(dir);
-    await generateClient({
-      api: join(__dirname, '../../fixtures/pagination.yaml'),
-      output: join(dir, 'client.ts'),
-      generators: ['typescript', 'mock'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(join(__dirname, '../../fixtures/pagination.yaml')),
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'mock'],
+      })
+    );
     expect(await runConsumer(join(dir, 'pagination-pages.ts'))).toEqual({
       orders: 1,
       receipts: 1,
@@ -145,11 +162,14 @@ describe('mock generator — the mocks satisfy the zod schemas of the same descr
   test('items() over an offset handler with an override yields the override items once', async () => {
     const dir = copyConsumer(join(__dirname, 'consumer'));
     dirs.push(dir);
-    await generateClient({
-      api: join(__dirname, 'offset-menu.yaml'),
-      output: join(dir, 'client.ts'),
-      generators: ['typescript', 'mock'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(join(__dirname, 'offset-menu.yaml')),
+        outputFileName: 'client.ts',
+        generators: ['typescript', 'mock'],
+      })
+    );
     expect(await runConsumer(join(dir, 'offset-override.ts'))).toEqual(['Latte']);
   });
 });
