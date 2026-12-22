@@ -36,6 +36,8 @@ Standalone binaries that need no Node.js, with a `SHA256SUMS` file, are attached
 | `introspect-mcp`     | Record a live MCP server's tools, prompts, and resources in `x-mcp` [experimental]                                | API authoring         |
 | `build-docs`         | Render an OpenAPI, AsyncAPI, GraphQL, or gRPC description to an HTML page (Redoc)                                 | Docs rendering        |
 | `preview`            | Local preview of a Redocly project                                                                                | Docs rendering        |
+| `translate`          | Create or update the `translations.yaml` files of a Redocly project                                               | Docs rendering        |
+| `eject`              | Copy a built-in component into a Redocly project to customize it                                                  | Docs rendering        |
 | `recheck`            | Lint Markdown structure, prose style, and Markdoc tags; `--fix` repairs most structural findings                  | Docs linting          |
 | `bundle`             | Resolve all `$ref`s into one self-contained file; apply decorators and overlays                                   | CI and delivery       |
 | `join`               | Merge several API descriptions into one [experimental]                                                            | CI and delivery       |
@@ -47,10 +49,13 @@ Standalone binaries that need no Node.js, with a `SHA256SUMS` file, are attached
 | `generate-spec`      | Infer an OpenAPI 3.2 description from recorded traffic; `--openapi-version 3.1` targets 3.1 [experimental]        | API testing and drift |
 | `stats`              | Count operations, schemas, refs, and other metrics                                                                | Quality reports       |
 | `score`              | Score an OpenAPI description for AI-agent readiness and rank the edits that raise it [experimental]               | Quality reports       |
+| `scorecard-classic`  | Check an API description against the scorecard of a Redocly project                                               | Quality reports       |
 | `generate-client`    | Generate a typed, zero-dependency TypeScript client [experimental]                                                | SDK generation        |
 | `eject-generator`    | Copy a built-in generator into the repo to edit it [experimental]                                                 | SDK generation        |
 | `check-config`       | Lint `redocly.yaml` itself                                                                                        | Redocly configuration |
 | `inspect-node-types` | Show the node type at a pointer, or list every node with its type [experimental]                                  | Redocly configuration |
+| `login`              | Log in to the Redocly platform                                                                                    | Platform              |
+| `logout`             | Clear the stored credentials                                                                                      | Platform              |
 | `push`               | Push an API description to the Redocly platform                                                                   | Platform              |
 | `push-status`        | Track an in-progress push to the platform                                                                         | Platform              |
 | `project clone`      | Clone a Redocly-hosted project as a Git repository [early access]                                                 | Platform              |
@@ -264,7 +269,7 @@ Pair `--format=next-version` with `--fail-on=none` in scripts so a `major` chang
 - Any `redocly.yaml` in the working directory configures every command — a stray one changes lint results silently.
 - `--extends` on the command line sets the base ruleset for that run; useful for a quick `--extends=spec` conformance check.
 - `bundle` takes a URL: `redocly bundle https://example.com/openapi.yaml -o openapi.yaml` fetches a remote description and its `$ref`s into one local file, with no `curl`. It also fetches `externalValue` URLs and writes no output when one is unreachable; add `--force` to write it anyway.
-- `generate-client` needs the `typescript` package (6.x) available at generation time; the generated client itself compiles with any TypeScript, including 7.
+- `generate-client` needs no `typescript` package, and the generated client compiles with any TypeScript version, including 7.
 
 ## Resources
 

@@ -176,7 +176,7 @@ rules:
 
 Plain `rules` applies to every document that the project lints. Keep rules there by default.
 Move a rule under a spec-scoped key only when the check needs something that exists in one spec version, such as `nullable` in OAS 3.0, or when the user asks for the scoping.
-The keys are `oas2Rules`, `oas3_0Rules`, `oas3_1Rules`, `oas3_2Rules`, `async2Rules`, `async3Rules`, `arazzo1Rules`, and `overlay1Rules`.
+The keys are `oas2Rules`, `oas3_0Rules`, `oas3_1Rules`, `oas3_2Rules`, `async2Rules`, `async3Rules`, `arazzo1Rules`, `arazzo1_1Rules`, `overlay1Rules`, `openrpc1Rules`, and `graphqlRules`.
 A rule inside one key does not run for the other versions, so a check that the project needs on two versions needs an entry that both versions reach.
 Scope a plugin rule inside the plugin instead, in its `rules` map.
 
@@ -456,8 +456,12 @@ export default function myPlugin() {
 }
 ```
 
-Rules are keyed by spec flavor: `oas2`, `oas3`, `async2`, `async3`, and `arazzo`.
+Rules are keyed by spec flavor: `oas2`, `oas3`, `async2`, `async3`, `arazzo1`, `overlay1`, `openrpc1`, and `graphql`.
 Register the same rule under several flavors when the check applies to all of them.
+
+A `graphql` rule works differently.
+Its visitor keys are GraphQL AST kinds, such as `ObjectTypeDefinition`, and `inspect-node-types` does not read `.graphql` files.
+Its context has only `report`, `source`, `config`, `ancestors`, and `getSchemaErrors`, so report with `ctx.report({ message, node })`.
 
 ### Register and use
 
