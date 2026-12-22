@@ -674,6 +674,92 @@ describe('bundle', () => {
   });
 });
 
+describe('refTypes of a bundle', () => {
+  const files: Record<string, string> = {
+    'order.yaml': outdent`
+      type: object
+      properties:
+        id:
+          type: string
+    `,
+    'schemas.yaml': outdent`
+      Order:
+        $ref: order.yaml
+      OrderStatus:
+        type: string
+    `,
+    'order-id.yaml': outdent`
+      name: orderId
+      in: path
+      required: true
+      schema:
+        type: string
+    `,
+    'empty.yaml': '',
+    'invalid.yaml': outdent`
+      Order:
+        type: object
+      OrderSta
+    `,
+  };
+
+  async function getRefTypeNames(description: string) {
+    const { refTypes } = await bundleDocument({
+      document: parseYamlToDocument(description, 'https://example.com/cafe.yaml'),
+      externalRefResolver: new BaseResolver({
+        http: {
+          customFetch: async (url: string) => new Response(files[path.posix.basename(url)]),
+          headers: [],
+        },
+      }),
+      config: await createConfig({}),
+      types: Oas3Types,
+    });
+
+    return Object.fromEntries(
+      Array.from(refTypes ?? []).map(([file, type]) => [path.posix.basename(file), type.name])
+    );
+  }
+
+  it.each([
+    ['a whole file', 'order.yaml', { 'order.yaml': 'Schema' }],
+    ['a whole empty file', 'empty.yaml', { 'empty.yaml': 'Schema' }],
+    ['a whole file with invalid YAML', 'invalid.yaml', { 'invalid.yaml': 'Schema' }],
+    ['a part that is a $ref to a whole file', 'schemas.yaml#/Order', { 'order.yaml': 'Schema' }],
+    ['a part of a file', 'schemas.yaml#/OrderStatus', {}],
+    ['a missing part of a file', 'schemas.yaml#/Missing', {}],
+    ['a part of a file with invalid YAML', 'invalid.yaml#/Order', {}],
+    ['a component of the same file', '#/components/schemas/Page', {}],
+  ])('should have only the types of whole files for a $ref to %s', async (_name, ref, expected) => {
+    const refTypeNames = await getRefTypeNames(outdent`
+      openapi: 3.0.0
+      components:
+        schemas:
+          Page:
+            type: object
+          Order:
+            $ref: '${ref}'
+    `);
+
+    expect(refTypeNames).toEqual(expected);
+  });
+
+  it('should keep the type of a whole file when another $ref uses a part of the file', async () => {
+    const refTypeNames = await getRefTypeNames(outdent`
+      openapi: 3.0.0
+      components:
+        parameters:
+          OrderId:
+            $ref: order-id.yaml
+        schemas:
+          OrderId:
+            $ref: order-id.yaml#/schema
+    `);
+
+    expect(refTypeNames).toEqual({ 'order-id.yaml': 'Parameter' });
+  });
+});
+
 describe('bundleFromString', () => {
   it('should bundle from string using bundleFromString', async () => {
     const {
