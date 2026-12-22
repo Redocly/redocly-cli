@@ -211,11 +211,7 @@ async function findLink(
       `${formatPath(configFile)} cannot be read: ${error instanceof Error ? error.message : String(error)}`
     );
   }
-  // The cast goes away when `@redocly/config` types these keys (Redocly/redocly#38341).
-  const { organizationId, projectId } = (config.resolvedConfig.platform ?? {}) as {
-    organizationId?: unknown;
-    projectId?: unknown;
-  };
+  const { organizationId, projectId } = config.resolvedConfig.platform ?? {};
   if (organizationId === undefined && projectId === undefined) {
     return undefined;
   }
