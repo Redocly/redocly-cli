@@ -138,15 +138,10 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 ---
 
 - --mtls
-- string
-- Mutual TLS certificates for each domain, as a JSON object.
-  Each key is a domain, and its value sets `clientCert`, `clientKey`, and optionally `caCert`.
-  Each value is a path to a certificate file or the PEM content itself.
-  Repeat the option to set certificates for several domains.
+- [string]
+- Client certificates for mutual TLS, as a JSON object with a hostname or an origin as the key:
 
-  For example, the following command uses a client certificate for requests to `api.example.com`:
-
-  `npx @redocly/cli@latest respect test-file.yaml --mtls '{"api.example.com": {"clientCert": "./client.crt", "clientKey": "./client.key", "caCert": "./ca.crt"}}'`
+  `npx @redocly/cli@latest respect test-file.yaml --mtls '{"https://localhost:3443": {"clientCert": "./client.crt", "clientKey": "./client.key"}}'`
 
   See [Use mTLS](https://redocly.com/docs/respect/guides/mtls-cli) for more details.
 
