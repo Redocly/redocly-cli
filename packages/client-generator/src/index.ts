@@ -44,19 +44,20 @@ export type {
 // The user-facing pagination rule shapes (`Config.pagination` / `x-redoclyPagination`).
 export type { PaginationConfig, PaginationRule, PaginationStyle } from './pagination.js';
 export type {
-  GenerateClientConfig,
   GenerateClientFinding,
   GenerateClientFindingKind,
   GenerateClientOptions,
   GenerateClientResult,
-  LoadResult,
 } from './types.js';
-export { mergeConfig } from './config-file.js';
 // The custom-generator authoring API (`defineGenerator` + the IR types); the
 // TypeScript-emitting toolkit lives in `@redocly/client-generator/generate`.
 export * from './plugin.js';
 
+import { BUILTIN_META } from './generators/meta.js';
 import type { GenerateClientOptions, GenerateClientResult } from './types.js';
+
+/** The names of the built-in generators. Any other name in `generators` is a custom generator. */
+export const BUILTIN_GENERATOR_NAMES: readonly string[] = Object.keys(BUILTIN_META);
 
 export async function generateClient(
   options: GenerateClientOptions

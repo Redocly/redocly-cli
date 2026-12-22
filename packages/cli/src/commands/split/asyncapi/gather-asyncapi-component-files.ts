@@ -1,13 +1,13 @@
 import { escapePointerFragment } from '@redocly/openapi-core';
 import * as path from 'node:path';
 
+import { assertWithinDir } from '../../../utils/assert-within-dir.js';
 import { COMPONENTS } from '../constants.js';
 import {
   type AnyAsyncApiComponents,
   type AnyAsyncApiDefinition,
   type ComponentsFiles,
 } from '../types.js';
-import { assertWithinDir } from '../utils/assert-within-dir.js';
 import { getFileNamePath, type FileNameConflict } from '../utils/get-file-name-path.js';
 import { findAsyncApiComponentTypes } from './find-asyncapi-component-types.js';
 

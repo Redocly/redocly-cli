@@ -10,10 +10,15 @@
 import { generateClient } from '@redocly/client-generator';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../../fixtures/cafe.yaml');
@@ -27,7 +32,14 @@ describe("generate-client outputMode: 'split'", () => {
     workDir = copyConsumer(join(__dirname, 'consumer'));
     entry = join(workDir, 'client.ts');
     schemasFile = join(workDir, 'client.schemas.ts');
-    await generateClient({ api: fixture, output: entry, outputMode: 'split' });
+    writeGeneratedFiles(
+      dirname(entry),
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: basename(entry),
+        outputMode: 'split',
+      })
+    );
   });
 
   afterAll(() => {
@@ -66,7 +78,15 @@ describe("generate-client outputMode: 'split'", () => {
   // remap) — Node's built-in type stripping. Locked by actually executing `node main.ts`.
   test("importExt: 'ts' produces a client Node runs natively", async () => {
     const tsEntry = join(workDir, 'client-ts.ts');
-    await generateClient({ api: fixture, output: tsEntry, outputMode: 'split', importExt: 'ts' });
+    writeGeneratedFiles(
+      dirname(tsEntry),
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: basename(tsEntry),
+        outputMode: 'split',
+        importExt: 'ts',
+      })
+    );
 
     const entrySrc = readFileSync(tsEntry, 'utf-8');
     expect(entrySrc).toContain("export * from './client-ts.schemas.ts';");

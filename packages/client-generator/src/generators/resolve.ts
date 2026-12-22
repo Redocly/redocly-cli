@@ -1,13 +1,8 @@
-// Resolves a `generators` selection (a mix of built-in names, inline custom generators, and import
-// specifiers) into a registry keyed by name plus the ordered list of names to run. This is the only
-// async, side-effecting step in the generator pipeline: a specifier that is neither a built-in nor an
-// already-registered custom name is dynamically `import()`ed (a standard Node ESM dynamic import), its
-// default (or `generator`) export validated, and registered under its declared name. Built-ins are
-// seeded fresh per call (see `builtinGenerators`), so registration never mutates the built-in table.
+// Resolves a `generators` selection (built-in names and names of custom generators) into a
+// registry keyed by name plus the ordered list of names to run. Built-ins load lazily, fresh
+// per call, so registration never mutates the built-in table.
 
-import { isAbsoluteUrl, isPlainObject } from '@redocly/openapi-core';
-import { isAbsolute, resolve as resolvePath } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isPlainObject } from '@redocly/openapi-core';
 
 import { NotSupportedError } from '../errors.js';
 import { reportFinding } from '../findings.js';
@@ -22,32 +17,21 @@ export type ResolvedGenerators = {
   registry: Map<string, GeneratorDescriptor>;
 };
 
-export type ResolveOptions = {
-  /** Inline custom generators (via the programmatic `generateClient` API) registered before resolution. */
-  customGenerators?: CustomGenerator[];
-  /** Directory relative-path specifiers resolve against (the config's location). Defaults to cwd. */
-  configDir?: string;
-};
-
 /**
- * Build the run list + registry for a `generators` selection. Each entry is, in order of preference,
- * a built-in name, an already-registered custom name, or an import specifier (path or package).
+ * Build the run list + registry for a `generators` selection. Each entry is the name of a
+ * custom generator or, when no custom generator has it, of a built-in one.
  */
 export async function resolveGenerators(
   entries: string[],
-  options: ResolveOptions = {}
+  customGenerators: CustomGenerator[] = []
 ): Promise<ResolvedGenerators> {
   // Built-ins are loaded lazily through BUILTIN_META so a selection without a
   // TypeScript-emitting generator never loads the `typescript` package.
   const registry = new Map<string, GeneratorDescriptor>();
-  for (const custom of options.customGenerators ?? []) register(registry, custom);
+  for (const custom of customGenerators) register(registry, custom);
 
-  // Load every selected entry first: an import specifier's declared name and `requires`
-  // are only known once it is imported, and an ejected generator carries the same
-  // `requires` as the built-in it replaces.
-  const names: string[] = [];
   for (const entry of entries) {
-    names.push(await loadEntry(entry, registry, options.configDir));
+    await loadBuiltin(entry, registry);
   }
 
   // A prerequisite is pulled in rather than demanded: selecting `cli` should give a
@@ -62,42 +46,29 @@ export async function resolveGenerators(
       // generator or a built-in. Anything else stays the user's problem and is
       // reported by `validateSelection`.
       if (registry.has(required) || required in BUILTIN_META) {
-        await add(await loadEntry(required, registry, options.configDir));
+        await loadBuiltin(required, registry);
+        await add(required);
       }
     }
     visiting.delete(name);
     selected.push(name);
   };
-  for (const name of names) await add(name);
+  for (const entry of entries) await add(entry);
   return { selected, registry };
 }
 
-/**
- * Load one entry — an already-registered name, a built-in name, or an import specifier —
- * into the registry, and return the name it is registered under.
- */
-async function loadEntry(
-  entry: string,
-  registry: Map<string, GeneratorDescriptor>,
-  configDir?: string
-): Promise<string> {
-  if (registry.has(entry)) return entry;
-  const meta = (BUILTIN_META as Record<string, BuiltinMeta>)[entry];
-  if (meta !== undefined) {
-    const { load, ...compatibility } = meta;
-    registry.set(entry, { ...compatibility, ...(await load()) });
-    return entry;
+/** Adds the built-in generator `name` to the registry, unless a custom generator has the name. */
+async function loadBuiltin(
+  name: string,
+  registry: Map<string, GeneratorDescriptor>
+): Promise<void> {
+  if (registry.has(name)) return;
+  const meta = (BUILTIN_META as Record<string, BuiltinMeta>)[name];
+  if (meta === undefined) {
+    throw new NotSupportedError(`Unknown generator: ${name}`);
   }
-  // Without this, the old name falls through to `import('sdk')` and fails with a
-  // module-load error that hides the rename.
-  if (entry === 'sdk') {
-    throw new NotSupportedError(
-      'The "sdk" generator is now named "typescript". Update the `generators` list or the --generator flag.'
-    );
-  }
-  const custom = await importGenerator(entry, configDir ?? process.cwd());
-  register(registry, custom);
-  return custom.name;
+  const { load, ...compatibility } = meta;
+  registry.set(name, { ...compatibility, ...(await load()) });
 }
 
 /** Validate a custom generator and add it under its name, rejecting collisions. */
@@ -155,39 +126,4 @@ function register(registry: Map<string, GeneratorDescriptor>, custom: CustomGene
     errorModes: custom.errorModes,
     dateTypes: custom.dateTypes,
   });
-}
-
-/** Dynamically import a generator from a path (resolved against `configDir`) or package specifier. */
-async function importGenerator(specifier: string, configDir: string): Promise<CustomGenerator> {
-  // Like core's plugin loading: a URL specifier would reach `import()` — and a `data:`
-  // URL executes inline code straight from the config.
-  if (isAbsoluteUrl(specifier)) {
-    throw new NotSupportedError(
-      `Remote generator modules are not supported — use a local path or a package name. Got: ${specifier}`
-    );
-  }
-  const isPath = specifier.startsWith('.') || isAbsolute(specifier);
-  const target = isPath ? pathToFileURL(resolvePath(configDir, specifier)).href : specifier;
-  // An ejected generator is TypeScript source, run through Node's own type stripping —
-  // absent that, `import()` would die with ERR_UNKNOWN_FILE_EXTENSION deep in the loader.
-  if (isPath && specifier.endsWith('.ts') && !process.features.typescript) {
-    throw new NotSupportedError(
-      `Generator "${specifier}" is TypeScript, which this Node cannot run directly — use Node 22.18, 23.6, or newer.`
-    );
-  }
-  let module: Record<string, unknown>;
-  try {
-    module = (await import(target)) as Record<string, unknown>;
-  } catch (cause) {
-    throw new NotSupportedError(
-      `Could not load generator "${specifier}": ${(cause as Error).message}`
-    );
-  }
-  const generator = module.default ?? module.generator;
-  if (generator === undefined) {
-    throw new NotSupportedError(
-      `Generator module "${specifier}" must export a generator (a default export or a \`generator\` export built with \`defineGenerator\`).`
-    );
-  }
-  return generator as CustomGenerator;
 }

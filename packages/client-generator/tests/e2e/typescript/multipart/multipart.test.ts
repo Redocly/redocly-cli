@@ -11,7 +11,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses, runConsumer } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  readDescription,
+  runConsumer,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -22,7 +28,10 @@ describe('generate-client typed multipart body', () => {
 
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({ api: spec, output: join(dir, 'client.ts') });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({ api: await readDescription(spec), outputFileName: 'client.ts' })
+    );
   });
 
   afterAll(() => {
@@ -52,11 +61,14 @@ describe('generate-client typed multipart body', () => {
   it('compiles in split output (multipart serialization lives in the embedded runtime)', async () => {
     const splitDir = mkdtempSync(join(tmpdir(), 'ots-multipart-split-'));
     try {
-      await generateClient({
-        api: spec,
-        output: join(splitDir, 'client.ts'),
-        outputMode: 'split',
-      });
+      writeGeneratedFiles(
+        splitDir,
+        await generateClient({
+          api: await readDescription(spec),
+          outputFileName: 'client.ts',
+          outputMode: 'split',
+        })
+      );
       expectStrictTscPasses(splitDir);
     } finally {
       rmSync(splitDir, { recursive: true, force: true });

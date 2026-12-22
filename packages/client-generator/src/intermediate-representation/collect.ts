@@ -168,7 +168,7 @@ function resolveParameters(
   parameters: Array<Referenced<Oas3Parameter>> | undefined,
   resolve: UserContext['resolve']
 ): Oas3Parameter[] {
-  // `loadSpec` stops a description with a `$ref` that does not resolve.
+  // `generateClient` stops a description with a `$ref` that does not resolve.
   return (parameters ?? []).flatMap((parameter) => resolve(parameter).node ?? []);
 }
 
@@ -180,7 +180,7 @@ function resolveValues<Node extends object>(
   const resolved: Record<string, Node> = {};
   for (const [key, value] of Object.entries(map ?? {})) {
     const { node } = resolve(value);
-    // `loadSpec` stops a description with a `$ref` that does not resolve.
+    // `generateClient` stops a description with a `$ref` that does not resolve.
     if (node !== undefined) resolved[key] = node;
   }
   return resolved;

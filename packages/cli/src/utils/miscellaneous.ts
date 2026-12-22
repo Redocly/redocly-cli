@@ -230,7 +230,7 @@ export function createParentDirectory(filePath: string) {
   }
 }
 
-export function saveBundle(filename: string, output: string) {
+export function saveFile(filename: string, output: string) {
   createParentDirectory(filename);
   fs.writeFileSync(filename, output);
 }
@@ -529,20 +529,7 @@ function sortDocumentKeys<T extends object>(document: T, orderedKeys: string[]):
 }
 
 export function checkIfRulesetExist(rules: Config['rules']) {
-  const ruleset = {
-    ...rules.oas2,
-    ...rules.oas3_0,
-    ...rules.oas3_1,
-    ...rules.oas3_2,
-    ...rules.async2,
-    ...rules.async3,
-    ...rules.arazzo1,
-    ...rules.overlay1,
-    ...rules.openrpc1,
-    ...rules.graphql,
-  };
-
-  if (isEmptyObject(ruleset)) {
+  if (Object.values(rules).every(isEmptyObject)) {
     throw new HandledError(
       '⚠️ No rules were configured. Learn how to configure rules: https://redocly.com/docs/cli/rules/'
     );

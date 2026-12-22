@@ -1,5 +1,4 @@
-import { logger } from '@redocly/openapi-core';
-
+import { collectFindings } from '../../findings.js';
 import type { ApiModel, OperationModel, SchemaModel } from '../model.js';
 import { assertSafeIdentifiers, sanitizeIdentifiers } from '../sanitize-identifiers.js';
 
@@ -333,13 +332,8 @@ describe('assertSafeIdentifiers', () => {
 
 describe('rename warnings name the cause and the fix', () => {
   function warningsFor(build: () => void): string {
-    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
-    try {
-      build();
-      return warn.mock.calls.map(([message]) => message).join('');
-    } finally {
-      warn.mockRestore();
-    }
+    const { findings } = collectFindings(build);
+    return findings.map((finding) => finding.message).join('');
   }
 
   it('says the description has a duplicate operationId — the only real fix', () => {

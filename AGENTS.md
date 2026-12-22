@@ -132,6 +132,11 @@ Naming and reuse:
   The `client-generators` projects are the one exception, because they need Go, PHP, Java, and Python.
 - Cover the feature or fix with one focused test, not a pile of redundant ones.
   A single clear test that exercises the behavior is enough.
+- Test a behavior where a user sees it.
+  Behavior a user can see through the CLI belongs to an e2e test, and a unit test belongs to a pure function.
+  When both prove the same contract, keep the e2e test.
+- A unit test may fake the network, the clock, and the file system, but not the modules of this repository.
+  A fake that returns what the assertion checks proves nothing.
 - Rule unit tests parse a YAML document, run `lintDocument`, and assert with `toMatchInlineSnapshot` so the whole output stays visible.
   Generate or update snapshots as part of the change.
   When the rule must report no problems, assert `toEqual([])`.
