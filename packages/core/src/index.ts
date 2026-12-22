@@ -60,6 +60,7 @@ export {
   createConfig,
   findConfig,
   resolvePlugins,
+  resolveModulePath,
   clearPluginsCache,
   getPluginCacheVersion,
   ConfigValidationError,

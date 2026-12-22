@@ -1,5 +1,12 @@
-import { HandledError, isAbsoluteUrl, isPlainObject, type Config } from '@redocly/openapi-core';
-import { basename, extname, isAbsolute, resolve as resolvePath } from 'node:path';
+import { BUILTIN_GENERATOR_NAMES } from '@redocly/client-generator';
+import {
+  HandledError,
+  isAbsoluteUrl,
+  isPlainObject,
+  resolveModulePath,
+  type Config,
+} from '@redocly/openapi-core';
+import { basename, extname, resolve as resolvePath } from 'node:path';
 
 import type { Entrypoint } from '../../types.js';
 import { getConfigDirectory, getFallbackApisOrExit } from '../../utils/miscellaneous.js';
@@ -181,10 +188,29 @@ function withAbsolutePaths(client: ClientConfig, baseDir: string): ClientConfig 
     resolved.setup = resolvePath(baseDir, client.setup);
   }
   if (client.generators !== undefined) {
-    // An entry that is not a path is the name of a built-in generator or of a package.
-    resolved.generators = client.generators.map((entry) =>
-      entry.startsWith('.') || isAbsolute(entry) ? resolvePath(baseDir, entry) : entry
-    );
+    resolved.generators = client.generators.map((entry) => resolveGenerator(entry, baseDir));
   }
   return resolved;
+}
+
+/**
+ * The name of a built-in generator, or the absolute path of the module of a custom one.
+ * The module is found as a plugin of redocly.yaml is.
+ */
+function resolveGenerator(entry: string, baseDir: string): string {
+  if (BUILTIN_GENERATOR_NAMES.includes(entry)) {
+    return entry;
+  }
+  if (entry === 'sdk') {
+    throw new HandledError(
+      `\n❌  The "sdk" generator is now named "typescript". Update the \`generators\` list or the --generator flag.\n`
+    );
+  }
+  try {
+    return resolveModulePath({ modulePath: entry, baseDir, projectDir: baseDir }).absolutePath;
+  } catch (error) {
+    // The first line is the reason, and the next ones list the modules of the CLI.
+    const [reason] = (error instanceof Error ? error.message : String(error)).split('\n');
+    throw new HandledError(`\n❌  Could not load generator "${entry}": ${reason}\n`);
+  }
 }
