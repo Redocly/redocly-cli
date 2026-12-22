@@ -235,7 +235,11 @@ export function saveFile(filename: string, output: string) {
   fs.writeFileSync(filename, output);
 }
 
-export async function promptUser(query: string, hideUserInput = false): Promise<string> {
+// Undefined when the person closes the prompt, for example with Ctrl+C.
+export async function promptUser(
+  query: string,
+  hideUserInput = false
+): Promise<string | undefined> {
   return new Promise((resolve) => {
     let output: Writable = process.stdout;
     let isOutputMuted = false;
@@ -259,9 +263,10 @@ export async function promptUser(query: string, hideUserInput = false): Promise<
       historySize: hideUserInput ? 0 : 30,
     });
 
+    rl.on('close', () => resolve(undefined));
     rl.question(`${query}:\n\n  `, (answer) => {
-      rl.close();
       resolve(answer);
+      rl.close();
     });
 
     isOutputMuted = hideUserInput;

@@ -861,6 +861,19 @@ describe('cleanArgs', () => {
       })
     );
   });
+
+  it('should remove the organization of a new project from parsed args and raw CLI input', () => {
+    const result = cleanArgs(
+      { new: true, org: 'my-org', format: 'stylish' },
+      ['project', 'publish', '--new', '--org', 'my-org'],
+      {}
+    );
+
+    expect(result).toEqual({
+      arguments: JSON.stringify({ new: true, org: '***', format: 'stylish' }),
+      raw_input: 'project publish --new --org ***',
+    });
+  });
 });
 
 describe('validateFileExtension', () => {

@@ -478,6 +478,7 @@ export function cleanArgs(
 ) {
   const KEYS_TO_CLEAN = [
     'organization',
+    'org',
     'input',
     'author',
     'clientCert',

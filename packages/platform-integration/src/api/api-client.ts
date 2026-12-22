@@ -233,7 +233,7 @@ export class OrganizationsApi extends ResourceApi {
 
   async list(): Promise<OrganizationResponse[]> {
     const { data } = await this.fetchJson<{ data: OrganizationResponse[] }>(
-      `${this.domain}/api/orgs`,
+      `${this.domain}/api/orgs?limit=100`,
       { method: 'GET', timeout: DEFAULT_FETCH_TIMEOUT },
       'Failed to get the organizations'
     );

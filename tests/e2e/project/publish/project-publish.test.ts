@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import {
   existsSync,
@@ -14,6 +14,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { brotliDecompressSync } from 'node:zlib';
 import { outdent } from 'outdent';
 
@@ -30,8 +31,12 @@ const PUBLISHES_PATH = `/api/orgs/${ORGANIZATION_ID}/projects/${PROJECT_ID}/publ
 const PUBLISH_PATH = `${PUBLISHES_PATH}/${PUBLISH_ID}`;
 const STATUS_PATH = '/api/orgs/acme/projects/docs/status';
 const API_PUBLISHES_PATH = `/api/orgs/${ORGANIZATION_ID}/projects/${API_PROJECT_ID}/publishes`;
+const ACME = { id: ORGANIZATION_ID, slug: 'acme', name: 'Acme' };
+const BETA = { id: 'org_01h1s5z6vf2mm1mz3hevnn9va8', slug: 'beta', name: 'Beta' };
+const BETA_PROJECTS_PATH = `/api/orgs/${BETA.id}/projects`;
+const BETA_PUBLISHES_PATH = `${BETA_PROJECTS_PATH}/${PROJECT_ID}/publishes`;
 // The projects that the test server knows, by the path of their status.
-const PROJECTS: Record<string, { id: string; slug: string }> = {
+const PROJECTS: Record<string, { id: string; slug: string; organization?: typeof ACME }> = {
   [STATUS_PATH]: { id: PROJECT_ID, slug: 'docs' },
   [`/api/orgs/${ORGANIZATION_ID}/projects/${PROJECT_ID}/status`]: { id: PROJECT_ID, slug: 'docs' },
   [`/api/orgs/acme/projects/cafe-api/status`]: { id: API_PROJECT_ID, slug: 'cafe-api' },
@@ -39,11 +44,16 @@ const PROJECTS: Record<string, { id: string; slug: string }> = {
     id: API_PROJECT_ID,
     slug: 'cafe-api',
   },
+  [`${BETA_PROJECTS_PATH}/${PROJECT_ID}/status`]: {
+    id: PROJECT_ID,
+    slug: 'docs',
+    organization: BETA,
+  },
 };
 const API_KEY = 'sk_test-api-key';
 const ORGANIZATIONS_PATH = '/api/orgs';
 const ORGANIZATION_PROJECTS_PATH = `/api/orgs/${ORGANIZATION_ID}/projects`;
-const ACME = { id: ORGANIZATION_ID, slug: 'acme', name: 'Acme' };
+const CAFE_API = { id: API_PROJECT_ID, slug: 'cafe-api', name: 'Cafe API' };
 
 type RecordedRequest = {
   method: string;
@@ -68,9 +78,11 @@ let pollAnswers: Answer[];
 let createAnswer: Answer | undefined;
 // The answer to the session check of `redocly login` credentials; `reset` closes the connection.
 let sessionAnswer: 'valid' | 'expired' | 'reset';
-// The organizations of the session, and the projects of ACME.
+// The organizations of the session, and their projects by the path of the project list.
 let organizations: (typeof ACME)[];
-let organizationProjects: { id: string; slug: string; name: string }[];
+let organizationProjects: Record<string, (typeof CAFE_API)[]>;
+// The answer to `GET <BETA_PROJECTS_PATH>`, when it is not the project list.
+let betaProjectsAnswer: Answer | undefined;
 // The answer to the create call of a project, when it is not a new project.
 let createProjectAnswer: Answer | undefined;
 
@@ -87,15 +99,16 @@ function publish(fields: Record<string, unknown> = {}) {
   };
 }
 
-function answer(method: string, path: string): Answer {
+function answer(method: string, { pathname: path, searchParams }: URL): Answer {
   if (method === 'GET' && PROJECTS[path]) {
+    const { organization = ACME } = PROJECTS[path];
     return {
       status: 200,
       body: {
         projectId: PROJECTS[path].id,
         projectSlug: PROJECTS[path].slug,
-        organizationId: ORGANIZATION_ID,
-        organizationSlug: 'acme',
+        organizationId: organization.id,
+        organizationSlug: organization.slug,
         gitConnected: false,
         canPublishProd: true,
         publishState: 'published',
@@ -105,7 +118,10 @@ function answer(method: string, path: string): Answer {
       },
     };
   }
-  if (method === 'POST' && [PUBLISHES_PATH, API_PUBLISHES_PATH].includes(path)) {
+  if (
+    method === 'POST' &&
+    [PUBLISHES_PATH, API_PUBLISHES_PATH, BETA_PUBLISHES_PATH].includes(path)
+  ) {
     return createAnswer ?? { status: 201, body: publish() };
   }
   if (method === 'GET' && path === PUBLISH_PATH) {
@@ -114,10 +130,14 @@ function answer(method: string, path: string): Answer {
   if (method === 'GET' && path === ORGANIZATIONS_PATH) {
     return { status: 200, body: { data: organizations } };
   }
-  if (method === 'GET' && path === ORGANIZATION_PROJECTS_PATH) {
-    return { status: 200, body: { data: organizationProjects } };
+  if (method === 'GET' && path === BETA_PROJECTS_PATH && betaProjectsAnswer) {
+    return betaProjectsAnswer;
   }
-  if (method === 'POST' && path === ORGANIZATION_PROJECTS_PATH) {
+  if (method === 'GET' && [ORGANIZATION_PROJECTS_PATH, BETA_PROJECTS_PATH].includes(path)) {
+    const data = (organizationProjects[path] ?? []).slice(0, Number(searchParams.get('limit')));
+    return { status: 200, body: { data } };
+  }
+  if (method === 'POST' && [ORGANIZATION_PROJECTS_PATH, BETA_PROJECTS_PATH].includes(path)) {
     return (
       createProjectAnswer ?? {
         status: 201,
@@ -125,7 +145,7 @@ function answer(method: string, path: string): Answer {
           id: PROJECT_ID,
           slug: 'docs',
           name: 'docs',
-          uri: `${platformUrl}${ORGANIZATION_PROJECTS_PATH}/${PROJECT_ID}`,
+          uri: `${platformUrl}${path}/${PROJECT_ID}`,
         },
       }
     );
@@ -173,12 +193,12 @@ beforeAll(async () => {
       body: Buffer.concat(chunks),
     });
 
-    const path = new URL(url, platformUrl).pathname;
-    if (path === '/api/session' && sessionAnswer === 'reset') {
+    const requestUrl = new URL(url, platformUrl);
+    if (requestUrl.pathname === '/api/session' && sessionAnswer === 'reset') {
       request.socket.destroy();
       return;
     }
-    const { status, body } = answer(method, path);
+    const { status, body } = answer(method, requestUrl);
     response.writeHead(status, { 'content-type': 'application/json' });
     response.end(JSON.stringify(body));
   });
@@ -200,7 +220,8 @@ beforeEach(() => {
   createAnswer = undefined;
   sessionAnswer = 'valid';
   organizations = [ACME];
-  organizationProjects = [];
+  organizationProjects = {};
+  betaProjectsAnswer = undefined;
   createProjectAnswer = undefined;
   polledPublish = publish({ status: 'succeeded', buildUrl: BUILD_URL });
   home = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-home-')));
@@ -229,24 +250,25 @@ function linkFile(fields: Record<string, unknown> = {}) {
   )}\n`;
 }
 
+const CLI = join(process.cwd(), 'packages/cli/lib/index.js');
+
+function cliEnv() {
+  return {
+    HOME: home,
+    USERPROFILE: home,
+    REDOCLY_AUTHORIZATION: API_KEY,
+    CI: '',
+    NO_PROXY: '',
+    no_proxy: '',
+  };
+}
+
 // The whole output and the exit code, with the port of the test server replaced.
 async function runCli(args: string[], env: Record<string, string> = {}) {
-  const output = await runCommandAsync(
-    'node',
-    getParams(join(process.cwd(), 'packages/cli/lib/index.js'), args),
-    {
-      testPath: workspace,
-      env: {
-        HOME: home,
-        USERPROFILE: home,
-        REDOCLY_AUTHORIZATION: API_KEY,
-        CI: '',
-        NO_PROXY: '',
-        no_proxy: '',
-        ...env,
-      },
-    }
-  );
+  const output = await runCommandAsync('node', getParams(CLI, args), {
+    testPath: workspace,
+    env: { ...cliEnv(), ...env },
+  });
 
   expect(output).not.toContain(API_KEY);
   return output.replaceAll(platformUrl, 'http://127.0.0.1:<port>');
@@ -797,8 +819,8 @@ describe('the first publish', () => {
     expect(output).toMatchSnapshot();
     expect(requests.map(({ method, url }) => `${method} ${url}`)).toEqual([
       'GET /api/session',
-      `GET ${ORGANIZATIONS_PATH}`,
-      `GET ${ORGANIZATION_PROJECTS_PATH}?limit=1`,
+      `GET ${ORGANIZATIONS_PATH}?limit=100`,
+      `GET ${ORGANIZATION_PROJECTS_PATH}?limit=50`,
       `POST ${ORGANIZATION_PROJECTS_PATH}`,
       `GET /api/orgs/${ORGANIZATION_ID}/projects/${PROJECT_ID}/status`,
       `POST ${PUBLISHES_PATH}?target=production`,
@@ -837,7 +859,7 @@ describe('the first publish', () => {
     });
     mkdirSync(join(workspace, 'docs/.redocly'));
     symlinkSync(join(workspace, 'notes.txt'), join(workspace, 'docs/.redocly/project.json'));
-    organizationProjects = [{ id: API_PROJECT_ID, slug: 'cafe-api', name: 'Cafe API' }];
+    organizationProjects = { [ORGANIZATION_PROJECTS_PATH]: [CAFE_API] };
     await logIn();
 
     const sameInput = await runCli(
@@ -890,22 +912,9 @@ describe('the first publish', () => {
     expect(requests).toEqual([]);
   });
 
-  test('does not create a project when the organization has one or the login has several organizations', async () => {
-    writeFiles(workspace, { 'index.md': '# Cafe\n' });
-    await logIn();
-    organizationProjects = [{ id: API_PROJECT_ID, slug: 'cafe-api', name: 'Cafe API' }];
-
-    const hasProject = await runCli(['project', 'publish', '--prod', '--format', 'json'], SESSION);
-    organizations = [ACME, { id: 'org_01h1s5z6vf2mm1mz3hevnn9va8', slug: 'beta', name: 'Beta' }];
-    const severalOrganizations = await runCli(['project', 'publish', '--prod'], SESSION);
-
-    expect(hasProject).toMatchSnapshot();
-    expect(severalOrganizations).toMatchSnapshot();
-    expect(requests.filter(isProjectCreate)).toEqual([]);
-  });
-
   test('says what to do when the platform refuses to create the project', async () => {
     writeFiles(workspace, { 'index.md': '# Cafe\n' });
+    organizationProjects = { [ORGANIZATION_PROJECTS_PATH]: [CAFE_API] };
     await logIn();
 
     createProjectAnswer = {
@@ -917,7 +926,7 @@ describe('the first publish', () => {
       },
     };
     const limitReached = await runCli(
-      ['project', 'publish', '--prod', '--format', 'json'],
+      ['project', 'publish', '--new', '--prod', '--format', 'json'],
       SESSION
     );
     createProjectAnswer = {
@@ -930,13 +939,197 @@ describe('the first publish', () => {
       },
     };
     const planRequired = await runCli(
-      ['project', 'publish', '--prod', '--format', 'json'],
+      ['project', 'publish', '--new', '--prod', '--format', 'json'],
       SESSION
     );
 
     expect(limitReached).toMatchSnapshot();
     expect(planRequired).toMatchSnapshot();
     expect(existsSync(join(workspace, '.redocly'))).toBe(false);
+  });
+});
+
+describe('the choice of a project', () => {
+  const SESSION = { REDOCLY_AUTHORIZATION: '', REDOCLY_TELEMETRY: 'off' };
+  const PUBLISH = ['project', 'publish', '--prod'];
+  const GUIDES = { id: 'prj_01hh1t9sa6gwfv5naz04gr7ehp', slug: 'guides', name: 'Guides' };
+  // A preload marks the piped stdin and stdout as a terminal.
+  const TERMINAL = 'data:text/javascript,process.stdin.isTTY=process.stdout.isTTY=true';
+  const CTRL_C = '\x03';
+  const writes = () => requests.filter(({ method }) => method === 'POST').map(({ url }) => url);
+
+  // Runs the command as in a terminal and gives the next answer at each prompt. A terminal does not
+  // keep the process alive after the last prompt, but an open pipe does, so the last answer ends it.
+  async function runInTerminal(args: string[], answers: string[]) {
+    const child = spawn('node', ['--import', TERMINAL, CLI, ...args], {
+      cwd: workspace,
+      env: {
+        ...process.env,
+        NODE_ENV: 'test',
+        NO_COLOR: 'TRUE',
+        FORCE_COLOR: '0',
+        ...cliEnv(),
+        ...SESSION,
+      },
+    });
+    let stdout = '';
+    let stderr = '';
+    let prompts = 0;
+    child.stderr.on('data', (chunk) => (stderr += chunk));
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk;
+      if (stdout.split('Type a number').length > prompts + 1) {
+        const answer = answers[prompts++];
+        if (prompts === answers.length) {
+          child.stdin.end(answer);
+        } else {
+          child.stdin.write(answer);
+        }
+      }
+    });
+    const [status] = await once(child, 'close');
+
+    return `${stripVTControlCharacters(stdout)}\n${stderr}\nExit code: ${status}`;
+  }
+
+  beforeEach(async () => {
+    writeFiles(workspace, { 'docs/index.md': '# Cafe\n' });
+    organizationProjects = {
+      [ORGANIZATION_PROJECTS_PATH]: [CAFE_API],
+      [BETA_PROJECTS_PATH]: [GUIDES],
+    };
+    await logIn();
+  });
+
+  test('outside a terminal, gives the organizations and the projects and creates nothing', async () => {
+    const oneOrganization = await runCli([...PUBLISH, 'docs', '--format', 'json'], SESSION);
+    organizations = [ACME, BETA];
+    const severalOrganizations = await runCli([...PUBLISH, 'docs', '--format', 'json'], SESSION);
+    const newProject = await runCli([...PUBLISH, 'docs', '--new', '--format', 'json'], SESSION);
+    const stylish = await runCli([...PUBLISH, 'docs'], SESSION);
+
+    expect(oneOrganization).toMatchSnapshot();
+    expect(severalOrganizations).toMatchSnapshot();
+    expect(newProject).toBe(severalOrganizations);
+    expect(stylish).toMatchSnapshot();
+    expect(writes()).toEqual([]);
+  });
+
+  test('lists the 50 newest projects of all organizations', async () => {
+    const projects = Array.from({ length: 120 }, (_, index) => ({
+      id: `prj_01hh1t9sa6gwfv5naz04gr${900 - index}`,
+      slug: `project-${index}`,
+      name: `Project ${index}`,
+    }));
+    organizations = [ACME, BETA];
+    organizationProjects = {
+      [ORGANIZATION_PROJECTS_PATH]: projects.filter((_, index) => index % 2 === 0),
+      [BETA_PROJECTS_PATH]: projects.filter((_, index) => index % 2 === 1),
+    };
+
+    const output = await runCli([...PUBLISH, 'docs', '--format', 'json'], SESSION);
+
+    expect(JSON.parse(output.split('\n')[0]).projects).toEqual(
+      projects.slice(0, 50).map(({ slug, name }, index) => ({
+        project: `${index % 2 === 0 ? 'acme' : 'beta'}/${slug}`,
+        name,
+      }))
+    );
+  });
+
+  test('skips one of several organizations that refuses its project list, and stops at any other error', async () => {
+    organizations = [ACME, BETA];
+    betaProjectsAnswer = {
+      status: 403,
+      body: {
+        title: 'Forbidden',
+        detail: 'Sign in again with a method this organization allows.',
+      },
+    };
+    const refused = await runCli([...PUBLISH, 'docs', '--format', 'json'], SESSION);
+    organizations = [BETA];
+    const onlyOrganization = await runCli([...PUBLISH, 'docs', '--format', 'json'], SESSION);
+    betaProjectsAnswer = { status: 503, body: { title: 'Service Unavailable' } };
+    const unavailable = await runCli([...PUBLISH, 'docs', '--format', 'json'], SESSION);
+
+    expect(refused).toMatchSnapshot();
+    expect(onlyOrganization).toMatchSnapshot();
+    expect(unavailable).toMatchSnapshot();
+    expect(writes()).toEqual([]);
+  });
+
+  test('says that a login has no organization', async () => {
+    organizations = [];
+
+    expect(await runCli([...PUBLISH, 'docs'], SESSION)).toMatchSnapshot();
+  });
+
+  test('takes --org only with --new, and only an organization of the login', async () => {
+    organizations = [ACME, BETA];
+
+    const withoutNew = await runCli([...PUBLISH, 'docs', '--org', 'beta'], SESSION);
+    const unknown = await runCli([...PUBLISH, 'docs', '--new', '--org', 'gamma'], SESSION);
+
+    expect(withoutNew).toMatchSnapshot();
+    expect(unknown).toMatchSnapshot();
+    expect(writes()).toEqual([]);
+
+    const created = await runCli(
+      [...PUBLISH, 'docs', '--new', '--org', 'beta', '--format', 'json'],
+      SESSION
+    );
+
+    expect(created).toMatchSnapshot();
+    expect(writes()).toEqual([BETA_PROJECTS_PATH, `${BETA_PUBLISHES_PATH}?target=production`]);
+  });
+
+  test('in a terminal, publishes to the picked project and links the folder to it', async () => {
+    const output = await runInTerminal([...PUBLISH, 'docs'], ['3\r', '2\r']);
+
+    expect(output).toMatchSnapshot();
+    expect(writes()).toEqual([`${API_PUBLISHES_PATH}?target=production`]);
+    expect(readFileSync(join(workspace, 'docs/.redocly/project.json'), 'utf8')).toBe(
+      linkFile({ projectId: API_PROJECT_ID })
+    );
+  });
+
+  test('in a terminal, asks for the organization of a new project', async () => {
+    organizations = [ACME, BETA];
+
+    const picked = await runInTerminal([...PUBLISH, 'docs'], ['1\r', '2\r']);
+    const withNew = await runInTerminal([...PUBLISH, 'docs', '--new'], ['2\r']);
+
+    expect(picked).toMatchSnapshot();
+    expect(withNew).toMatchSnapshot();
+    expect(writes().filter((url) => url === BETA_PROJECTS_PATH)).toHaveLength(2);
+  });
+
+  test('in a terminal, creates nothing after Ctrl+C and does not ask with --format json', async () => {
+    organizations = [ACME, BETA];
+
+    const canceledProject = await runInTerminal([...PUBLISH, 'docs'], [CTRL_C]);
+    const canceledOrganization = await runInTerminal([...PUBLISH, 'docs'], ['1\r', CTRL_C]);
+    const json = await runInTerminal([...PUBLISH, 'docs', '--format', 'json'], [CTRL_C]);
+
+    expect(canceledProject).toMatchSnapshot();
+    expect(canceledOrganization).toMatchSnapshot();
+    expect(json).toContain('"organizations":[');
+    expect(writes()).toEqual([]);
+    expect(existsSync(join(workspace, 'docs/.redocly'))).toBe(false);
+  });
+
+  test('does not link the folder to a picked project that is connected to Git', async () => {
+    createAnswer = {
+      status: 409,
+      body: {
+        title: 'Conflict',
+        detail: 'This project publishes from its Git repository.',
+        code: 'GIT_CONNECTED',
+      },
+    };
+
+    expect(await runInTerminal([...PUBLISH, 'docs'], ['2\r'])).toMatchSnapshot();
+    expect(existsSync(join(workspace, 'docs/.redocly'))).toBe(false);
   });
 });
 
