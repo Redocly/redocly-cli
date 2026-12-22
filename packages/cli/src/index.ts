@@ -829,6 +829,10 @@ cli
                 description: 'Project to publish to, as `<organization>/<project>`.',
                 type: 'string',
               },
+              new: {
+                description: 'Create a new project and link the folder to it.',
+                type: 'boolean',
+              },
               wait: {
                 description: 'Wait until the site is live or the build fails.',
                 type: 'boolean',

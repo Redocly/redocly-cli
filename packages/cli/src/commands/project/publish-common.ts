@@ -51,7 +51,23 @@ type HumanAction = { type: 'confirm'; message: string };
 // The output of a command that failed. `humanAction` is set when only a person can fix the cause.
 export type Failure = { ok: false; error: OutputError; humanAction?: HumanAction };
 
-export type LinkedBy = 'flag' | 'project.json' | 'redocly.yaml';
+// How a later run without flags reaches the project of a result. `path` is the link file or the
+// redocly.yaml, relative to the current folder. `linkedProject` is `<organization>/<project>` (IDs)
+// of the project that the existing link names.
+export type ProjectLink =
+  | { kind: 'project.json'; path: string; written: boolean }
+  | { kind: 'redocly.yaml'; path: string }
+  | {
+      kind: 'none';
+      reason:
+        | 'not-linked'
+        | 'linked-to-another-project'
+        | 'file-links-another-input'
+        | 'invalid-link'
+        | 'wrong-organization';
+      path?: string;
+      linkedProject?: string;
+    };
 
 export type ProjectField = {
   id: string;
@@ -59,7 +75,7 @@ export type ProjectField = {
   organizationId: string;
   organizationSlug: string;
   residency: string;
-  linkedBy: LinkedBy;
+  link: ProjectLink;
   gitConnected: boolean;
   repositoryUrl?: string;
 };
@@ -183,9 +199,17 @@ export function loginRequired(platformUrl: string): Failure {
 }
 
 export function projectField(
-  status: ProjectStatusResponse,
+  status: Pick<
+    ProjectStatusResponse,
+    | 'projectId'
+    | 'projectSlug'
+    | 'organizationId'
+    | 'organizationSlug'
+    | 'gitConnected'
+    | 'repositoryUrl'
+  >,
   platformUrl: string,
-  linkedBy: LinkedBy
+  link: ProjectLink
 ): ProjectField {
   return {
     id: status.projectId,
@@ -193,7 +217,7 @@ export function projectField(
     organizationId: status.organizationId,
     organizationSlug: status.organizationSlug,
     residency: platformUrl,
-    linkedBy,
+    link,
     gitConnected: status.gitConnected,
     repositoryUrl: status.repositoryUrl,
   };

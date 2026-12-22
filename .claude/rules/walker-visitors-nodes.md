@@ -74,7 +74,7 @@ State that spans nodes lives in the factory scope, so it is fresh for every docu
 Collect in `enter` hooks and report in `leave`, often `Root.leave`, when every `$ref` is resolved.
 
 When you author a rule, read the [`redocly-lint-rules` skill](../skills/redocly-lint-rules/SKILL.md) first.
-Its plugin section covers pitfalls that apply to built-in rules too, such as raw versus resolved children and the context fields.
+Its [plugin rules reference](../skills/redocly-lint-rules/references/plugin-rules.md) covers pitfalls that apply to built-in rules too, such as raw versus resolved children and the context fields.
 It also shows how to prove a rule with a violating and a conforming fixture.
 
 ```ts
