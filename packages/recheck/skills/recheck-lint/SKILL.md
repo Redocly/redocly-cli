@@ -1,6 +1,6 @@
 ---
 name: recheck-lint
-description: Use when you write or edit Markdown in a project whose redocly.yaml has a recheck block or a recheck/* preset in extends — run redocly recheck on the touched files before you commit them or hand them over, and fix what it finds.
+description: Use when you write or edit Markdown in a project whose redocly.yaml has a recheck block or a recheck/* preset in extends — run redocly recheck on the touched files before you commit them or hand them over, and fix what it finds. Not for creating or tuning the recheck configuration (use recheck-config), or for linting API descriptions (use redocly-cli).
 ---
 
 # Lint Markdown with recheck before you commit it

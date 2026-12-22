@@ -1,6 +1,6 @@
 ---
 name: recheck-config
-description: Use when you create or tune the recheck block and recheck/* presets in redocly.yaml for a project — choose presets, set severities from measured counts, add exceptions, adopt a baseline, and validate the result.
+description: Use when you create or tune the recheck block and recheck/* presets in redocly.yaml for a project — choose presets, set severities from measured counts, add exceptions, adopt a baseline, and validate the result. Not for a recheck run on files you edited (use recheck-lint).
 ---
 
 # Configure recheck in redocly.yaml
