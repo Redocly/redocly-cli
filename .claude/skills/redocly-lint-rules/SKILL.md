@@ -1,6 +1,6 @@
 ---
 name: redocly-lint-rules
-description: Implement a Redocly CLI lint rule in a user's redocly.yaml or custom plugin for an OpenAPI, AsyncAPI, or Arazzo description. Use when the user wants a convention enforced, asks for a configurable rule or a plugin rule, debugs a rule that never reports or gives false positives, or migrates rules from another linter such as Spectral.
+description: Implement a Redocly CLI lint rule in a user's redocly.yaml or custom plugin for an OpenAPI, AsyncAPI, Arazzo, Overlay, OpenRPC, or GraphQL description. Use when the user wants a convention enforced, asks for a configurable rule or a plugin rule, debugs a rule that never reports or gives false positives, or migrates rules from another linter such as Spectral.
 ---
 
 # Implement a Redocly CLI lint rule
@@ -218,6 +218,7 @@ Move a rule under a spec-scoped key only when the user asks, or when the check n
 For example, only OAS 3.0 has `nullable`.
 
 The keys are `oas2Rules`, `oas3_0Rules`, `oas3_1Rules`, `oas3_2Rules`, `async2Rules`, `async3Rules`, `arazzo1Rules`, `arazzo1_1Rules`, `overlay1Rules`, `openrpc1Rules`, and `graphqlRules`.
+Before you write an entry for GraphQL, read [GraphQL rules](#graphql-rules).
 A rule inside one key does not run for the other versions.
 So a check that the project needs on two versions needs an entry that both versions reach.
 Scope a plugin rule inside the plugin instead, in its `rules` map.
@@ -521,10 +522,7 @@ export default function myPlugin() {
 
 Rules are keyed by spec flavor: `oas2`, `oas3`, `async2`, `async3`, `arazzo1`, `overlay1`, `openrpc1`, and `graphql`.
 Register the same rule under several flavors when the check applies to all of them.
-
-A `graphql` rule works differently.
-Its visitor keys are GraphQL AST kinds, such as `ObjectTypeDefinition`, and `inspect-node-types` does not read `.graphql` files.
-Its context has only `report`, `source`, `config`, `ancestors`, and `getSchemaErrors`, so report with `ctx.report({ message, node })`.
+Before you write a `graphql` rule, read [GraphQL rules](#graphql-rules).
 
 ### Register and use
 
@@ -657,3 +655,22 @@ Use one of these instead:
 
 Prove the rule with a fixture whose members are `$ref`s.
 A fixture with everything inline does not test this.
+
+## GraphQL rules
+
+Rules for GraphQL use AST kinds, such as `ObjectTypeDefinition` and `FieldDefinition`, instead of Redocly node types.
+The `inspect-node-types` command does not read `.graphql` files.
+Take each kind from the [GraphQL examples](https://redocly.com/docs/cli/rules/configurable-rules#graphql-examples) or from the `Kind` list of [GraphQL.js](https://www.graphql-js.org/api-v16/language/#kind).
+A wrong kind matches nothing, and nothing reports the mistake.
+
+**Configurable rule.**
+Use an AST kind as the `type` of the `subject` and of each `where` entry.
+
+**Plugin rule.**
+Put the rule under the `graphql` key, and use AST kinds as the visitor keys.
+
+- Only the `enter` and `leave` hooks run.
+  The CLI silently ignores a `skip` hook and a nested visitor.
+- To scope a rule to a parent, look for the parent node in `ctx.ancestors`.
+- The context has only `report`, `source`, `config`, `ancestors`, and `getSchemaErrors`.
+- Report with `ctx.report({ message, node })`, because there is no `ctx.location`.

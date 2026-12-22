@@ -125,6 +125,7 @@ An existing file or folder wins over an alias with the same name.
 
 Useful flags:
 
+- `--fix` repairs the findings it can.
 - `--rule=<name>` runs only the named rule.
 - `--format=github-actions|json|sarif` sets the output format.
 - `--max-problems=<n>` limits the number of problems in the report.
@@ -316,7 +317,7 @@ Pair `--format=next-version` with `--fail-on=none` in scripts so a `major` chang
 - `--extends` on the command line sets the base ruleset for that run; useful for a quick `--extends=spec` conformance check.
 - `bundle` takes a URL: `redocly bundle https://example.com/openapi.yaml -o openapi.yaml` fetches a remote description and its `$ref`s into one local file, with no `curl`.
   It also fetches `externalValue` URLs and writes no output when one is unreachable; add `--force` to write it anyway.
-- `generate-client` needs no `typescript` package, and the generated client compiles with any TypeScript version, including 7.
+- The client that `generate-client` writes compiles with any TypeScript version, including 7.
 
 ## Resources
 
