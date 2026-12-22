@@ -7,6 +7,7 @@ import {
   formatProblems,
   getTotals,
   HandledError,
+  isPlainObject,
   logger,
   pluralize,
   type NormalizedProblem,
@@ -123,7 +124,13 @@ async function importGenerator(modulePath: string): Promise<CustomGenerator> {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Could not load generator "${modulePath}": ${message}`);
   }
-  const generator = module.default ?? module.generator;
+  const exported = module.default ?? module.generator;
+  // Node imports a CommonJS module as `default`, so what the `require` build of a package exports
+  // is one level deeper.
+  const generator = isPlainObject(exported)
+    ? (exported.default ?? exported.generator ?? exported)
+    : exported;
+
   if (generator === undefined || generator === null) {
     throw new Error(
       `Generator module "${modulePath}" must export a generator (a default export or a \`generator\` export built with \`defineGenerator\`).`

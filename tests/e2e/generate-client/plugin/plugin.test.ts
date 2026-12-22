@@ -182,6 +182,44 @@ describe('generate-client custom generator (plugin) API', () => {
     expect(existsSync(join(dir, 'client.routes.ts'))).toBe(true);
   });
 
+  it('loads a generator package that has both an import and a require build', () => {
+    const packageDir = join(dir, 'node_modules/dual-generator');
+    mkdirSync(packageDir, { recursive: true });
+    cpSync(plugin, join(packageDir, 'index.mjs'));
+    // The CommonJS build of `export default`, as a bundler writes it.
+    writeFileSync(
+      join(packageDir, 'index.cjs'),
+      readFileSync(plugin, 'utf-8').replace('export default', 'exports.default ='),
+      'utf-8'
+    );
+    writeFileSync(
+      join(packageDir, 'package.json'),
+      JSON.stringify({
+        name: 'dual-generator',
+        exports: { import: './index.mjs', require: './index.cjs' },
+      }),
+      'utf-8'
+    );
+    const result = runCommandResult(
+      'node',
+      [
+        cliEntry,
+        'generate-client',
+        cafe,
+        '--output',
+        'client.ts',
+        '--generator',
+        'typescript',
+        '--generator',
+        'dual-generator',
+      ],
+      { testPath: dir }
+    );
+
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    expect(existsSync(join(dir, 'client.routes.ts'))).toBe(true);
+  });
+
   it('says why a generator package that is installed cannot be loaded', () => {
     const packageDir = join(dir, 'node_modules/import-only-generator');
     mkdirSync(packageDir, { recursive: true });

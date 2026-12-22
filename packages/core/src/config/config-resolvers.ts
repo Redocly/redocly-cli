@@ -176,11 +176,15 @@ function isPluginResolveInfo(plugin: Plugin | PluginResolveInfo): plugin is Plug
  * of the project, then a package that is installed beside the CLI.
  * Throws the error of Node when it finds none.
  */
-export function resolveModulePath(
-  modulePath: string,
-  baseDir: string,
-  projectDir: string
-): { absolutePath: string; isModule: boolean } {
+export function resolveModulePath({
+  modulePath,
+  baseDir,
+  projectDir,
+}: {
+  modulePath: string;
+  baseDir: string;
+  projectDir: string;
+}): { absolutePath: string; isModule: boolean } {
   const maybeAbsolutePath = path.resolve(baseDir, modulePath);
   if (fs.existsSync(maybeAbsolutePath)) {
     return { absolutePath: maybeAbsolutePath, isModule: false };
@@ -207,7 +211,14 @@ export const preResolvePluginPath = (
     return plugin;
   }
   try {
-    return { ...resolveModulePath(plugin, path.dirname(base), rootConfigDir), rawPath: plugin };
+    return {
+      ...resolveModulePath({
+        modulePath: plugin,
+        baseDir: path.dirname(base),
+        projectDir: rootConfigDir,
+      }),
+      rawPath: plugin,
+    };
   } catch {
     throw new Error(`Plugin "${plugin}" not found.`);
   }

@@ -207,7 +207,7 @@ function resolveGenerator(entry: string, baseDir: string): string {
     );
   }
   try {
-    return resolveModulePath(entry, baseDir, baseDir).absolutePath;
+    return resolveModulePath({ modulePath: entry, baseDir, projectDir: baseDir }).absolutePath;
   } catch (error) {
     // The first line is the reason, and the next ones list the modules of the CLI.
     const [reason] = (error instanceof Error ? error.message : String(error)).split('\n');
