@@ -101,7 +101,7 @@ export {
   escapePointerFragment,
   Location,
 } from './ref-utils.js';
-export { detectSpec, getMajorSpecVersion } from './detect-spec.js';
+export { detectSpec, getMajorSpecVersion, getSourceDescriptionType } from './detect-spec.js';
 export { getTypes, type SpecVersion, type SpecMajorVersion } from './oas-types.js';
 export { isGraphqlRef } from './graphql/detect-graphql.js';
 export { isProtoRef } from './grpc/detect-grpc.js';

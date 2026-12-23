@@ -20,7 +20,7 @@ export function getOperationByPath(
   }
 
   const descriptionName = sourceDescriptions.find((sourceDescription) => {
-    if (['openapi', 'arazzo'].includes(sourceDescription.type)) {
+    if (sourceDescription.type === 'openapi' || sourceDescription.type === 'arazzo') {
       if (basePath.includes('$sourceDescriptions.')) {
         const [, sourceDescriptionName] = basePath.split('.');
         return sourceDescription.name === sourceDescriptionName;
