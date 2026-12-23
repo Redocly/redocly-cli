@@ -78,8 +78,16 @@ export async function prepareRequest(
   let path = '';
   let method;
 
+  const ctxWithInputs = {
+    ...ctx,
+    $inputs: {
+      ...ctx.$inputs,
+      ...ctx.$workflows[workflowName]?.inputs,
+    },
+  };
+
   const serverUrl: { url: string; parameters?: ParameterWithIn[] } | undefined = getServerUrl({
-    ctx,
+    ctx: ctxWithInputs,
     descriptionName: openapiOperation?.descriptionName,
     openapiOperation,
     xOperation,
