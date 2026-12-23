@@ -1,4 +1,4 @@
-import { createConfig, logger, type Oas3_1Schema } from '@redocly/openapi-core';
+import { BaseResolver, createConfig, logger, type Oas3_1Schema } from '@redocly/openapi-core';
 
 import {
   createTestContext,
@@ -802,6 +802,31 @@ describe('createTestContext', () => {
 
     expect(context.secretsSet).toBe(parentSecretsSet);
     expect(parentSecretsSet).toEqual(new Set(['parent-secret', 'child-secret']));
+  });
+
+  it('should name the source description whose type cannot be detected', async () => {
+    const testDescription: TestDescription = {
+      arazzo: '1.0.1',
+      info: { title: 'Cafe workflows', version: '1.0.0' },
+      sourceDescriptions: [{ name: 'cafe-overlay', url: 'overlay.yaml' }],
+      workflows: [],
+    };
+    const options: AppOptions = {
+      filePath: 'https://example.com/cafe.arazzo.yaml',
+      maxSteps: 2000,
+      maxFetchTimeout: 40_000,
+      config: await createConfig({}),
+      requestFileLoader: { getFileBody: vi.fn() },
+      externalRefResolver: new BaseResolver({
+        http: { headers: [], customFetch: async () => new Response('overlay: 1.0.0') },
+      }),
+      logger,
+      fetch,
+    };
+
+    await expect(createTestContext(testDescription, options, new ApiFetcher({}))).rejects.toThrow(
+      "Could not detect the type of the source description 'cafe-overlay' from 'overlay.yaml': It is not an OpenAPI, AsyncAPI, or Arazzo description."
+    );
   });
 });
 

@@ -69,7 +69,7 @@ const AsyncAPISourceDescription: NodeType = {
         'REQUIRED. A URL to a source description to be used by a workflow. If a relative reference is used, it MUST be in the form of a URI-reference as defined by [RFC3986] Section 4.2.',
     },
   },
-  required: ['name', 'type', 'url'],
+  required: ['name', 'url'],
   extensionsPrefix: 'x-',
   description:
     'Describes a source description (such as an AsyncAPI description) that will be referenced by one or more workflows described within an Arazzo Description.',

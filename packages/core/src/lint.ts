@@ -2,7 +2,7 @@ import { rootRedoclyConfigSchema } from '@redocly/config';
 
 import type { Config } from './config/index.js';
 import { initRules } from './config/rules.js';
-import { detectSpec, getMajorSpecVersion } from './detect-spec.js';
+import { detectSpec, getMajorSpecVersion, getSourceDescriptionType } from './detect-spec.js';
 import { isGraphqlRef } from './graphql/detect-graphql.js';
 import { getTypes } from './oas-types.js';
 import { BaseResolver, resolveDocument, makeDocumentFromString, type Document } from './resolve.js';
@@ -15,6 +15,7 @@ import { NoUnresolvedRefs } from './rules/common/no-unresolved-refs.js';
 import { Struct } from './rules/common/struct.js';
 import { normalizeTypes, type NodeType } from './types/index.js';
 import { createConfigTypes } from './types/redocly-yaml.js';
+import type { SourceDescription } from './typings/arazzo.js';
 import type { Async2Operation } from './typings/asyncapi2.js';
 import type { Async3Definition } from './typings/asyncapi3.js';
 import { isPlainObject } from './utils/is-plain-object.js';
@@ -127,14 +128,8 @@ export async function lintDocument(opts: {
   }
 
   if (regularRules.some(({ ruleId }) => ruleId === SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID)) {
-    const visitorData: SpecStepOperationIdResolvedData = {
-      operationIdsBySourceUrl: await collectSourceDescriptionOperationIds({
-        document,
-        config,
-        externalRefResolver,
-      }),
-    };
-    ctx.visitorsData[SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID] = visitorData;
+    ctx.visitorsData[SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID] =
+      await collectSourceDescriptionOperationIds({ document, config, externalRefResolver });
   }
 
   const normalizedVisitors = normalizeVisitors(regularRules, types);
@@ -154,9 +149,10 @@ async function collectSourceDescriptionOperationIds(opts: {
   document: Document;
   config: Config;
   externalRefResolver: BaseResolver;
-}): Promise<Map<string, Set<string>>> {
+}): Promise<SpecStepOperationIdResolvedData> {
   const { document, config, externalRefResolver } = opts;
   const operationIdsBySourceUrl = new Map<string, Set<string>>();
+  const detectedTypesBySourceUrl = new Map<string, SourceDescription['type']>();
   const sourceDescriptions =
     isPlainObject(document.parsed) && Array.isArray(document.parsed.sourceDescriptions)
       ? document.parsed.sourceDescriptions
@@ -166,7 +162,8 @@ async function collectSourceDescriptionOperationIds(opts: {
     sourceDescriptions.map(async (sourceDescription: unknown) => {
       if (!isPlainObject(sourceDescription)) return;
       const { type, url } = sourceDescription;
-      if ((type !== 'openapi' && type !== 'asyncapi') || typeof url !== 'string') return;
+      const definesOperations = type === 'openapi' || type === 'asyncapi';
+      if ((type !== undefined && !definesOperations) || typeof url !== 'string') return;
 
       try {
         const sourceDocument = (await externalRefResolver.resolveDocument(
@@ -175,6 +172,11 @@ async function collectSourceDescriptionOperationIds(opts: {
           true
         )) as Document;
         const specVersion = detectSpec(sourceDocument.parsed);
+        if (!definesOperations) {
+          const detectedType = getSourceDescriptionType(specVersion);
+          detectedTypesBySourceUrl.set(url, detectedType);
+          if (detectedType !== 'openapi' && detectedType !== 'asyncapi') return;
+        }
         const types = normalizeTypes(
           config.extendTypes(getTypes(specVersion), specVersion),
           config
@@ -229,7 +231,7 @@ async function collectSourceDescriptionOperationIds(opts: {
     })
   );
 
-  return operationIdsBySourceUrl;
+  return { operationIdsBySourceUrl, detectedTypesBySourceUrl };
 }
 
 export async function lintConfig(opts: {

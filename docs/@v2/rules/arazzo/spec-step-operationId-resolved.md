@@ -14,6 +14,7 @@ A typo in the `operationId`, or an operation renamed in the API description, oth
 
 When a description has more than one source description with a type other than `arazzo`, the specification requires the `$sourceDescriptions.<name>.<operationId>` form.
 A step then never depends on which source description happens to define the operation.
+For a source description without a `type`, the rule reads the type from the file of the source description.
 
 The `spec-step-operationId-resolved` rule loads each source description with the `openapi` or `asyncapi` type and reads its operation IDs:
 

@@ -1,5 +1,7 @@
 import {
   BaseResolver,
+  detectSpec,
+  getSourceDescriptionType,
   isPlainObject,
   isRef,
   type Oas3Schema,
@@ -12,6 +14,7 @@ import {
   type AppOptions,
   type TestContext,
   type InputSchema,
+  type SourceDescription,
 } from '../../../types.js';
 import { type ApiFetcher } from '../../../utils/api-fetcher.js';
 import { getNestedValue } from '../../../utils/get-nested-value.js';
@@ -43,6 +46,13 @@ export async function createTestContext(
   if (sourceDescriptions) {
     await Promise.all(
       sourceDescriptions.map(async (sourceDescription) => {
+        if (!sourceDescription.type) {
+          // set on the copy of the arazzo file, because the rest of the run reads the type too
+          Object.assign(sourceDescription, {
+            type: await detectSourceDescriptionType(sourceDescription, options),
+          });
+        }
+
         if (sourceDescription.type === 'openapi') {
           const parsedDocument = await bundleOpenApi({
             descriptionPath: sourceDescription.url,
@@ -124,6 +134,25 @@ export async function createTestContext(
   }
 
   return ctx;
+}
+
+async function detectSourceDescriptionType({ name, url }: SourceDescription, options: AppOptions) {
+  const resolver = options.externalRefResolver ?? new BaseResolver(options.config.resolve);
+
+  try {
+    const document = await resolver.resolveDocument(options.filePath, url, true);
+    if (document instanceof Error) throw document;
+
+    const type = getSourceDescriptionType(detectSpec(document.parsed));
+    if (!type) throw new Error('It is not an OpenAPI, AsyncAPI, or Arazzo description');
+
+    return type;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Could not detect the type of the source description '${name}' from '${url}': ${reason}.`
+    );
+  }
 }
 
 export function collectSecretValues(

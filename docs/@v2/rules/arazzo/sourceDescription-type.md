@@ -1,6 +1,6 @@
 # sourceDescription-type
 
-The `type` property of the Source Description object must be a supported type.
+The `type` property of the Source Description object, when present, must be a supported type.
 
 | Arazzo | Compatibility |
 | ------ | ------------- |
@@ -10,7 +10,10 @@ The `type` property of the Source Description object must be a supported type.
 
 Arazzo 1.0.x supports either an OpenAPI file or another Arazzo file as the source description.
 Arazzo 1.1.0 additionally supports AsyncAPI files as source descriptions.
-This rule makes sure that the type is clearly identified and is one of the supported types.
+This rule makes sure that the type is one of the supported types.
+
+The specification requires only the `name` and the `url` of a source description, so the rule does not report a source description without a `type`.
+The `respect` command reads a missing type from the file of the source description.
 
 ## Configuration
 
@@ -44,6 +47,15 @@ sourceDescriptions:
   - name: tickets-from-museum-api
     type: arazzo
     url: museum-tickets.arazzo.yaml
+```
+
+Example of an **incorrect** `sourceDescriptions` list:
+
+```yaml Incorrect example
+sourceDescriptions:
+  - name: museum-api
+    type: swagger
+    url: ../openapi.yaml
 ```
 
 ## Related rules
