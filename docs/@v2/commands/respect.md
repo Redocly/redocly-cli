@@ -205,6 +205,9 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 - --max-steps
 - number
 - Maximum number of steps to run (default: 2000).
+  A step that calls a workflow counts too, and so does every step of that workflow.
+  The limit also ends a run in which workflows call each other without end.
+
   For example, the following command sets the maximum number of steps to 50:
 
   `npx @redocly/cli@latest respect test-file.yaml --max-steps=50`

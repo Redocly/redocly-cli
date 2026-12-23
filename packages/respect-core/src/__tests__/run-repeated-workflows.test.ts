@@ -127,7 +127,7 @@ describe('run a workflow that starts itself again', () => {
   });
 
   it('ends at the maximum number of steps when a failure action starts the workflow again', async () => {
-    expect(await runMenuWorkflow({ workflow: 'wait-for-menu', maxSteps: 2 })).toEqual({
+    expect(await runMenuWorkflow({ workflow: 'wait-for-menu', maxSteps: 4 })).toEqual({
       hasProblems: true,
       requestedUrls: ['https://api.cafe.redocly.com/menu', 'https://api.cafe.redocly.com/menu'],
     });

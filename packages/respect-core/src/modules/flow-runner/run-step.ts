@@ -10,7 +10,6 @@ import type {
   OnFailureObject,
   ResolvedParameter,
   ExecutedStepsCount,
-  WorkflowCall,
 } from '../../types.js';
 import { delay } from '../../utils/delay.js';
 import { CHECKS } from '../checks/index.js';
@@ -30,7 +29,6 @@ import { calculateTotals } from '../logger-output/index.js';
 import { evaluateRuntimeExpressionPayload } from '../runtime-expressions/index.js';
 import { callAPIAndAnalyzeResults } from './call-api-and-analyze-results.js';
 import { createRuntimeExpressionCtx } from './context/index.js';
-import { findEndlessCall } from './find-endless-call.js';
 import { prepareRequest, type RequestData } from './prepare-request.js';
 import { resolveActionInputs } from './resolve-action-inputs.js';
 import { runWorkflow, resolveWorkflowContext } from './runner.js';
@@ -47,7 +45,6 @@ export async function runStep({
   retriesLeft,
   retriesLeftByAction = {},
   retryingStepIds = [],
-  callStack = [],
   executedStepsCount,
 }: {
   step: Step;
@@ -60,8 +57,6 @@ export async function runStep({
   retriesLeftByAction?: Record<number, number>;
   // the steps, as `workflowId/stepId`, whose retry action runs the workflow or step this run is part of
   retryingStepIds?: string[];
-  // the workflow runs that led to this step, from the outermost one
-  callStack?: WorkflowCall[];
   executedStepsCount: ExecutedStepsCount;
 }): Promise<{ shouldEnd: boolean } | void> {
   const { executionDeadline } = ctx.options;
@@ -89,11 +84,35 @@ export async function runStep({
     (parameter) => resolveReusableComponentItem(parameter, ctx) as ResolvedParameter
   );
 
+  // a step that calls a workflow counts too, because workflows can call each other without end
+  executedStepsCount.value++;
+  if (executedStepsCount.value > ctx.options.maxSteps) {
+    step.checks.push({
+      name: CHECKS.MAX_STEPS_REACHED_ERROR,
+      message: `Max steps (${ctx.options.maxSteps}) reached`,
+      passed: false,
+      severity: ctx.severity['MAX_STEPS_REACHED_ERROR'],
+    });
+    ctx.executedSteps.push(step);
+    return { shouldEnd: true };
+  }
+
   if (targetWorkflowRef) {
     const targetWorkflow = resolveWorkflowReference({ ref: targetWorkflowRef, ctx });
 
     if (!targetWorkflow) {
-      return failWorkflowCall(`Workflow ${red(targetWorkflowRef)} not found.`);
+      const failedCall: Check = {
+        name: CHECKS.UNEXPECTED_ERROR,
+        message: `Workflow ${red(targetWorkflowRef)} not found.`,
+        passed: false,
+        severity: ctx.severity['UNEXPECTED_ERROR'],
+      };
+      step.checks.push(failedCall);
+      // register the step so the failed check is displayed and counted in the totals
+      ctx.executedSteps.push(step);
+      printUnknownStep(step, ctx.options.logger);
+      // a broken workflow reference ends the workflow, same as any other failed step
+      return { shouldEnd: true };
     }
 
     const workflowCtx = await resolveWorkflowContext(
@@ -102,16 +121,6 @@ export async function runStep({
       ctx,
       ctx.options.config
     );
-
-    const endlessCall = findEndlessCall({
-      callStack,
-      ctx: workflowCtx,
-      workflowId: targetWorkflow.workflowId,
-      executedStepsCount,
-    });
-    if (endlessCall) {
-      return failWorkflowCall(getEndlessCallMessage(endlessCall));
-    }
 
     // When the step in context specifies a workflowId, then all parameters without `in` maps to workflow inputs.
     const ctxWithInputs = {
@@ -141,7 +150,6 @@ export async function runStep({
       parentStepId: stepId,
       invocationContext: `Child workflow of step ${stepId}`,
       executedStepsCount,
-      callStack,
     });
 
     ctx.executedSteps.push(stepWorkflowResult);
@@ -256,18 +264,6 @@ export async function runStep({
   }
   ctx.executedSteps.push(step);
 
-  // the count stops at the limit, because a step over it sends no request
-  if (executedStepsCount.value >= ctx.options.maxSteps) {
-    step.checks.push({
-      name: CHECKS.MAX_STEPS_REACHED_ERROR,
-      message: `Max steps (${ctx.options.maxSteps}) reached`,
-      passed: false,
-      severity: ctx.severity['MAX_STEPS_REACHED_ERROR'],
-    });
-    return { shouldEnd: true };
-  }
-  executedStepsCount.value++;
-
   if (resolvedParameters && resolvedParameters.length) {
     // When the step in context does not specify a workflowId the `in` field MUST be specified.
     const parameterWithoutIn = resolvedParameters.find((parameter: Parameter) => {
@@ -348,20 +344,6 @@ export async function runStep({
     if (result?.shouldEnd) {
       return { shouldEnd: true };
     }
-  }
-
-  // registers the step, so the failed check is displayed and counted in the totals, and ends the
-  // workflow, same as any other failed step
-  function failWorkflowCall(message: string): { shouldEnd: true } {
-    step.checks.push({
-      name: CHECKS.UNEXPECTED_ERROR,
-      message,
-      passed: false,
-      severity: ctx.severity['UNEXPECTED_ERROR'],
-    });
-    ctx.executedSteps.push(step);
-    printUnknownStep(step, ctx.options.logger);
-    return { shouldEnd: true };
   }
 
   // Internal function to run actions
@@ -507,7 +489,6 @@ export async function runStep({
               executedStepsCount,
               retriesLeft: actionRetriesLeft - 1,
               retryingStepIds: [...retryingStepIds, retryingStepId],
-              callStack,
             });
             ctx.executedSteps.push(stepWorkflowResult);
           } else if (targetStep) {
@@ -523,7 +504,6 @@ export async function runStep({
               workflowId,
               executedStepsCount,
               retryingStepIds: [...retryingStepIds, retryingStepId],
-              callStack,
             });
           }
 
@@ -539,7 +519,6 @@ export async function runStep({
               retriesLeft,
               retriesLeftByAction: { ...retriesLeftByAction, [actionIndex]: actionRetriesLeft - 1 },
               retryingStepIds,
-              callStack,
               executedStepsCount,
             }),
             retriesLeft: actionRetriesLeft,
@@ -549,17 +528,6 @@ export async function runStep({
             return failStepWithActionError(
               'Either workflowId or stepId must be provided in goto action'
             );
-          }
-
-          const endlessCall = findEndlessCall({
-            callStack,
-            ctx: targetCtx,
-            workflowId: targetWorkflow?.workflowId ?? workflowId,
-            fromStepId: targetStep,
-            executedStepsCount,
-          });
-          if (endlessCall) {
-            return failStepWithActionError(getEndlessCallMessage(endlessCall));
           }
 
           if (targetWorkflow || targetStep) {
@@ -586,7 +554,6 @@ export async function runStep({
             skipLineSeparator: true,
             invocationContext: `Goto from step ${stepId}`,
             executedStepsCount,
-            callStack,
           });
           ctx.executedSteps.push(stepWorkflowResult);
           return { shouldEnd: true };
@@ -600,10 +567,6 @@ export async function runStep({
       return { shouldEnd: true };
     }
   }
-}
-
-function getEndlessCallMessage(workflowIds: string[]): string {
-  return `Endless workflow call: ${red(workflowIds.join(' → '))}. The call repeats without a request step in between, so the run would never end.`;
 }
 
 function endStepAtExecutionTimeout(

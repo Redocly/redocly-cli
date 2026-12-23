@@ -163,7 +163,6 @@ export async function runWorkflow({
   executedStepsCount,
   retriesLeft,
   retryingStepIds,
-  callStack = [],
 }: RunWorkflowInput): Promise<WorkflowExecutionResult> {
   const { logger } = ctx.options;
   const workflowStartTime = performance.now();
@@ -240,12 +239,6 @@ export async function runWorkflow({
       delete runCtx.$steps[stepToReset.stepId];
     }
   }
-  const currentCall = {
-    filePath: ctx.options.filePath,
-    workflowId,
-    fromStepId,
-    executedSteps: executedStepsCount.value,
-  };
   for (const step of workflowSteps) {
     try {
       const stepResult = await runStep({
@@ -255,7 +248,6 @@ export async function runWorkflow({
         executedStepsCount,
         retriesLeft,
         retryingStepIds,
-        callStack: [...callStack, currentCall],
       });
 
       // When `end` action is used, we should not continue with the next steps

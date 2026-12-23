@@ -221,15 +221,6 @@ export type RuntimeExpressionContext = {
   $statusCode?: number;
 };
 
-// A run of a workflow, or of its steps from one of them, that led to the current step.
-export type WorkflowCall = {
-  filePath: string;
-  workflowId: string;
-  fromStepId?: string;
-  // the number of request steps the whole run had executed when this call started
-  executedSteps: number;
-};
-
 export type RunWorkflowInput = {
   workflowInput: Workflow | string | undefined;
   ctx: TestContext;
@@ -242,8 +233,6 @@ export type RunWorkflowInput = {
   executedStepsCount: ExecutedStepsCount;
   retriesLeft?: number;
   retryingStepIds?: string[];
-  // the calls that led to this run, from the outermost one
-  callStack?: WorkflowCall[];
 };
 
 export type ArrazoItemExecutionResult = StepExecutionResult | WorkflowExecutionResult;
