@@ -1,4 +1,5 @@
 import {
+  escapePointerFragment,
   type Oas3SecurityScheme,
   type Oas3SecurityRequirement,
   type Oas3PathItem,
@@ -126,8 +127,5 @@ function generateOperationPath(
   path: string,
   method: OperationMethod
 ) {
-  return `{$sourceDescriptions.${sourceDescriptionName}.url}#/paths/~1${path.replace(
-    /^\//,
-    ''
-  )}/${method}`;
+  return `{$sourceDescriptions.${sourceDescriptionName}.url}#/paths/${escapePointerFragment(path)}/${method}`;
 }
