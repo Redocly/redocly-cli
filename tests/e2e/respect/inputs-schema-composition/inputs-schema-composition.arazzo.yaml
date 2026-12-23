@@ -1,0 +1,48 @@
+arazzo: 1.0.1
+info:
+  title: Test that inputs declared inside allOf and then reach the steps and stay masked
+  description: Testing functionality based on the Redocly Cafe API example
+  version: 1.0.0
+
+sourceDescriptions:
+  - name: cafe-api
+    type: openapi
+    url: https://cafe.redocly.com/_bundle/openapi/cafe.yaml
+
+workflows:
+  - workflowId: search-menu
+    inputs:
+      allOf:
+        - type: object
+          properties:
+            search:
+              type: string
+        - type: object
+          properties:
+            apiKey:
+              type: string
+              format: password
+      if:
+        properties:
+          search:
+            const: mermaid-treasure-latte
+      then:
+        properties:
+          pin:
+            type: string
+            format: password
+    steps:
+      - stepId: search-menu-items
+        operationId: cafe-api.listMenuItems
+        parameters:
+          - in: query
+            name: search
+            value: $inputs.search
+          - in: header
+            name: api-key
+            value: $inputs.apiKey
+          - in: header
+            name: pin
+            value: $inputs.pin
+        successCriteria:
+          - condition: $statusCode == 200

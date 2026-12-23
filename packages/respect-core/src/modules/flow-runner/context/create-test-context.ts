@@ -20,7 +20,7 @@ import { resolveSeverityConfiguration } from '../../checks/index.js';
 import { bundleOpenApi } from '../../description-parser/index.js';
 import { createFaker } from '../../faker.js';
 import { bundleArazzo } from '../get-test-description-from-file.js';
-import { formatCliInputs } from '../inputs/index.js';
+import { formatCliInputs, getInPlaceSubschemas } from '../inputs/index.js';
 import { getPublicWorkflows } from './set-public-workflows.js';
 
 const faker = createFaker();
@@ -163,11 +163,7 @@ export function collectSecretValues(
   }
 
   // Composition keeps the path, so only the schemas already visited there end a cycle through it.
-  for (const keyword of ['allOf', 'anyOf', 'oneOf'] as const) {
-    const subschemas = schema[keyword];
-    if (!Array.isArray(subschemas)) continue;
-    for (const subschema of subschemas) {
-      collectSecretValues(ctx, subschema, inputs, path, visitedSchemas);
-    }
+  for (const subschema of getInPlaceSubschemas(schema)) {
+    collectSecretValues(ctx, subschema, inputs, path, visitedSchemas);
   }
 }
