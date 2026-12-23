@@ -437,6 +437,33 @@ export function getTagName(tag: Oas2Tag | Oas3Tag | Oas3_2Tag, ignoreCase: boole
 // The name in `$sourceDescriptions.<name>.<reference>` and in `{$sourceDescriptions.<name>.url}#/paths/...`
 export const SOURCE_DESCRIPTION_REFERENCE = /\$sourceDescriptions\.([^.}#]+)/;
 
+// `lintDocument` loads the source descriptions and stores what it reads from them by `url`
+export type SourceDescriptionsData = {
+  // of the source descriptions without a `type`
+  detectedTypesBySourceUrl?: Map<string, SourceDescription['type']>;
+  // only for the `spec-step-operationId-resolved` rule
+  operationIdsBySourceUrl?: Map<string, Set<string>>;
+};
+
+// The specification does not require the `type`, so a missing one is filled in from the file of the
+// source description. It stays `undefined` when the file cannot be read or is not a known description.
+export function withDetectedTypes(
+  sourceDescriptions: SourceDescription[],
+  { getVisitorData }: UserContext
+): SourceDescription[] {
+  // The value can have a wrong type: the rules also run on a description that `struct` rejects.
+  if (!Array.isArray(sourceDescriptions)) return [];
+
+  // the visitor data is an untyped store, so its shape is asserted here
+  const { detectedTypesBySourceUrl } = getVisitorData() as SourceDescriptionsData;
+
+  return sourceDescriptions.map((sourceDescription) =>
+    isPlainObject(sourceDescription) && sourceDescription.type === undefined
+      ? { ...sourceDescription, type: detectedTypesBySourceUrl?.get(sourceDescription.url) }
+      : sourceDescription
+  );
+}
+
 // The `workflowId` of an Arazzo step or action references a workflow of the document,
 // or a workflow of another Arazzo document: $sourceDescriptions.<name>.<workflowId>
 export function validateWorkflowIdDefined({
@@ -464,7 +491,7 @@ export function validateWorkflowIdDefined({
   if (workflowId.startsWith('$sourceDescriptions.')) {
     const [, sourceName, sourceWorkflowId] = workflowId.split('.');
     // The `spec-sourceDescriptions-defined` rule reports a source description that is not defined,
-    // and one without a `type` can still be an Arazzo description.
+    // and one of an unknown type can still be an Arazzo description.
     const sourceType = sourceDescriptions.find(
       (sourceDescription) => sourceDescription?.name === sourceName
     )?.type;
@@ -509,7 +536,7 @@ export function resolveArazzoParameters(
 }
 
 // The `type` of the source description that a step calls, and `arazzo` for a step that runs a workflow.
-// `undefined` when the source description of the step is not known or has no `type`.
+// `undefined` when the source description of the step or its type is not known.
 export function getArazzoStepSourceType(
   step: Step,
   sourceDescriptions: SourceDescription[]

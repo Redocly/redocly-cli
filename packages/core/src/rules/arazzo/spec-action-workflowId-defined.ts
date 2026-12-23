@@ -6,7 +6,7 @@ import type {
 } from '../../typings/arazzo.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
-import { validateWorkflowIdDefined } from '../utils.js';
+import { validateWorkflowIdDefined, withDetectedTypes } from '../utils.js';
 
 export const SpecActionWorkflowIdDefined: Arazzo1Rule = () => {
   let definedSourceDescriptions: SourceDescription[] = [];
@@ -26,8 +26,8 @@ export const SpecActionWorkflowIdDefined: Arazzo1Rule = () => {
   }
 
   return {
-    SourceDescriptions(sourceDescriptions) {
-      definedSourceDescriptions = sourceDescriptions;
+    SourceDescriptions(sourceDescriptions, ctx) {
+      definedSourceDescriptions = withDetectedTypes(sourceDescriptions, ctx);
     },
     Workflows(workflows) {
       definedWorkflows = workflows;

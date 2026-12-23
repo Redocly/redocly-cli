@@ -6,13 +6,11 @@ import { detectSpec, getMajorSpecVersion, getSourceDescriptionType } from './det
 import { isGraphqlRef } from './graphql/detect-graphql.js';
 import { getTypes } from './oas-types.js';
 import { BaseResolver, resolveDocument, makeDocumentFromString, type Document } from './resolve.js';
-import {
-  SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID,
-  type SpecStepOperationIdResolvedData,
-} from './rules/arazzo/spec-step-operationId-resolved.js';
+import { SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID } from './rules/arazzo/spec-step-operationId-resolved.js';
 import { DeprecatedConfigProperties } from './rules/common/deprecated-config-properties.js';
 import { NoUnresolvedRefs } from './rules/common/no-unresolved-refs.js';
 import { Struct } from './rules/common/struct.js';
+import type { SourceDescriptionsData } from './rules/utils.js';
 import { normalizeTypes, type NodeType } from './types/index.js';
 import { createConfigTypes } from './types/redocly-yaml.js';
 import type { SourceDescription } from './typings/arazzo.js';
@@ -40,6 +38,18 @@ const redoclyConfigSchemaWithoutTheme = {
   ...rootRedoclyConfigSchema,
   properties: propertiesWithoutTheme,
 };
+
+// These rules depend on the type of the source descriptions, and `lintDocument` detects a missing one.
+const SOURCE_DESCRIPTION_TYPE_RULE_IDS = [
+  SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID,
+  'no-message-expression-without-asyncapi',
+  'spec-action-workflowId-defined',
+  'spec-sourceDescriptions-defined',
+  'spec-step-action-asyncapi',
+  'spec-step-channelPath-asyncapi',
+  'spec-step-correlationId-receive',
+  'spec-step-workflowId-defined',
+];
 
 export async function lint(opts: {
   ref: string;
@@ -127,9 +137,21 @@ export async function lintDocument(opts: {
     });
   }
 
-  if (regularRules.some(({ ruleId }) => ruleId === SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID)) {
-    ctx.visitorsData[SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID] =
-      await collectSourceDescriptionOperationIds({ document, config, externalRefResolver });
+  const sourceDescriptionTypeRuleIds = regularRules
+    .map(({ ruleId }) => ruleId)
+    .filter((ruleId) => SOURCE_DESCRIPTION_TYPE_RULE_IDS.includes(ruleId));
+  if (sourceDescriptionTypeRuleIds.length > 0) {
+    const sourceDescriptionsData = await loadSourceDescriptions({
+      document,
+      config,
+      externalRefResolver,
+      collectOperationIds: sourceDescriptionTypeRuleIds.includes(
+        SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID
+      ),
+    });
+    for (const ruleId of sourceDescriptionTypeRuleIds) {
+      ctx.visitorsData[ruleId] = sourceDescriptionsData;
+    }
   }
 
   const normalizedVisitors = normalizeVisitors(regularRules, types);
@@ -144,13 +166,15 @@ export async function lintDocument(opts: {
   return ctx.problems.map((problem) => config.addProblemToIgnore(problem));
 }
 
-// Loads the OpenAPI and AsyncAPI source descriptions of an Arazzo description and collects their operation ids.
-async function collectSourceDescriptionOperationIds(opts: {
+// Loads the source descriptions of an Arazzo description that have no `type`, and detects their types.
+// With `collectOperationIds`, it also loads the OpenAPI and AsyncAPI ones and collects their operation ids.
+async function loadSourceDescriptions(opts: {
   document: Document;
   config: Config;
   externalRefResolver: BaseResolver;
-}): Promise<SpecStepOperationIdResolvedData> {
-  const { document, config, externalRefResolver } = opts;
+  collectOperationIds: boolean;
+}): Promise<SourceDescriptionsData> {
+  const { document, config, externalRefResolver, collectOperationIds } = opts;
   const operationIdsBySourceUrl = new Map<string, Set<string>>();
   const detectedTypesBySourceUrl = new Map<string, SourceDescription['type']>();
   const sourceDescriptions =
@@ -162,8 +186,9 @@ async function collectSourceDescriptionOperationIds(opts: {
     sourceDescriptions.map(async (sourceDescription: unknown) => {
       if (!isPlainObject(sourceDescription)) return;
       const { type, url } = sourceDescription;
-      const definesOperations = type === 'openapi' || type === 'asyncapi';
-      if ((type !== undefined && !definesOperations) || typeof url !== 'string') return;
+      const hasOperationIdsToCollect =
+        collectOperationIds && (type === 'openapi' || type === 'asyncapi');
+      if ((type !== undefined && !hasOperationIdsToCollect) || typeof url !== 'string') return;
 
       try {
         const sourceDocument = (await externalRefResolver.resolveDocument(
@@ -172,9 +197,10 @@ async function collectSourceDescriptionOperationIds(opts: {
           true
         )) as Document;
         const specVersion = detectSpec(sourceDocument.parsed);
-        if (!definesOperations) {
+        if (type === undefined) {
           const detectedType = getSourceDescriptionType(specVersion);
           detectedTypesBySourceUrl.set(url, detectedType);
+          if (!collectOperationIds) return;
           if (detectedType !== 'openapi' && detectedType !== 'asyncapi') {
             // the document can be read, but it defines no operations
             operationIdsBySourceUrl.set(url, new Set());
@@ -230,7 +256,7 @@ async function collectSourceDescriptionOperationIds(opts: {
         });
         operationIdsBySourceUrl.set(url, operationIds);
       } catch {
-        // the rule does not check the steps of a source description that cannot be loaded
+        // the rules do not check the references to a source description that cannot be loaded
       }
     })
   );

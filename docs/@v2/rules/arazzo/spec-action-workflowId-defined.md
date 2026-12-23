@@ -21,9 +21,11 @@ The `spec-action-workflowId-defined` rule checks both forms of the field:
 The rule checks the actions in the `onSuccess` and `onFailure` fields of a step, and in the `successActions` and `failureActions` fields of a workflow.
 It checks an action from `components` once, where the action is defined.
 The rule does not check the `workflowId` of an action with the `end` type, because the field is not relevant there.
-The rule does not open the other Arazzo document, so it does not check that the workflow exists there.
+
+The rule does not check that the workflow exists in the other Arazzo document.
 The [spec-sourceDescriptions-defined](./spec-sourceDescriptions-defined.md) rule reports a source description name that is not defined.
-The rule accepts a reference to a source description without a `type`, because it can still be an Arazzo description.
+For a source description without a `type`, the rule reads the type from the file of the source description.
+The rule accepts the reference when it cannot read the type, because the file can still be an Arazzo description.
 
 ## Configuration
 

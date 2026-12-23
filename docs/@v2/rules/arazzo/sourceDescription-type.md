@@ -13,7 +13,7 @@ Arazzo 1.1.0 additionally supports AsyncAPI files as source descriptions.
 This rule makes sure that the type is one of the supported types.
 
 The specification requires only the `name` and the `url` of a source description, so the rule accepts a source description without a `type`.
-For such a source description, the `respect` command and the [spec-step-operationId-resolved](./spec-step-operationId-resolved.md) rule read the type from its file.
+For such a source description, the `respect` command and the rules that depend on the type read it from the file of the source description.
 
 ## Configuration
 
