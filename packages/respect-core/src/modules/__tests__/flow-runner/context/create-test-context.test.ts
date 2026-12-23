@@ -981,17 +981,43 @@ describe('storeSecretValues', () => {
     }
   );
 
-  it('should store secret fields under additionalProperties', () => {
+  it('should store secret fields under patternProperties and additionalProperties', () => {
     const ctx = {
       secretsSet: new Set<string>(),
     } as unknown as TestContext;
     const schema: Oas3_1Schema = {
       type: 'object',
       properties: { table: { type: 'string' } },
+      patternProperties: {
+        '^card': { type: 'string', format: 'password' },
+        '^order': { type: 'string' },
+        // not a valid pattern in JavaScript
+        '(?i)^voucher': { type: 'string' },
+      },
       additionalProperties: { type: 'string', format: 'password' },
     };
 
-    collectSecretValues(ctx, schema, { table: 'table-7', cardNumber: '4242' });
+    collectSecretValues(ctx, schema, {
+      table: 'table-7',
+      cardNumber: '4242',
+      orderId: 'order-1',
+      voucher: 'V1',
+    });
+
+    expect(ctx.secretsSet).toEqual(new Set(['4242', 'V1']));
+  });
+
+  it('should store secret items under prefixItems', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+    const schema: Oas3_1Schema = {
+      type: 'array',
+      prefixItems: [{ type: 'string' }, { type: 'string', format: 'password' }],
+      items: { type: 'string' },
+    };
+
+    collectSecretValues(ctx, schema, ['table-7', '4242', 'latte']);
 
     expect(ctx.secretsSet).toEqual(new Set(['4242']));
   });

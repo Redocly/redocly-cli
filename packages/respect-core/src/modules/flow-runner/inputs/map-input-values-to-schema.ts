@@ -53,9 +53,7 @@ function removeUndeclaredValues(value: unknown, schemas: unknown[]): unknown {
     return value.map((item, index) =>
       removeUndeclaredValues(
         item,
-        appliedSchemas.map(({ prefixItems, items }) =>
-          Array.isArray(prefixItems) && index < prefixItems.length ? prefixItems[index] : items
-        )
+        appliedSchemas.map((schema) => getItemSchema(schema, index))
       )
     );
   }
@@ -64,7 +62,10 @@ function removeUndeclaredValues(value: unknown, schemas: unknown[]): unknown {
     return value;
   }
 
-  const declaresProperties = appliedSchemas.some(hasDeclaredProperties);
+  const declaresProperties = appliedSchemas.some(
+    ({ properties, additionalProperties }) =>
+      properties !== undefined || additionalProperties !== undefined
+  );
   const declaredValues: [string, unknown][] = [];
   for (const [name, propertyValue] of Object.entries(value)) {
     const propertySchemas = appliedSchemas.flatMap((schema) => getPropertySchemas(schema, name));
@@ -77,7 +78,7 @@ function removeUndeclaredValues(value: unknown, schemas: unknown[]): unknown {
 
 /**
  * Returns the environment variables that the `env` property of the inputs schema names,
- * or `undefined` when the schema has no such property.
+ * or `undefined` when it names none, because then `env` is an ordinary input.
  */
 export function getDeclaredEnv(
   env: Record<string, string>,
@@ -89,14 +90,11 @@ export function getDeclaredEnv(
       isPlainObject(properties) ? properties.env : undefined
     )
   );
-  if (envSchemas.length === 0) {
+  // The environment holds every variable of the process, also the secret ones, so only the variables
+  // that the schemas name are passed.
+  if (!envSchemas.some(({ properties, patternProperties }) => properties || patternProperties)) {
     return undefined;
   }
-  if (!envSchemas.some(hasDeclaredProperties)) {
-    return env;
-  }
-  // The environment holds every variable of the process, also the secret ones, so `additionalProperties`
-  // does not add the variables that the schemas do not name.
   return Object.fromEntries(
     Object.entries(env).filter(([name]) =>
       envSchemas.some((envSchema) => getNamedPropertySchemas(envSchema, name).length > 0)
@@ -104,14 +102,14 @@ export function getDeclaredEnv(
   );
 }
 
-function hasDeclaredProperties({
-  properties,
-  additionalProperties,
-}: Record<string, unknown>): boolean {
-  return properties !== undefined || additionalProperties !== undefined;
+export function getItemSchema(
+  { prefixItems, items }: Record<string, unknown>,
+  index: number
+): unknown {
+  return Array.isArray(prefixItems) && index < prefixItems.length ? prefixItems[index] : items;
 }
 
-function getPropertySchemas(schema: Record<string, unknown>, name: string): unknown[] {
+export function getPropertySchemas(schema: Record<string, unknown>, name: string): unknown[] {
   const namedSchemas = getNamedPropertySchemas(schema, name);
   const { additionalProperties } = schema;
   // `additionalProperties` applies only to the names that its own schema does not declare
@@ -126,8 +124,17 @@ function getNamedPropertySchemas(
     isPlainObject(properties) && Object.hasOwn(properties, name) ? [properties[name]] : [];
   const patternSchemas = isPlainObject(patternProperties)
     ? Object.entries(patternProperties)
-        .filter(([pattern]) => new RegExp(pattern, 'u').test(name))
+        .filter(([pattern]) => matchesPattern(pattern, name))
         .map(([, schema]) => schema)
     : [];
   return [...ownSchemas, ...patternSchemas];
+}
+
+// An invalid pattern matches nothing here, because the schema check reports it.
+function matchesPattern(pattern: string, name: string): boolean {
+  try {
+    return new RegExp(pattern, 'u').test(name);
+  } catch {
+    return false;
+  }
 }

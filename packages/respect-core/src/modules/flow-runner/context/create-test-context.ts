@@ -1,18 +1,6 @@
-import {
-  BaseResolver,
-  isPlainObject,
-  isRef,
-  type Oas3Schema,
-  type Oas3_1Schema,
-  type Referenced,
-} from '@redocly/openapi-core';
+import { BaseResolver, isPlainObject, isRef } from '@redocly/openapi-core';
 
-import {
-  type TestDescription,
-  type AppOptions,
-  type TestContext,
-  type InputSchema,
-} from '../../../types.js';
+import { type TestDescription, type AppOptions, type TestContext } from '../../../types.js';
 import { type ApiFetcher } from '../../../utils/api-fetcher.js';
 import { getNestedValue } from '../../../utils/get-nested-value.js';
 import { infoSubstitute } from '../../arazzo-description-generator/index.js';
@@ -20,7 +8,12 @@ import { resolveSeverityConfiguration } from '../../checks/index.js';
 import { bundleOpenApi } from '../../description-parser/index.js';
 import { createFaker } from '../../faker.js';
 import { bundleArazzo } from '../get-test-description-from-file.js';
-import { formatCliInputs, getInPlaceSubschemas } from '../inputs/index.js';
+import {
+  formatCliInputs,
+  getInPlaceSubschemas,
+  getItemSchema,
+  getPropertySchemas,
+} from '../inputs/index.js';
 import { getPublicWorkflows } from './set-public-workflows.js';
 
 const faker = createFaker();
@@ -128,7 +121,7 @@ export async function createTestContext(
 
 export function collectSecretValues(
   ctx: TestContext,
-  schema: InputSchema | Referenced<Oas3Schema | Oas3_1Schema> | undefined,
+  schema: unknown,
   inputs: Record<string, any> | undefined,
   path: string[] = [],
   visitedSchemas = new Set<object>()
@@ -148,26 +141,17 @@ export function collectSecretValues(
     }
   }
 
-  if (schema.properties) {
-    Object.entries(schema.properties).forEach(([key, value]: [string, any]) => {
-      const currentPath = [...path, key];
-      collectSecretValues(ctx, value, inputs, currentPath);
-    });
-  }
-
-  const additionalProperties =
-    'additionalProperties' in schema ? schema.additionalProperties : undefined;
-  if (isPlainObject(additionalProperties) && isPlainObject(inputValue)) {
+  if (isPlainObject(inputValue)) {
     for (const key of Object.keys(inputValue)) {
-      if (Object.hasOwn(schema.properties ?? {}, key)) continue;
-      collectSecretValues(ctx, additionalProperties, inputs, [...path, key]);
+      for (const propertySchema of getPropertySchemas(schema, key)) {
+        collectSecretValues(ctx, propertySchema, inputs, [...path, key]);
+      }
     }
   }
 
-  const items = 'items' in schema ? schema.items : undefined;
-  if (isPlainObject(items) && Array.isArray(inputValue)) {
+  if (Array.isArray(inputValue)) {
     inputValue.forEach((_, index) => {
-      collectSecretValues(ctx, items, inputs, [...path, String(index)]);
+      collectSecretValues(ctx, getItemSchema(schema, index), inputs, [...path, String(index)]);
     });
   }
 
