@@ -32,6 +32,7 @@ function getSchemaIdKey(dialect: AjvDialect) {
 export class AjvValidator {
   private instances: Partial<Record<AjvDialect, AjvInstance>> = {};
   private sharedValidators = new Map<string, ValidateFunction>();
+  private filesByUniqueId = new Map<string, string>();
 
   validate(
     data: unknown,
@@ -109,14 +110,15 @@ export class AjvValidator {
 
       this.instances[dialect] = createAjv(dialect, {
         schemaId: schemaIdKey,
-        loadSchemaSync(base: string, $ref: string, $id: string) {
-          const decodedBase = decodeURI(base.split('#')[0]);
-          const resolvedRef = resolve({ $ref }, decodedBase);
+        loadSchemaSync: (base: string, $ref: string, $id: string) => {
+          const file = this.filesByUniqueId.get(base) ?? decodeURI(base.split('#')[0]);
+          const resolvedRef = resolve({ $ref }, file);
           if (!resolvedRef || !resolvedRef.location) return false;
 
+          const { absoluteRef } = resolvedRef.location.source;
           return {
-            [schemaIdKey]: encodeURI(resolvedRef.location.source.absoluteRef) + '#' + $id,
-            ...omitIdentifiers(resolvedRef.node, schemaIdKey),
+            [schemaIdKey]: encodeURI(absoluteRef) + '#' + $id,
+            ...this.replaceIdentifiers(resolvedRef.node, schemaIdKey, absoluteRef),
           };
         },
       });
@@ -151,7 +153,9 @@ export class AjvValidator {
         return sharedValidator;
       }
       ajv.setDefaultUnevaluatedProperties(allowAdditionalProperties);
-      const validate: ValidateFunction = ajv.compile(omitIdentifiers(schema, schemaIdKey));
+      const validate: ValidateFunction = ajv.compile(
+        this.replaceIdentifiers(schema, schemaIdKey, loc.source.absoluteRef)
+      );
       this.sharedValidators.set(shape, validate);
       return validate;
     }
@@ -163,7 +167,7 @@ export class AjvValidator {
       ajv.addSchema(
         {
           [schemaIdKey]: $id,
-          ...omitIdentifiers(schema, schemaIdKey),
+          ...this.replaceIdentifiers(schema, schemaIdKey, loc.source.absoluteRef),
         },
         $id
       );
@@ -171,25 +175,40 @@ export class AjvValidator {
 
     return ajv.getSchema($id);
   }
-}
 
-// Ajv resolves a `$ref` against the closest `$id`, but Redocly CLI resolves it against the file that contains it.
-// An `$anchor` is left out too: the resolver finds it, and Ajv accepts it twice only under different `$id`s.
-function omitIdentifiers(schema: unknown, schemaIdKey: string): Record<string, unknown> {
-  const convert = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(convert);
-    return isPlainObject(value) ? omitIdentifiers(value, schemaIdKey) : value;
-  };
+  // Ajv resolves a `$ref` against the closest `$id`, but Redocly CLI resolves it against the file that contains it.
+  // So the `$id` of the schema itself is left out, and an `$id` inside it becomes a unique one that `loadSchemaSync`
+  // maps to the file. A unique `$id` keeps a `$dynamicAnchor` apart from the same one in another schema.
+  // An `$anchor` is left out too: the resolver finds it, and Ajv accepts it twice only under different `$id`s.
+  private replaceIdentifiers(
+    schema: unknown,
+    schemaIdKey: string,
+    file: string,
+    isNested = false
+  ): Record<string, unknown> {
+    const convert = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(convert);
+      return isPlainObject(value) ? this.replaceIdentifiers(value, schemaIdKey, file, true) : value;
+    };
 
-  return Object.fromEntries(
-    Object.entries(schema ?? {})
-      // A property can have the same name, and then its value is a schema.
-      .filter(
-        ([key, value]) => (key !== schemaIdKey && key !== '$anchor') || typeof value !== 'string'
-      )
-      // An `enum` and a `const` hold data, not schemas.
-      .map(([key, value]) => [key, key === 'enum' || key === 'const' ? value : convert(value)])
-  );
+    return Object.fromEntries(
+      Object.entries(schema ?? {})
+        // A property can have the same name, and then its value is a schema.
+        .filter(
+          ([key, value]) =>
+            typeof value !== 'string' || (key !== '$anchor' && (key !== schemaIdKey || isNested))
+        )
+        .map(([key, value]) => {
+          if (key === schemaIdKey && typeof value === 'string') {
+            const uniqueId = `redocly://${this.filesByUniqueId.size}/`;
+            this.filesByUniqueId.set(uniqueId, file);
+            return [key, uniqueId];
+          }
+          // An `enum` and a `const` hold data, not schemas.
+          return [key, key === 'enum' || key === 'const' ? value : convert(value)];
+        })
+    );
+  }
 }
 
 function getSchemaShape(schema: Oas3Schema | Oas3_1Schema, dialect: AjvDialect) {
