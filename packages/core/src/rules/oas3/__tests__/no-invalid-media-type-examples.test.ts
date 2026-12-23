@@ -736,6 +736,239 @@ describe('no-invalid-media-type-examples', () => {
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
 
+  it('should resolve a $ref in a schema with an $id against the file', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/Order'
+                      examples:
+                        valid:
+                          value:
+                            customer:
+                              name: Alice
+                            orderItem:
+                              name: Latte
+                        invalid:
+                          value:
+                            customer:
+                              name: 1
+                            orderItem:
+                              name: 2
+          /order-items:
+            get:
+              responses:
+                '200':
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/OrderItem'
+                      example:
+                        name: Latte
+        components:
+          schemas:
+            Order:
+              $id: https://api.cafe.redocly.com/schemas/order
+              type: object
+              properties:
+                customer:
+                  $id: https://api.cafe.redocly.com/schemas/customer
+                  type: object
+                  properties:
+                    name:
+                      $ref: '#/components/schemas/Name'
+                orderItem:
+                  $ref: '#/components/schemas/OrderItem'
+            OrderItem:
+              $id: https://api.cafe.redocly.com/schemas/order-item
+              type: object
+              properties:
+                name:
+                  $ref: '#/components/schemas/Name'
+            Name:
+              type: string
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-invalid-media-type-examples': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": {
+            "pointer": "#/paths/~1orders/get/responses/200/content/application~1json",
+            "source": "foobar.yaml",
+          },
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/get/responses/200/content/application~1json/examples/invalid/value/customer/name",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Example value must conform to the schema: \`name\` property type must be string.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/no-invalid-media-type-examples",
+          "ruleId": "no-invalid-media-type-examples",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "from": {
+            "pointer": "#/paths/~1orders/get/responses/200/content/application~1json",
+            "source": "foobar.yaml",
+          },
+          "location": [
+            {
+              "pointer": "#/paths/~1orders/get/responses/200/content/application~1json/examples/invalid/value/orderItem/name",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Example value must conform to the schema: \`name\` property type must be string.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/no-invalid-media-type-examples",
+          "ruleId": "no-invalid-media-type-examples",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should accept a dereferenced schema that repeats an $id and an $anchor', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          id:
+                            $id: https://api.cafe.redocly.com/schemas/order-id
+                            $anchor: orderId
+                            type: string
+                          previousId:
+                            $id: https://api.cafe.redocly.com/schemas/order-id
+                            $anchor: orderId
+                            type: string
+                      example:
+                        id: order-2
+                        previousId: order-1
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-invalid-media-type-examples': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should check a property named $id and an $id inside an enum value', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        paths:
+          /menu:
+            get:
+              responses:
+                '200':
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          $id:
+                            type: string
+                          category:
+                            enum:
+                              - $id: drinks
+                      examples:
+                        valid:
+                          value:
+                            $id: latte
+                            category:
+                              $id: drinks
+                        invalid:
+                          value:
+                            $id: 1
+                            category: {}
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-invalid-media-type-examples': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": {
+            "pointer": "#/paths/~1menu/get/responses/200/content/application~1json",
+            "source": "foobar.yaml",
+          },
+          "location": [
+            {
+              "pointer": "#/paths/~1menu/get/responses/200/content/application~1json/examples/invalid/value/$id",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Example value must conform to the schema: \`$id\` property type must be string.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/no-invalid-media-type-examples",
+          "ruleId": "no-invalid-media-type-examples",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "from": {
+            "pointer": "#/paths/~1menu/get/responses/200/content/application~1json",
+            "source": "foobar.yaml",
+          },
+          "location": [
+            {
+              "pointer": "#/paths/~1menu/get/responses/200/content/application~1json/examples/invalid/value/category",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Example value must conform to the schema: \`category\` property must be equal to one of the allowed values "[object Object]".",
+          "reference": "https://redocly.com/docs/cli/rules/oas/no-invalid-media-type-examples",
+          "ruleId": "no-invalid-media-type-examples",
+          "severity": "error",
+          "suggest": [
+            {
+              "$id": "drinks",
+            },
+          ],
+        },
+      ]
+    `);
+  });
+
   it('should not throw for ajv throw', async () => {
     const document = parseYamlToDocument(
       outdent`

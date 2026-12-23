@@ -116,7 +116,7 @@ export class AjvValidator {
 
           return {
             [schemaIdKey]: encodeURI(resolvedRef.location.source.absoluteRef) + '#' + $id,
-            ...resolvedRef.node,
+            ...omitIdentifiers(resolvedRef.node, schemaIdKey),
           };
         },
       });
@@ -132,6 +132,7 @@ export class AjvValidator {
     dialect: AjvDialect
   ): ValidateFunction | undefined {
     const ajv = this.getAjv(resolve, dialect);
+    const schemaIdKey = getSchemaIdKey(dialect);
 
     // Every plain `$ref` to a schema shares the validator of its target.
     if (isRef(schema) && !isRefWithSiblings(schema)) {
@@ -150,20 +151,19 @@ export class AjvValidator {
         return sharedValidator;
       }
       ajv.setDefaultUnevaluatedProperties(allowAdditionalProperties);
-      const validate: ValidateFunction = ajv.compile(schema);
+      const validate: ValidateFunction = ajv.compile(omitIdentifiers(schema, schemaIdKey));
       this.sharedValidators.set(shape, validate);
       return validate;
     }
 
     const $id = encodeURI(loc.absolutePointer);
-    const schemaIdKey = getSchemaIdKey(dialect);
 
     if (!ajv.getSchema($id)) {
       ajv.setDefaultUnevaluatedProperties(allowAdditionalProperties);
       ajv.addSchema(
         {
           [schemaIdKey]: $id,
-          ...schema,
+          ...omitIdentifiers(schema, schemaIdKey),
         },
         $id
       );
@@ -171,6 +171,25 @@ export class AjvValidator {
 
     return ajv.getSchema($id);
   }
+}
+
+// Ajv resolves a `$ref` against the closest `$id`, but Redocly CLI resolves it against the file that contains it.
+// An `$anchor` is left out too: the resolver finds it, and Ajv accepts it twice only under different `$id`s.
+function omitIdentifiers(schema: unknown, schemaIdKey: string): Record<string, unknown> {
+  const convert = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(convert);
+    return isPlainObject(value) ? omitIdentifiers(value, schemaIdKey) : value;
+  };
+
+  return Object.fromEntries(
+    Object.entries(schema ?? {})
+      // A property can have the same name, and then its value is a schema.
+      .filter(
+        ([key, value]) => (key !== schemaIdKey && key !== '$anchor') || typeof value !== 'string'
+      )
+      // An `enum` and a `const` hold data, not schemas.
+      .map(([key, value]) => [key, key === 'enum' || key === 'const' ? value : convert(value)])
+  );
 }
 
 function getSchemaShape(schema: Oas3Schema | Oas3_1Schema, dialect: AjvDialect) {
