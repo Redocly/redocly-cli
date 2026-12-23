@@ -1,0 +1,35 @@
+arazzo: 1.0.1
+info:
+  title: Test that the URL of an `x-operation` reads the workflow inputs
+  description: Testing functionality based on the Redocly Cafe API example
+  version: 1.0.0
+
+sourceDescriptions:
+  - name: cafe-api
+    type: openapi
+    url: https://cafe.redocly.com/_bundle/openapi/cafe.yaml
+
+workflows:
+  - workflowId: list-menu
+    inputs:
+      type: object
+      properties:
+        host:
+          type: string
+          default: api.cafe.redocly.com
+        menuUrl:
+          type: string
+          default: https://api.cafe.redocly.com/menu
+    steps:
+      - stepId: embedded-input
+        x-operation:
+          url: https://{$inputs.host}/menu
+          method: get
+        successCriteria:
+          - condition: $statusCode == 200
+      - stepId: whole-input
+        x-operation:
+          url: $inputs.menuUrl
+          method: get
+        successCriteria:
+          - condition: $statusCode == 200
