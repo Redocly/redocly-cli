@@ -32,6 +32,7 @@ function getSchemaIdKey(dialect: AjvDialect) {
 export class AjvValidator {
   private instances: Partial<Record<AjvDialect, AjvInstance>> = {};
   private sharedValidators = new Map<string, ValidateFunction>();
+  private uniqueIds = new Map<string, string>();
   private filesByUniqueId = new Map<string, string>();
 
   validate(
@@ -115,10 +116,9 @@ export class AjvValidator {
           const resolvedRef = resolve({ $ref }, file);
           if (!resolvedRef || !resolvedRef.location) return false;
 
-          const { absoluteRef } = resolvedRef.location.source;
           return {
-            [schemaIdKey]: encodeURI(absoluteRef) + '#' + $id,
-            ...this.replaceIdentifiers(resolvedRef.node, schemaIdKey, absoluteRef),
+            [schemaIdKey]: encodeURI(resolvedRef.location.source.absoluteRef) + '#' + $id,
+            ...this.replaceIdentifiers(resolvedRef.node, schemaIdKey, resolvedRef.location),
           };
         },
       });
@@ -154,7 +154,7 @@ export class AjvValidator {
       }
       ajv.setDefaultUnevaluatedProperties(allowAdditionalProperties);
       const validate: ValidateFunction = ajv.compile(
-        this.replaceIdentifiers(schema, schemaIdKey, loc.source.absoluteRef)
+        this.replaceIdentifiers(schema, schemaIdKey, loc)
       );
       this.sharedValidators.set(shape, validate);
       return validate;
@@ -167,7 +167,7 @@ export class AjvValidator {
       ajv.addSchema(
         {
           [schemaIdKey]: $id,
-          ...this.replaceIdentifiers(schema, schemaIdKey, loc.source.absoluteRef),
+          ...this.replaceIdentifiers(schema, schemaIdKey, loc),
         },
         $id
       );
@@ -179,16 +179,22 @@ export class AjvValidator {
   // Ajv resolves a `$ref` against the closest `$id`, but Redocly CLI resolves it against the file that contains it.
   // So the `$id` of the schema itself is left out, and an `$id` inside it becomes a unique one that `loadSchemaSync`
   // maps to the file. A unique `$id` keeps a `$dynamicAnchor` apart from the same one in another schema.
+  // The unique `$id` belongs to the location of the schema, so a schema that is loaded again gets the same one.
+  // With a new one every time, a recursive schema would be loaded without end.
   // An `$anchor` is left out too: the resolver finds it, and Ajv accepts it twice only under different `$id`s.
   private replaceIdentifiers(
     schema: unknown,
     schemaIdKey: string,
-    file: string,
+    location: Location,
     isNested = false
   ): Record<string, unknown> {
-    const convert = (value: unknown): unknown => {
-      if (Array.isArray(value)) return value.map(convert);
-      return isPlainObject(value) ? this.replaceIdentifiers(value, schemaIdKey, file, true) : value;
+    const convert = (value: unknown, valueLocation: Location): unknown => {
+      if (Array.isArray(value)) {
+        return value.map((item, index) => convert(item, valueLocation.child(index)));
+      }
+      return isPlainObject(value)
+        ? this.replaceIdentifiers(value, schemaIdKey, valueLocation, true)
+        : value;
     };
 
     return Object.fromEntries(
@@ -200,12 +206,17 @@ export class AjvValidator {
         )
         .map(([key, value]) => {
           if (key === schemaIdKey && typeof value === 'string') {
-            const uniqueId = `redocly://${this.filesByUniqueId.size}/`;
-            this.filesByUniqueId.set(uniqueId, file);
+            const uniqueId =
+              this.uniqueIds.get(location.absolutePointer) ?? `redocly://${this.uniqueIds.size}/`;
+            this.uniqueIds.set(location.absolutePointer, uniqueId);
+            this.filesByUniqueId.set(uniqueId, location.source.absoluteRef);
             return [key, uniqueId];
           }
           // An `enum` and a `const` hold data, not schemas.
-          return [key, key === 'enum' || key === 'const' ? value : convert(value)];
+          return [
+            key,
+            key === 'enum' || key === 'const' ? value : convert(value, location.child(key)),
+          ];
         })
     );
   }

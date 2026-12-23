@@ -985,6 +985,79 @@ describe('no-invalid-media-type-examples', () => {
     `);
   });
 
+  it('should check a recursive schema that has an $id inside it', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        paths:
+          /categories:
+            get:
+              responses:
+                '200':
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/Category'
+                      examples:
+                        valid:
+                          value:
+                            name: Latte
+                            details:
+                              parent:
+                                name: Coffee
+                        invalid:
+                          value:
+                            name: Latte
+                            details:
+                              parent:
+                                name: 1
+        components:
+          schemas:
+            Category:
+              type: object
+              properties:
+                name:
+                  type: string
+                details:
+                  $id: https://api.cafe.redocly.com/schemas/category-details
+                  type: object
+                  properties:
+                    parent:
+                      $ref: '#/components/schemas/Category'
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-invalid-media-type-examples': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": {
+            "pointer": "#/paths/~1categories/get/responses/200/content/application~1json",
+            "source": "foobar.yaml",
+          },
+          "location": [
+            {
+              "pointer": "#/paths/~1categories/get/responses/200/content/application~1json/examples/invalid/value/details/parent/name",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Example value must conform to the schema: \`name\` property type must be string.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/no-invalid-media-type-examples",
+          "ruleId": "no-invalid-media-type-examples",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
   it('should check a property named $id and an $id inside an enum value', async () => {
     const document = parseYamlToDocument(
       outdent`
