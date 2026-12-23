@@ -4,16 +4,12 @@ import {
   getSourceDescriptionType,
   isPlainObject,
   isRef,
-  type Oas3Schema,
-  type Oas3_1Schema,
-  type Referenced,
 } from '@redocly/openapi-core';
 
 import {
   type TestDescription,
   type AppOptions,
   type TestContext,
-  type InputSchema,
   type SourceDescription,
 } from '../../../types.js';
 import { type ApiFetcher } from '../../../utils/api-fetcher.js';
@@ -23,7 +19,12 @@ import { resolveSeverityConfiguration } from '../../checks/index.js';
 import { bundleOpenApi } from '../../description-parser/index.js';
 import { createFaker } from '../../faker.js';
 import { bundleArazzo } from '../get-test-description-from-file.js';
-import { formatCliInputs } from '../inputs/index.js';
+import {
+  formatCliInputs,
+  getInPlaceSubschemas,
+  getItemSchema,
+  getPropertySchemas,
+} from '../inputs/index.js';
 import { getPublicWorkflows } from './set-public-workflows.js';
 
 const faker = createFaker();
@@ -157,7 +158,7 @@ async function detectSourceDescriptionType({ name, url }: SourceDescription, opt
 
 export function collectSecretValues(
   ctx: TestContext,
-  schema: InputSchema | Referenced<Oas3Schema | Oas3_1Schema> | undefined,
+  schema: unknown,
   inputs: Record<string, any> | undefined,
   path: string[] = [],
   visitedSchemas = new Set<object>()
@@ -177,26 +178,22 @@ export function collectSecretValues(
     }
   }
 
-  if (schema.properties) {
-    Object.entries(schema.properties).forEach(([key, value]: [string, any]) => {
-      const currentPath = [...path, key];
-      collectSecretValues(ctx, value, inputs, currentPath);
-    });
+  if (isPlainObject(inputValue)) {
+    for (const key of Object.keys(inputValue)) {
+      for (const propertySchema of getPropertySchemas(schema, key)) {
+        collectSecretValues(ctx, propertySchema, inputs, [...path, key]);
+      }
+    }
   }
 
-  const items = 'items' in schema ? schema.items : undefined;
-  if (isPlainObject(items) && Array.isArray(inputValue)) {
+  if (Array.isArray(inputValue)) {
     inputValue.forEach((_, index) => {
-      collectSecretValues(ctx, items, inputs, [...path, String(index)]);
+      collectSecretValues(ctx, getItemSchema(schema, index), inputs, [...path, String(index)]);
     });
   }
 
   // Composition keeps the path, so only the schemas already visited there end a cycle through it.
-  for (const keyword of ['allOf', 'anyOf', 'oneOf'] as const) {
-    const subschemas = schema[keyword];
-    if (!Array.isArray(subschemas)) continue;
-    for (const subschema of subschemas) {
-      collectSecretValues(ctx, subschema, inputs, path, visitedSchemas);
-    }
+  for (const subschema of getInPlaceSubschemas(schema)) {
+    collectSecretValues(ctx, subschema, inputs, path, visitedSchemas);
   }
 }

@@ -1006,6 +1006,86 @@ describe('storeSecretValues', () => {
     }
   );
 
+  it('should store secret fields under patternProperties and additionalProperties', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      properties: { table: { type: 'string' } },
+      patternProperties: {
+        '^card': { type: 'string', format: 'password' },
+        '^order': { type: 'string' },
+        // not a valid pattern in JavaScript
+        '(?i)^voucher': { type: 'string' },
+      },
+      additionalProperties: { type: 'string', format: 'password' },
+    };
+
+    collectSecretValues(ctx, schema, {
+      table: 'table-7',
+      cardNumber: '4242',
+      orderId: 'order-1',
+      voucher: 'V1',
+    });
+
+    expect(ctx.secretsSet).toEqual(new Set(['4242', 'V1']));
+  });
+
+  it('should store secret fields under a pattern that is valid only without the u flag', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      patternProperties: { '^card\\-': { type: 'string', format: 'password' } },
+    };
+
+    collectSecretValues(ctx, schema, { 'card-number': '4242', table: 'table-7' });
+
+    expect(ctx.secretsSet).toEqual(new Set(['4242']));
+  });
+
+  it('should store secret items under prefixItems', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+    const schema: Oas3_1Schema = {
+      type: 'array',
+      prefixItems: [{ type: 'string' }, { type: 'string', format: 'password' }],
+      items: { type: 'string' },
+    };
+
+    collectSecretValues(ctx, schema, ['table-7', '4242', 'latte']);
+
+    expect(ctx.secretsSet).toEqual(new Set(['4242']));
+  });
+
+  it('should store secret fields under conditional schemas', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+    const secretSchema = (name: string): Oas3_1Schema => ({
+      type: 'object',
+      properties: { [name]: { type: 'string', format: 'password' } },
+    });
+    const schema: Oas3_1Schema = {
+      if: { type: 'object', properties: { payment: { const: 'card' } } },
+      then: secretSchema('cardNumber'),
+      else: secretSchema('voucher'),
+      dependentSchemas: { cardNumber: secretSchema('pin') },
+    };
+
+    collectSecretValues(ctx, schema, {
+      payment: 'card',
+      cardNumber: '4242',
+      voucher: 'V1',
+      pin: '77',
+    });
+
+    expect(ctx.secretsSet).toEqual(new Set(['4242', 'V1', '77']));
+  });
+
   it('should store secret fields of schemas that refer to each other through composition', () => {
     const ctx = {
       secretsSet: new Set<string>(),
