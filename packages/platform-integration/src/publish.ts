@@ -42,12 +42,12 @@ export function getProjectStatus({
   return createApis(options, command).publishes.getProjectStatus(organization, project);
 }
 
-// The organizations of a `redocly login` session.
+// The organizations of a `redocly login` session, at most 100.
 export function listOrganizations(options: Omit<HostedProjectOptions, 'organization' | 'project'>) {
   return createApis(options).organizations.list();
 }
 
-// At most `limit` projects of the organization that the credentials can see.
+// The newest projects of the organization that the credentials can see, at most `limit`.
 export function listProjects({
   organization,
   limit,

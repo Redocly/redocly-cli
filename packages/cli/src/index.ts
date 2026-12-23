@@ -833,6 +833,10 @@ cli
                 description: 'Create a new project and link the folder to it.',
                 type: 'boolean',
               },
+              org: {
+                description: 'Slug of the organization for the project that `--new` creates.',
+                type: 'string',
+              },
               wait: {
                 description: 'Wait until the site is live or the build fails.',
                 type: 'boolean',

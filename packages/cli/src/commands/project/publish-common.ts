@@ -18,6 +18,7 @@ import { notLoggedInMessage, runGit } from './utils.js';
 export type ErrorCode =
   | 'PREVIEW_NOT_AVAILABLE'
   | 'PROJECT_REQUIRED'
+  | 'CHOOSE_PROJECT'
   | 'INVALID_LINK'
   | 'WRONG_ORGANIZATION'
   | 'INVALID_ARGUMENTS'
@@ -46,10 +47,19 @@ type OutputErrorCode = ErrorCode | (string & {});
 
 export type OutputError = { code: OutputErrorCode; message: string; retryAfterSeconds?: number };
 
-type HumanAction = { type: 'confirm'; message: string };
+type HumanAction = { type: 'confirm' | 'choose'; message: string };
+
+// `project` is `<organization>/<project>`, as `--project` takes it.
+export type ProjectChoice = { project: string; name: string };
 
 // The output of a command that failed. `humanAction` is set when only a person can fix the cause.
-export type Failure = { ok: false; error: OutputError; humanAction?: HumanAction };
+export type Failure = {
+  ok: false;
+  error: OutputError;
+  humanAction?: HumanAction;
+  organizations?: { slug: string; name: string }[];
+  projects?: ProjectChoice[];
+};
 
 // How a later run without flags reaches the project of a result. `path` is the link file or the
 // redocly.yaml, relative to the current folder. `linkedProject` is `<organization>/<project>` (IDs)

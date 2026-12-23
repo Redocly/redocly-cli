@@ -861,6 +861,65 @@ describe('cleanArgs', () => {
       })
     );
   });
+
+  it('should remove the organization of a new project from parsed args and raw CLI input', () => {
+    const result = cleanArgs(
+      { new: true, org: 'my-org', format: 'stylish' },
+      ['project', 'publish', '--new', '--org', 'my-org'],
+      {}
+    );
+
+    expect(result).toEqual({
+      arguments: JSON.stringify({ new: true, org: '***', format: 'stylish' }),
+      raw_input: 'project publish --new --org ***',
+    });
+  });
+
+  it.each([
+    [
+      ['project', 'publish', 'fixtures', '--project', 'my-org/docs'],
+      { project: 'my-org/docs', path: 'fixtures' },
+      'project publish folder --project ***/docs',
+      { project: '***/docs', path: 'folder' },
+    ],
+    [
+      ['project', 'status', '--project=my-org/docs'],
+      { project: 'my-org/docs' },
+      'project status --project=***/docs',
+      { project: '***/docs' },
+    ],
+    [
+      [
+        'project',
+        'clone',
+        'org_01h1s5z6vf2mm1mz3hevnn9va7/prj_01hh1t9sa6gwfv5naz04gr7ehm',
+        'my-docs',
+      ],
+      {
+        project: 'org_01h1s5z6vf2mm1mz3hevnn9va7/prj_01hh1t9sa6gwfv5naz04gr7ehm',
+        directory: 'my-docs',
+      },
+      'project clone ***/prj_01hh1t9sa6gwfv5naz04gr7ehm my-docs',
+      { project: '***/prj_01hh1t9sa6gwfv5naz04gr7ehm', directory: 'my-docs' },
+    ],
+    [
+      ['project', 'clone', 'app.example.com/org/my-org/project/docs'],
+      { project: 'app.example.com/org/my-org/project/docs' },
+      'project clone ***/docs',
+      { project: '***/docs' },
+    ],
+    [
+      ['push', 'fixtures', '--project', 'docs'],
+      { project: 'docs', p: 'docs', files: ['fixtures'] },
+      'push folder --project docs',
+      { project: 'docs', p: 'docs', files: ['folder'] },
+    ],
+  ])('should keep only the project of `%s`', (rawInput, parsedArgs, raw_input, cleanedArgs) => {
+    expect(cleanArgs(parsedArgs, rawInput, { project: ['p'], p: ['project'] })).toEqual({
+      arguments: JSON.stringify(cleanedArgs),
+      raw_input,
+    });
+  });
 });
 
 describe('validateFileExtension', () => {
