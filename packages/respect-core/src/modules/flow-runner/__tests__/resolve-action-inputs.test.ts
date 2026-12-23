@@ -5,12 +5,12 @@ import { resolveActionInputs } from '../resolve-action-inputs.js';
 
 describe('resolveActionInputs', () => {
   const ctx = {
-    $inputs: {},
+    $inputs: { drink: 'latte' },
     $steps: {},
     $outputs: {},
     $sourceDescriptions: {},
     $workflows: {
-      'place-order': { steps: { 'list-menu-items': {} }, inputs: { drink: 'latte' } },
+      'place-order': { steps: { 'list-menu-items': {} } },
     },
     $components: {
       parameters: {

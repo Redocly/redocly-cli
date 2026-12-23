@@ -27,13 +27,7 @@ export function resolveActionInputs({
   }
 
   const expressionContext = createRuntimeExpressionCtx({
-    ctx: {
-      ...ctx,
-      $inputs: {
-        ...ctx.$inputs,
-        ...(workflowId ? ctx.$workflows[workflowId]?.inputs : {}),
-      },
-    },
+    ctx,
     workflowId,
     step,
   });
