@@ -920,6 +920,25 @@ describe('cleanArgs', () => {
       raw_input,
     });
   });
+
+  it('should hide the headers', () => {
+    const header = ['X-Key: secret', 'X-Key: secret-token'];
+    const result = cleanArgs(
+      { 'server-url': 'https://example.com/mcp', output: 'openapi.yaml', check: false, header },
+      ['introspect-mcp', '-H', header[0], '-H', header[1]],
+      { header: ['H'] }
+    );
+
+    expect(result.raw_input).toEqual('introspect-mcp -H *** -H ***');
+    expect(result.arguments).toEqual(
+      JSON.stringify({
+        'server-url': 'https://url',
+        output: 'file-yaml',
+        check: false,
+        header: '***',
+      })
+    );
+  });
 });
 
 describe('validateFileExtension', () => {

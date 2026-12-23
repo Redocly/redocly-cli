@@ -430,7 +430,10 @@ function replaceArgs(
   targets: string | string[],
   replacement: string
 ): string {
-  const targetValues = Array.isArray(targets) ? targets : [targets];
+  // The longest value goes first: a shorter one can be a part of it.
+  const targetValues = (Array.isArray(targets) ? [...targets] : [targets]).sort(
+    (first, second) => second.length - first.length
+  );
   for (const target of targetValues) {
     if (target.length > 1) {
       commandInput = commandInput.replaceAll(target, replacement);
@@ -492,6 +495,7 @@ export function cleanArgs(
     'clientKey',
     'caCert',
     'server',
+    'header',
   ];
   let commandInput = rawArgv.join(' ');
   const commandArguments: Record<string, string | string[] | object> = {};
