@@ -1,0 +1,33 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+servers:
+  - url: https://api.cafe.redocly.com
+    description: Live server.
+paths:
+  /orders/{orderId}:
+    get:
+      summary: Retrieve an order
+      security: []
+      parameters:
+        - name: orderId
+          in: path
+          description: ID of the order to retrieve.
+          required: true
+          schema:
+            type: string
+            pattern: ^ord_[0-9abcdefghjkmnpqrstvwxyz]{26}$
+          example: ord_01h1s5z6vf2mm1mz3hevnn9va7
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
