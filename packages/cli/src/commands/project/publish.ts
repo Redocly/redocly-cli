@@ -47,6 +47,7 @@ import type { CommandArgs } from '../../wrapper.js';
 import { linkOf, resolveProject, saveLink, withLinkHint, type ProjectSource } from './link.js';
 import {
   apiFailure,
+  credentialsFailure,
   failure,
   findRepositoryRoot,
   formatBuildError,
@@ -54,7 +55,6 @@ import {
   projectField,
   readMode,
   resolveInput,
-  sessionCheckFailure,
   type ErrorCode,
   type Failure,
   type OutputError,
@@ -214,12 +214,20 @@ async function publish(
   if (source && 'ok' in source) {
     return source;
   }
-  const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
+  const credentials = await getPlatformCredentials(
+    platformUrl,
+    version,
+    source && {
+      organization: source.organization,
+      project: source.project,
+      command: 'project publish',
+    }
+  ).catch(credentialsFailure);
   if (!credentials) {
     return loginRequired(platformUrl);
   }
   if ('ok' in credentials) {
-    return credentials;
+    return withLinkHint(credentials, source);
   }
 
   const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);

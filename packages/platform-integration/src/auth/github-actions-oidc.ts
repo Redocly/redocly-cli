@@ -1,4 +1,9 @@
-import { OidcCredentialsApi, PlatformApiClient, PlatformApiError } from '../api/api-client.js';
+import {
+  OidcCredentialsApi,
+  PlatformApiClient,
+  PlatformApiError,
+  PlatformConnectionError,
+} from '../api/api-client.js';
 import { DEFAULT_FETCH_TIMEOUT } from '../utils/constants.js';
 import type { PlatformCredentialsOptions } from './types.js';
 
@@ -63,8 +68,12 @@ async function requestGitHubIdToken(
   } catch (err) {
     const message = `Failed to get the GitHub OIDC token. ${err instanceof Error ? err.message : String(err)}`;
 
-    throw err instanceof PlatformApiError
-      ? new PlatformApiError(message, err.status)
-      : new Error(message);
+    if (err instanceof PlatformApiError) {
+      throw new PlatformApiError(message, err.status);
+    }
+    if (err instanceof PlatformConnectionError) {
+      throw new PlatformConnectionError(message);
+    }
+    throw new Error(message);
   }
 }

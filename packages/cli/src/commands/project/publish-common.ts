@@ -2,9 +2,8 @@ import { isAbsoluteUrl, type Config } from '@redocly/openapi-core';
 import {
   parseProjectGitUrl,
   PlatformApiError,
-  SessionCheckError,
+  PlatformConnectionError,
   type BuildErrorResponse,
-  type PlatformConnectionError,
   type PlatformCredentials,
   type ProjectStatusResponse,
 } from '@redocly/platform-integration';
@@ -97,6 +96,7 @@ export type PublishInput =
 
 const CODES_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   400: 'INVALID_ARGUMENTS',
+  401: 'NOT_ALLOWED',
   403: 'NOT_ALLOWED',
   404: 'PROJECT_NOT_FOUND',
   413: 'UPLOAD_TOO_LARGE',
@@ -182,6 +182,10 @@ export function apiFailure(
       : loginRequired(platformUrl);
   }
 
+  return problemFailure(error);
+}
+
+function problemFailure(error: PlatformApiError): Failure {
   const { code, retryAfterSeconds } = error.details;
   return {
     ok: false,
@@ -193,10 +197,14 @@ export function apiFailure(
   };
 }
 
-// `SERVICE_UNAVAILABLE` for a `SessionCheckError` of `getPlatformCredentials`; throws other errors.
-export function sessionCheckFailure(error: unknown): Failure {
-  if (error instanceof SessionCheckError) {
+// For an error of `getPlatformCredentials`: `SERVICE_UNAVAILABLE` when a request got no response, or
+// the problem of a refused GitHub OIDC token; throws other errors.
+export function credentialsFailure(error: unknown): Failure {
+  if (error instanceof PlatformConnectionError) {
     return failure('SERVICE_UNAVAILABLE', error.message);
+  }
+  if (error instanceof PlatformApiError) {
+    return problemFailure(error);
   }
   throw error;
 }

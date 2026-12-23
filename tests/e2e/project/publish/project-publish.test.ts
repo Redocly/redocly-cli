@@ -51,6 +51,7 @@ const PROJECTS: Record<string, { id: string; slug: string; organization?: typeof
   },
 };
 const API_KEY = 'sk_test-api-key';
+const OIDC_API_KEY = 'sk_oidc.a.b';
 const ORGANIZATIONS_PATH = '/api/orgs';
 const ORGANIZATION_PROJECTS_PATH = `/api/orgs/${ORGANIZATION_ID}/projects`;
 const CAFE_API = { id: API_PROJECT_ID, slug: 'cafe-api', name: 'Cafe API' };
@@ -59,6 +60,7 @@ type RecordedRequest = {
   method: string;
   url: string;
   userAgent?: string;
+  authorization?: string;
   contentType?: string;
   body: Buffer;
 };
@@ -78,6 +80,8 @@ let pollAnswers: Answer[];
 let createAnswer: Answer | undefined;
 // The answer to the session check of `redocly login` credentials; `reset` closes the connection.
 let sessionAnswer: 'valid' | 'expired' | 'reset';
+// The answer to the exchange of the GitHub Actions OIDC token.
+let exchangeAnswer: Answer;
 // The organizations of the session, and their projects by the path of the project list.
 let organizations: (typeof ACME)[];
 let organizationProjects: Record<string, (typeof CAFE_API)[]>;
@@ -126,6 +130,12 @@ function answer(method: string, { pathname: path, searchParams }: URL): Answer {
   }
   if (method === 'GET' && path === PUBLISH_PATH) {
     return pollAnswers.shift() ?? { status: 200, body: polledPublish };
+  }
+  if (method === 'GET' && path === '/token') {
+    return { status: 200, body: { value: 'github-jwt' } };
+  }
+  if (method === 'POST' && path.endsWith('/oidc-credentials')) {
+    return exchangeAnswer;
   }
   if (method === 'GET' && path === ORGANIZATIONS_PATH) {
     return { status: 200, body: { data: organizations } };
@@ -189,6 +199,7 @@ beforeAll(async () => {
       method,
       url,
       userAgent: request.headers['user-agent'],
+      authorization: request.headers.authorization,
       contentType: request.headers['content-type'],
       body: Buffer.concat(chunks),
     });
@@ -219,6 +230,7 @@ beforeEach(() => {
   pollAnswers = [];
   createAnswer = undefined;
   sessionAnswer = 'valid';
+  exchangeAnswer = { status: 201, body: { apiKey: OIDC_API_KEY } };
   organizations = [ACME];
   organizationProjects = {};
   betaProjectsAnswer = undefined;
@@ -257,6 +269,8 @@ function cliEnv() {
     HOME: home,
     USERPROFILE: home,
     REDOCLY_AUTHORIZATION: API_KEY,
+    ACTIONS_ID_TOKEN_REQUEST_URL: '',
+    ACTIONS_ID_TOKEN_REQUEST_TOKEN: '',
     CI: '',
     NO_PROXY: '',
     no_proxy: '',
@@ -271,6 +285,7 @@ async function runCli(args: string[], env: Record<string, string> = {}) {
   });
 
   expect(output).not.toContain(API_KEY);
+  expect(output).not.toContain(OIDC_API_KEY);
   return output.replaceAll(platformUrl, 'http://127.0.0.1:<port>');
 }
 
@@ -1214,5 +1229,94 @@ describe('project status', () => {
     const output = await runCli(['project', 'status', 'main', '--format', 'json']);
 
     expect(output).toMatchSnapshot();
+  });
+});
+
+describe('in a GitHub Actions job with `id-token: write` and no API key', () => {
+  const PUBLISH = ['project', 'publish', '--prod', '--format', 'json'];
+  const STATUS = ['project', 'status', '--format', 'json'];
+  const LINKED_EXCHANGE = `POST /api/orgs/${ORGANIZATION_ID}/projects/${PROJECT_ID}/oidc-credentials`;
+  const calls = () => requests.map(({ method, url }) => `${method} ${url.split('?')[0]}`);
+
+  function runInJob(args: string[], env: Record<string, string> = {}) {
+    return runCli(args, {
+      REDOCLY_AUTHORIZATION: '',
+      ACTIONS_ID_TOKEN_REQUEST_URL: `${platformUrl}/token?api-version=2`,
+      ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'runner-token',
+      ...env,
+    });
+  }
+
+  test('publishes to the linked project with the key that the OIDC token is exchanged for', async () => {
+    writeFiles(workspace, { '.redocly/project.json': linkFile(), 'index.md': '# Cafe\n' });
+
+    const output = await runInJob([...PUBLISH, '--wait']);
+
+    expect(output).toMatchSnapshot();
+    expect(calls()).toEqual([
+      'GET /token',
+      LINKED_EXCHANGE,
+      `GET /api/orgs/${ORGANIZATION_ID}/projects/${PROJECT_ID}/status`,
+      `POST ${PUBLISHES_PATH}`,
+      `GET ${PUBLISH_PATH}`,
+    ]);
+    expect(requests[1].userAgent).toMatch(/^redocly-cli\/\S+ project publish$/);
+    expect(requests.slice(2).map(({ authorization }) => authorization)).toEqual(
+      Array(3).fill(`Bearer ${OIDC_API_KEY}`)
+    );
+  });
+
+  test('reads the status of the --project project with the exchanged key', async () => {
+    const output = await runInJob([...STATUS, '--project', 'acme/docs']);
+
+    expect(output).toMatchSnapshot();
+    expect(calls()).toEqual([
+      'GET /token',
+      'POST /api/orgs/acme/projects/docs/oidc-credentials',
+      `GET ${STATUS_PATH}`,
+    ]);
+    expect(requests[1].userAgent).toMatch(/^redocly-cli\/\S+ project status$/);
+    expect(requests[2].authorization).toBe(`Bearer ${OIDC_API_KEY}`);
+  });
+
+  test('uses REDOCLY_AUTHORIZATION when it is set', async () => {
+    await runInJob([...STATUS, '--project', 'acme/docs'], { REDOCLY_AUTHORIZATION: API_KEY });
+
+    expect(calls()).toEqual([`GET ${STATUS_PATH}`]);
+  });
+
+  test.each([
+    [
+      'no trust matches the workflow',
+      {
+        status: 403,
+        body: {
+          title: 'No OIDC trust of this project matches the workflow',
+          detail: 'The token has repository=acme/docs, ref=refs/heads/main.',
+        },
+      },
+    ],
+    [
+      'the token is rejected',
+      { status: 401, body: { title: 'The OIDC token was rejected', detail: 'It expired.' } },
+    ],
+  ])('reports why the exchange failed when %s', async (_reason, answerOfExchange) => {
+    writeFiles(workspace, { '.redocly/project.json': linkFile(), 'index.md': '# Cafe\n' });
+    exchangeAnswer = answerOfExchange;
+
+    expect(await runInJob(PUBLISH)).toMatchSnapshot();
+    expect(await runInJob(STATUS)).toMatchSnapshot();
+    expect(calls()).toEqual(['GET /token', LINKED_EXCHANGE, 'GET /token', LINKED_EXCHANGE]);
+  });
+
+  test('fails when GitHub cannot be reached for the token', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+
+    const output = await runInJob([...PUBLISH, '--project', 'acme/docs'], {
+      ACTIONS_ID_TOKEN_REQUEST_URL: 'http://127.0.0.1:1/token',
+    });
+
+    expect(output).toMatchSnapshot();
+    expect(requests).toEqual([]);
   });
 });
