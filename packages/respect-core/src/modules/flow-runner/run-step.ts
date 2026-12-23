@@ -9,6 +9,7 @@ import type {
   OnSuccessObject,
   OnFailureObject,
   ResolvedParameter,
+  ReusableObject,
   ExecutedStepsCount,
 } from '../../types.js';
 import { delay } from '../../utils/delay.js';
@@ -73,11 +74,15 @@ export async function runStep({
   const workflow = ctx.workflows.find((w) => w.workflowId === workflowId);
   const { stepId, onFailure, onSuccess, workflowId: targetWorkflowRef, parameters } = step;
 
-  const failureActionsToRun = (onFailure || workflow?.failureActions || []).map(
-    (action) => resolveReusableComponentItem(action, ctx) as OnFailureObject
+  const failureActionsToRun = mergeActions<OnFailureObject>(
+    onFailure,
+    workflow?.failureActions,
+    ctx
   );
-  const successActionsToRun = (onSuccess || workflow?.successActions || []).map(
-    (action) => resolveReusableComponentItem(action, ctx) as OnSuccessObject
+  const successActionsToRun = mergeActions<OnSuccessObject>(
+    onSuccess,
+    workflow?.successActions,
+    ctx
   );
 
   const resolvedParameters = parameters?.map(
@@ -565,6 +570,24 @@ export async function runStep({
       return { shouldEnd: true };
     }
   }
+}
+
+// A step action overrides the workflow action with the same name. The other workflow actions
+// still apply, after the actions of the step.
+function mergeActions<Action extends OnFailureObject | OnSuccessObject>(
+  stepActions: (Action | ReusableObject)[] = [],
+  workflowActions: (Action | ReusableObject)[] = [],
+  ctx: TestContext
+): Action[] {
+  const resolveAction = (action: Action | ReusableObject) =>
+    resolveReusableComponentItem(action, ctx) as Action;
+  const resolvedStepActions = stepActions.map(resolveAction);
+  const overriddenNames = new Set(resolvedStepActions.map(({ name }) => name));
+
+  return [
+    ...resolvedStepActions,
+    ...workflowActions.map(resolveAction).filter(({ name }) => !overriddenNames.has(name)),
+  ];
 }
 
 function endStepAtExecutionTimeout(
