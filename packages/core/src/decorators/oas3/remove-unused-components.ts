@@ -1,4 +1,4 @@
-import { isRef, parseRef } from '../../ref-utils.js';
+import { isAnchor, isRef, parseRef } from '../../ref-utils.js';
 import type {
   Oas3Definition,
   Oas3_1Definition,
@@ -80,7 +80,7 @@ export const RemoveUnusedComponents: Oas3Decorator = () => {
 
   return {
     ref: {
-      leave(ref, { location, type, key }) {
+      leave(ref, { location, type, key, resolve }) {
         if (
           [
             'Schema',
@@ -93,7 +93,9 @@ export const RemoveUnusedComponents: Oas3Decorator = () => {
             'SecurityScheme',
           ].includes(type.name)
         ) {
-          const targetPointer = getComponentKey(ref.$ref);
+          // A $ref to an $anchor does not name the component, so the location of its target does.
+          const target = isAnchor(ref.$ref) ? resolve(ref).location?.pointer : ref.$ref;
+          const targetPointer = target && getComponentKey(target);
           if (!targetPointer) return;
 
           const sourcePointer = getComponentKey(location.pointer) ?? location.pointer;

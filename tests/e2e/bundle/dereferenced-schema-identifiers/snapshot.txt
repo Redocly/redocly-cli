@@ -45,7 +45,7 @@ components:
         $id:
           type: string
         id:
-          $ref: '#/components/schemas/OrderId'
+          $ref: '#orderId'
         metadata:
           $ref: '#/components/schemas/AnyValue'
     OrderId:
