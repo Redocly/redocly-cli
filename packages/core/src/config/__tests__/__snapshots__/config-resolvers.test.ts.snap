@@ -7,6 +7,7 @@ exports[`resolveConfig > should ignore minimal from the root and read local file
   "arazzo1Rules": {
     "criteria-unique": "warn",
     "no-criteria-xpath": "off",
+    "no-dependsOn-cycles": "error",
     "no-duplicated-enum-values": "warn",
     "no-endless-workflow-calls": "warn",
     "no-enum-type-mismatch": "error",
@@ -48,6 +49,7 @@ exports[`resolveConfig > should ignore minimal from the root and read local file
   "arazzo1_1Rules": {
     "criteria-unique": "warn",
     "no-criteria-xpath": "off",
+    "no-dependsOn-cycles": "error",
     "no-duplicated-enum-values": "warn",
     "no-endless-workflow-calls": "warn",
     "no-enum-type-mismatch": "error",
@@ -507,6 +509,7 @@ exports[`resolveConfig > should resolve extends with local file config which con
   "arazzo1Rules": {
     "criteria-unique": "warn",
     "no-criteria-xpath": "off",
+    "no-dependsOn-cycles": "error",
     "no-duplicated-enum-values": "warn",
     "no-endless-workflow-calls": "warn",
     "no-enum-type-mismatch": "error",
@@ -548,6 +551,7 @@ exports[`resolveConfig > should resolve extends with local file config which con
   "arazzo1_1Rules": {
     "criteria-unique": "warn",
     "no-criteria-xpath": "off",
+    "no-dependsOn-cycles": "error",
     "no-duplicated-enum-values": "warn",
     "no-endless-workflow-calls": "warn",
     "no-enum-type-mismatch": "error",

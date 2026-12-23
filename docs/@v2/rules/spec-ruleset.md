@@ -11,6 +11,7 @@ This ruleset strictly follows the specifications.
 All the rules are of severity `error`:
 
 - [criteria-unique](./arazzo/criteria-unique.md)
+- [no-dependsOn-cycles](./arazzo/no-dependsOn-cycles.md)
 - [no-duplicated-tag-names](./oas/no-duplicated-tag-names.md)
 - [spec-no-invalid-tag-parents](./oas/spec-no-invalid-tag-parents.md)
 - [no-identical-paths](./oas/no-identical-paths.md)

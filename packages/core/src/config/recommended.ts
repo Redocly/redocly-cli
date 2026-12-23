@@ -296,6 +296,7 @@ const recommended: RawGovernanceConfig<'built-in'> = {
   arazzo1Rules: {
     'criteria-unique': 'warn',
     'no-criteria-xpath': 'off',
+    'no-dependsOn-cycles': 'error',
     'no-duplicated-enum-values': 'warn',
     'no-endless-workflow-calls': 'warn',
     'no-enum-type-mismatch': 'error',
@@ -335,6 +336,7 @@ const recommended: RawGovernanceConfig<'built-in'> = {
   arazzo1_1Rules: {
     'criteria-unique': 'warn',
     'no-criteria-xpath': 'off',
+    'no-dependsOn-cycles': 'error',
     'no-duplicated-enum-values': 'warn',
     'no-endless-workflow-calls': 'warn',
     'no-enum-type-mismatch': 'error',

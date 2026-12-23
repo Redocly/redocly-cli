@@ -413,6 +413,7 @@ rules:
 ```yaml
 rules:
   criteria-unique: warn
+  no-dependsOn-cycles: error
   no-duplicated-enum-values: warn
   no-endless-workflow-calls: warn
   no-enum-type-mismatch: error

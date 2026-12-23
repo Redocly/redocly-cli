@@ -28,6 +28,9 @@ The rule does not report the following calls, because something can end them:
 - A first step with the `timeout` field of Arazzo 1.1.0, because the step fails when the timeout expires.
 - A first step with the `dependsOn` field of Arazzo 1.1.0, because another step can run before it.
 
+Respect does not support the `timeout` and `dependsOn` fields of a step, so they do not end the calls when Respect runs the workflows.
+Such a run ends when it reaches the maximum number of steps, which the `--max-steps` option of the [`respect` command](../../commands/respect.md#options) sets.
+
 The `no-endless-workflow-calls` rule does not open other Arazzo documents, so it does not follow a `$sourceDescriptions.<name>.<workflowId>` reference.
 
 ## Configuration
@@ -101,9 +104,9 @@ workflows:
 
 ## Related rules
 
+- [no-dependsOn-cycles](./no-dependsOn-cycles.md)
 - [spec-action-workflowId-defined](./spec-action-workflowId-defined.md)
 - [spec-step-workflowId-defined](./spec-step-workflowId-defined.md)
-- [workflow-dependsOn](./workflow-dependsOn.md)
 
 ## Resources
 

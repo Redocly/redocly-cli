@@ -11,6 +11,7 @@ These are the rules in the `recommended` set, grouped by their severity.
 
 Errors:
 
+- [no-dependsOn-cycles](./arazzo/no-dependsOn-cycles.md)
 - [no-empty-servers](./oas/no-empty-servers.md)
 - [no-enum-type-mismatch](./common/no-enum-type-mismatch.md)
 - [no-identical-paths](./oas/no-identical-paths.md)
