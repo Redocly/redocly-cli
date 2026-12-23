@@ -13,7 +13,7 @@ const STEP_PATH_FIELDS = [
 export const SpecSourceDescriptionsDefined: Arazzo1Rule = () => {
   const sourceDescriptionNames = new Set<string>();
   // Respect also resolves an `operationPath` that starts with the `url` of an OpenAPI or an Arazzo
-  // source description.
+  // source description. One without a `type` can be either of them.
   const operationSourceUrls = new Set<string>();
 
   // The value can have a wrong type: this rule also runs on a description that `struct` rejects.
@@ -48,8 +48,10 @@ export const SpecSourceDescriptionsDefined: Arazzo1Rule = () => {
         if (typeof name === 'string') sourceDescriptionNames.add(name);
 
         if (
-          (sourceDescription?.type === 'openapi' || sourceDescription?.type === 'arazzo') &&
-          typeof sourceDescription.url === 'string'
+          (sourceDescription?.type === undefined ||
+            sourceDescription.type === 'openapi' ||
+            sourceDescription.type === 'arazzo') &&
+          typeof sourceDescription?.url === 'string'
         ) {
           operationSourceUrls.add(sourceDescription.url);
         }

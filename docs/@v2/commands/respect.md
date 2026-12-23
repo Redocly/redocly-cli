@@ -104,6 +104,9 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   Before a workflow runs, `respect` checks its inputs against the workflow's `inputs` schema.
   Input values are checked against the same formats as `SCHEMA_CHECK`.
   Inputs that don't match the schema produce a warning, and the workflow still runs with the inputs as given.
+  The `env` input gets the environment variables that its schema names in `properties` or `patternProperties`.
+  If the schema names no variables, `env` is an ordinary input.
+
   For example, the following command maps the "userEmail" and "userPassword" inputs and values to all workflows in the `test.yaml` Arazzo description:
 
   `npx @redocly/cli@latest respect test.yaml --input userEmail=name@redocly.com --input userPassword=12345`
