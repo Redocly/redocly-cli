@@ -26,7 +26,8 @@ The Arazzo specification requires a runtime expression to identify the source de
 The rule reports an `operationPath` or a `channelPath` without a `$sourceDescriptions.<name>` reference, such as `#/paths/~1orders/post`.
 The JSON Pointer alone does not tell which description it belongs to.
 
-Respect also resolves an `operationPath` that starts with the `url` of a source description with the `openapi` or the `arazzo` type, or without a `type`, such as `cafe.yaml#/paths/~1orders/post`.
+Respect also resolves an `operationPath` that starts with the `url` of a source description, such as `cafe.yaml#/paths/~1orders/post`.
+The source description must have the `openapi` or the `arazzo` type, or no `type`.
 The specification does not define this form, but the rule accepts it.
 The rule reports this form in a `channelPath`, and in an `operationPath` that starts with the `url` of a source description with another type.
 

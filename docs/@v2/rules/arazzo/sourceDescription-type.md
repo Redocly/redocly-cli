@@ -12,8 +12,8 @@ Arazzo 1.0.x supports either an OpenAPI file or another Arazzo file as the sourc
 Arazzo 1.1.0 additionally supports AsyncAPI files as source descriptions.
 This rule makes sure that the type is one of the supported types.
 
-The specification requires only the `name` and the `url` of a source description, so the rule does not report a source description without a `type`.
-The `respect` command reads a missing type from the file of the source description.
+The specification requires only the `name` and the `url` of a source description, so the rule accepts a source description without a `type`.
+For such a source description, the `respect` command and the [spec-step-operationId-resolved](./spec-step-operationId-resolved.md) rule read the type from its file.
 
 ## Configuration
 
@@ -47,6 +47,8 @@ sourceDescriptions:
   - name: tickets-from-museum-api
     type: arazzo
     url: museum-tickets.arazzo.yaml
+  - name: museum-events-api
+    url: ../museum-events.yaml
 ```
 
 Example of an **incorrect** `sourceDescriptions` list:
