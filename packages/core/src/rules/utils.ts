@@ -464,7 +464,7 @@ export function validateWorkflowIdDefined({
   if (workflowId.startsWith('$sourceDescriptions.')) {
     const [, sourceName, sourceWorkflowId] = workflowId.split('.');
     // The `spec-sourceDescriptions-defined` rule reports a source description that is not defined,
-    // and the `sourceDescription-type` rule reports one without a `type`.
+    // and one without a `type` can still be an Arazzo description.
     const sourceType = sourceDescriptions.find(
       (sourceDescription) => sourceDescription?.name === sourceName
     )?.type;

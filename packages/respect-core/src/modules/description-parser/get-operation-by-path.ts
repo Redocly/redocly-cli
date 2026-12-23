@@ -1,3 +1,4 @@
+import { parsePointer } from '@redocly/openapi-core';
 import { red } from 'colorette';
 import JsonPointerLib from 'json-pointer';
 
@@ -19,7 +20,7 @@ export function getOperationByPath(
   }
 
   const descriptionName = sourceDescriptions.find((sourceDescription) => {
-    if (['openapi', 'arazzo'].includes(sourceDescription.type)) {
+    if (sourceDescription.type === 'openapi' || sourceDescription.type === 'arazzo') {
       if (basePath.includes('$sourceDescriptions.')) {
         const [, sourceDescriptionName] = basePath.split('.');
         return sourceDescription.name === sourceDescriptionName;
@@ -40,7 +41,14 @@ export function getOperationByPath(
   const description = $sourceDescriptions[descriptionName] || {};
   const securitySchemes = description?.components?.securitySchemes;
 
-  const [prop, path, method] = JsonPointerLib.parse(fragmentIdentifier);
+  // By RFC 6901, `iced%20tea` in a URI fragment means the key `iced tea`, and the key `iced%20tea` is written
+  // as `iced%2520tea`. Respect deviates on purpose and looks up the pointer as written first, because existing
+  // files name such a key without encoding it.
+  const pointerAsWritten = JsonPointerLib.parse(fragmentIdentifier);
+  const pointer = JsonPointerLib.has(description, pointerAsWritten.slice(0, 2))
+    ? pointerAsWritten
+    : parsePointer(fragmentIdentifier);
+  const [prop, path, method] = pointer;
 
   if (prop !== 'paths') {
     throw new Error(
@@ -49,7 +57,7 @@ export function getOperationByPath(
   }
 
   const { servers } = description;
-  const operation = JsonPointerLib.get(description, fragmentIdentifier) || ({} as OperationDetails);
+  const operation = JsonPointerLib.get(description, pointer) || ({} as OperationDetails);
   const pathItemObject =
     JsonPointerLib.get(description, JsonPointerLib.compile(['paths', path])) ||
     ({} as OperationDetails);

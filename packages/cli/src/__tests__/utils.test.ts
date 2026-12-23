@@ -920,6 +920,53 @@ describe('cleanArgs', () => {
       raw_input,
     });
   });
+
+  it('should hide the headers', () => {
+    const header = ['X-Key: secret', 'X-Key: secret-token'];
+    const result = cleanArgs(
+      { 'server-url': 'https://example.com/mcp', output: 'openapi.yaml', check: false, header },
+      ['introspect-mcp', '-H', header[0], '-H', header[1]],
+      { header: ['H'] }
+    );
+
+    expect(result.raw_input).toEqual('introspect-mcp -H *** -H ***');
+    expect(result.arguments).toEqual(
+      JSON.stringify({
+        'server-url': 'https://url',
+        output: 'file-yaml',
+        check: false,
+        header: '***',
+      })
+    );
+  });
+
+  it('should hide a header that contains the value of another option', () => {
+    const serverUrl = 'https://example.com/mcp';
+    const header = [`X-Key: ${serverUrl} secret-token`];
+    const result = cleanArgs(
+      { 'server-url': serverUrl, output: 'openapi.yaml', check: false, header },
+      ['introspect-mcp', serverUrl, '-H', ...header],
+      { header: ['H'] }
+    );
+
+    expect(result.raw_input).toEqual('introspect-mcp https://url -H ***');
+  });
+
+  it('should hide the command that starts an MCP server', () => {
+    const command = 'npx -y my-mcp-server --api-key secret-token';
+    const result = cleanArgs(
+      { command, output: 'openapi.yaml', check: false },
+      ['introspect-mcp', '--command', command],
+      {}
+    );
+
+    expect(result.raw_input).toEqual('introspect-mcp --command ***');
+    expect(JSON.parse(result.arguments)).toEqual({
+      command: '***',
+      output: 'file-yaml',
+      check: false,
+    });
+  });
 });
 
 describe('validateFileExtension', () => {

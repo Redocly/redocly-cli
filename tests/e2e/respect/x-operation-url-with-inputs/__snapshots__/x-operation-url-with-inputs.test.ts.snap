@@ -1,0 +1,32 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`should read the workflow inputs in the URL of an x-operation 1`] = `
+"──────────────────────────────────────────────────────────────────────────────── 
+ 
+  Running workflow x-operation-url-with-inputs.arazzo.yaml / list-menu 
+ 
+  ✓ GET https://api.cafe.redocly.com/menu - step embedded-input 
+    ✓ success criteria check - $statusCode == 200
+ 
+  ✓ GET https://api.cafe.redocly.com/menu - step whole-input 
+    ✓ success criteria check - $statusCode == 200
+ 
+ 
+  Summary for x-operation-url-with-inputs.arazzo.yaml
+  
+  Workflows: 1 passed, 1 total
+  Steps: 2 passed, 2 total
+  Checks: 2 passed, 2 total
+  Time: <test>ms 
+ 
+ 
+┌─────────────────────────────────────────────────────────────────────────────────┬────────────┬─────────┬─────────┬──────────┐
+│ Filename                                                                        │ Workflows  │ Passed  │ Failed  │ Warnings │
+├─────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┼─────────┼──────────┤
+│ ✓ x-operation-url-with-inputs.arazzo.yaml                                       │ 1          │ 1       │ -       │ -        │
+└─────────────────────────────────────────────────────────────────────────────────┴────────────┴─────────┴─────────┴──────────┘
+ 
+
+
+Exit code: 0"
+`;

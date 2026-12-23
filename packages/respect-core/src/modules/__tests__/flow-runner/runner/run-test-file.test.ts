@@ -129,9 +129,7 @@ describe('runTestFile', () => {
         options: { file: 'test.yaml', ...defaultRespectOptions },
         executedStepsCount: { value: 0 },
       })
-    ).rejects.toThrow(
-      'No test files found. File test.yaml does not follows naming pattern "*.[yaml | yml | json]" or have not valid "Arazzo" description.'
-    );
+    ).rejects.toThrow('File test.yaml is not an Arazzo description: it has no `arazzo` field.');
   });
 
   it('should throw Found errors in Arazzo description error when contains lint errors', async () => {
