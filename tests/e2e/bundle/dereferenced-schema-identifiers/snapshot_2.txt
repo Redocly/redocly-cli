@@ -20,6 +20,7 @@ paths:
                       type: string
                     id:
                       type: string
+                    metadata: true
   /orders/{orderId}:
     get:
       operationId: getOrderById
@@ -47,6 +48,7 @@ components:
       properties: *ref_0
     OrderId:
       type: string
+    AnyValue: true
 
 bundling openapi.yaml using configuration for api 'main'...
 📦 Created a bundle for openapi.yaml at stdout <test>ms.

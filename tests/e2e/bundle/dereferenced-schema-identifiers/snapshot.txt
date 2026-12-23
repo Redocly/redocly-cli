@@ -37,6 +37,7 @@ paths:
 components:
   schemas:
     Order:
+      $schema: https://json-schema.org/draft/2020-12/schema
       $id: https://api.cafe.redocly.com/schemas/order
       $dynamicAnchor: order
       type: object
@@ -45,9 +46,12 @@ components:
           type: string
         id:
           $ref: '#/components/schemas/OrderId'
+        metadata:
+          $ref: '#/components/schemas/AnyValue'
     OrderId:
       $anchor: orderId
       type: string
+    AnyValue: true
 
 bundling openapi.yaml using configuration for api 'main'...
 📦 Created a bundle for openapi.yaml at stdout <test>ms.

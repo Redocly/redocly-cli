@@ -1,5 +1,6 @@
 import { applyOverlay } from '../bundle/apply-overlay.js';
 import { makeBundleVisitor } from '../bundle/bundle-visitor.js';
+import { omitSchemaIdentifiers } from '../bundle/omit-schema-identifiers.js';
 import { type Config } from '../config/config.js';
 import { initRules } from '../config/rules.js';
 import { type RuleSeverity } from '../config/types.js';
@@ -34,8 +35,6 @@ export type CoreBundleOptions = {
 };
 
 type BundleContext = WalkContext;
-
-const SCHEMA_IDENTIFIERS = ['$id', '$anchor', '$dynamicAnchor'];
 
 export type BundleResult = {
   bundle: Document;
@@ -218,31 +217,11 @@ export async function bundleDocument(opts: {
   }
 
   return {
-    bundle: omitSchemaIdentifiers(document, [...dereferencedSchemas]),
+    bundle: omitSchemaIdentifiers(document, specVersion, [...dereferencedSchemas]),
     problems: ctx.problems.map((problem) => config.addProblemToIgnore(problem)),
     fileDependencies: externalRefResolver.getFiles(),
     rootType: normalizedTypes.Root,
     refTypes: ctx.refTypes,
     visitorsData: ctx.visitorsData,
   };
-}
-
-// Every copy of a dereferenced schema repeats its identifiers, and JSON Schema allows each only once.
-// No `$ref` needs them any more, but a `$dynamicRef` stays in the bundle and can need them.
-function omitSchemaIdentifiers(document: Document, dereferencedSchemas: object[]): Document {
-  const schemas = dereferencedSchemas.filter((schema) =>
-    SCHEMA_IDENTIFIERS.some((identifier) => identifier in schema)
-  );
-  if (schemas.length === 0 || dereferencedSchemas.some((schema) => '$dynamicRef' in schema)) {
-    return document;
-  }
-
-  // The resolver can use the parsed files again, and then it needs every `$anchor`.
-  const copy = structuredClone({ parsed: document.parsed, schemas });
-  for (const schema of copy.schemas) {
-    for (const identifier of SCHEMA_IDENTIFIERS) {
-      Reflect.deleteProperty(schema, identifier);
-    }
-  }
-  return { ...document, parsed: copy.parsed };
 }
