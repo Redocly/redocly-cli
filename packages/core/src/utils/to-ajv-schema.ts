@@ -47,6 +47,8 @@ export type MessageTarget = 'request' | 'response';
  *   it on the parent schema of the `allOf` form, and there it is not used for validation.
  * - Specification extensions are left out. Ajv does not use them, and a dereferenced extension can
  *   contain the schema itself.
+ * - A repeated `$id` or `$anchor` is left out. Every copy of a target has the same ones, and Ajv stops
+ *   on the second copy.
  * - With a `target`, the properties that are not part of that message are left out of `required`:
  *   the `readOnly` ones for a request, and the `writeOnly` ones for a response.
  */
@@ -57,6 +59,17 @@ export function toAjvSchema(
   const names = new Map<object, string>();
   const definitions: Record<string, unknown> = {};
   const ancestors: Record<string, unknown>[] = [];
+  const identifiers = new Set<string>();
+
+  const isRepeatedIdentifier = (keyword: string, value: unknown): boolean => {
+    if (keyword !== '$id' && keyword !== '$anchor') {
+      return false;
+    }
+    const identifier = `${keyword} ${value}`;
+    const isRepeated = identifiers.has(identifier);
+    identifiers.add(identifier);
+    return isRepeated;
+  };
 
   const getName = (target: object): string => {
     const name = names.get(target) ?? String(names.size);
@@ -85,9 +98,10 @@ export function toAjvSchema(
     const converted = Object.fromEntries(
       Object.entries(node)
         .filter(
-          ([keyword]) =>
+          ([keyword, value]) =>
             !keyword.startsWith('x-') &&
-            (keyword !== 'discriminator' || variantsKeyword !== undefined)
+            (keyword !== 'discriminator' || variantsKeyword !== undefined) &&
+            !isRepeatedIdentifier(keyword, value)
         )
         .map(([keyword, value]) => {
           // The variants of a discriminator are not compiled as a composite keyword.

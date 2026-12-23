@@ -1,3 +1,4 @@
+import { createAjv } from '../create-ajv.js';
 import { toAjvSchema } from '../to-ajv-schema.js';
 
 describe('toAjvSchema', () => {
@@ -77,6 +78,23 @@ describe('toAjvSchema', () => {
         "type": "object",
       }
     `);
+  });
+
+  it('should keep only the first of the same `$id` and the same `$anchor`', () => {
+    // Every dereferenced `$ref` to `OrderId` is a copy that repeats both of them.
+    const orderId = { $id: 'https://example.com/order-id', $anchor: 'orderId', type: 'string' };
+    const schema = {
+      type: 'object',
+      properties: { id: { ...orderId }, previousId: { ...orderId } },
+    };
+
+    const converted = toAjvSchema(schema);
+
+    expect(converted).toEqual({
+      type: 'object',
+      properties: { id: orderId, previousId: { type: 'string' } },
+    });
+    expect(createAjv('2020').compile(converted)({ previousId: 1 })).toBe(false);
   });
 
   it('should leave the properties that are not part of the target out of required', () => {
