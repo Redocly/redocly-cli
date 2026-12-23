@@ -1,0 +1,23 @@
+openapi: 3.1.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders/{orderId}:
+    put:
+      operationId: updateOrder
+      requestBody:
+        $ref: '#/components/requestBodies/Order'
+      responses:
+        '200':
+          description: OK
+          links:
+            updateOrder:
+              operationRef: '#/paths/~1orders~1{orderId}/put'
+components:
+  requestBodies:
+    Order:
+      content:
+        application/json:
+          schema:
+            type: object

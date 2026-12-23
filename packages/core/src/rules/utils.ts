@@ -1,14 +1,17 @@
 import type { Context as AjvContext } from '@redocly/ajv/dist/2020.js';
 import { distance as levenshtein } from 'fastest-levenshtein';
 
+import { COMPONENT_NAME_CHARS } from '../oas-types.js';
 import { isMappingRef, isRef, Location } from '../ref-utils.js';
 import type { ResolvedRefChainHop } from '../resolve.js';
+import { SECURITY_SCHEME_TYPES } from '../types/oas3_1.js';
 import type { Parameter, SourceDescription, Step, Workflow } from '../typings/arazzo.js';
 import type { Async2Operation, Async2OperationTrait } from '../typings/asyncapi2.js';
 import type { Async3Operation, Async3OperationTrait } from '../typings/asyncapi3.js';
 import type {
   Oas3Example,
   Oas3Schema,
+  Oas3SecurityRequirement,
   Oas3SecurityScheme,
   Oas3Tag,
   Oas3_2Tag,
@@ -16,7 +19,7 @@ import type {
   OasRef,
   Referenced,
 } from '../typings/openapi.js';
-import type { Oas2Schema, Oas2Tag } from '../typings/swagger.js';
+import type { Oas2Schema, Oas2SecurityRequirement, Oas2Tag } from '../typings/swagger.js';
 import { getOwn } from '../utils/get-own.js';
 import { isDefined } from '../utils/is-defined.js';
 import { isNotEmptyArray } from '../utils/is-not-empty-array.js';
@@ -164,6 +167,60 @@ export function resolveSecuritySchemeUri(
 export function hasSecurityRequirements(node: { security?: unknown } | undefined): boolean {
   const security = node?.security;
   return Array.isArray(security) && security.length > 0;
+}
+
+const COMPONENT_NAME_PATTERN = new RegExp(`^[${COMPONENT_NAME_CHARS}]+$`);
+// the characters that RFC 3986 allows in a URI reference
+const URI_REFERENCE_PATTERN = /^[\w\-.~:/?#[\]@!$&'()*+,;=%]+$/;
+
+export function createUndefinedSecuritySchemesVisitor(reference: string) {
+  const referencedSchemes = new Map<string, { defined?: boolean; from: Location[] }>();
+
+  return {
+    NamedSecuritySchemes(securitySchemes: Record<string, unknown>) {
+      for (const name of Object.keys(securitySchemes)) {
+        referencedSchemes.set(name, { defined: true, from: [] });
+      }
+    },
+    SecurityRequirement(
+      requirements: Oas2SecurityRequirement | Oas3SecurityRequirement,
+      ctx: UserContext
+    ) {
+      for (const requirement of Object.keys(requirements)) {
+        const schemeByUri = resolveSecuritySchemeUri(requirement, ctx);
+        if (schemeByUri && SECURITY_SCHEME_TYPES.includes(schemeByUri.node.type)) continue;
+        const authScheme = referencedSchemes.get(requirement);
+        const requirementLocation = ctx.location.child([requirement]);
+        if (!authScheme) {
+          referencedSchemes.set(requirement, { from: [requirementLocation] });
+        } else {
+          authScheme.from.push(requirementLocation);
+        }
+      }
+    },
+    report({ report, specVersion }: Pick<UserContext, 'report' | 'specVersion'>) {
+      for (const [name, scheme] of referencedSchemes.entries()) {
+        if (scheme.defined) continue;
+        // In OpenAPI 3.2, a name that cannot be a component name but can be a URI is the URI of a Security Scheme Object.
+        // A URI that is not a reference to a file or to a part of it, such as a URN, cannot be resolved.
+        if (
+          specVersion === 'oas3_2' &&
+          !COMPONENT_NAME_PATTERN.test(name) &&
+          URI_REFERENCE_PATTERN.test(name) &&
+          !isMappingRef(name)
+        ) {
+          continue;
+        }
+        for (const reportedFromLocation of scheme.from) {
+          report({
+            message: `There is no \`${name}\` security scheme defined.`,
+            location: reportedFromLocation.key(),
+            reference,
+          });
+        }
+      }
+    },
+  };
 }
 
 export function isAsyncOperationSecured(

@@ -149,3 +149,7 @@ export function replaceRef(ref: OasRef, resolved: ResolveResult<any>, ctx: UserC
     Object.assign(ref, { ...resolved.node, ...ref }); // ref fields take precedence
   }
 }
+
+export function isRelativeUriReference(value: unknown): value is string {
+  return typeof value === 'string' && !/^([a-z][a-z\d+.-]*:|\/\/)/i.test(value);
+}
