@@ -1,4 +1,4 @@
-import { unescapePointerFragment } from '@redocly/openapi-core';
+import { parsePointer } from '@redocly/openapi-core';
 import { red } from 'colorette';
 import JsonPointerLib from 'json-pointer';
 
@@ -41,12 +41,13 @@ export function getOperationByPath(
   const description = $sourceDescriptions[descriptionName] || {};
   const securitySchemes = description?.components?.securitySchemes;
 
-  // The pointer is a URI fragment, so it can be percent-encoded. The key of a path can contain
-  // percent-encoded characters too, so the pointer is decoded only when its path is not found as written.
+  // By RFC 6901, `iced%20tea` in a URI fragment means the key `iced tea`, and the key `iced%20tea` is written
+  // as `iced%2520tea`. Respect deviates on purpose and looks up the pointer as written first, because existing
+  // files name such a key without encoding it.
   const pointerAsWritten = JsonPointerLib.parse(fragmentIdentifier);
   const pointer = JsonPointerLib.has(description, pointerAsWritten.slice(0, 2))
     ? pointerAsWritten
-    : fragmentIdentifier.split('/').slice(1).map(unescapePointerFragment);
+    : parsePointer(fragmentIdentifier);
   const [prop, path, method] = pointer;
 
   if (prop !== 'paths') {
