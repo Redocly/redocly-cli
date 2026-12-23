@@ -109,6 +109,10 @@ A fully dereferenced bundle does not use `$ref` at all, all the references are r
 redocly bundle --dereferenced --output dist --ext json openapi/openapi.yaml openapi/museum.yaml
 ```
 
+The schemas of a dereferenced bundle have no `$id`, `$anchor`, or `$dynamicAnchor`.
+Each copy of a schema would repeat them, and JSON Schema does not allow that.
+The bundle keeps them only when a schema uses `$dynamicRef`.
+
 {% admonition type="warning" name="Note" %}
 JSON output only works when there are no circular references.
 {% /admonition %}
