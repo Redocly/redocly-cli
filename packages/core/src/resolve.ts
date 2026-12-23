@@ -489,6 +489,10 @@ export async function resolveDocument(opts: {
           resolved: false as const,
           isRemote,
           document: undefined,
+          nodePointer: pointer.reduce(
+            (parentPointer, segment) => joinPointer(parentPointer, escapePointerFragment(segment)),
+            '#/'
+          ),
           error:
             error instanceof ResolveError || error instanceof YamlParseError
               ? error
@@ -496,7 +500,8 @@ export async function resolveDocument(opts: {
         };
         const refId = makeRefId(document.source.absoluteRef, ref.$ref);
         resolvedRefMap.set(refId, resolvedRef);
-        return resolvedRef;
+        // a copy, because the caller changes the pointer when it follows the rest of its own pointer
+        return { ...resolvedRef };
       }
 
       let resolvedRef: ResolvedRef = {
@@ -543,10 +548,19 @@ export async function resolveDocument(opts: {
             );
           } else {
             target = undefined;
+            resolvedRef.nodePointer = joinPointer(
+              resolvedRef.nodePointer!,
+              escapePointerFragment(segment)
+            );
             break;
           }
         } else {
+          // the pointer of a missing part includes the missing segment, so that it differs from the pointer of the parent
           target = undefined;
+          resolvedRef.nodePointer = joinPointer(
+            resolvedRef.nodePointer!,
+            escapePointerFragment(segment)
+          );
           break;
         }
       }
