@@ -1,3 +1,4 @@
+import { unescapePointerFragment } from '@redocly/openapi-core';
 import { red } from 'colorette';
 import JsonPointerLib from 'json-pointer';
 
@@ -40,7 +41,12 @@ export function getOperationByPath(
   const description = $sourceDescriptions[descriptionName] || {};
   const securitySchemes = description?.components?.securitySchemes;
 
-  const [prop, path, method] = JsonPointerLib.parse(fragmentIdentifier);
+  // The pointer is a URI fragment, so it can be percent-encoded. The key of a path can contain
+  // percent-encoded characters too, so the pointer is decoded only when it finds nothing as written.
+  const pointer = JsonPointerLib.has(description, fragmentIdentifier)
+    ? JsonPointerLib.parse(fragmentIdentifier)
+    : fragmentIdentifier.split('/').slice(1).map(unescapePointerFragment);
+  const [prop, path, method] = pointer;
 
   if (prop !== 'paths') {
     throw new Error(
@@ -49,7 +55,7 @@ export function getOperationByPath(
   }
 
   const { servers } = description;
-  const operation = JsonPointerLib.get(description, fragmentIdentifier) || ({} as OperationDetails);
+  const operation = JsonPointerLib.get(description, pointer) || ({} as OperationDetails);
   const pathItemObject =
     JsonPointerLib.get(description, JsonPointerLib.compile(['paths', path])) ||
     ({} as OperationDetails);
