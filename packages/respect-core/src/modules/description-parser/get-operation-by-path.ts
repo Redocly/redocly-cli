@@ -42,9 +42,10 @@ export function getOperationByPath(
   const securitySchemes = description?.components?.securitySchemes;
 
   // The pointer is a URI fragment, so it can be percent-encoded. The key of a path can contain
-  // percent-encoded characters too, so the pointer is decoded only when it finds nothing as written.
-  const pointer = JsonPointerLib.has(description, fragmentIdentifier)
-    ? JsonPointerLib.parse(fragmentIdentifier)
+  // percent-encoded characters too, so the pointer is decoded only when its path is not found as written.
+  const pointerAsWritten = JsonPointerLib.parse(fragmentIdentifier);
+  const pointer = JsonPointerLib.has(description, pointerAsWritten.slice(0, 2))
+    ? pointerAsWritten
     : fragmentIdentifier.split('/').slice(1).map(unescapePointerFragment);
   const [prop, path, method] = pointer;
 

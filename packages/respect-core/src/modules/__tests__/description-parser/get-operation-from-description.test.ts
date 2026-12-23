@@ -108,6 +108,27 @@ describe('getOperationFromDescriptionBySource', () => {
       expect(operation).toMatchObject({ operationId: 'getIcedTea', path: '/menu/iced%20tea' });
     });
 
+    it('should not look for a missing operation in a path that differs only in encoding', () => {
+      expect(() =>
+        getOperationFromDescriptionBySource(
+          {
+            operationPath: '$sourceDescriptions.cafe#/paths/~1menu~1iced%20tea/post',
+          },
+          {
+            $sourceDescriptions: {
+              cafe: {
+                paths: {
+                  '/menu/iced%20tea': { get: { operationId: 'getIcedTea' } },
+                  '/menu/iced tea': { post: { operationId: 'createIcedTea' } },
+                },
+              },
+            },
+            sourceDescriptions: [{ name: 'cafe', type: 'openapi', url: 'cafe.yaml' }],
+          } as unknown as TestContext
+        )
+      ).toThrow('Invalid reference token: post');
+    });
+
     it('should throw an error if description does not exist in sourceDescriptions', () => {
       const description =
         'https://raw.githubusercontent.com/swagger-api/swagger-petstore/master/src/main/resources/not-existing.yaml';
