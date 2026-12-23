@@ -200,6 +200,201 @@ exports[`project status > reports the login, the project and the state of produc
 Exit code: 0"
 `;
 
+exports[`the choice of a project > does not link the folder to a picked project that is connected to Git 1`] = `
+"Type a number from 1 to 2:
+
+  2
+
+Which project do you want to publish to?
+  1. Create a new project
+  2. acme/cafe-api (Cafe API)
+Publishing 1 files to cafe-api.
+Failed to publish. Conflict. This project publishes from its Git repository.
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > in a terminal with CI set, does not ask 1`] = `
+"
+No project is named or linked. Choose one and run again with \`--project <organization>/<project>\`, or with \`--new\` to create a project.
+Organizations: acme
+Projects: acme/cafe-api
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > in a terminal, asks for the organization of a new project, with --new also when a project list fails 1`] = `
+"Type a number from 1 to 3:
+
+  1
+Type a number from 1 to 2:
+
+  2
+Publish started. The site at https://acme-docs.redocly.app updates when the build ends.
+
+Which project do you want to publish to?
+  1. Create a new project
+  2. beta/guides (Guides)
+  3. acme/cafe-api (Cafe API)
+Which organization is the new project for?
+  1. acme (Acme)
+  2. beta (Beta)
+Created the project beta/docs.
+Linked to beta/docs in docs/.redocly/project.json.
+Publishing 1 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`the choice of a project > in a terminal, asks for the organization of a new project, with --new also when a project list fails 2`] = `
+"Type a number from 1 to 2:
+
+  2
+Publish started. The site at https://acme-docs.redocly.app updates when the build ends.
+
+Which organization is the new project for?
+  1. acme (Acme)
+  2. beta (Beta)
+Created the project beta/docs.
+Linked to beta/docs in docs/.redocly/project.json.
+Publishing 1 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`the choice of a project > in a terminal, creates nothing after Ctrl+C and does not ask with --format json 1`] = `
+"Type a number from 1 to 3:
+
+  
+Which project do you want to publish to?
+  1. Create a new project
+  2. beta/guides (Guides)
+  3. acme/cafe-api (Cafe API)
+No project was chosen. Nothing was published.
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > in a terminal, creates nothing after Ctrl+C and does not ask with --format json 2`] = `
+"Type a number from 1 to 3:
+
+  1
+Type a number from 1 to 2:
+
+  
+Which project do you want to publish to?
+  1. Create a new project
+  2. beta/guides (Guides)
+  3. acme/cafe-api (Cafe API)
+Which organization is the new project for?
+  1. acme (Acme)
+  2. beta (Beta)
+No project was chosen. Nothing was published.
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > in a terminal, publishes to the picked project and links the folder to it 1`] = `
+"Type a number from 1 to 2:
+
+  3
+Type a number from 1 to 2:
+
+  2
+Publish started. The site at https://acme-docs.redocly.app updates when the build ends.
+
+Which project do you want to publish to?
+  1. Create a new project
+  2. acme/cafe-api (Cafe API)
+Publishing 1 files to cafe-api.
+Linked to acme/cafe-api in docs/.redocly/project.json.
+
+Exit code: 0"
+`;
+
+exports[`the choice of a project > outside a terminal, asks for the organization with --new, also when a project list fails 1`] = `
+"{"ok":false,"error":{"code":"CHOOSE_PROJECT","message":"No organization is named for the new project. Choose one and run again with \`--new --org <organization>\`."},"humanAction":{"type":"choose","message":"Ask the person which organization the new project is for, then run again with \`--new --org <organization>\`."},"organizations":[{"slug":"acme","name":"Acme"},{"slug":"beta","name":"Beta"}]}
+
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > outside a terminal, gives the organizations and the projects and creates nothing 1`] = `
+"{"ok":false,"error":{"code":"CHOOSE_PROJECT","message":"No project is named or linked. Choose one and run again with \`--project <organization>/<project>\`, or with \`--new\` to create a project."},"humanAction":{"type":"choose","message":"Ask the person which project to publish to, then run again with \`--project <organization>/<project>\`, or with \`--new\` to create a project. \`projects\` lists at most the 50 newest."},"organizations":[{"slug":"acme","name":"Acme"}],"projects":[{"project":"acme/cafe-api","name":"Cafe API"}]}
+
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > outside a terminal, gives the organizations and the projects and creates nothing 2`] = `
+"{"ok":false,"error":{"code":"CHOOSE_PROJECT","message":"No project is named or linked. Choose one and run again with \`--project <organization>/<project>\`, or with \`--new --org <organization>\` to create a project."},"humanAction":{"type":"choose","message":"Ask the person which project to publish to, then run again with \`--project <organization>/<project>\`, or with \`--new --org <organization>\` to create a project. \`projects\` lists at most the 50 newest."},"organizations":[{"slug":"acme","name":"Acme"},{"slug":"beta","name":"Beta"}],"projects":[{"project":"beta/guides","name":"Guides"},{"project":"acme/cafe-api","name":"Cafe API"}]}
+
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > outside a terminal, gives the organizations and the projects and creates nothing 3`] = `
+"
+No project is named or linked. Choose one and run again with \`--project <organization>/<project>\`, or with \`--new --org <organization>\` to create a project.
+Organizations: acme, beta
+Projects: beta/guides, acme/cafe-api
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > says that a login has no organization 1`] = `
+"
+Your login has no organization to create a project in. Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag.
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > skips one of several organizations that refuses its project list, and stops at any other error 1`] = `
+"{"ok":false,"error":{"code":"CHOOSE_PROJECT","message":"No project is named or linked. Choose one and run again with \`--project <organization>/<project>\`, or with \`--new --org <organization>\` to create a project."},"humanAction":{"type":"choose","message":"Ask the person which project to publish to, then run again with \`--project <organization>/<project>\`, or with \`--new --org <organization>\` to create a project. \`projects\` lists at most the 50 newest."},"organizations":[{"slug":"acme","name":"Acme"},{"slug":"beta","name":"Beta"}],"projects":[{"project":"acme/cafe-api","name":"Cafe API"}]}
+
+The projects of beta are not listed. Failed to get the projects. Forbidden. Sign in again with a method this organization allows.
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > skips one of several organizations that refuses its project list, and stops at any other error 2`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"Failed to get the projects. Forbidden. Sign in again with a method this organization allows."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > skips one of several organizations that refuses its project list, and stops at any other error 3`] = `
+"{"ok":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"Failed to get the projects. Service Unavailable."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > takes --org only with --new, and only an organization of the login 1`] = `
+"
+\`--org\` names the organization of a new project. Use it only with \`--new\`.
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > takes --org only with --new, and only an organization of the login 2`] = `
+"
+Your login has no organization \`gamma\`. Use one of: acme, beta.
+
+Exit code: 1"
+`;
+
+exports[`the choice of a project > takes --org only with --new, and only an organization of the login 3`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va8","organizationSlug":"beta","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":"docs/.redocly/project.json","written":true},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Created the project beta/docs.
+Linked to beta/docs in docs/.redocly/project.json.
+Publishing 1 files to docs.
+
+Exit code: 0"
+`;
+
 exports[`the first publish > creates a project in an organization with no project, links the folder in place of a dangling symlink and publishes to it 1`] = `
 "{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":"docs/.redocly/project.json","written":true},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
 
@@ -208,20 +403,6 @@ Linked to acme/docs in docs/.redocly/project.json.
 Publishing 1 files to docs.
 
 Exit code: 0"
-`;
-
-exports[`the first publish > does not create a project when the organization has one or the login has several organizations 1`] = `
-"{"ok":false,"error":{"code":"PROJECT_REQUIRED","message":"acme already has projects. To create a new one, run again with \`--new\`. Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag."}}
-
-
-Exit code: 1"
-`;
-
-exports[`the first publish > does not create a project when the organization has one or the login has several organizations 2`] = `
-"
-Your login has 2 organizations, and the CLI creates a project only when there is one. Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag.
-
-Exit code: 1"
 `;
 
 exports[`the first publish > keeps the link of the created project when the publish fails, so the next run creates no second project 1`] = `
@@ -260,7 +441,7 @@ Exit code: 1"
 `;
 
 exports[`the first publish > says what to do when the platform refuses to create the project 1`] = `
-"{"ok":false,"error":{"code":"PROJECT_LIMIT_REACHED","message":"Failed to create the project. The organization has reached its project limit. The organization has reached its project limit"},"humanAction":{"type":"confirm","message":"Ask the person to upgrade the plan or delete a project, or run again with \`--project <organization>/<project>\`."}}
+"{"ok":false,"error":{"code":"PROJECT_LIMIT_REACHED","message":"Failed to create the project. The organization has reached its project limit. The organization has reached its project limit"},"humanAction":{"type":"confirm","message":"Ask the person to upgrade the plan or delete a project, or run again with \`--project <organization>/<project>\`."},"projects":[{"project":"acme/cafe-api","name":"Cafe API"}]}
 
 
 Exit code: 1"

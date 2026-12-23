@@ -17,20 +17,20 @@ export interface InfoObject {
 
 export interface OpenAPISourceDescription {
   name: string;
-  type: 'openapi';
+  type?: 'openapi';
   url: string;
   'x-serverUrl'?: string;
 }
 
 export interface ArazzoSourceDescription {
   name: string;
-  type: 'arazzo';
+  type?: 'arazzo';
   url: string;
 }
 
 export interface AsyncAPISourceDescription {
   name: string;
-  type: 'asyncapi';
+  type?: 'asyncapi';
   url: string;
 }
 

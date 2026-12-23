@@ -24,6 +24,7 @@ import {
   getAliasOrPath,
   getExecutionTime,
   getFallbackApisOrExit,
+  isInteractiveEnvironment,
 } from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { printScorecardResultsAsCheckstyle } from './formatters/checkstyle-formatter.js';
@@ -70,7 +71,7 @@ export async function handleScorecardClassic({
 
   const apiKey = process.env.REDOCLY_AUTHORIZATION;
 
-  if (isNonInteractiveEnvironment() && !apiKey) {
+  if (!isInteractiveEnvironment() && !apiKey) {
     throw new HandledError(
       'Please provide an API key using the REDOCLY_AUTHORIZATION environment variable.\n'
     );
@@ -299,12 +300,4 @@ function reportResults({
   if (achievedLevel === 'Non Conformant') {
     throw new AbortFlowError('Scorecard validation failed.');
   }
-}
-
-function isNonInteractiveEnvironment(): boolean {
-  if (process.env.CI || !process.stdin.isTTY) {
-    return true;
-  }
-
-  return false;
 }
