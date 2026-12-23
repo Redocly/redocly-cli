@@ -1,9 +1,12 @@
+import type { Location } from '../../ref-utils.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
+import { findCycles } from '../utils.js';
 
 export const WorkflowDependsOn: Arazzo1Rule = () => {
   const existingSourceDescriptions = new Set();
   const existingWorkflowIds = new Set();
+  const dependenciesByWorkflow = new Map<string, Map<string, Location>>();
 
   return {
     SourceDescriptions: {
@@ -24,7 +27,9 @@ export const WorkflowDependsOn: Arazzo1Rule = () => {
       leave(workflow, { report, location }: UserContext) {
         if (!workflow.dependsOn) return;
 
-        const seenWorkflow = new Set();
+        const dependencies = new Map<string, Location>();
+        dependenciesByWorkflow.set(workflow.workflowId, dependencies);
+
         for (const item of workflow.dependsOn) {
           if (typeof item !== 'string') continue;
           // Possible dependsOn workflow pattern: $sourceDescriptions.<name>.<workflowId>
@@ -45,14 +50,26 @@ export const WorkflowDependsOn: Arazzo1Rule = () => {
               reference: 'https://redocly.com/docs/cli/rules/arazzo/workflow-dependson',
             });
           }
-          if (seenWorkflow.has(item)) {
+          if (dependencies.has(item)) {
             report({
               message: 'Every workflow in dependsOn must be unique.',
               location: location.child([`dependsOn`]),
               reference: 'https://redocly.com/docs/cli/rules/arazzo/workflow-dependson',
             });
           }
-          seenWorkflow.add(item);
+          dependencies.set(item, location.child([`dependsOn`, workflow.dependsOn.indexOf(item)]));
+        }
+      },
+    },
+    Root: {
+      leave(_root, { report }: UserContext) {
+        for (const cycle of findCycles(dependenciesByWorkflow)) {
+          const [workflowId, dependencyId] = cycle;
+          report({
+            message: `Workflow ${workflowId} can never run, because it depends on itself: ${cycle.join(' → ')}.`,
+            location: dependenciesByWorkflow.get(workflowId)?.get(dependencyId),
+            reference: 'https://redocly.com/docs/cli/rules/arazzo/workflow-dependson',
+          });
         }
       },
     },

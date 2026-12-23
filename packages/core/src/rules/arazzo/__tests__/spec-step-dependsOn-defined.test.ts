@@ -246,4 +246,83 @@ describe('Arazzo spec-step-dependsOn-defined', () => {
       ]
     `);
   });
+
+  it('should report steps that depend on each other', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: openapi.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+                dependsOn:
+                  - get-order
+              - stepId: get-order
+                operationId: cafe-api.getOrderById
+                dependsOn:
+                  - list-orders
+                  - create-order
+              - stepId: list-orders
+                operationId: cafe-api.listOrders
+                dependsOn:
+                  - $workflows.browse-menu.steps.list-menu-items
+          - workflowId: browse-menu
+            steps:
+              - stepId: list-menu-items
+                operationId: cafe-api.listMenuItems
+                dependsOn:
+                  - $workflows.place-order.steps.list-orders
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        arazzo1_1Rules: { 'spec-step-dependsOn-defined': 'error' },
+      }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/0/dependsOn/0",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The step \`create-order\` can never run, because it depends on itself: create-order → get-order → create-order.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-dependson-defined",
+          "ruleId": "spec-step-dependsOn-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/2/dependsOn/0",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The step \`list-orders\` can never run, because it depends on itself: list-orders → $workflows.browse-menu.steps.list-menu-items → list-orders.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-dependson-defined",
+          "ruleId": "spec-step-dependsOn-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
 });

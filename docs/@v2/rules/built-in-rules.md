@@ -145,6 +145,7 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 ### Arazzo
 
 - [criteria-unique](./arazzo/criteria-unique.md): the criteria list must not contain duplicated assertions
+- [no-endless-workflow-calls](./arazzo/no-endless-workflow-calls.md): workflows must not call each other from their first steps, because no step can ever complete
 - [no-message-expression-without-asyncapi](./arazzo/no-message-expression-without-asyncapi.md): the `$message` runtime expression must not be used in a step that calls an OpenAPI operation or a workflow (Arazzo 1.1)
 - [no-step-requestBody-with-workflowId](./arazzo/no-step-requestBody-with-workflowId.md): a step that uses `workflowId` should not define `requestBody`
 - [outputs-defined](./arazzo/outputs-defined.md): the output value should be defined before usage
@@ -164,7 +165,7 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 - [spec-step-action-asyncapi](./arazzo/spec-step-action-asyncapi.md): a step that calls an AsyncAPI operation must have the `action` field, and a step that calls an OpenAPI operation or runs a workflow must not have it (Arazzo 1.1)
 - [spec-step-channelPath-asyncapi](./arazzo/spec-step-channelPath-asyncapi.md): the `channelPath` of a step must reference an AsyncAPI source description (Arazzo 1.1)
 - [spec-step-correlationId-receive](./arazzo/spec-step-correlationId-receive.md): a step with a `correlationId` must be an AsyncAPI step with `action: receive` (Arazzo 1.1)
-- [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md): each value in the `dependsOn` list of a step must reference a defined step (Arazzo 1.1)
+- [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md): each value in the `dependsOn` list of a step must reference a defined step, and the lists must not form a cycle (Arazzo 1.1)
 - [spec-step-mutually-exclusive-fields](./arazzo/spec-step-mutually-exclusive-fields.md): a step must use only one of its mutually exclusive operation fields
 - [spec-step-operationId-resolved](./arazzo/spec-step-operationId-resolved.md): the `operationId` of a step must resolve to an operation in a source description
 - [spec-step-parameters-in-required](./arazzo/spec-step-parameters-in-required.md): a parameter must define the `in` field, unless it only reaches steps that use `workflowId`
@@ -173,7 +174,7 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 - [step-dependsOn-unique](./arazzo/step-dependsOn-unique.md): a step must not be listed more than once in the `dependsOn` list of a step (Arazzo 1.1)
 - [step-onFailure-unique](./arazzo/step-onFailure-unique.md): the `onFailure` actions of the `step` object must be unique
 - [step-onSuccess-unique](./arazzo/step-onSuccess-unique.md): the `onSuccess` actions of the `step` object must be unique
-- [workflow-dependsOn](./arazzo/workflow-dependsOn.md): the items in the `workflow` `dependsOn` property must exist and be unique
+- [workflow-dependsOn](./arazzo/workflow-dependsOn.md): the items in the `workflow` `dependsOn` property must exist, be unique, and not form a cycle
 - [workflowId-unique](./arazzo/workflowId-unique.md): the `workflowId` property must be unique across all workflows
 - [sourceDescriptions-not-empty](./arazzo/sourceDescriptions-not-empty.md): the `sourceDescriptions` must be defined and the list must have at least one entry.
 

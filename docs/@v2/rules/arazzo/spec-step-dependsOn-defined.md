@@ -1,6 +1,6 @@
 # spec-step-dependsOn-defined
 
-Each value in the `dependsOn` list of a step must reference a defined step.
+Each value in the `dependsOn` list of a step must reference a defined step, and the lists must not form a cycle.
 
 | Arazzo | Compatibility |
 | ------ | ------------- |
@@ -25,6 +25,10 @@ The rule reports every other value that starts with `$`, such as `$steps.create-
 
 The rule does not open the other Arazzo document, so it does not check that the workflow and the step exist there.
 The [spec-sourceDescriptions-defined](./spec-sourceDescriptions-defined.md) rule reports a reference to a source description that is not defined.
+
+The specification also requires a tool to run the steps in an order that satisfies every `dependsOn` list.
+When steps depend on each other in a cycle, no such order exists, so none of them can ever run.
+The rule reports each cycle once and shows the chain of its steps, also when the steps belong to different workflows of the same document.
 
 ## Configuration
 
@@ -61,6 +65,22 @@ workflows:
         dependsOn:
           - submit-order
           - $workflows.checkout.steps.create-order
+```
+
+Example of **incorrect** steps that depend on each other:
+
+```yaml Incorrect example
+workflows:
+  - workflowId: place-order
+    steps:
+      - stepId: create-order
+        operationId: cafe-api.createOrder
+        dependsOn:
+          - get-order
+      - stepId: get-order
+        operationId: cafe-api.getOrderById
+        dependsOn:
+          - create-order
 ```
 
 Example of a **correct** step that depends on steps of the same workflow, of another workflow, and of an Arazzo source description:

@@ -414,6 +414,7 @@ rules:
 rules:
   criteria-unique: warn
   no-duplicated-enum-values: warn
+  no-endless-workflow-calls: warn
   no-enum-type-mismatch: error
   no-message-expression-without-asyncapi: error
   no-mixed-number-range-constraints: warn
