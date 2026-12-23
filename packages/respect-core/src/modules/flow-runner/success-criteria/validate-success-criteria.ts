@@ -24,7 +24,7 @@ function isSimpleSuccessCriteria({ type }: CriterionObject): boolean {
   return !type || type === 'simple';
 }
 
-// Arazzo also defines the `xpath` type, and a description that is not linted can have any type.
+// Arazzo also defines the `xpath` and `jsonpointer` types, and a description that is not linted can have any type.
 export function getUnsupportedCriterionMessage(criteria: CriterionObject): string | undefined {
   if (
     isSimpleSuccessCriteria(criteria) ||
@@ -34,10 +34,7 @@ export function getUnsupportedCriterionMessage(criteria: CriterionObject): strin
     return undefined;
   }
 
-  const { type } = criteria;
-  const typeName = isPlainObject(type) ? type.type : type;
-
-  return `The \`${typeName}\` type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.`;
+  return `The ${JSON.stringify(criteria.type)} type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.`;
 }
 
 export const ALLOWED_EXPRESSION_KEYS = [

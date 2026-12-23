@@ -86,7 +86,7 @@ describe('run without lint', () => {
       [
         {
           "failed": [
-            "Cannot check the criteria of the end action finish: The \`xpath\` type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
+            "Cannot check the criteria of the end action finish: The "xpath" type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
           ],
           "stepId": "list-menu-items",
         },

@@ -1,6 +1,9 @@
 ---
 '@redocly/respect-core': patch
+'@redocly/cli': patch
 ---
 
-Fixed an issue where a run with the `skipLint` option treated a criterion of an unsupported type, such as `xpath`, as passed.
-The step fails instead, also when the criterion belongs to one of its success or failure actions.
+Fixed an issue where Respect treated a criterion of a type that it doesn't support, such as `jsonpointer`, as passed.
+The same applies to the criteria of success and failure actions.
+
+**Warning:** A step with such a criterion fails. Use the `simple`, `regex`, or `jsonpath` type instead.

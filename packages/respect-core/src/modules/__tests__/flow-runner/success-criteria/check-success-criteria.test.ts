@@ -1123,6 +1123,11 @@ describe('checkSuccessCriteria', () => {
         context: '$response.body',
         condition: '$orders/order',
       },
+      {
+        type: { type: 'jsonpointer', version: 'rfc6901' },
+        context: '$response.body',
+        condition: '/order/id',
+      },
       { type: 'XPath', context: '$response.body', condition: '/order/id' },
     ] as CriterionObject[];
 
@@ -1141,15 +1146,19 @@ describe('checkSuccessCriteria', () => {
     expect(result.map(({ passed, message }) => ({ passed, message }))).toMatchInlineSnapshot(`
       [
         {
-          "message": "The \`xpath\` type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
+          "message": "The "xpath" type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
           "passed": false,
         },
         {
-          "message": "The \`xpath\` type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
+          "message": "The {"type":"xpath","version":"xpath-30"} type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
           "passed": false,
         },
         {
-          "message": "The \`XPath\` type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
+          "message": "The {"type":"jsonpointer","version":"rfc6901"} type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
+          "passed": false,
+        },
+        {
+          "message": "The "XPath" type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
           "passed": false,
         },
       ]
