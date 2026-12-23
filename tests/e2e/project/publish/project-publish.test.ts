@@ -1309,6 +1309,13 @@ describe('in a GitHub Actions job with `id-token: write` and no API key', () => 
     expect(calls()).toEqual(['GET /token', LINKED_EXCHANGE, 'GET /token', LINKED_EXCHANGE]);
   });
 
+  test('does not blame REDOCLY_AUTHORIZATION when the exchanged key is refused', async () => {
+    writeFiles(workspace, { '.redocly/project.json': linkFile(), 'index.md': '# Cafe\n' });
+    pollAnswers = [{ status: 401, body: { title: 'Unauthorized' } }];
+
+    expect(await runInJob([...PUBLISH, '--wait'])).toMatchSnapshot();
+  });
+
   test('fails when GitHub cannot be reached for the token', async () => {
     writeFiles(workspace, { 'index.md': '# Cafe\n' });
 

@@ -177,9 +177,15 @@ export function apiFailure(
     return failure('SERVICE_UNAVAILABLE', error.message);
   }
   if (error.status === 401) {
-    return 'apiKey' in credentials
-      ? failure('INVALID_API_KEY', 'The API key in REDOCLY_AUTHORIZATION was refused.')
-      : loginRequired(platformUrl);
+    if (!('apiKey' in credentials)) {
+      return loginRequired(platformUrl);
+    }
+    return failure(
+      'INVALID_API_KEY',
+      process.env.REDOCLY_AUTHORIZATION
+        ? 'The API key in REDOCLY_AUTHORIZATION was refused.'
+        : 'The short-lived API key of this GitHub Actions job was refused. Run the job again.'
+    );
   }
 
   return problemFailure(error);

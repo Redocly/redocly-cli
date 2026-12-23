@@ -1,5 +1,14 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > does not blame REDOCLY_AUTHORIZATION when the exchanged key is refused 1`] = `
+"{"ok":false,"error":{"code":"INVALID_API_KEY","message":"The short-lived API key of this GitHub Actions job was refused. Run the job again."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305"}
+
+Publishing 2 files to docs.
+Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
+
+Exit code: 1"
+`;
+
 exports[`in a GitHub Actions job with \`id-token: write\` and no API key > fails when GitHub cannot be reached for the token 1`] = `
 "{"ok":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"Failed to get the GitHub OIDC token. Failed to fetch. Caused by bad port."}}
 
