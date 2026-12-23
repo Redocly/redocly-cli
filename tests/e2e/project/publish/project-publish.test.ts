@@ -82,6 +82,7 @@ let createAnswer: Answer | undefined;
 let sessionAnswer: 'valid' | 'expired' | 'reset';
 // The answer to the exchange of the GitHub Actions OIDC token.
 let exchangeAnswer: Answer;
+let gitHubTokenAnswer: Answer;
 // The organizations of the session, and their projects by the path of the project list.
 let organizations: (typeof ACME)[];
 let organizationProjects: Record<string, (typeof CAFE_API)[]>;
@@ -132,7 +133,7 @@ function answer(method: string, { pathname: path, searchParams }: URL): Answer {
     return pollAnswers.shift() ?? { status: 200, body: polledPublish };
   }
   if (method === 'GET' && path === '/token') {
-    return { status: 200, body: { value: 'github-jwt' } };
+    return gitHubTokenAnswer;
   }
   if (method === 'POST' && path.endsWith('/oidc-credentials')) {
     return exchangeAnswer;
@@ -231,6 +232,7 @@ beforeEach(() => {
   createAnswer = undefined;
   sessionAnswer = 'valid';
   exchangeAnswer = { status: 201, body: { apiKey: OIDC_API_KEY } };
+  gitHubTokenAnswer = { status: 200, body: { value: 'github-jwt' } };
   organizations = [ACME];
   organizationProjects = {};
   betaProjectsAnswer = undefined;
@@ -269,6 +271,7 @@ function cliEnv() {
     HOME: home,
     USERPROFILE: home,
     REDOCLY_AUTHORIZATION: API_KEY,
+    GITHUB_ACTIONS: '',
     ACTIONS_ID_TOKEN_REQUEST_URL: '',
     ACTIONS_ID_TOKEN_REQUEST_TOKEN: '',
     CI: '',
@@ -1241,6 +1244,7 @@ describe('in a GitHub Actions job with `id-token: write` and no API key', () => 
   function runInJob(args: string[], env: Record<string, string> = {}) {
     return runCli(args, {
       REDOCLY_AUTHORIZATION: '',
+      GITHUB_ACTIONS: 'true',
       ACTIONS_ID_TOKEN_REQUEST_URL: `${platformUrl}/token?api-version=2`,
       ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'runner-token',
       ...env,
@@ -1314,6 +1318,37 @@ describe('in a GitHub Actions job with `id-token: write` and no API key', () => 
     pollAnswers = [{ status: 401, body: { title: 'Unauthorized' } }];
 
     expect(await runInJob([...PUBLISH, '--wait'])).toMatchSnapshot();
+  });
+
+  test.each([
+    ['refuses with 404', { status: 404, body: {} }],
+    ['refuses with 403', { status: 403, body: {} }],
+    ['answers without a token', { status: 200, body: {} }],
+  ])('reports SERVICE_UNAVAILABLE when GitHub %s', async (_reason, answerOfGitHub) => {
+    writeFiles(workspace, { '.redocly/project.json': linkFile(), 'index.md': '# Cafe\n' });
+    gitHubTokenAnswer = answerOfGitHub;
+
+    expect(await runInJob(PUBLISH)).toMatchSnapshot();
+    expect(calls()).toEqual(['GET /token']);
+  });
+
+  test('asks for the project when no link and no flag names it', async () => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+
+    expect(await runInJob(PUBLISH)).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
+  test('explains the OIDC sign-in when the job has no `id-token: write`', async () => {
+    writeFiles(workspace, { '.redocly/project.json': linkFile(), 'index.md': '# Cafe\n' });
+
+    expect(
+      await runInJob(PUBLISH, {
+        ACTIONS_ID_TOKEN_REQUEST_URL: '',
+        ACTIONS_ID_TOKEN_REQUEST_TOKEN: '',
+      })
+    ).toMatchSnapshot();
+    expect(requests).toEqual([]);
   });
 
   test('fails when GitHub cannot be reached for the token', async () => {

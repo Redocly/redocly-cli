@@ -6,6 +6,9 @@ import * as path from 'node:path';
 // npx and pnpm dlx run the CLI from a temporary install that is gone once they exit.
 const TEMPORARY_INSTALL_DIR = /[\\/](_npx|dlx)[\\/]/;
 
+export const GITHUB_ACTIONS_LOGIN_HINT =
+  'In a GitHub Actions workflow, you can also grant the job `permissions: id-token: write` and trust the repository on the CI/CD access tab of Remote content in the project.';
+
 export function notLoggedInMessage(platformUrl: string): string {
   return `You are not logged in to ${platformUrl}. Run \`redocly login --residency ${platformUrl}\` or set the REDOCLY_AUTHORIZATION environment variable.`;
 }

@@ -12,6 +12,7 @@ import {
   type Oas3Definition,
 } from '@redocly/openapi-core';
 import {
+  canRequestGitHubIdToken,
   createEmptyProject,
   createPublish,
   getPlatformCredentials,
@@ -224,7 +225,7 @@ async function publish(
     }
   ).catch(credentialsFailure);
   if (!credentials) {
-    return loginRequired(platformUrl);
+    return noCredentials(argv, source, platformUrl);
   }
   if ('ok' in credentials) {
     return withLinkHint(credentials, source);
@@ -293,6 +294,17 @@ async function publish(
       projectCreated,
     };
   }
+}
+
+// A GitHub Actions job can sign in only to a project that it names.
+function noCredentials(
+  argv: ProjectPublishArgv,
+  source: ProjectSource | undefined,
+  platformUrl: string
+): Failure {
+  return !source && !argv.new && canRequestGitHubIdToken()
+    ? failure('PROJECT_REQUIRED', NAME_THE_PROJECT)
+    : loginRequired(platformUrl);
 }
 
 // The link that the create wrote, else the link that a publish to a named or picked project writes for

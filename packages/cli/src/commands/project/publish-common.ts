@@ -12,7 +12,7 @@ import * as path from 'node:path';
 
 import type { Entrypoint } from '../../types.js';
 import { getAliasOrPath } from '../../utils/miscellaneous.js';
-import { notLoggedInMessage, runGit } from './utils.js';
+import { GITHUB_ACTIONS_LOGIN_HINT, notLoggedInMessage, runGit } from './utils.js';
 
 export type ErrorCode =
   | 'PREVIEW_NOT_AVAILABLE'
@@ -216,6 +216,17 @@ export function credentialsFailure(error: unknown): Failure {
 }
 
 export function loginRequired(platformUrl: string): Failure {
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    return failure(
+      'LOGIN_REQUIRED',
+      `${notLoggedInMessage(platformUrl)} ${GITHUB_ACTIONS_LOGIN_HINT}`,
+      {
+        type: 'confirm',
+        message:
+          'Ask the person to set up one of these ways to sign in for the job, then run the job again.',
+      }
+    );
+  }
   return failure('LOGIN_REQUIRED', notLoggedInMessage(platformUrl), {
     type: 'confirm',
     message: 'Ask the person to run `redocly login` in a terminal, then run this command again.',

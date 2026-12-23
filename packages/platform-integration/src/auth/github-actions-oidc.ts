@@ -1,14 +1,20 @@
 import {
   OidcCredentialsApi,
   PlatformApiClient,
-  PlatformApiError,
   PlatformConnectionError,
 } from '../api/api-client.js';
 import { DEFAULT_FETCH_TIMEOUT } from '../utils/constants.js';
 import type { PlatformCredentialsOptions } from './types.js';
 
+export function canRequestGitHubIdToken(): boolean {
+  return Boolean(
+    process.env.ACTIONS_ID_TOKEN_REQUEST_URL && process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN
+  );
+}
+
 // A short-lived API key for the project, which the OIDC token of the GitHub Actions job is
-// exchanged for; undefined outside a job that can request the token (`id-token: write`).
+// exchanged for; undefined outside a job that can request the token (`id-token: write`). Throws
+// `PlatformConnectionError` when GitHub gives no token.
 export async function exchangeGitHubActionsToken({
   platformUrl,
   version,
@@ -55,7 +61,7 @@ async function requestGitHubIdToken(
     });
 
     if (!response.ok) {
-      throw new PlatformApiError(`${response.statusText || 'Unknown error'}.`, response.status);
+      throw new Error(`${response.statusText || 'Unknown error'}. (status: ${response.status})`);
     }
 
     const { value } = await response.json();
@@ -66,14 +72,8 @@ async function requestGitHubIdToken(
 
     return value;
   } catch (err) {
-    const message = `Failed to get the GitHub OIDC token. ${err instanceof Error ? err.message : String(err)}`;
-
-    if (err instanceof PlatformApiError) {
-      throw new PlatformApiError(message, err.status);
-    }
-    if (err instanceof PlatformConnectionError) {
-      throw new PlatformConnectionError(message);
-    }
-    throw new Error(message);
+    throw new PlatformConnectionError(
+      `Failed to get the GitHub OIDC token. ${err instanceof Error ? err.message : String(err)}`
+    );
   }
 }
