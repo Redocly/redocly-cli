@@ -128,7 +128,11 @@ function callInputs(
     }
   } else {
     if (Object.keys(positionals).length > 0) inputs.path = positionals;
-    if (Object.keys(params).length > 0) inputs.query = params;
+    for (const [name, value] of Object.entries(params)) {
+      const location = command.flags.find((flag) => flag.param === name)?.in;
+      const layer = location === undefined ? 'query' : `${location}s`;
+      inputs[layer] = { ...(inputs[layer] as Record<string, unknown> | undefined), [name]: value };
+    }
     if (body !== undefined) inputs.body = body;
   }
   return Object.keys(inputs).length > 0 ? inputs : undefined;
@@ -325,6 +329,7 @@ function commandContract(command: CliCommand): Record<string, unknown> {
       query: command.flags.map((flag) => ({
         name: flag.name,
         param: flag.param,
+        ...(flag.in === undefined ? {} : { in: flag.in }),
         type: flag.type,
         required: flag.required,
         ...(flag.enum === undefined ? {} : { enum: flag.enum }),
@@ -450,6 +455,14 @@ function redactHeaders(headers: Record<string, string>, secrets: string[]): Reco
       : value;
   }
   return redacted;
+}
+
+/** An API key can be a query parameter. */
+function redactQuery(url: string, secrets: string[]): string {
+  return url.replace(/=([^&]*)/g, (match, encoded: string) => {
+    const value = decodeURIComponent(encoded.replaceAll('+', ' '));
+    return secrets.some((secret) => secret !== '' && value.includes(secret)) ? '=***' : match;
+  });
 }
 
 /** Parse argv, resolve env auth, dispatch through the client, print, return the exit code. */
@@ -638,7 +651,7 @@ async function runSingle(
         init: { method?: string; headers?: Record<string, string>; body?: unknown }
       ) => {
         captured = {
-          url,
+          url: redactQuery(url, secrets),
           method: init.method,
           headers: redactHeaders(init.headers ?? {}, secrets),
           ...(init.body !== undefined && init.body !== null ? { body: String(init.body) } : {}),
@@ -687,11 +700,12 @@ async function runSingle(
     if (result !== undefined && result !== null) stdout(JSON.stringify(result, null, 2));
     return 0;
   } catch (error) {
-    const thrown = error as Error & { status?: number; issues?: unknown };
+    const thrown = error as Error & { status?: number; body?: unknown; issues?: unknown };
     const detail = {
       message: thrown.message,
       operationId: command.name,
       ...(thrown.status !== undefined ? { status: thrown.status } : {}),
+      ...(thrown.body !== undefined ? { body: thrown.body } : {}),
       ...(thrown.issues !== undefined ? { issues: thrown.issues } : {}),
     };
     if (thrown.name === 'ZodValidationError') return fail(3, detail);

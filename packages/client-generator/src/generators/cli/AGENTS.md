@@ -17,7 +17,8 @@ command with its positionals and flags.
 
 ## Design decisions that must hold
 
-- **Argument shape:** path params positional, query params typed `--kebab-name` flags,
+- **Argument shape:** path params positional; query, header, and cookie params typed
+  `--kebab-name` flags (except the `Accept`, `Content-Type`, and `Authorization` headers);
   JSON bodies via `--json '<json>' | @file | @-` (stdin).
 - **Help is the whole interface.** A flag that exists but isn't in `--help` doesn't exist
   to the user, so the top-level help carries a `Global flags:` section (`--server-url`,

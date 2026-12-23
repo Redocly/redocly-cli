@@ -37,7 +37,7 @@ export function packageIdents(model: ApiModel): Map<string, string> {
 }
 
 /** One operation's OperationDescriptor as plain data (only non-default fields present). */
-function descriptorValue(
+export function descriptorValue(
   op: OperationModel,
   schemes: SecuritySchemeModel[],
   dateType: DateType,
@@ -56,7 +56,7 @@ function descriptorValue(
   );
   const security = securityRequirements(op, { securitySchemes: schemes });
   const sse = op.sse !== undefined;
-  const responseKind = sse ? 'sse' : responseText(op.successResponses, dateType).kind;
+  const responseKind = sse ? ('sse' as const) : responseText(op.successResponses, dateType).kind;
   const responseHeaders = responseHeaderSpecs(op.successResponseHeaders, schemas);
   return {
     // The spec's operationId, NOT the (possibly renamed) map key: `id` drives middleware
@@ -86,7 +86,7 @@ function descriptorValue(
     // collide keeps the namespaced shape — its `<Op>Variables` says so, and the runtime
     // has to agree or the typed call would be rejected.
     ...(argsStyle === 'flat' && 'collisions' in flatInputShape(op, schemas)
-      ? { argsStyle: 'grouped' }
+      ? { argsStyle: 'grouped' as const }
       : {}),
   };
 }
