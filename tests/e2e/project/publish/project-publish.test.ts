@@ -1339,6 +1339,19 @@ describe('in a GitHub Actions job with `id-token: write` and no API key', () => 
     expect(requests).toEqual([]);
   });
 
+  test.each([
+    ['with `id-token: write`', {}],
+    [
+      'without `id-token: write`',
+      { ACTIONS_ID_TOKEN_REQUEST_URL: '', ACTIONS_ID_TOKEN_REQUEST_TOKEN: '' },
+    ],
+  ])('says that a job cannot create a project, %s', async (_reason, env) => {
+    writeFiles(workspace, { 'index.md': '# Cafe\n' });
+
+    expect(await runInJob([...PUBLISH, '--new'], env)).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
   test('explains the OIDC sign-in when the job has no `id-token: write`', async () => {
     writeFiles(workspace, { '.redocly/project.json': linkFile(), 'index.md': '# Cafe\n' });
 

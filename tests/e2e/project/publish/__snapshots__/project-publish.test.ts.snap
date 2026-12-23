@@ -95,6 +95,20 @@ exports[`in a GitHub Actions job with \`id-token: write\` and no API key > repor
 Exit code: 1"
 `;
 
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > says that a job cannot create a project, with \`id-token: write\` 1`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"A GitHub Actions job cannot create a project. Name an existing one with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > says that a job cannot create a project, without \`id-token: write\` 1`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"A GitHub Actions job cannot create a project. Name an existing one with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
 exports[`project publish > asks a person to log in when the session expired 1`] = `
 "{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
 

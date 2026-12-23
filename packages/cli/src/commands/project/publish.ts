@@ -302,7 +302,13 @@ function noCredentials(
   source: ProjectSource | undefined,
   platformUrl: string
 ): Failure {
-  return !source && !argv.new && canRequestGitHubIdToken()
+  if (argv.new && process.env.GITHUB_ACTIONS === 'true') {
+    return failure(
+      'NOT_ALLOWED',
+      'A GitHub Actions job cannot create a project. Name an existing one with `--project <organization>/<project>`.'
+    );
+  }
+  return !source && canRequestGitHubIdToken()
     ? failure('PROJECT_REQUIRED', NAME_THE_PROJECT)
     : loginRequired(platformUrl);
 }
