@@ -16,6 +16,6 @@ test('should send the inputs declared inside allOf and then, and mask the secret
     '{"search":"mermaid-treasure-latte","apiKey":"cafe-key-1","pin":"pin-4242","extra":"ignored"}',
   ]);
 
-  const result = getCommandOutput(args);
+  const result = getCommandOutput(args, { env: { CAFE_MENU_TAG: 'from-env' } });
   expect(result).toMatchSnapshot();
 }, 60_000);

@@ -1,7 +1,7 @@
 import { createAjv, isPlainObject, toAjvSchema } from '@redocly/openapi-core';
 
 import type { InputSchema } from '../../../types.js';
-import { getInPlaceSubschemas } from './get-in-place-subschemas.js';
+import { getAppliedSchemas } from './get-in-place-subschemas.js';
 
 type MappedValue = {
   [key: string]: any;
@@ -10,7 +10,7 @@ type MappedValue = {
 export function resolveInputValuesToSchema(
   value: any,
   schema: InputSchema,
-  onInvalid?: (problems: string) => void
+  onInvalid?: (problems: string[]) => void
 ): MappedValue {
   if (!schema || Object.keys(schema).length === 0) {
     return {};
@@ -32,23 +32,20 @@ export function resolveInputValuesToSchema(
 
   // Removal of extra properties, defaults, and coercion happen first, so only the problems the user has to fix are reported.
   if (!validate(result) && onInvalid) {
-    onInvalid(ajv.errorsText(validate.errors, { dataVar: 'inputs' }));
+    onInvalid(
+      (validate.errors ?? []).map(({ instancePath, message }) => `inputs${instancePath} ${message}`)
+    );
   }
 
   return result;
 }
 
-// One `--input` goes to every workflow, and the whole environment goes through the `env` schema, so
-// the values that the schemas do not declare are removed. Ajv can remove them too, but it looks at
-// one schema at a time, so each `allOf` schema removes the values of the others.
+// One `--input` goes to every workflow, so the values that the schemas do not declare are removed.
+// Ajv can remove them too, but it looks at one schema at a time, so each `allOf` schema removes the
+// values of the others.
 function removeUndeclaredValues(value: unknown, schemas: unknown[]): unknown {
-  // A schema added in the loop is visited too, and a schema that contains itself is added once.
-  const appliedSchemas = new Set(schemas.filter((schema) => isPlainObject(schema)));
-  for (const schema of appliedSchemas) {
-    getInPlaceSubschemas(schema).forEach((subschema) => appliedSchemas.add(subschema));
-  }
-
-  if (appliedSchemas.size === 0) {
+  const appliedSchemas = getAppliedSchemas(schemas);
+  if (appliedSchemas.length === 0) {
     return value;
   }
 
@@ -56,7 +53,7 @@ function removeUndeclaredValues(value: unknown, schemas: unknown[]): unknown {
     return value.map((item, index) =>
       removeUndeclaredValues(
         item,
-        Array.from(appliedSchemas, ({ prefixItems, items }) =>
+        appliedSchemas.map(({ prefixItems, items }) =>
           Array.isArray(prefixItems) && index < prefixItems.length ? prefixItems[index] : items
         )
       )
@@ -67,22 +64,61 @@ function removeUndeclaredValues(value: unknown, schemas: unknown[]): unknown {
     return value;
   }
 
-  const declaresProperties = Array.from(appliedSchemas).some(
-    (schema) => schema.properties !== undefined || schema.additionalProperties !== undefined
+  const declaresProperties = appliedSchemas.some(hasDeclaredProperties);
+  const declaredValues: [string, unknown][] = [];
+  for (const [name, propertyValue] of Object.entries(value)) {
+    const propertySchemas = appliedSchemas.flatMap((schema) => getPropertySchemas(schema, name));
+    if (propertySchemas.length > 0 || !declaresProperties) {
+      declaredValues.push([name, removeUndeclaredValues(propertyValue, propertySchemas)]);
+    }
+  }
+  return Object.fromEntries(declaredValues);
+}
+
+/**
+ * Returns the environment variables that the `env` property of the inputs schema names,
+ * or `undefined` when the schema has no such property.
+ */
+export function getDeclaredEnv(
+  env: Record<string, string>,
+  schema: InputSchema
+): Record<string, string> | undefined {
+  // A boolean `env` schema declares no variables.
+  const envSchemas = getAppliedSchemas(
+    getAppliedSchemas([schema]).map(({ properties }) =>
+      isPlainObject(properties) ? properties.env : undefined
+    )
   );
+  if (envSchemas.length === 0) {
+    return undefined;
+  }
+  if (!envSchemas.some(hasDeclaredProperties)) {
+    return env;
+  }
+  // The environment holds every variable of the process, also the secret ones, so `additionalProperties`
+  // does not add the variables that the schemas do not name.
   return Object.fromEntries(
-    Object.entries(value).flatMap(([name, propertyValue]) => {
-      const propertySchemas = Array.from(appliedSchemas).flatMap((schema) =>
-        getPropertySchemas(schema, name)
-      );
-      return declaresProperties && propertySchemas.length === 0
-        ? []
-        : [[name, removeUndeclaredValues(propertyValue, propertySchemas)]];
-    })
+    Object.entries(env).filter(([name]) =>
+      envSchemas.some((envSchema) => getNamedPropertySchemas(envSchema, name).length > 0)
+    )
   );
 }
 
-function getPropertySchemas(
+function hasDeclaredProperties({
+  properties,
+  additionalProperties,
+}: Record<string, unknown>): boolean {
+  return properties !== undefined || additionalProperties !== undefined;
+}
+
+function getPropertySchemas(schema: Record<string, unknown>, name: string): unknown[] {
+  const namedSchemas = getNamedPropertySchemas(schema, name);
+  const { additionalProperties } = schema;
+  // `additionalProperties` applies only to the names that its own schema does not declare
+  return namedSchemas.length === 0 && additionalProperties ? [additionalProperties] : namedSchemas;
+}
+
+function getNamedPropertySchemas(
   { properties, patternProperties }: Record<string, unknown>,
   name: string
 ): unknown[] {

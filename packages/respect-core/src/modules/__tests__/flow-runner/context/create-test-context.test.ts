@@ -981,6 +981,21 @@ describe('storeSecretValues', () => {
     }
   );
 
+  it('should store secret fields under additionalProperties', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      properties: { table: { type: 'string' } },
+      additionalProperties: { type: 'string', format: 'password' },
+    };
+
+    collectSecretValues(ctx, schema, { table: 'table-7', cardNumber: '4242' });
+
+    expect(ctx.secretsSet).toEqual(new Set(['4242']));
+  });
+
   it('should store secret fields under conditional schemas', () => {
     const ctx = {
       secretsSet: new Set<string>(),

@@ -11,7 +11,8 @@ exports[`should send the inputs declared inside allOf and then, and mask the sec
     Request Headers:
       accept: application/json, application/problem+json
       api-key: ********
-      pin: ******** 
+      pin: ********
+      menu-tag: from-env 
  
 
     Response status code: 200

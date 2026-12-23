@@ -20,9 +20,10 @@ describe('resolveInputValuesToSchema', () => {
       search: 'latte',
       limit: 20,
     });
-    expect(onInvalid).toHaveBeenCalledWith(
-      "inputs must have required property 'customerName', inputs/limit must be <= 10"
-    );
+    expect(onInvalid).toHaveBeenCalledWith([
+      "inputs must have required property 'customerName'",
+      'inputs/limit must be <= 10',
+    ]);
   });
 
   it('should validate mapped input formats without enabling format comparison keywords', () => {
@@ -39,7 +40,7 @@ describe('resolveInputValuesToSchema', () => {
     const mappedInputs = resolveInputValuesToSchema(inputs, schema, onInvalid);
 
     expect(mappedInputs).toEqual({ startDate: '2025-12-31', limit: 3000000000 });
-    expect(onInvalid).toHaveBeenCalledWith('inputs/limit must match format "int32"');
+    expect(onInvalid).toHaveBeenCalledWith(['inputs/limit must match format "int32"']);
   });
 
   it('should accept a decimal input that is a multiple of a decimal multipleOf', () => {
@@ -53,7 +54,7 @@ describe('resolveInputValuesToSchema', () => {
     expect(onInvalid).not.toHaveBeenCalled();
 
     resolveInputValuesToSchema({ percent: 98.85 }, schema, onInvalid);
-    expect(onInvalid).toHaveBeenCalledWith('inputs/percent must be multiple of 0.1');
+    expect(onInvalid).toHaveBeenCalledWith(['inputs/percent must be multiple of 0.1']);
   });
 
   it('should return empty object if values is empty', () => {
@@ -232,6 +233,61 @@ describe('resolveInputValuesToSchema', () => {
     expect(resolveInputValuesToSchema(inputs, schema)).toEqual({
       customer: { name: 'Ann', email: 'ann@example.com' },
       items: [{ name: 'latte', quantity: 1 }],
+    });
+  });
+
+  it('should keep the values declared by additionalProperties', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        labels: { type: 'object', minProperties: 1, additionalProperties: { type: 'string' } },
+        sizes: {
+          type: 'object',
+          properties: { small: { type: 'integer' } },
+          additionalProperties: { type: 'object', properties: { price: { type: 'integer' } } },
+        },
+        closed: { type: 'object', additionalProperties: false },
+      },
+    };
+    const inputs = {
+      labels: { milk: 'oat' },
+      sizes: { small: 3, large: { price: 5, extra: 'ignored' } },
+      closed: { extra: 'ignored' },
+    };
+    const onInvalid = vi.fn();
+
+    expect(resolveInputValuesToSchema(inputs, schema, onInvalid)).toEqual({
+      labels: { milk: 'oat' },
+      sizes: { small: 3, large: { price: 5 } },
+      closed: {},
+    });
+    expect(onInvalid).not.toHaveBeenCalled();
+  });
+
+  it('should keep the values declared by patternProperties and prefixItems', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        order: {
+          type: 'array',
+          prefixItems: [{ type: 'object', properties: { drink: { type: 'string' } } }],
+          items: { type: 'object', properties: { extraShots: { type: 'integer' } } },
+        },
+      },
+      patternProperties: { '^x-': { type: 'string' } },
+    };
+    const inputs = {
+      order: [
+        { drink: 'latte', extraShots: 1 },
+        { drink: 'latte', extraShots: 1 },
+      ],
+      'x-table': '7',
+      extra: 'ignored',
+    };
+
+    expect(resolveInputValuesToSchema(inputs, schema)).toEqual({
+      order: [{ drink: 'latte' }, { extraShots: 1 }],
+      'x-table': '7',
     });
   });
 

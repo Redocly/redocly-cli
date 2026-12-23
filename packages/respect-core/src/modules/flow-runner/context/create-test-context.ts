@@ -155,6 +155,15 @@ export function collectSecretValues(
     });
   }
 
+  const additionalProperties =
+    'additionalProperties' in schema ? schema.additionalProperties : undefined;
+  if (isPlainObject(additionalProperties) && isPlainObject(inputValue)) {
+    for (const key of Object.keys(inputValue)) {
+      if (Object.hasOwn(schema.properties ?? {}, key)) continue;
+      collectSecretValues(ctx, additionalProperties, inputs, [...path, key]);
+    }
+  }
+
   const items = 'items' in schema ? schema.items : undefined;
   if (isPlainObject(items) && Array.isArray(inputValue)) {
     inputValue.forEach((_, index) => {

@@ -22,6 +22,11 @@ workflows:
             apiKey:
               type: string
               format: password
+            env:
+              type: object
+              properties:
+                CAFE_MENU_TAG:
+                  type: string
       if:
         properties:
           search:
@@ -44,5 +49,8 @@ workflows:
           - in: header
             name: pin
             value: $inputs.pin
+          - in: header
+            name: menu-tag
+            value: $inputs.env.CAFE_MENU_TAG
         successCriteria:
           - condition: $statusCode == 200
