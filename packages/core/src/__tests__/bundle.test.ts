@@ -5,6 +5,7 @@ import { outdent } from 'outdent';
 import {
   parseYamlToDocument,
   replaceSourceWithRef,
+  resolverWithFiles,
   yamlSerializer,
 } from '../../__tests__/utils.js';
 import { bundleDocument } from '../bundle/bundle-document.js';
@@ -202,6 +203,84 @@ describe('bundle', () => {
 
     expect(problems).toHaveLength(0);
     expect(res.parsed).toMatchSnapshot();
+  });
+
+  it('should keep the identifiers of schemas when a $dynamicRef can need them', async () => {
+    const { bundle: res } = await bundle({
+      config: await createConfig({}),
+      doc: parseYamlToDocument(outdent`
+        openapi: 3.1.0
+        components:
+          schemas:
+            Category:
+              $id: https://api.cafe.redocly.com/schemas/category
+              $dynamicAnchor: category
+              type: object
+              properties:
+                parent:
+                  $dynamicRef: '#category'
+            MenuItem:
+              type: object
+              properties:
+                category:
+                  $ref: '#/components/schemas/Category'
+      `),
+      dereference: true,
+    });
+
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.1.0
+      components:
+        schemas:
+          Category:
+            $id: https://api.cafe.redocly.com/schemas/category
+            $dynamicAnchor: category
+            type: object
+            properties: &ref_0
+              parent:
+                $dynamicRef: '#category'
+          MenuItem:
+            type: object
+            properties:
+              category:
+                $id: https://api.cafe.redocly.com/schemas/category
+                $dynamicAnchor: category
+                type: object
+                properties: *ref_0
+    `);
+  });
+
+  it('should dereference a file with an $anchor twice with one resolver', async () => {
+    const externalRefResolver = resolverWithFiles({
+      'cafe.yaml': outdent`
+        Order:
+          type: object
+          properties:
+            id:
+              $anchor: orderId
+              type: string
+            previousId:
+              $ref: '#orderId'
+      `,
+    });
+    const dereferenceSchema = async ($ref: string) =>
+      bundle({
+        config: await createConfig({}),
+        doc: parseYamlToDocument(outdent`
+          openapi: 3.1.0
+          components:
+            schemas:
+              Order:
+                $ref: '${$ref}'
+        `),
+        externalRefResolver,
+        dereference: true,
+      });
+
+    await dereferenceSchema('cafe.yaml#/Order/properties/id');
+    const { problems } = await dereferenceSchema('cafe.yaml#/Order');
+
+    expect(problems).toEqual([]);
   });
 
   it('should dereference external refs under x-query operation when dereference is enabled', async () => {

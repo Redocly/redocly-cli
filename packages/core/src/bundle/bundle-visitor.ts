@@ -145,6 +145,7 @@ export function makeBundleVisitor({
   rootDocument,
   resolvedRefMap,
   keepUrlRefs,
+  dereferencedSchemas,
   componentRenamingConflicts = 'warn',
   componentNamesStrategy = 'basename',
 }: {
@@ -153,6 +154,7 @@ export function makeBundleVisitor({
   rootDocument: Document;
   resolvedRefMap: ResolvedRefMap;
   keepUrlRefs: boolean;
+  dereferencedSchemas: Set<object>;
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
 }) {
@@ -218,7 +220,17 @@ export function makeBundleVisitor({
             resolveBundledComponent(node, resolved, ctx);
           }
         }
+
+        // The node is a copy of the target here.
+        if (dereference && ctx.type.name === 'Schema') {
+          dereferencedSchemas.add(node);
+        }
       },
+    },
+    Schema(schema: unknown) {
+      if (dereference && isPlainObject(schema)) {
+        dereferencedSchemas.add(schema);
+      }
     },
     Example: {
       leave(node: any, ctx: UserContext) {

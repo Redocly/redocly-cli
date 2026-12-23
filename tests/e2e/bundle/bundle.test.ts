@@ -245,6 +245,14 @@ describe('bundle with option: dereferenced', () => {
     const result = getCommandOutput(args, { testPath });
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot_2.txt'));
   });
+
+  it('should leave the identifiers of schemas out', async () => {
+    const testPath = join(__dirname, `dereferenced-schema-identifiers`);
+    const args = getParams(indexEntryPoint, ['bundle', 'openapi.yaml', '--dereferenced']);
+
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot_2.txt'));
+  });
 });
 
 describe('bundle with long description', () => {
