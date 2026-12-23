@@ -90,6 +90,23 @@ export async function runStep({
     (parameter) => resolveReusableComponentItem(parameter, ctx) as ResolvedParameter
   );
 
+  // a step that calls a workflow counts too, because workflows can call each other without end
+  executedStepsCount.value++;
+  if (executedStepsCount.value > ctx.options.maxSteps) {
+    // a retry shares the checks of the previous attempt, so they are copied and not added to
+    step.checks = [
+      ...step.checks,
+      {
+        name: CHECKS.MAX_STEPS_REACHED_ERROR,
+        message: `Max steps (${ctx.options.maxSteps}) reached`,
+        passed: false,
+        severity: ctx.severity['MAX_STEPS_REACHED_ERROR'],
+      },
+    ];
+    ctx.executedSteps.push(step);
+    return { shouldEnd: true };
+  }
+
   if (targetWorkflowRef) {
     const targetWorkflow = resolveWorkflowReference({ ref: targetWorkflowRef, ctx });
 
@@ -256,17 +273,6 @@ export async function runStep({
     return { shouldEnd: false };
   }
   ctx.executedSteps.push(step);
-
-  executedStepsCount.value++;
-  if (executedStepsCount.value > ctx.options.maxSteps) {
-    step.checks.push({
-      name: CHECKS.MAX_STEPS_REACHED_ERROR,
-      message: `Max steps (${ctx.options.maxSteps}) reached`,
-      passed: false,
-      severity: ctx.severity['MAX_STEPS_REACHED_ERROR'],
-    });
-    return { shouldEnd: true };
-  }
 
   if (resolvedParameters && resolvedParameters.length) {
     // When the step in context does not specify a workflowId the `in` field MUST be specified.

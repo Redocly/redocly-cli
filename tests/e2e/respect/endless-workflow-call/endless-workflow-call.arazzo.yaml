@@ -1,0 +1,21 @@
+arazzo: 1.0.1
+info:
+  title: Test workflows that call each other without end
+  description: Testing functionality based on the Redocly Cafe API example
+  version: 1.0.0
+
+sourceDescriptions:
+  - name: cafe-api
+    type: openapi
+    url: ../../../../resources/cafe.yaml
+
+workflows:
+  - workflowId: list-menu
+    steps:
+      - stepId: list-orders-first
+        workflowId: list-orders
+
+  - workflowId: list-orders
+    steps:
+      - stepId: list-menu-first
+        workflowId: list-menu
