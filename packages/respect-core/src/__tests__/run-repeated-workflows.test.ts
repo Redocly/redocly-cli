@@ -2,6 +2,7 @@ import { BaseResolver, createConfig, type LoggerInterface } from '@redocly/opena
 import { outdent } from 'outdent';
 
 import { run } from '../run.js';
+import type { Step } from '../types.js';
 
 const SILENT_LOGGER: LoggerInterface = {
   info: () => {},
@@ -58,6 +59,25 @@ const DESCRIPTIONS: Record<string, string> = {
               - name: start-again
                 type: goto
                 workflowId: wait-for-menu
+      - workflowId: retry-menu
+        steps:
+          - stepId: list-first-page
+            workflowId: list-first-page
+            successCriteria:
+              - condition: $outputs.endCursor == 'page-3'
+            onFailure:
+              - name: retry
+                type: retry
+                retryAfter: 0
+                retryLimit: 3
+      - workflowId: list-first-page
+        steps:
+          - stepId: list-page
+            operationId: listMenuItems
+            outputs:
+              endCursor: $response.body#/endCursor
+        outputs:
+          endCursor: $steps.list-page.outputs.endCursor
       - workflowId: list-empty-menu
         steps:
           - stepId: list-menu-items
@@ -112,24 +132,45 @@ async function runMenuWorkflow({ workflow, maxSteps }: { workflow: string; maxSt
     skipLint: true,
   });
 
-  return { hasProblems: result.hasProblems, requestedUrls };
+  return { result, requestedUrls };
 }
 
 describe('run a workflow that starts itself again', () => {
   it('runs a workflow that calls itself until its end action', async () => {
-    expect(await runMenuWorkflow({ workflow: 'list-all-pages', maxSteps: 10 })).toEqual({
-      hasProblems: false,
-      requestedUrls: [
-        'https://api.cafe.redocly.com/menu?after=page-1',
-        'https://api.cafe.redocly.com/menu?after=page-2',
-      ],
+    const { result, requestedUrls } = await runMenuWorkflow({
+      workflow: 'list-all-pages',
+      maxSteps: 10,
     });
+
+    expect(result.hasProblems).toBe(false);
+    expect(requestedUrls).toEqual([
+      'https://api.cafe.redocly.com/menu?after=page-1',
+      'https://api.cafe.redocly.com/menu?after=page-2',
+    ]);
   });
 
   it('ends at the maximum number of steps when a failure action starts the workflow again', async () => {
-    expect(await runMenuWorkflow({ workflow: 'wait-for-menu', maxSteps: 4 })).toEqual({
-      hasProblems: true,
-      requestedUrls: ['https://api.cafe.redocly.com/menu', 'https://api.cafe.redocly.com/menu'],
+    const { result, requestedUrls } = await runMenuWorkflow({
+      workflow: 'wait-for-menu',
+      maxSteps: 4,
     });
+
+    expect(result.hasProblems).toBe(true);
+    expect(requestedUrls).toEqual([
+      'https://api.cafe.redocly.com/menu',
+      'https://api.cafe.redocly.com/menu',
+    ]);
+  });
+
+  it('keeps the checks of the previous attempt out of a retry that is over the maximum number of steps', async () => {
+    const { result } = await runMenuWorkflow({ workflow: 'retry-menu', maxSteps: 2 });
+
+    const attempts = result.executedWorkflows[0].executedSteps.filter(
+      (item): item is Step => !('executedSteps' in item)
+    );
+    expect(attempts.map(({ checks }) => checks.map(({ name }) => name))).toEqual([
+      ['success criteria check'],
+      ['maximum steps reached'],
+    ]);
   });
 });
