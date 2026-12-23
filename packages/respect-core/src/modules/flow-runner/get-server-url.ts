@@ -1,5 +1,5 @@
-import { BaseResolver } from '@redocly/openapi-core';
-import { basename } from 'node:path';
+import { BaseResolver, isAbsoluteUrl, isFileUrl } from '@redocly/openapi-core';
+import * as url from 'node:url';
 
 import type { ExtendedOperation, SourceDescription, TestContext } from '../../types.js';
 import { getValueFromContext } from '../context-parser/index.js';
@@ -153,13 +153,14 @@ function isLocation(key: string, location: string, ctx: TestContext): boolean {
   if (key === location) {
     return true;
   }
-  // A browser has no working directory to resolve a path from, so a key that is a name must not get there.
-  if (basename(key) !== basename(location)) {
+  // Only a local file has a path, and a browser has no working directory to resolve one from.
+  const filePath = isFileUrl(location) ? url.fileURLToPath(location) : location;
+  if (isAbsoluteUrl(filePath)) {
     return false;
   }
   const { externalRefResolver = new BaseResolver() } = ctx.options;
 
-  return externalRefResolver.resolveExternalRef(null, key) === location;
+  return externalRefResolver.resolveExternalRef(null, key) === filePath;
 }
 
 function resolveOpenApiServerUrlWithVariables(server?: ServerObject) {

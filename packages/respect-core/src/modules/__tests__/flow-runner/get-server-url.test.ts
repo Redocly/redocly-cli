@@ -1,4 +1,5 @@
 import { logger } from '@redocly/openapi-core';
+import { pathToFileURL } from 'node:url';
 
 import type { ExtendedOperation, TestContext } from '../../../types.js';
 import type { OperationDetails } from '../../description-parser/index.js';
@@ -379,6 +380,16 @@ describe('getServerUrl', () => {
       });
     });
 
+    it('should accept a path when the location is a file URL', () => {
+      const ctx = createContext('my apis/cafe.yaml=http://localhost:3000');
+      ctx.options.filePath = pathToFileURL('workflows/menu.arazzo.yaml').href;
+      ctx.sourceDescriptions![0].url = '../my apis/cafe.yaml';
+
+      expect(getServerUrl({ ctx, descriptionName: 'menu-api' })).toEqual({
+        url: 'http://localhost:3000',
+      });
+    });
+
     it('should accept a URL with a query string as a key of a JSON object', () => {
       const ctx = createContext(
         '{"https://example.com/cafe.yaml?version=1,2":"http://localhost:3000"}',
@@ -390,8 +401,8 @@ describe('getServerUrl', () => {
       });
     });
 
-    it('should not read the working directory for the name of another source description', () => {
-      const ctx = createContext('cafe-api=http://localhost:3000');
+    it('should not read the working directory for a description that is loaded from a URL', () => {
+      const ctx = createContext('cafe-api=http://localhost:3000', './apis/cafe-api');
       const workingDirectory = vi.spyOn(process, 'cwd').mockImplementation(() => {
         throw new Error('process is not defined');
       });
