@@ -33,6 +33,7 @@ import { prepareRequest, type RequestData } from './prepare-request.js';
 import { resolveActionInputs } from './resolve-action-inputs.js';
 import { runWorkflow, resolveWorkflowContext } from './runner.js';
 import { checkCriteria } from './success-criteria/index.js';
+import { getUnsupportedCriterionMessage } from './success-criteria/validate-success-criteria.js';
 
 // the expressions that read the request or the response of a step
 const REQUEST_EXPRESSION = /\$(statusCode|response|request|url|method)\b/;
@@ -392,6 +393,14 @@ export async function runStep({
       if (action.workflowId && action.stepId) {
         return failStepWithActionError(
           `Cannot use both workflowId: ${action.workflowId} and stepId: ${action.stepId} in ${action.type} action`
+        );
+      }
+
+      // an action that is only skipped would hide that its criteria were not checked
+      const unsupportedMessage = criteria?.map(getUnsupportedCriterionMessage).find(Boolean);
+      if (unsupportedMessage) {
+        return failStepWithActionError(
+          `Cannot check the criteria of the ${type} action ${action.name}: ${unsupportedMessage}`
         );
       }
 
