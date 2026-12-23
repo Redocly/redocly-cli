@@ -130,11 +130,15 @@ function getNamedPropertySchemas(
   return [...ownSchemas, ...patternSchemas];
 }
 
-// An invalid pattern matches nothing here, because the schema check reports it.
+// JSON Schema patterns use the `u` flag, but some, such as `^card\-`, are valid only without it.
+// No check reports a pattern of a request body schema, so its secrets have to be found anyway.
 function matchesPattern(pattern: string, name: string): boolean {
-  try {
-    return new RegExp(pattern, 'u').test(name);
-  } catch {
-    return false;
+  for (const flags of ['u', '']) {
+    try {
+      return new RegExp(pattern, flags).test(name);
+    } catch {
+      continue;
+    }
   }
+  return false;
 }

@@ -1007,6 +1007,20 @@ describe('storeSecretValues', () => {
     expect(ctx.secretsSet).toEqual(new Set(['4242', 'V1']));
   });
 
+  it('should store secret fields under a pattern that is valid only without the u flag', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      patternProperties: { '^card\\-': { type: 'string', format: 'password' } },
+    };
+
+    collectSecretValues(ctx, schema, { 'card-number': '4242', table: 'table-7' });
+
+    expect(ctx.secretsSet).toEqual(new Set(['4242']));
+  });
+
   it('should store secret items under prefixItems', () => {
     const ctx = {
       secretsSet: new Set<string>(),
