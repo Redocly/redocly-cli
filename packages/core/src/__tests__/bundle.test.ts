@@ -10,8 +10,11 @@ import {
 import { bundleDocument } from '../bundle/bundle-document.js';
 import { bundle, bundleFromString } from '../bundle/bundle.js';
 import { createConfig, loadConfig } from '../config/index.js';
+import type { RawUniversalConfig } from '../config/types.js';
 import { AsyncApi2Types, AsyncApi3Types, Oas3Types } from '../index.js';
 import { BaseResolver } from '../resolve.js';
+import type { OasRef } from '../typings/openapi.js';
+import type { Oas3Decorator } from '../visitors.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -687,6 +690,21 @@ describe('refTypes of a bundle', () => {
         $ref: order.yaml
       OrderStatus:
         type: string
+      Receipt:
+        $ref: empty.yaml
+    `,
+    'missing-schema.yaml': outdent`
+      $ref: schemas.yaml#/Missing
+    `,
+    'receipt.yaml': outdent`
+      type: object
+      properties:
+        order:
+          $ref: invalid.yaml
+    `,
+    'receipts.yaml': outdent`
+      Receipt:
+        $ref: receipt.yaml
     `,
     'order-id.yaml': outdent`
       name: orderId
@@ -703,7 +721,7 @@ describe('refTypes of a bundle', () => {
     `,
   };
 
-  async function getRefTypeNames(description: string) {
+  async function getRefTypeNames(description: string, rawConfig: RawUniversalConfig = {}) {
     const { refTypes } = await bundleDocument({
       document: parseYamlToDocument(description, 'https://example.com/cafe.yaml'),
       externalRefResolver: new BaseResolver({
@@ -712,7 +730,7 @@ describe('refTypes of a bundle', () => {
           headers: [],
         },
       }),
-      config: await createConfig({}),
+      config: await createConfig(rawConfig),
       types: Oas3Types,
     });
 
@@ -726,6 +744,12 @@ describe('refTypes of a bundle', () => {
     ['a whole empty file', 'empty.yaml', { 'empty.yaml': 'Schema' }],
     ['a whole file with invalid YAML', 'invalid.yaml', { 'invalid.yaml': 'Schema' }],
     ['a part that is a $ref to a whole file', 'schemas.yaml#/Order', { 'order.yaml': 'Schema' }],
+    [
+      'a part that is a $ref to a whole empty file',
+      'schemas.yaml#/Receipt',
+      { 'empty.yaml': 'Schema' },
+    ],
+    ['a whole file that is a $ref to a missing part', 'missing-schema.yaml', {}],
     ['a part of a file', 'schemas.yaml#/OrderStatus', {}],
     ['a missing part of a file', 'schemas.yaml#/Missing', {}],
     ['a part of a file with invalid YAML', 'invalid.yaml#/Order', {}],
@@ -757,6 +781,45 @@ describe('refTypes of a bundle', () => {
     `);
 
     expect(refTypeNames).toEqual({ 'order-id.yaml': 'Parameter' });
+  });
+
+  it('should keep the type of a whole file when the pointer of another $ref goes through it to a missing part', async () => {
+    const refTypeNames = await getRefTypeNames(outdent`
+      openapi: 3.0.0
+      components:
+        schemas:
+          Receipt:
+            $ref: receipt.yaml
+          Missing:
+            $ref: receipts.yaml#/Receipt/properties/order/missing
+    `);
+
+    expect(refTypeNames).toEqual({ 'receipt.yaml': 'Schema', 'invalid.yaml': 'Schema' });
+  });
+
+  it('should have the type of a whole empty file when a decorator removes the $ref to it', async () => {
+    const removeRef: Oas3Decorator = () => ({
+      ref(node) {
+        // deliberately breaks the node: the type does not allow a reference without a $ref
+        delete (node as Partial<OasRef>).$ref;
+      },
+    });
+
+    const refTypeNames = await getRefTypeNames(
+      outdent`
+        openapi: 3.0.0
+        components:
+          schemas:
+            Receipt:
+              $ref: empty.yaml
+      `,
+      {
+        plugins: [{ id: 'test', decorators: { oas3: { 'remove-ref': removeRef } } }],
+        decorators: { 'test/remove-ref': 'on' },
+      }
+    );
+
+    expect(refTypeNames).toEqual({ 'empty.yaml': 'Schema' });
   });
 });
 

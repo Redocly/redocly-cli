@@ -1,7 +1,7 @@
 import type { Config, RuleSeverity } from './config/index.js';
 import { YamlParseError } from './errors/yaml-parse-error.js';
 import type { SpecVersion } from './oas-types.js';
-import { Location, isRef, isRefWithSiblings, parseRef } from './ref-utils.js';
+import { Location, isRef, isRefWithSiblings } from './ref-utils.js';
 import type {
   ResolveError,
   Source,
@@ -190,7 +190,7 @@ export function walkDocument<T extends BaseVisitor>(opts: {
       const newLocation = resolved
         ? new Location(document!.source, nodePointer!)
         : error instanceof YamlParseError
-          ? new Location(error.source, '')
+          ? new Location(error.source, nodePointer ?? '')
           : undefined;
 
       return { location: newLocation, node, error, chain };
@@ -240,10 +240,7 @@ export function walkDocument<T extends BaseVisitor>(opts: {
         );
         if (resolvedLocation?.source.absoluteRef && ctx.refTypes) {
           const { absoluteRef } = resolvedLocation.source;
-          // a $ref to a missing part of a file can have the location of the whole file
-          const isMissingPart =
-            resolvedNode === undefined && parseRef(node.$ref).pointer.length > 0;
-          if (resolvedLocation.absolutePointer === absoluteRef && !isMissingPart) {
+          if (resolvedLocation.absolutePointer === absoluteRef) {
             ctx.refTypes.set(absoluteRef, type);
           }
         }
