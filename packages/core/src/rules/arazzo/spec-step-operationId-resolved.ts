@@ -32,16 +32,10 @@ export const SpecStepOperationIdResolved: Arazzo1Rule = () => {
           operationSourceNames.push(sourceDescription.name);
         }
 
-        if (type === 'openapi' || type === 'asyncapi') {
-          operationIdsBySourceName.set(
-            sourceDescription.name,
-            operationIdsBySourceUrl?.get(sourceDescription.url)
-          );
-        } else if (type === 'arazzo') {
-          operationIdsBySourceName.set(sourceDescription.name, new Set());
-        } else {
-          operationIdsBySourceName.set(sourceDescription.name, undefined);
-        }
+        operationIdsBySourceName.set(
+          sourceDescription.name,
+          type === 'arazzo' ? new Set() : operationIdsBySourceUrl?.get(sourceDescription.url)
+        );
       }
     },
     Step(step, { report, location }) {

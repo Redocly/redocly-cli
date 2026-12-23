@@ -232,6 +232,36 @@ describe('Arazzo spec-step-operationId-resolved', () => {
     `);
   });
 
+  it('reports an operationId when the file of a source description without a type cannot define operations', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-overlay
+            url: overlay.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: list-menu-items
+                operationId: listMenuItems
+      `,
+      path.join(resourcesDir, 'arazzo.yaml')
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'spec-step-operationId-resolved': 'error' } }),
+    });
+
+    expect(results.map(({ message }) => message)).toEqual([
+      'The operation `listMenuItems` is not defined in any of the source descriptions.',
+    ]);
+  });
+
   it('reports an operationId that an AsyncAPI source description does not define', async () => {
     const document = parseYamlToDocument(
       outdent`

@@ -175,7 +175,11 @@ async function collectSourceDescriptionOperationIds(opts: {
         if (!definesOperations) {
           const detectedType = getSourceDescriptionType(specVersion);
           detectedTypesBySourceUrl.set(url, detectedType);
-          if (detectedType !== 'openapi' && detectedType !== 'asyncapi') return;
+          if (detectedType !== 'openapi' && detectedType !== 'asyncapi') {
+            // the document can be read, but it defines no operations
+            operationIdsBySourceUrl.set(url, new Set());
+            return;
+          }
         }
         const types = normalizeTypes(
           config.extendTypes(getTypes(specVersion), specVersion),
