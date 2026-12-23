@@ -1,6 +1,9 @@
-import type { ExtendedOperation, TestContext } from '../../types.js';
+import { BaseResolver } from '@redocly/openapi-core';
+import { basename } from 'node:path';
+
+import type { ExtendedOperation, SourceDescription, TestContext } from '../../types.js';
 import { getValueFromContext } from '../context-parser/index.js';
-import type { OperationDetails } from '../description-parser/index.js';
+import { resolveSourceDescriptionUrl, type OperationDetails } from '../description-parser/index.js';
 import { evaluateRuntimeExpressionPayload } from '../runtime-expressions/evaluate.js';
 import { formatCliInputs } from './inputs/index.js';
 
@@ -41,15 +44,15 @@ export function getServerUrl({
     return { url: resolvedUrl };
   }
 
+  const sourceDescription = ctx.sourceDescriptions?.find((sd) => sd.name === descriptionName);
+
   // Handle server overrides from command line `server` option
   if (ctx.options?.server && descriptionName) {
-    const serverOverrides = formatCliInputs(ctx.options.server);
-    if (serverOverrides[descriptionName]) {
-      return { url: serverOverrides[descriptionName] };
+    const serverOverride = getServerOverride(ctx, descriptionName, sourceDescription);
+    if (serverOverride) {
+      return { url: serverOverride };
     }
   }
-
-  const sourceDescription = ctx.sourceDescriptions?.find((sd) => sd.name === descriptionName);
 
   if (
     sourceDescription &&
@@ -129,6 +132,34 @@ export function getServerUrl({
   return resolveOpenApiServerUrlWithVariables(
     ctx.$sourceDescriptions[descriptionName].servers?.[0]
   );
+}
+
+// The location of a description wins over its name, because another Arazzo file can give the same
+// name to a different API.
+function getServerOverride(
+  ctx: TestContext,
+  descriptionName: string,
+  sourceDescription: SourceDescription | undefined
+): string | undefined {
+  const serverOverrides = formatCliInputs(ctx.options.server);
+  const location = sourceDescription && resolveSourceDescriptionUrl(sourceDescription, ctx);
+  const locationKey =
+    location && Object.keys(serverOverrides).find((key) => isLocation(key, location, ctx));
+
+  return serverOverrides[locationKey || descriptionName];
+}
+
+function isLocation(key: string, location: string, ctx: TestContext): boolean {
+  if (key === location) {
+    return true;
+  }
+  // A browser has no working directory to resolve a path from, so a key that is a name must not get there.
+  if (basename(key) !== basename(location)) {
+    return false;
+  }
+  const { externalRefResolver = new BaseResolver() } = ctx.options;
+
+  return externalRefResolver.resolveExternalRef(null, key) === location;
 }
 
 function resolveOpenApiServerUrlWithVariables(server?: ServerObject) {

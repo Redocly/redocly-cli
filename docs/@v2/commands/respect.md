@@ -135,6 +135,20 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 
   `REDOCLY_CLI_RESPECT_SERVER="sourceDescriptionName1=https://test.com,sourceDescriptionName2=https://test2.com"`
 
+  Instead of a name, you can use the location of an API description: its URL, or its path from the working directory.
+  The override then applies to that API description in every Arazzo file of the run, whatever name the file gives it:
+
+  `npx @redocly/cli@latest respect test-file.yaml --server apis/openapi.yaml=https://test.com`
+
+  When both the location and the name of an API description match, the location wins.
+
+  A step can call a workflow from another Arazzo file, and that file has its own source description names.
+  If neither the name nor the location of its API description matches an override, Respect sends the requests to the server from the API description.
+
+  For a URL that contains `=` or `,`, use a JSON object:
+
+  `npx @redocly/cli@latest respect test-file.yaml --server '{"https://example.com/openapi.yaml?version=1": "https://test.com"}'`
+
 ---
 
 - --mtls
