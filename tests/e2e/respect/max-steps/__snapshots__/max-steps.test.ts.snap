@@ -82,15 +82,6 @@ exports[`should quit an infinite loop on REDOCLY_CLI_RESPECT_MAX_STEPS 1`] = `
  
   Running failure action infinite-loop for the step ping 
  
-  ✗ GET /ping - step ping 
-
-    Request URL: https://bad-api-url.com/api/ping 
- 
-    ✗ failed network request
- 
-  Running failure action infinite-loop for the step ping 
- 
- 
  
  
  
@@ -141,17 +132,13 @@ exports[`should quit an infinite loop on REDOCLY_CLI_RESPECT_MAX_STEPS 1`] = `
       fetch failed (cause: ENOTFOUND)
        
     stepId - ping 
-    ✗ failed network request 
-      fetch failed (cause: ENOTFOUND)
-       
-    stepId - ping 
     ✗ maximum steps reached 
     Reason: Max steps (10) reached 
   Summary for arazzo.yaml
   
   Workflows: 1 failed, 1 total
-  Steps: 11 failed, 11 total
-  Checks: 11 failed, 11 total
+  Steps: 10 failed, 10 total
+  Checks: 10 failed, 10 total
   Time: <test>ms 
  
  
