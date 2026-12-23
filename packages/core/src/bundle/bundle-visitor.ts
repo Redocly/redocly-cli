@@ -171,6 +171,11 @@ export function makeBundleVisitor({
   const visitor: Oas3Visitor | Oas2Visitor = {
     ref: {
       leave(node, ctx, resolved) {
+        // The node becomes a copy of its target, but a boolean target replaces it.
+        if (dereference && ctx.type.name === 'Schema' && typeof resolved.node !== 'boolean') {
+          dereferencedSchemas.add(node);
+        }
+
         if (!resolved.location || resolved.node === undefined) {
           reportUnresolvedRef(resolved, ctx.report, ctx.location);
           return;
@@ -219,11 +224,6 @@ export function makeBundleVisitor({
             node.$ref = saveComponent(componentType, target, ctx);
             resolveBundledComponent(node, resolved, ctx);
           }
-        }
-
-        // The node is a copy of the target here.
-        if (dereference && ctx.type.name === 'Schema') {
-          dereferencedSchemas.add(node);
         }
       },
     },

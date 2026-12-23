@@ -250,6 +250,82 @@ describe('bundle', () => {
     `);
   });
 
+  it('should keep the identifiers of schemas when a $ref to a URL stays', async () => {
+    const orderUrl = 'https://api.cafe.redocly.com/schemas/order';
+    const externalRefResolver = new BaseResolver();
+    externalRefResolver.cache.set(
+      orderUrl,
+      Promise.resolve(parseYamlToDocument(`$id: ${orderUrl}`, orderUrl))
+    );
+    const { bundle: res } = await bundle({
+      config: await createConfig({}),
+      doc: parseYamlToDocument(outdent`
+        openapi: 3.1.0
+        components:
+          schemas:
+            Order:
+              $id: ${orderUrl}
+              type: object
+            OrderList:
+              type: array
+              items:
+                $ref: ${orderUrl}
+      `),
+      externalRefResolver,
+      dereference: true,
+      keepUrlRefs: true,
+    });
+
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.1.0
+      components:
+        schemas:
+          Order:
+            $id: https://api.cafe.redocly.com/schemas/order
+            type: object
+          OrderList:
+            type: array
+            items:
+              $ref: https://api.cafe.redocly.com/schemas/order
+    `);
+  });
+
+  it.each([
+    { root: 'openapi: 3.1.0', dialect: 'https://json-schema.org/draft/2020-12/schema' },
+    { root: 'openapi: 3.2.0', dialect: 'https://spec.openapis.org/oas/3.2/dialect/base' },
+    { root: 'openapi: 3.0.3', dialect: 'http://json-schema.org/draft-07/schema#' },
+    { root: 'asyncapi: 3.0.0', dialect: 'http://json-schema.org/draft-07/schema#' },
+    {
+      root: 'openapi: 3.1.0\njsonSchemaDialect: http://json-schema.org/draft-07/schema#',
+      dialect: 'http://json-schema.org/draft-07/schema#',
+    },
+    { root: 'openapi: 3.1.0', dialect: 'http://json-schema.org/draft-07/schema#', isKept: true },
+  ])(
+    'should keep the identifiers of schemas only for another dialect: $root, $dialect',
+    async ({ root, dialect, isKept }) => {
+      const order = {
+        $schema: dialect,
+        $id: 'https://api.cafe.redocly.com/schemas/order',
+        type: 'object',
+      };
+      const { bundle: res } = await bundle({
+        config: await createConfig({}),
+        doc: parseYamlToDocument(outdent`
+          ${root}
+          components:
+            schemas:
+              Order: ${JSON.stringify(order)}
+        `),
+        dereference: true,
+      });
+
+      expect(res.parsed).toHaveProperty(
+        'components.schemas.Order',
+        isKept ? order : { type: 'object' }
+      );
+    }
+  );
+
   it('should dereference a file with an $anchor twice with one resolver', async () => {
     const externalRefResolver = resolverWithFiles({
       'cafe.yaml': outdent`
