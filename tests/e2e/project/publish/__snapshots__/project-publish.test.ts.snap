@@ -214,6 +214,15 @@ Failed to publish. Conflict. This project publishes from its Git repository.
 Exit code: 1"
 `;
 
+exports[`the choice of a project > in a terminal with CI set, does not ask 1`] = `
+"
+No project is named or linked. Choose one and run again with \`--project <organization>/<project>\`, or with \`--new\` to create a project.
+Organizations: acme
+Projects: acme/cafe-api
+
+Exit code: 1"
+`;
+
 exports[`the choice of a project > in a terminal, asks for the organization of a new project, with --new also when a project list fails 1`] = `
 "Type a number from 1 to 3:
 

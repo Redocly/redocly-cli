@@ -39,7 +39,7 @@ import {
   dumpBundle,
   formatPath,
   getAliasOverlays,
-  isNonInteractiveEnvironment,
+  isInteractiveEnvironment,
   promptUser,
   sortTopLevelKeys,
 } from '../../utils/miscellaneous.js';
@@ -403,7 +403,7 @@ async function askForProject(
     return organization;
   }
   const isInteractive =
-    argv.format !== 'json' && process.stdout.isTTY && !isNonInteractiveEnvironment();
+    argv.format !== 'json' && process.stdout.isTTY && isInteractiveEnvironment();
   if (!isInteractive) {
     const organizationChoices = organizations.map(({ slug, name }) => ({ slug, name }));
     if (argv.new) {

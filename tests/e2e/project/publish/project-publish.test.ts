@@ -1137,10 +1137,7 @@ describe('the choice of a project', () => {
   });
 
   test('in a terminal with CI set, does not ask', async () => {
-    const output = await runInTerminal([...PUBLISH, 'docs'], [CTRL_C], { CI: 'true' });
-
-    expect(output).toContain('Projects: acme/cafe-api');
-    expect(output).not.toContain('Type a number');
+    expect(await runInTerminal([...PUBLISH, 'docs'], [CTRL_C], { CI: 'true' })).toMatchSnapshot();
   });
 
   test('does not link the folder to a picked project that is connected to Git', async () => {

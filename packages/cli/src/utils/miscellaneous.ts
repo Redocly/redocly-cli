@@ -251,12 +251,8 @@ export async function promptUser(query: string): Promise<string | undefined> {
   });
 }
 
-export function isNonInteractiveEnvironment(): boolean {
-  if (process.env.CI || !process.stdin.isTTY) {
-    return true;
-  }
-
-  return false;
+export function isInteractiveEnvironment(): boolean {
+  return !process.env.CI && process.stdin.isTTY;
 }
 
 export function readYaml(filename: string) {

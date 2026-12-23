@@ -24,7 +24,7 @@ import {
   getAliasOrPath,
   getExecutionTime,
   getFallbackApisOrExit,
-  isNonInteractiveEnvironment,
+  isInteractiveEnvironment,
 } from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { printScorecardResultsAsCheckstyle } from './formatters/checkstyle-formatter.js';
@@ -71,7 +71,7 @@ export async function handleScorecardClassic({
 
   const apiKey = process.env.REDOCLY_AUTHORIZATION;
 
-  if (isNonInteractiveEnvironment() && !apiKey) {
+  if (!isInteractiveEnvironment() && !apiKey) {
     throw new HandledError(
       'Please provide an API key using the REDOCLY_AUTHORIZATION environment variable.\n'
     );
