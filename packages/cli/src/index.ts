@@ -1685,7 +1685,7 @@ cli
         $0: argv.$0,
         api: argv.api,
         config: argv.config,
-        header: argv.header,
+        ...(argv.header && { header: argv.header }),
         operationArgs: getOperationArgs(hideBin(process.argv), argv.api),
       };
       commandWrapper(handleRequest)(requestArgv);
