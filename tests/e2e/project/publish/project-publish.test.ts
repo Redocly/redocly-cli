@@ -165,7 +165,7 @@ function answer(
   { pathname: path, searchParams }: URL,
   authorization: string | undefined
 ): Answer {
-  const temporaryProjectNumber = authorization?.match(/tmp_\w+(\d)\./)?.[1];
+  const temporaryProjectNumber = authorization?.match(/(\d)\.scoped-secret$/)?.[1];
   if (temporaryProjectNumber) {
     return answerTemporaryProject(method, path, Number(temporaryProjectNumber));
   }
