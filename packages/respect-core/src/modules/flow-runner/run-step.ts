@@ -87,8 +87,9 @@ export async function runStep({
   // a step that calls a workflow counts too, because workflows can call each other without end
   executedStepsCount.value++;
   if (executedStepsCount.value > ctx.options.maxSteps) {
-    // a retry shares the checks of the previous attempt, so they are replaced and not added to
+    // a retry shares the checks of the previous attempt, so they are copied and not added to
     step.checks = [
+      ...step.checks,
       {
         name: CHECKS.MAX_STEPS_REACHED_ERROR,
         message: `Max steps (${ctx.options.maxSteps}) reached`,

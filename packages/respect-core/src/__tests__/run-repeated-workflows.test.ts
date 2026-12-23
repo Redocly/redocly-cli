@@ -162,7 +162,7 @@ describe('run a workflow that starts itself again', () => {
     ]);
   });
 
-  it('keeps the checks of the previous attempt out of a retry that is over the maximum number of steps', async () => {
+  it('adds the maximum number of steps error only to the retry that is over the limit', async () => {
     const { result } = await runMenuWorkflow({ workflow: 'retry-menu', maxSteps: 2 });
 
     const attempts = result.executedWorkflows[0].executedSteps.filter(
@@ -170,7 +170,7 @@ describe('run a workflow that starts itself again', () => {
     );
     expect(attempts.map(({ checks }) => checks.map(({ name }) => name))).toEqual([
       ['success criteria check'],
-      ['maximum steps reached'],
+      ['success criteria check', 'maximum steps reached'],
     ]);
   });
 });
