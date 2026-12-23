@@ -10,10 +10,11 @@ Requires the items in the `workflow` `dependsOn` property to exist, to be unique
 
 To avoid ambiguity or potential clashes, the `dependsOn` list values should be unique.
 
-The Arazzo specification requires the workflows in the list to be completed before the workflow can be processed.
+The Arazzo specification requires the workflows in the `dependsOn` list to complete before the workflow runs.
 When workflows depend on each other in a cycle, each of them waits for another one, so none of them can ever run.
 The same applies to a workflow that depends on itself.
-The rule reports each cycle once and shows the chain of its workflows.
+The rule reports a cycle with the chain of its workflows.
+When cycles share workflows, the rule reports only enough chains to include each of the workflows.
 
 The rule does not open other Arazzo documents, so it does not report a cycle that goes through a `$sourceDescriptions.<name>.<workflowId>` reference.
 

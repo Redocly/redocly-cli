@@ -28,7 +28,8 @@ The [spec-sourceDescriptions-defined](./spec-sourceDescriptions-defined.md) rule
 
 The specification also requires a tool to run the steps in an order that satisfies every `dependsOn` list.
 When steps depend on each other in a cycle, no such order exists, so none of them can ever run.
-The rule reports each cycle once and shows the chain of its steps, also when the steps belong to different workflows of the same document.
+The rule reports a cycle with the chain of its steps, even when the steps belong to different workflows of the same document.
+When cycles share steps, the rule reports only enough chains to include each of the steps.
 
 ## Configuration
 
