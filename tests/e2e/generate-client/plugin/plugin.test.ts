@@ -1,7 +1,16 @@
 // The experimental custom-generator (plugin) API end-to-end: a `generators` entry that is a path
-// specifier is dynamically imported and run alongside the built-ins, and a bad specifier fails fast.
+// or the name of a package is imported and run alongside the built-ins, and an entry that cannot
+// be used fails before the command generates.
 
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,6 +84,28 @@ describe('generate-client custom generator (plugin) API', () => {
     expect(existsSync(join(dir, 'client.routes.ts'))).toBe(true);
   });
 
+  it('loads a generator from a relative path without a leading ./', () => {
+    mkdirSync(join(dir, 'tools'));
+    cpSync(plugin, join(dir, 'tools/route-map-plugin.mjs'));
+    const result = runCommandResult(
+      'node',
+      [
+        cliEntry,
+        'generate-client',
+        cafe,
+        '--output',
+        'client.ts',
+        '--generator',
+        'typescript',
+        '--generator',
+        'tools/route-map-plugin.mjs',
+      ],
+      { testPath: dir }
+    );
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    expect(existsSync(join(dir, 'client.routes.ts'))).toBe(true);
+  });
+
   it("validates the generator's declared options from the config block and passes them to run", () => {
     cpSync(plugin, join(dir, 'route-map-plugin.mjs'));
     const config = join(dir, 'redocly.yaml');
@@ -122,7 +153,103 @@ describe('generate-client custom generator (plugin) API', () => {
     expect(`${typo.stdout}\n${typo.stderr}`).toMatch(/unknown option "exportname".*exportName/s);
   });
 
-  it('fails fast with an actionable message when a specifier cannot be loaded', () => {
+  it('loads a generator package from the node_modules of the project', () => {
+    const packageDir = join(dir, 'node_modules/route-map-generator');
+    mkdirSync(packageDir, { recursive: true });
+    cpSync(plugin, join(packageDir, 'index.mjs'));
+    writeFileSync(
+      join(packageDir, 'package.json'),
+      JSON.stringify({ name: 'route-map-generator', exports: './index.mjs' }),
+      'utf-8'
+    );
+    const result = runCommandResult(
+      'node',
+      [
+        cliEntry,
+        'generate-client',
+        cafe,
+        '--output',
+        'client.ts',
+        '--generator',
+        'typescript',
+        '--generator',
+        'route-map-generator',
+      ],
+      { testPath: dir }
+    );
+
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    expect(existsSync(join(dir, 'client.routes.ts'))).toBe(true);
+  });
+
+  it('loads a generator package that has both an import and a require build', () => {
+    const packageDir = join(dir, 'node_modules/dual-generator');
+    mkdirSync(packageDir, { recursive: true });
+    cpSync(plugin, join(packageDir, 'index.mjs'));
+    // The CommonJS build of `export default`, as a bundler writes it.
+    writeFileSync(
+      join(packageDir, 'index.cjs'),
+      readFileSync(plugin, 'utf-8').replace('export default', 'exports.default ='),
+      'utf-8'
+    );
+    writeFileSync(
+      join(packageDir, 'package.json'),
+      JSON.stringify({
+        name: 'dual-generator',
+        exports: { import: './index.mjs', require: './index.cjs' },
+      }),
+      'utf-8'
+    );
+    const result = runCommandResult(
+      'node',
+      [
+        cliEntry,
+        'generate-client',
+        cafe,
+        '--output',
+        'client.ts',
+        '--generator',
+        'typescript',
+        '--generator',
+        'dual-generator',
+      ],
+      { testPath: dir }
+    );
+
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    expect(existsSync(join(dir, 'client.routes.ts'))).toBe(true);
+  });
+
+  it('says why a generator package that is installed cannot be loaded', () => {
+    const packageDir = join(dir, 'node_modules/import-only-generator');
+    mkdirSync(packageDir, { recursive: true });
+    cpSync(plugin, join(packageDir, 'index.mjs'));
+    writeFileSync(
+      join(packageDir, 'package.json'),
+      JSON.stringify({ name: 'import-only-generator', exports: { import: './index.mjs' } }),
+      'utf-8'
+    );
+    const result = runCommandResult(
+      'node',
+      [
+        cliEntry,
+        'generate-client',
+        cafe,
+        '--output',
+        'client.ts',
+        '--generator',
+        'import-only-generator',
+      ],
+      { testPath: dir }
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'Could not load generator "import-only-generator": No "exports" main defined'
+    );
+  });
+
+  it('fails before it generates when a generator is not found', () => {
     const result = runCommandResult(
       'node',
       [
@@ -139,23 +266,15 @@ describe('generate-client custom generator (plugin) API', () => {
       { testPath: __dirname }
     );
     expect(result.status).not.toBe(0);
-    expect(`${result.stdout}\n${result.stderr}`).toMatch(/Could not load generator/);
+    expect(result.stderr).toContain('missing-plugin.mjs": Cannot find module');
+    expect(result.stderr).not.toContain('Generating client');
   });
 
   it.each([
     // A `data:` URL would run code straight from the configuration.
-    {
-      generator: 'data:text/javascript,export default {}',
-      message: 'Remote generator modules are not supported',
-    },
-    {
-      generator: 'DATA:text/javascript,export default {}',
-      message: 'Remote generator modules are not supported',
-    },
-    {
-      generator: 'https://example.com/generator.mjs',
-      message: 'Remote generator modules are not supported',
-    },
+    { generator: 'data:text/javascript,export default {}', message: 'Cannot find module' },
+    { generator: 'DATA:text/javascript,export default {}', message: 'Cannot find module' },
+    { generator: 'https://example.com/generator.mjs', message: 'Cannot find module' },
     { generator: './no-generator.mjs', message: 'must export a generator' },
     { generator: './null-generator.mjs', message: 'must export a generator' },
     { generator: 'sdk', message: 'The "sdk" generator is now named "typescript"' },

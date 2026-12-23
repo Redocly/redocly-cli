@@ -7,14 +7,14 @@ import {
   formatProblems,
   getTotals,
   HandledError,
-  isAbsoluteUrl,
+  isPlainObject,
   logger,
   pluralize,
   type NormalizedProblem,
 } from '@redocly/openapi-core';
 import { gray } from 'colorette';
 import { readFile } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, resolve as resolvePath } from 'node:path';
+import { basename, dirname, resolve as resolvePath } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { assertWithinDir } from '../../utils/assert-within-dir.js';
@@ -88,7 +88,7 @@ function printProblems(problems: NormalizedProblem[], version: string): void {
 
 /**
  * Imports the custom generators of a selection: every entry that is not the name of a built-in
- * generator is the absolute path of a module, or the name of a package.
+ * generator is the absolute path of a module.
  * Returns the selection with each custom generator under the name that it declares.
  */
 async function loadGenerators(
@@ -109,38 +109,31 @@ async function loadGenerators(
   return { generators, customGenerators };
 }
 
-async function importGenerator(specifier: string): Promise<CustomGenerator> {
-  // Without this, the old name is imported as a package, and the error hides the rename.
-  if (specifier === 'sdk') {
-    throw new Error(
-      'The "sdk" generator is now named "typescript". Update the `generators` list or the --generator flag.'
-    );
-  }
-  // A URL would reach `import()`, and a `data:` URL runs code straight from the configuration.
-  if (isAbsoluteUrl(specifier.toLowerCase())) {
-    throw new Error(
-      `Remote generator modules are not supported — use a local path or a package name. Got: ${specifier}`
-    );
-  }
-  const isPath = isAbsolute(specifier);
+async function importGenerator(modulePath: string): Promise<CustomGenerator> {
   // An ejected generator is TypeScript, and Node runs it by stripping the types. A Node without
   // that fails with ERR_UNKNOWN_FILE_EXTENSION, which does not say what to do.
-  if (isPath && specifier.endsWith('.ts') && !process.features.typescript) {
+  if (modulePath.endsWith('.ts') && !process.features.typescript) {
     throw new Error(
-      `Generator "${specifier}" is TypeScript, which this Node cannot run directly — use Node 22.18, 23.6, or newer.`
+      `Generator "${modulePath}" is TypeScript, which this Node cannot run directly — use Node 22.18, 23.6, or newer.`
     );
   }
   let module: { default?: unknown; generator?: unknown };
   try {
-    module = await import(isPath ? pathToFileURL(specifier).href : specifier);
+    module = await import(pathToFileURL(modulePath).href);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Could not load generator "${specifier}": ${message}`);
+    throw new Error(`Could not load generator "${modulePath}": ${message}`);
   }
-  const generator = module.default ?? module.generator;
+  const exported = module.default ?? module.generator;
+  // Node imports a CommonJS module as `default`, so what the `require` build of a package exports
+  // is one level deeper.
+  const generator = isPlainObject(exported)
+    ? (exported.default ?? exported.generator ?? exported)
+    : exported;
+
   if (generator === undefined || generator === null) {
     throw new Error(
-      `Generator module "${specifier}" must export a generator (a default export or a \`generator\` export built with \`defineGenerator\`).`
+      `Generator module "${modulePath}" must export a generator (a default export or a \`generator\` export built with \`defineGenerator\`).`
     );
   }
   // The package checks the shape of the generator when it registers it.

@@ -270,6 +270,8 @@ apis:
         - '@acme/openapi-valibot' # published package
 ```
 
+When the `exports` field of a generator package has conditions, the command reads the `default` and `require` conditions, and not the `import` condition.
+
 Or register a generator **inline** with the programmatic API and select it by name:
 
 ```ts
