@@ -68,17 +68,17 @@ const DESCRIPTIONS: Record<string, string> = {
 };
 
 describe('run with a server override', () => {
-  it('overrides the server of a description by its URL in every Arazzo file', async () => {
+  async function runOrder({ server, logger }: { server: string[]; logger: LoggerInterface }) {
     const apiFetch = vi.fn(async () => new Response(null, { status: 200 }));
 
     const [result] = await run({
       files: ['https://example.com/apis/order.arazzo.yaml'],
-      server: ['https://example.com/apis/cafe.yaml=https://mock.example.com'],
+      server,
       config: await createConfig({}),
       maxSteps: 100,
       maxFetchTimeout: 40_000,
       requestFileLoader: { getFileBody: vi.fn() },
-      logger: SILENT_LOGGER,
+      logger,
       fetch: apiFetch,
       externalRefResolver: new BaseResolver({
         http: {
@@ -90,10 +90,39 @@ describe('run with a server override', () => {
       skipLint: true,
     });
 
+    return { result, requestUrls: apiFetch.mock.calls.map(([url]: unknown[]) => String(url)) };
+  }
+
+  it('overrides the server of a description by its URL in every Arazzo file', async () => {
+    const { result, requestUrls } = await runOrder({
+      server: ['https://example.com/apis/cafe.yaml=https://mock.example.com'],
+      logger: SILENT_LOGGER,
+    });
+
     expect(result.hasProblems).toBe(false);
-    expect(apiFetch.mock.calls.map(([url]: unknown[]) => String(url))).toEqual([
-      'https://mock.example.com/menu',
-      'https://mock.example.com/menu',
-    ]);
+    expect(requestUrls).toEqual(['https://mock.example.com/menu', 'https://mock.example.com/menu']);
+  });
+
+  it('warns about an override that matches no description of the called Arazzo files', async () => {
+    const warn = vi.fn();
+
+    await runOrder({
+      server: [
+        'https://example.com/apis/cafe.yaml=https://mock.example.com',
+        // the name that only the called Arazzo file uses
+        'menu-api=https://mock.example.com',
+        './cafe.yaml=https://mock.example.com',
+      ],
+      logger: { ...SILENT_LOGGER, warn },
+    });
+
+    expect(warn.mock.calls).toMatchInlineSnapshot(`
+      [
+        [
+          "The --server override for "./cafe.yaml" was not used: no API description in this run has this name, URL, or path. Write a path relative to the working directory, not to the Arazzo file.
+      ",
+        ],
+      ]
+    `);
   });
 });

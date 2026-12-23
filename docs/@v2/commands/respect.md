@@ -144,6 +144,7 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 
   A step can call a workflow from another Arazzo file, and that file has its own source description names.
   If neither the name nor the location of its API description matches an override, Respect sends the requests to the server from the API description.
+  After the run, Respect prints a warning for each override that matches no API description.
 
   For a URL that contains `=` or `,`, use a JSON object:
 

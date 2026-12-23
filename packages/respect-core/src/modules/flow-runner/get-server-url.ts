@@ -149,7 +149,7 @@ function getServerOverride(
   return serverOverrides[locationKey || descriptionName];
 }
 
-function isLocation(key: string, location: string, ctx: TestContext): boolean {
+export function isLocation(key: string, location: string, ctx: TestContext): boolean {
   if (key === location) {
     return true;
   }
