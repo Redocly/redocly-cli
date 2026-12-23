@@ -80,7 +80,7 @@ describe('toAjvSchema', () => {
     `);
   });
 
-  it('should keep only the first of the same `$id` and the same `$anchor`', () => {
+  it('should leave out `$id` and `$anchor`', () => {
     // Every dereferenced `$ref` to `OrderId` is a copy that repeats both of them.
     const orderId = { $id: 'https://example.com/order-id', $anchor: 'orderId', type: 'string' };
     const schema = {
@@ -88,13 +88,34 @@ describe('toAjvSchema', () => {
       properties: { id: { ...orderId }, previousId: { ...orderId } },
     };
 
-    const converted = toAjvSchema(schema);
-
-    expect(converted).toEqual({
+    expect(toAjvSchema(schema)).toEqual({
       type: 'object',
-      properties: { id: orderId, previousId: { type: 'string' } },
+      properties: { id: { type: 'string' }, previousId: { type: 'string' } },
     });
-    expect(createAjv('2020').compile(converted)({ previousId: 1 })).toBe(false);
+  });
+
+  it('should reference the outermost schema with the `$dynamicAnchor` of a `$dynamicRef`', () => {
+    const getCategory = (nameType: string) => ({
+      $dynamicAnchor: 'category',
+      type: 'object',
+      properties: { name: { type: nameType }, parent: { $dynamicRef: '#category' } },
+    });
+    const schema = {
+      type: 'object',
+      properties: {
+        menu: getCategory('string'),
+        code: getCategory('integer'),
+        strict: { $dynamicAnchor: 'category', required: ['name'], allOf: [getCategory('string')] },
+      },
+    };
+
+    const validate = createAjv('2020').compile(toAjvSchema(schema));
+
+    expect(validate({ menu: { parent: { name: 'Drinks' } }, code: { parent: { name: 1 } } })).toBe(
+      true
+    );
+    expect(validate({ code: { parent: { name: 'Drinks' } } })).toBe(false);
+    expect(validate({ strict: { name: 'Coffee', parent: {} } })).toBe(false);
   });
 
   it('should leave the properties that are not part of the target out of required', () => {

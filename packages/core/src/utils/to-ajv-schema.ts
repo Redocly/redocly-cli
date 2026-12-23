@@ -33,6 +33,9 @@ const SCHEMA_MAP_KEYWORDS = new Set([
 // Ajv reports the undeclared properties of a schema under these keywords only when the schema is referenced.
 const COMPOSITE_KEYWORDS = new Set(['anyOf', 'oneOf', 'not', 'if', 'contains', 'propertyNames']);
 
+// The keywords that name a schema, so that a reference can find it.
+const IDENTIFIER_KEYWORDS = new Set(['$id', '$anchor', '$dynamicAnchor']);
+
 export type MessageTarget = 'request' | 'response';
 
 /**
@@ -47,8 +50,9 @@ export type MessageTarget = 'request' | 'response';
  *   it on the parent schema of the `allOf` form, and there it is not used for validation.
  * - Specification extensions are left out. Ajv does not use them, and a dereferenced extension can
  *   contain the schema itself.
- * - A repeated `$id` or `$anchor` is left out. Every copy of a target has the same ones, and Ajv stops
- *   on the second copy.
+ * - An `$id`, `$anchor` or `$dynamicAnchor` is left out. Every copy of a target has the same ones, and
+ *   Ajv stops on the second copy. A `$dynamicRef` is the only reference that is left after dereferencing,
+ *   so it becomes a `$ref` to the outermost schema around it that has the `$dynamicAnchor`.
  * - With a `target`, the properties that are not part of that message are left out of `required`:
  *   the `readOnly` ones for a request, and the `writeOnly` ones for a response.
  */
@@ -59,17 +63,6 @@ export function toAjvSchema(
   const names = new Map<object, string>();
   const definitions: Record<string, unknown> = {};
   const ancestors: Record<string, unknown>[] = [];
-  const identifiers = new Set<string>();
-
-  const isRepeatedIdentifier = (keyword: string, value: unknown): boolean => {
-    if (keyword !== '$id' && keyword !== '$anchor') {
-      return false;
-    }
-    const identifier = `${keyword} ${value}`;
-    const isRepeated = identifiers.has(identifier);
-    identifiers.add(identifier);
-    return isRepeated;
-  };
 
   const getName = (target: object): string => {
     const name = names.get(target) ?? String(names.size);
@@ -98,12 +91,18 @@ export function toAjvSchema(
     const converted = Object.fromEntries(
       Object.entries(node)
         .filter(
-          ([keyword, value]) =>
+          ([keyword]) =>
             !keyword.startsWith('x-') &&
-            (keyword !== 'discriminator' || variantsKeyword !== undefined) &&
-            !isRepeatedIdentifier(keyword, value)
+            !IDENTIFIER_KEYWORDS.has(keyword) &&
+            (keyword !== 'discriminator' || variantsKeyword !== undefined)
         )
         .map(([keyword, value]) => {
+          if (keyword === '$dynamicRef') {
+            const dynamicTarget = ancestors.find(
+              ({ $dynamicAnchor }) => value === `#${$dynamicAnchor}`
+            );
+            return dynamicTarget ? ['$ref', `#/$defs/${getName(dynamicTarget)}`] : [keyword, value];
+          }
           // The variants of a discriminator are not compiled as a composite keyword.
           const isVariants = tagName !== undefined && keyword === variantsKeyword;
           const isComposite = isUnderComposite || (COMPOSITE_KEYWORDS.has(keyword) && !isVariants);
