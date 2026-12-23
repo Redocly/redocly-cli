@@ -110,21 +110,11 @@ export async function runStep({
     );
 
     // When the step in context specifies a workflowId, then all parameters without `in` maps to workflow inputs.
-    const ctxWithInputs = {
-      ...ctx,
-      $inputs: {
-        ...ctx.$inputs,
-        ...(workflowId ? ctx.$workflows[workflowId]?.inputs : {}),
-      },
-    };
     const workflowInputParameters = resolvedParameters
       ? Object.fromEntries(
           resolvedParameters
             .filter(isParameterWithoutIn)
-            .map((parameter) => [
-              parameter.name,
-              evaluateWorkflowInput(parameter.value, ctxWithInputs),
-            ])
+            .map((parameter) => [parameter.name, evaluateWorkflowInput(parameter.value, ctx)])
         )
       : undefined;
 
@@ -144,7 +134,7 @@ export async function runStep({
     const childWorkflowFailed = calculateTotals([stepWorkflowResult]).steps.failed > 0;
     // the step and its actions read the outputs of the workflow it calls as `$outputs`
     const childWorkflowOutputs = workflowCtx.$outputs?.[targetWorkflow.workflowId] || {};
-    const stepCtx = { ...ctxWithInputs, $outputs: childWorkflowOutputs };
+    const stepCtx = { ...ctx, $outputs: childWorkflowOutputs };
 
     // a new list, so a retry does not keep the checks of the previous attempt
     step.checks = [];
@@ -351,13 +341,7 @@ export async function runStep({
     kind: 'failure' | 'success',
     executedStepsCount: ExecutedStepsCount,
     // the context the criteria and the parameters of the actions are evaluated in
-    expressionCtx: TestContext = {
-      ...ctx,
-      $inputs: {
-        ...ctx.$inputs,
-        ...(workflowId ? ctx.$workflows[workflowId]?.inputs : {}),
-      },
-    }
+    expressionCtx: TestContext = ctx
   ): Promise<{
     retriesLeft?: number;
     shouldEnd?: boolean;
