@@ -1,0 +1,42 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`should fail the step that repeats a workflow call without a request step in between 1`] = `
+"──────────────────────────────────────────────────────────────────────────────── 
+ 
+  Running workflow endless-workflow-call.arazzo.yaml / list-menu 
+ 
+  Running child workflow for the step list-orders-first 
+  Running workflow endless-workflow-call.arazzo.yaml / list-orders 
+ 
+  ✗ list-menu-first 
+    ✗ unexpected error
+ 
+ 
+
+  Failed tests info:
+
+  Workflow name: list-menu
+ 
+    stepId - list-menu-first 
+    ✗ unexpected error 
+    Reason: Endless workflow call: list-menu → list-orders → list-menu. The call repeats without a request step in between, so the run would never end. 
+  Summary for endless-workflow-call.arazzo.yaml
+  
+  Workflows: 1 failed, 1 total
+  Steps: 1 failed, 1 total
+  Checks: 1 failed, 1 total
+  Time: <test>ms 
+ 
+ 
+┌───────────────────────────────────────────────────────────────────────────┬────────────┬─────────┬─────────┬──────────┐
+│ Filename                                                                  │ Workflows  │ Passed  │ Failed  │ Warnings │
+├───────────────────────────────────────────────────────────────────────────┼────────────┼─────────┼─────────┼──────────┤
+│ x endless-workflow-call.arazzo.yaml                                       │ 1          │ 0       │ 1       │ -        │
+└───────────────────────────────────────────────────────────────────────────┴────────────┴─────────┴─────────┴──────────┘
+ 
+
+ Tests exited with error 
+
+
+Exit code: 1"
+`;
