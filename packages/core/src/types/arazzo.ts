@@ -1,3 +1,4 @@
+import { isPlainObject } from '../utils/is-plain-object.js';
 import { listOf, mapOf, type NodeType } from './index.js';
 import { Oas3_2Types } from './oas3_2.js';
 
@@ -68,7 +69,8 @@ const Info: NodeType = {
 const SourceDescriptions: NodeType = {
   properties: {},
   items: (value: any) => {
-    if (value?.type === 'openapi') {
+    // without a `type`, it can be an OpenAPI description, the only one that has the `x-serverUrl` field
+    if (value?.type === 'openapi' || (isPlainObject(value) && value.type === undefined)) {
       return 'OpenAPISourceDescription';
     } else {
       return 'ArazzoSourceDescription';

@@ -42,7 +42,8 @@ const Root: NodeType = {
 const SourceDescriptions: NodeType = {
   properties: {},
   items: (value: any) => {
-    if (value?.type === 'openapi') {
+    // without a `type`, it can be an OpenAPI description, the only one that has the `x-serverUrl` field
+    if (value?.type === 'openapi' || (isPlainObject(value) && value.type === undefined)) {
       return 'OpenAPISourceDescription';
     } else if (value?.type === 'asyncapi') {
       return 'AsyncAPISourceDescription';

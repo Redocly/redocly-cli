@@ -144,13 +144,13 @@ async function detectSourceDescriptionType({ name, url }: SourceDescription, opt
     if (document instanceof Error) throw document;
 
     const type = getSourceDescriptionType(detectSpec(document.parsed));
-    if (!type) throw new Error('It is not an OpenAPI, AsyncAPI, or Arazzo description');
+    if (!type) throw new Error('It is not an OpenAPI, AsyncAPI, or Arazzo description.');
 
     return type;
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(
-      `Could not detect the type of the source description '${name}' from '${url}': ${reason}.`
+      `Could not detect the type of the source description '${name}' from '${url}': ${reason}`
     );
   }
 }
