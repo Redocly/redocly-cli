@@ -430,7 +430,10 @@ function replaceArgs(
   targets: string | string[],
   replacement: string
 ): string {
-  const targetValues = Array.isArray(targets) ? targets : [targets];
+  // The longest value goes first: a shorter one can be a part of it.
+  const targetValues = (Array.isArray(targets) ? [...targets] : [targets]).sort(
+    (first, second) => second.length - first.length
+  );
   for (const target of targetValues) {
     if (target.length > 1) {
       commandInput = commandInput.replaceAll(target, replacement);
@@ -492,8 +495,16 @@ export function cleanArgs(
     'clientKey',
     'caCert',
     'server',
+    'header',
+    'command',
   ];
-  let commandInput = rawArgv.join(' ');
+  const isSensitive = (key: string) =>
+    [key, ...(aliases[key] ?? [])].some((optionName) => KEYS_TO_CLEAN.includes(optionName));
+  // Sensitive values go first: another value can be a part of one, and replacing it would leave the rest visible.
+  const sensitiveValues = Object.entries(parsedArgs).flatMap(([key, value]) =>
+    isSensitive(key) ? value : collectSensitiveValues(value, KEYS_TO_CLEAN)
+  );
+  let commandInput = replaceArgs(rawArgv.join(' '), sensitiveValues, SECRET_REPLACEMENT);
   const commandArguments: Record<string, string | string[] | object> = {};
 
   for (const [key, value] of Object.entries(parsedArgs)) {
@@ -504,9 +515,8 @@ export function cleanArgs(
         : optionNames.includes('project')
           ? cleanProject
           : cleanString;
-    if (optionNames.some((optionName) => KEYS_TO_CLEAN.includes(optionName))) {
+    if (isSensitive(key)) {
       commandArguments[key] = SECRET_REPLACEMENT;
-      commandInput = replaceArgs(commandInput, value, SECRET_REPLACEMENT);
     } else if (typeof value === 'string') {
       const cleanedValue = cleanValue(value);
       commandArguments[key] = cleanedValue;
@@ -520,10 +530,6 @@ export function cleanArgs(
         }
       }
     } else if (isPlainObject(value)) {
-      const sensitiveValues = collectSensitiveValues(value, KEYS_TO_CLEAN);
-      for (const sensitiveValue of sensitiveValues) {
-        commandInput = replaceArgs(commandInput, sensitiveValue, SECRET_REPLACEMENT);
-      }
       commandArguments[key] = cleanObject(value, KEYS_TO_CLEAN);
     } else {
       commandArguments[key] = value;
