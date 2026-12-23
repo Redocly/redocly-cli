@@ -6,6 +6,38 @@ import { lintDocument } from '../../../lint.js';
 import { BaseResolver } from '../../../resolve.js';
 
 describe('Oas3 no-unused-components', () => {
+  it('should not report a component that a $ref to its $anchor uses', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  description: Successful operation.
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#order'
+        components:
+          schemas:
+            Order:
+              $anchor: order
+              type: object
+      `,
+      'cafe.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-unused-components': 'error' } }),
+    });
+
+    expect(results).toEqual([]);
+  });
+
   it('should report unused components', async () => {
     const document = parseYamlToDocument(
       outdent`

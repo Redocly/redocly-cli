@@ -2,6 +2,7 @@ import { type RuleSeverity } from '../config/types.js';
 import { type SpecMajorVersion } from '../oas-types.js';
 import {
   isAbsoluteUrl,
+  isAnchor,
   isFileUrl,
   replaceRef,
   isExternalValue,
@@ -193,7 +194,11 @@ export function makeBundleVisitor({
           // Normalize explicit self-file refs (api.yaml#/x -> #/x). Already-internal refs
           // stay as authored: rewriting them would collapse $ref chains, and AsyncAPI 3
           // operation messages must point to channel messages, not to components.
-          if (parseRef(node.$ref).uri !== null && node.$ref !== target.location.pointer) {
+          if (
+            !isAnchor(node.$ref) &&
+            parseRef(node.$ref).uri !== null &&
+            node.$ref !== target.location.pointer
+          ) {
             node.$ref = target.location.pointer;
           }
 

@@ -311,7 +311,7 @@ export async function resolveDocument(opts: {
     type: NormalizedNodeType
   ) {
     const rootNodeDocAbsoluteRef = rootNodeDocument.source.absoluteRef;
-    const anchorRefsMap: Map<string, unknown> = new Map();
+    const anchorRefsMap: Map<string, { node: unknown; pointer: string }> = new Map();
 
     walk(rootNode, type, rootNodeDocAbsoluteRef + rootNodePointer);
 
@@ -367,7 +367,10 @@ export async function resolveDocument(opts: {
 
       const anchor = node.$anchor;
       if (anchor) {
-        anchorRefsMap.set(`#${anchor}`, node);
+        anchorRefsMap.set(`#${anchor}`, {
+          node,
+          pointer: nodeAbsoluteRef.slice(rootNodeDocAbsoluteRef.length),
+        });
       }
 
       for (const propName of Object.keys(node)) {
@@ -470,12 +473,13 @@ export async function resolveDocument(opts: {
       if (isAnchor(ref.$ref)) {
         // Wait for all anchors in the document to be collected firstly.
         await nextTick();
+        const anchor = anchorRefsMap.get(ref.$ref);
         const resolvedRef: ResolvedRef = {
           resolved: true,
           isRemote: false,
-          node: anchorRefsMap.get(ref.$ref),
+          node: anchor?.node,
           document,
-          nodePointer: ref.$ref,
+          nodePointer: anchor?.pointer ?? ref.$ref,
         };
         const refId = makeRefId(document.source.absoluteRef, ref.$ref);
         resolvedRefMap.set(refId, resolvedRef);

@@ -679,6 +679,47 @@ describe('bundle', () => {
     `);
   });
 
+  it('should name the component of an $anchor in another file by its pointer', async () => {
+    const { bundle: res, problems } = await bundle({
+      config: await createConfig({}),
+      doc: parseYamlToDocument(outdent`
+        openapi: 3.1.0
+        components:
+          schemas:
+            Order:
+              $ref: cafe.yaml#/Order
+      `),
+      externalRefResolver: resolverWithFiles({
+        'cafe.yaml': outdent`
+          Order:
+            type: object
+            properties:
+              id:
+                $anchor: orderId
+                type: string
+              previousId:
+                $ref: '#orderId'
+        `,
+      }),
+    });
+
+    expect(problems).toEqual([]);
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.1.0
+      components:
+        schemas:
+          Order:
+            type: object
+            properties:
+              id: &ref_0
+                $anchor: orderId
+                type: string
+              previousId:
+                $ref: '#/components/schemas/id'
+          id: *ref_0
+    `);
+  });
+
   it('should throw an error when there is no document to bundle', async () => {
     const config = await createConfig({});
     const wrapper = () =>
