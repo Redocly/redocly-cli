@@ -12,6 +12,8 @@ export const SourceDescriptionType: Arazzo1Rule = () => {
         for (const sourceDescription of sourceDescriptions) {
           if (!isPlainObject(sourceDescription)) continue;
           const { type } = sourceDescription;
+          // the specification does not require the `type`
+          if (type === undefined) continue;
           if (typeof type !== 'string' || !allowedTypes.includes(type)) {
             report({
               message: `The \`type\` property of the \`sourceDescription\` object must be either ${allowedTypes
