@@ -11,11 +11,12 @@ export const NoEndlessWorkflowCalls: Arazzo1Rule = () => {
   return {
     Workflow: {
       enter(workflow) {
-        currentWorkflowId = workflow.workflowId;
+        // A workflow or a step can have a wrong type: this rule also runs on a description that `struct` rejects.
+        currentWorkflowId = workflow?.workflowId;
       },
       // Nested, so the walker visits a step that two workflows share through $ref in each of them
       Step(step, { key, location }: UserContext) {
-        if (key !== 0 || !step.workflowId) return;
+        if (key !== 0 || !step?.workflowId) return;
         // A step with `timeout` can fail and end the calls, and a step with `dependsOn` can run after a later step
         if (step.timeout !== undefined || step.dependsOn) return;
 

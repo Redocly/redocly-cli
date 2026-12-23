@@ -66,7 +66,7 @@ export const WorkflowDependsOn: Arazzo1Rule = () => {
         for (const cycle of findCycles(dependenciesByWorkflow)) {
           const [workflowId, dependencyId] = cycle;
           report({
-            message: `Workflow ${workflowId} can never run, because it depends on itself: ${cycle.join(' → ')}.`,
+            message: `The workflow \`${workflowId}\` can never run, because it depends on itself: ${cycle.join(' → ')}.`,
             location: dependenciesByWorkflow.get(workflowId)?.get(dependencyId),
             reference: 'https://redocly.com/docs/cli/rules/arazzo/workflow-dependson',
           });

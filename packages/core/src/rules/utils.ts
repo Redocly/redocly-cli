@@ -559,37 +559,37 @@ export function embeddedExpressions(text: string): string[] {
   return Array.from(text.matchAll(EMBEDDED_EXPRESSION), ([, expression]) => expression.trimEnd());
 }
 
-// The chains of ids that lead back to the id they start from, such as `[a, b, a]`.
-// `links` maps an id to the ids it leads to: the keys of the inner map.
-// Cycles can share ids, so an id of a cycle is in at least one chain, not in each chain it belongs to.
-export function findCycles(links: Map<string, Map<string, unknown>>): string[][] {
-  const cycles: string[][] = [];
+// The chains of nodes that lead back to the node they start from, such as `[a, b, a]`.
+// `links` maps a node to the nodes it leads to: the keys of the inner map.
+// Cycles can share nodes, so a node of a cycle is in at least one chain, not in each chain it belongs to.
+export function findCycles<Node>(links: Map<Node, Map<Node, unknown>>): Node[][] {
+  const cycles: Node[][] = [];
 
-  for (const startId of links.keys()) {
-    if (cycles.some((cycle) => cycle.includes(startId))) continue;
+  for (const startNode of links.keys()) {
+    if (cycles.some((cycle) => cycle.includes(startNode))) continue;
 
-    const cycle = findCycle(startId, links);
+    const cycle = findCycle(startNode, links);
     if (cycle) cycles.push(cycle);
   }
 
   return cycles;
 }
 
-function findCycle(
-  startId: string,
-  links: Map<string, Map<string, unknown>>
-): string[] | undefined {
-  const visitedIds = new Set<string>();
-  const chains = [[startId]];
+function findCycle<Node>(
+  startNode: Node,
+  links: Map<Node, Map<Node, unknown>>
+): Node[] | undefined {
+  const visitedNodes = new Set<Node>();
+  const chains = [[startNode]];
 
   // the loop also reads the chains that it adds, from the shortest to the longest
   for (const chain of chains) {
-    for (const nextId of links.get(chain[chain.length - 1])?.keys() ?? []) {
-      if (nextId === startId) return [...chain, nextId];
-      if (visitedIds.has(nextId)) continue;
+    for (const nextNode of links.get(chain[chain.length - 1])?.keys() ?? []) {
+      if (nextNode === startNode) return [...chain, nextNode];
+      if (visitedNodes.has(nextNode)) continue;
 
-      visitedIds.add(nextId);
-      chains.push([...chain, nextId]);
+      visitedNodes.add(nextNode);
+      chains.push([...chain, nextNode]);
     }
   }
 

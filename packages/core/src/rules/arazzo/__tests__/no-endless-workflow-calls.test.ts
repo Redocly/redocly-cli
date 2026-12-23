@@ -157,4 +157,37 @@ describe('Arazzo no-endless-workflow-calls', () => {
 
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
+
+  it('skips a `null` item of workflows and of steps', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.0.1
+        info:
+          title: Redocly Cafe ordering workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: cafe.yaml
+        workflows:
+          - null
+          - workflowId: list-menu
+            steps:
+              - null
+              - stepId: list-menu-items
+                operationId: listMenuItems
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        rules: { 'no-endless-workflow-calls': 'warn' },
+      }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
 });
