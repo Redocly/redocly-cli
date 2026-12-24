@@ -751,6 +751,207 @@ describe('no-required-schema-properties-undefined', () => {
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
 
+  it('should NOT report when required property is in allOf sibling of a schema listed in a oneOf', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+          openapi: 3.2.0
+          components:
+            schemas:
+              MenuItem:
+                oneOf:
+                  - $ref: '#/components/schemas/Beverage'
+                  - $ref: '#/components/schemas/Dessert'
+              Beverage:
+                allOf:
+                  - $ref: '#/components/schemas/MenuBaseItem'
+                  - required:
+                      - name
+              Dessert:
+                type: object
+                properties:
+                  calories:
+                    type: number
+              MenuBaseItem:
+                type: object
+                properties:
+                  name:
+                    type: string
+        `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-required-schema-properties-undefined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should report a required property that only the schema referencing it defines', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+          openapi: 3.2.0
+          components:
+            schemas:
+              Beverage:
+                allOf:
+                  - $ref: '#/components/schemas/MenuBaseItem'
+                  - $ref: '#/components/schemas/NamedItem'
+              MenuBaseItem:
+                type: object
+                properties:
+                  name:
+                    type: string
+              NamedItem:
+                required:
+                  - name
+        `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-required-schema-properties-undefined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/components/schemas/NamedItem/required/0",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Required property 'name' is not defined.",
+          "reference": "https://redocly.com/docs/cli/rules/common/no-required-schema-properties-undefined",
+          "ruleId": "no-required-schema-properties-undefined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should NOT report required properties under not', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+          openapi: 3.2.0
+          components:
+            schemas:
+              MenuBaseItem:
+                type: object
+                properties:
+                  photo:
+                    type: string
+                  photoUrl:
+                    type: string
+                not:
+                  required:
+                    - photo
+                    - photoUrl
+        `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-required-schema-properties-undefined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should NOT report when required is a sibling of a $ref and the property is in an allOf sibling', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+          openapi: 3.2.0
+          components:
+            schemas:
+              Beverage:
+                allOf:
+                  - $ref: '#/components/schemas/MenuBaseItem'
+                    required:
+                      - volume
+                  - type: object
+                    properties:
+                      volume:
+                        type: number
+              MenuBaseItem:
+                type: object
+                properties:
+                  name:
+                    type: string
+        `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-required-schema-properties-undefined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toEqual([]);
+  });
+
+  it('should find a required property of a property schema in an allOf sibling of its parent', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+          openapi: 3.2.0
+          components:
+            schemas:
+              Order:
+                allOf:
+                  - $ref: '#/components/schemas/OrderBase'
+                properties:
+                  delivery:
+                    required:
+                      - address
+                      - adress # a misspelled name
+              OrderBase:
+                type: object
+                properties:
+                  delivery:
+                    type: object
+                    properties:
+                      address:
+                        type: string
+        `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-required-schema-properties-undefined': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/components/schemas/Order/properties/delivery/required/1",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Required property 'adress' is not defined.",
+          "reference": "https://redocly.com/docs/cli/rules/common/no-required-schema-properties-undefined",
+          "ruleId": "no-required-schema-properties-undefined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
   it('should work for AsyncAPI 3', async () => {
     const document = parseYamlToDocument(
       outdent`

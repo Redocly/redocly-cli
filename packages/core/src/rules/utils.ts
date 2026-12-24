@@ -27,7 +27,7 @@ import { type AjvValidator } from './ajv.js';
 export type AnySchema =
   | Oas3Schema
   | Oas3_1Schema
-  | (Oas2Schema & { anyOf?: undefined; oneOf?: undefined });
+  | (Oas2Schema & { anyOf?: undefined; oneOf?: undefined; not?: undefined });
 
 export const resolveSchema = <T extends NonUndefined>(
   schemaOrRef: Referenced<T> | undefined,
@@ -50,17 +50,23 @@ export const resolveSchema = <T extends NonUndefined>(
 
 const schemaDefinesProperty = (
   schema: AnySchema,
-  propertyName: string,
+  propertyPath: string[],
   ctx: UserContext,
   visited: Set<AnySchema | OasRef>,
   location?: Location
 ): boolean => {
-  if (schema.properties && getOwn(schema.properties, propertyName) !== undefined) {
+  const [propertyName, ...nestedPropertyPath] = propertyPath;
+  const property = schema.properties && getOwn(schema.properties, propertyName);
+  if (
+    property !== undefined &&
+    (nestedPropertyPath.length === 0 ||
+      schemaHasProperty(property, nestedPropertyPath, ctx, new Set(), location))
+  ) {
     return true;
   }
 
   if (
-    schema.allOf?.some((branch) => schemaHasProperty(branch, propertyName, ctx, visited, location))
+    schema.allOf?.some((branch) => schemaHasProperty(branch, propertyPath, ctx, visited, location))
   ) {
     return true;
   }
@@ -68,7 +74,7 @@ const schemaDefinesProperty = (
   if (
     isNotEmptyArray<AnySchema>(schema.anyOf) &&
     schema.anyOf.every((branch) =>
-      schemaHasProperty(branch, propertyName, ctx, new Set(visited), location)
+      schemaHasProperty(branch, propertyPath, ctx, new Set(visited), location)
     )
   ) {
     return true;
@@ -77,7 +83,7 @@ const schemaDefinesProperty = (
   if (
     isNotEmptyArray<AnySchema>(schema.oneOf) &&
     schema.oneOf.every((branch) =>
-      schemaHasProperty(branch, propertyName, ctx, new Set(visited), location)
+      schemaHasProperty(branch, propertyPath, ctx, new Set(visited), location)
     )
   ) {
     return true;
@@ -88,7 +94,7 @@ const schemaDefinesProperty = (
 
 export const schemaHasProperty = (
   schemaOrRef: Referenced<AnySchema> | undefined,
-  propertyName: string,
+  propertyPath: string[],
   ctx: UserContext,
   visited: Set<AnySchema | OasRef> = new Set(),
   resolveLocation?: Location
@@ -96,7 +102,7 @@ export const schemaHasProperty = (
   // a $ref can carry sibling keywords that compose the target, so check them first
   if (
     isRef(schemaOrRef) &&
-    schemaDefinesProperty(schemaOrRef as AnySchema, propertyName, ctx, visited, resolveLocation)
+    schemaDefinesProperty(schemaOrRef as AnySchema, propertyPath, ctx, visited, resolveLocation)
   ) {
     return true;
   }
@@ -106,7 +112,7 @@ export const schemaHasProperty = (
 
   if (!visited.has(schema)) {
     visited.add(schema);
-    if (schemaDefinesProperty(schema, propertyName, ctx, visited, location)) {
+    if (schemaDefinesProperty(schema, propertyPath, ctx, visited, location)) {
       return true;
     }
   }
@@ -121,7 +127,7 @@ export const schemaHasProperty = (
     if (
       schemaDefinesProperty(
         chainHop.node as AnySchema,
-        propertyName,
+        propertyPath,
         ctx,
         visited,
         chainHop.location

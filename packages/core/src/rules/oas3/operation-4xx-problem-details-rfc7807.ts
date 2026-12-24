@@ -43,7 +43,7 @@ export const Operation4xxProblemDetailsRfc7807: Oas3Rule = () => {
           if (!schema || !schemaLocation) return;
 
           for (const fieldName of ['type', 'title']) {
-            if (!schemaHasProperty(media.schema, fieldName, ctx)) {
+            if (!schemaHasProperty(media.schema, [fieldName], ctx)) {
               ctx.report({
                 message: missingRequiredField('SchemaProperties', fieldName),
                 location: schema.properties
