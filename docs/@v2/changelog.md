@@ -10,6 +10,72 @@ seo:
 
 <!-- do-not-remove -->
 
+## 2.99.0 (2026-12-24)
+
+### Minor Changes
+
+- Added the `--lint-config` option to the `generate-client` command to set the severity of problems in the configuration file.
+- Added support for the URL or the file path of an API description as a key in the `--server` option of the `respect` command.
+  Such an override applies to the API description in every Arazzo file of the run, also when a called workflow is in a file that names the API differently.
+  Added a warning for a `--server` override that matches no API description.
+
+### Patch Changes
+
+- Fixed an issue where Respect rejected an Arazzo description when its URL or file name didn't end with `.yaml`, `.yml`, or `.json`, such as a URL with a query string.
+- Fixed an issue where the `lint` command failed when the configuration had only `arazzo1_1Rules`.
+  Corrected the error message about plugin rules to name the `arazzo1` key instead of `arazzo`.
+- Fixed an issue where Respect and the `drift` command failed on a schema with an `$id`, an `$anchor`, or a `$dynamicAnchor` when several `$ref`s pointed to it.
+- Fixed an issue where Respect didn't find the operation of an `operationPath` with percent-encoded characters, such as `%7BorderId%7D` for `{orderId}`.
+- Fixed an issue where Respect ran out of memory when workflows called each other without end.
+  A step that calls a workflow counts towards `--max-steps`, so such a run ends at the limit.
+
+  **Warning:** A run with steps that call workflows reaches the limit sooner.
+  If a run fails with `Max steps (2000) reached`, raise the limit with `--max-steps`.
+
+- Fixed an issue where the `generate-arazzo` command wrote an `operationPath` that Respect could not resolve for an operation without an `operationId` when its path had several segments.
+- Fixed an issue where the `generate-client` command failed when the `generators` list had a custom generator and the built-in generator of the same name.
+- Improved the `generate-client` command's errors for an invalid API description to display each problem's location and code frame, as the `lint` command does.
+- Fixed an issue where the `generate-client` command didn't find custom generators in packages installed in the project or at paths without a leading `./`.
+
+  **Warning:** The command fails with the `No "exports" main defined` error for a generator package whose `exports` field has conditions, but no `default` or `require` condition.
+  To fix the error, add a `default` condition to the `exports` field, or list the generator by the path of its file.
+
+- Fixed an issue where the `generate-client` command overwrote a file of one API with a different file of another API in the same folder.
+
+  **Warning:** Such a run fails with the `Two APIs write to the same path` error.
+  To fix the error, set the `clientOutput` of one API to another folder.
+
+- Removed the `typescript` peer dependency of `@redocly/client-generator`: the `--setup` option of the `generate-client` command no longer needs the `typescript` package.
+  A `--setup` file with a syntax error fails with a message that names the position of the error.
+- Fixed an issue where the `generate-client` command left the files of some APIs on disk when another API of the same run failed.
+- Fixed an issue where the usage data of the `introspect-mcp` command could include the values of the `--header` and `--command` options.
+- Fixed an issue where the `join` command repeated the file path in the error message about an unsupported or a different OpenAPI version.
+- Fixed an issue where Respect removed the workflow inputs that the inputs schema declares inside `allOf`, `anyOf`, `oneOf`, `if`, `then`, `else`, `dependentSchemas`, or `additionalProperties`, so steps ran without these values.
+- Fixed an issue where Respect treated a criterion of a type that it doesn't support, such as `jsonpointer`, as passed.
+  The same applies to the criteria of success and failure actions.
+
+  **Warning:** A step with such a criterion fails. Use the `simple`, `regex`, or `jsonpath` type instead.
+
+- Fixed an issue where Respect printed the `format: password` values that a schema declares in `patternProperties`, `additionalProperties`, or `prefixItems`.
+- Fixed an issue where Respect ignored the `successActions` and `failureActions` of a workflow in the steps that define their own `onSuccess` or `onFailure`.
+  An action of the step overrides the workflow action with the same name, and the other workflow actions apply after the actions of the step.
+
+  **Warning:** A workflow action can run for a step where it was ignored before, and change which steps run next.
+  To keep the previous flow, add an action with the same name to the step.
+
+- Fixed an issue where Respect passed every environment variable to a workflow with an `env` input that names no variables, such as `env: { type: string }`, and ignored the `env` value from `--input`.
+
+  **Warning:** An `env` input with only `type: object` gets no environment variables. List the variables that the workflow reads in its `properties`.
+
+- Fixed an issue where the `lint` command reported an Arazzo source description without a `type`, and Respect didn't load it.
+- Fixed missing commands and wrong rule keys in the `redocly-cli` and `redocly-lint-rules` agent skills.
+- Updated @redocly/client-generator to v0.13.0.
+- Updated @redocly/openapi-core to v2.99.0.
+- Updated @redocly/platform-integration to v2.99.0.
+- Updated redoc to v3.4.2.
+- Updated @redocly/respect-core to v2.99.0.
+- Fixed an issue where a step failed without sending a request when the `url` of its `x-operation` used `$inputs`.
+
 ## 2.98.0 (2026-12-21)
 
 ### Minor Changes

@@ -1,5 +1,46 @@
 # @redocly/respect-core
 
+## 2.99.0
+
+### Minor Changes
+
+- Added support for the URL or the file path of an API description as a key in the `--server` option of the `respect` command.
+  Such an override applies to the API description in every Arazzo file of the run, also when a called workflow is in a file that names the API differently.
+  Added a warning for a `--server` override that matches no API description.
+
+### Patch Changes
+
+- Fixed an issue where Respect rejected an Arazzo description when its URL or file name didn't end with `.yaml`, `.yml`, or `.json`, such as a URL with a query string.
+- Fixed an issue where Respect and the `drift` command failed on a schema with an `$id`, an `$anchor`, or a `$dynamicAnchor` when several `$ref`s pointed to it.
+- Fixed an issue where Respect didn't find the operation of an `operationPath` with percent-encoded characters, such as `%7BorderId%7D` for `{orderId}`.
+- Fixed an issue where Respect ran out of memory when workflows called each other without end.
+  A step that calls a workflow counts towards `--max-steps`, so such a run ends at the limit.
+
+  **Warning:** A run with steps that call workflows reaches the limit sooner.
+  If a run fails with `Max steps (2000) reached`, raise the limit with `--max-steps`.
+
+- Fixed an issue where the `generate-arazzo` command wrote an `operationPath` that Respect could not resolve for an operation without an `operationId` when its path had several segments.
+- Fixed an issue where Respect removed the workflow inputs that the inputs schema declares inside `allOf`, `anyOf`, `oneOf`, `if`, `then`, `else`, `dependentSchemas`, or `additionalProperties`, so steps ran without these values.
+- Fixed an issue where Respect treated a criterion of a type that it doesn't support, such as `jsonpointer`, as passed.
+  The same applies to the criteria of success and failure actions.
+
+  **Warning:** A step with such a criterion fails. Use the `simple`, `regex`, or `jsonpath` type instead.
+
+- Fixed an issue where Respect printed the `format: password` values that a schema declares in `patternProperties`, `additionalProperties`, or `prefixItems`.
+- Fixed an issue where Respect ignored the `successActions` and `failureActions` of a workflow in the steps that define their own `onSuccess` or `onFailure`.
+  An action of the step overrides the workflow action with the same name, and the other workflow actions apply after the actions of the step.
+
+  **Warning:** A workflow action can run for a step where it was ignored before, and change which steps run next.
+  To keep the previous flow, add an action with the same name to the step.
+
+- Fixed an issue where Respect passed every environment variable to a workflow with an `env` input that names no variables, such as `env: { type: string }`, and ignored the `env` value from `--input`.
+
+  **Warning:** An `env` input with only `type: object` gets no environment variables. List the variables that the workflow reads in its `properties`.
+
+- Fixed an issue where the `lint` command reported an Arazzo source description without a `type`, and Respect didn't load it.
+- Fixed an issue where a step failed without sending a request when the `url` of its `x-operation` used `$inputs`.
+- Updated @redocly/openapi-core to v2.99.0.
+
 ## 2.98.0
 
 ### Minor Changes
