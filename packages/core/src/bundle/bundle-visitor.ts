@@ -172,8 +172,7 @@ export function makeBundleVisitor({
   const visitor: Oas3Visitor | Oas2Visitor = {
     ref: {
       leave(node, ctx, resolved) {
-        // The node becomes a copy of its target, but a boolean target replaces it.
-        if (dereference && ctx.type.name === 'Schema' && typeof resolved.node !== 'boolean') {
+        if (dereference && ctx.type.name === 'Schema') {
           dereferencedSchemas.add(node);
         }
 
