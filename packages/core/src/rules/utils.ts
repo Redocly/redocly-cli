@@ -1,6 +1,7 @@
 import type { Context as AjvContext } from '@redocly/ajv/dist/2020.js';
 import { distance as levenshtein } from 'fastest-levenshtein';
 
+import { detectSpec, getSourceDescriptionType } from '../detect-spec.js';
 import { isMappingRef, isRef, Location } from '../ref-utils.js';
 import type { ResolvedRefChainHop } from '../resolve.js';
 import type { Parameter, SourceDescription, Step, Workflow } from '../typings/arazzo.js';
@@ -437,31 +438,27 @@ export function getTagName(tag: Oas2Tag | Oas3Tag | Oas3_2Tag, ignoreCase: boole
 // The name in `$sourceDescriptions.<name>.<reference>` and in `{$sourceDescriptions.<name>.url}#/paths/...`
 export const SOURCE_DESCRIPTION_REFERENCE = /\$sourceDescriptions\.([^.}#]+)/;
 
-// `lintDocument` loads the source descriptions and stores what it reads from them by `url`
-export type SourceDescriptionsData = {
-  // of the source descriptions without a `type`
-  detectedTypesBySourceUrl?: Map<string, SourceDescription['type']>;
-  // only for the `spec-step-operationId-resolved` rule
-  operationIdsBySourceUrl?: Map<string, Set<string>>;
-};
-
 // The specification does not require the `type`, so a missing one is filled in from the file of the
-// source description. It stays `undefined` when the file cannot be read or is not a known description.
+// source description, which the resolver loads as a reference.
 export function withDetectedTypes(
   sourceDescriptions: SourceDescription[],
-  { getVisitorData }: UserContext
+  { resolve }: UserContext
 ): SourceDescription[] {
   // The value can have a wrong type: the rules also run on a description that `struct` rejects.
   if (!Array.isArray(sourceDescriptions)) return [];
 
-  // the visitor data is an untyped store, so its shape is asserted here
-  const { detectedTypesBySourceUrl } = getVisitorData() as SourceDescriptionsData;
-
-  return sourceDescriptions.map((sourceDescription) =>
-    isPlainObject(sourceDescription) && sourceDescription.type === undefined
-      ? { ...sourceDescription, type: detectedTypesBySourceUrl?.get(sourceDescription.url) }
-      : sourceDescription
-  );
+  return sourceDescriptions.map((sourceDescription) => {
+    if (!isPlainObject(sourceDescription) || sourceDescription.type !== undefined) {
+      return sourceDescription;
+    }
+    let type: SourceDescription['type'];
+    try {
+      type = getSourceDescriptionType(detectSpec(resolve({ $ref: sourceDescription.url }).node));
+    } catch {
+      // the type stays unknown when the file cannot be read or is not a known description
+    }
+    return { ...sourceDescription, type };
+  });
 }
 
 // The `workflowId` of an Arazzo step or action references a workflow of the document,

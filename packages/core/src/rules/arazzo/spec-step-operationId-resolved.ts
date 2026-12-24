@@ -1,7 +1,12 @@
 import type { Arazzo1Rule } from '../../visitors.js';
-import { withDetectedTypes, type SourceDescriptionsData } from '../utils.js';
+import { withDetectedTypes } from '../utils.js';
 
 export const SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID = 'spec-step-operationId-resolved';
+
+// `lintDocument` loads the OpenAPI and AsyncAPI source descriptions and stores their operation ids by `url`
+export type SpecStepOperationIdResolvedData = {
+  operationIdsBySourceUrl?: Map<string, Set<string>>;
+};
 
 export const SpecStepOperationIdResolved: Arazzo1Rule = () => {
   // `undefined` marks a source description whose operations cannot be read
@@ -12,7 +17,7 @@ export const SpecStepOperationIdResolved: Arazzo1Rule = () => {
   return {
     SourceDescriptions(sourceDescriptions, ctx) {
       // the visitor data is an untyped store, so its shape is asserted here
-      const { operationIdsBySourceUrl } = ctx.getVisitorData() as SourceDescriptionsData;
+      const { operationIdsBySourceUrl } = ctx.getVisitorData() as SpecStepOperationIdResolvedData;
 
       for (const sourceDescription of withDetectedTypes(sourceDescriptions, ctx)) {
         if (typeof sourceDescription?.name !== 'string') continue;

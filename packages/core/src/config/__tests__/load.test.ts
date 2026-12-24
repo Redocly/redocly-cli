@@ -111,7 +111,8 @@ describe('loadConfig', () => {
     expect(resolverSpy).toHaveBeenNthCalledWith(
       2,
       configPath,
-      'https://raw.githubusercontent.com/Redocly/redocly-cli-cookbook/main/rulesets/spec-compliant/redocly.yaml'
+      'https://raw.githubusercontent.com/Redocly/redocly-cli-cookbook/main/rulesets/spec-compliant/redocly.yaml',
+      false
     );
   });
 
