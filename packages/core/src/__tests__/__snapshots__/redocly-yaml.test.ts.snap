@@ -87,6 +87,60 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     },
     "required": undefined,
   },
+  "Arazzo": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "codeSamples": "ArazzoCodeSamples",
+      "corsProxyUrl": {
+        "type": "string",
+      },
+      "downloadUrls": "DownloadUrlList",
+      "feedback": "Feedback",
+      "generatedSamplesMaxDepth": [Function],
+      "hideDownloadButtons": {
+        "type": "boolean",
+      },
+      "hideReplay": {
+        "type": "boolean",
+      },
+      "jsonSamplesExpandLevel": [Function],
+      "layout": {
+        "enum": [
+          "stacked",
+          "three-panel",
+        ],
+        "type": "string",
+      },
+      "maxDisplayedEnumValues": {
+        "type": "number",
+      },
+      "mockServer": "OpenApiMockServer",
+      "navigation": "ApiNavigation",
+      "onlyRequiredInSamples": {
+        "type": "boolean",
+      },
+      "schemasExpansionLevel": [Function],
+      "sortRequiredPropsFirst": {
+        "type": "boolean",
+      },
+    },
+    "required": undefined,
+  },
+  "ArazzoCodeSamples": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "languages": "CodeSampleLanguageList",
+    },
+    "required": undefined,
+  },
   "Assertions": {
     "additionalProperties": [Function],
     "description": "A minimum of one assertion property is required to be defined.",
@@ -215,6 +269,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "fieldExpandLevel": {
         "minimum": 0,
         "type": "number",
+      },
+      "hideInfoSection": {
+        "type": "boolean",
       },
       "hideReplay": {
         "type": "boolean",
@@ -540,6 +597,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
+      "arazzo": "Arazzo",
       "arazzo1Decorators": "Decorators",
       "arazzo1Preprocessors": "Preprocessors",
       "arazzo1Rules": "Rules",
@@ -703,6 +761,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "analytics": "rootRedoclyConfigSchema.analytics",
       "apiFunctions": "rootRedoclyConfigSchema.apiFunctions",
       "apis": "ConfigApis",
+      "arazzo": "Arazzo",
       "arazzo1Decorators": "Decorators",
       "arazzo1Preprocessors": "Preprocessors",
       "arazzo1Rules": "Rules",
@@ -819,6 +878,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
           "type": "string",
         },
         "type": "array",
+      },
+      "pluginsConfig": {
+        "type": "object",
       },
       "preprocessors": "Preprocessors",
       "products": "rootRedoclyConfigSchema.products",
@@ -1249,6 +1311,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "minimum": 0,
         "type": "number",
       },
+      "hideInfoSection": {
+        "type": "boolean",
+      },
       "hideReplay": {
         "type": "boolean",
       },
@@ -1553,6 +1618,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "feedback": "Feedback",
       "generatedSamplesMaxDepth": [Function],
       "hideDownloadButtons": {
+        "type": "boolean",
+      },
+      "hideInfoSection": {
         "type": "boolean",
       },
       "importPaths": {
@@ -5366,6 +5434,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "analytics": "rootRedoclyConfigSchema.analytics",
       "apiFunctions": "rootRedoclyConfigSchema.apiFunctions",
       "apis": "rootRedoclyConfigSchema.apis",
+      "arazzo": "Arazzo",
       "arazzo1Decorators": {
         "type": "object",
       },
@@ -5526,6 +5595,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
           "uiHint": "file",
         },
         "type": "array",
+      },
+      "pluginsConfig": {
+        "type": "object",
       },
       "preprocessors": {
         "type": "object",
@@ -6031,6 +6103,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
+      "arazzo": "Arazzo",
       "arazzo1Decorators": {
         "type": "object",
       },
@@ -8879,6 +8952,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "analytics": "rootRedoclyConfigSchema.env_additionalProperties.analytics",
       "apiFunctions": "rootRedoclyConfigSchema.env_additionalProperties.apiFunctions",
       "apis": "rootRedoclyConfigSchema.env_additionalProperties.apis",
+      "arazzo": "Arazzo",
       "arazzo1Decorators": {
         "type": "object",
       },
@@ -9032,6 +9106,9 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "platform": "Platform",
+      "pluginsConfig": {
+        "type": "object",
+      },
       "preprocessors": {
         "type": "object",
       },
@@ -9537,6 +9614,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
+      "arazzo": "Arazzo",
       "arazzo1Decorators": {
         "type": "object",
       },
