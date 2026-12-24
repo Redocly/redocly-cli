@@ -24,16 +24,24 @@ export function omitSchemaIdentifiers(
   const schemas = dereferencedSchemas.filter((schema) =>
     SCHEMA_IDENTIFIERS.some((identifier) => identifier in schema)
   );
+  if (schemas.length === 0) {
+    return document;
+  }
+
+  // A decorator can remove a schema after the bundler visited it, and such a schema needs nothing.
+  const bundledNodes = new Set<unknown>();
+  collectNodes(document.parsed, bundledNodes);
   const jsonSchemaDialect = isPlainObject(document.parsed)
     ? document.parsed.jsonSchemaDialect
     : undefined;
   const areIdentifiersNeeded = dereferencedSchemas.some(
     (schema) =>
-      '$ref' in schema ||
-      '$dynamicRef' in schema ||
-      ('$schema' in schema && !isDefaultDialect(schema.$schema, specVersion, jsonSchemaDialect))
+      bundledNodes.has(schema) &&
+      ('$ref' in schema ||
+        '$dynamicRef' in schema ||
+        ('$schema' in schema && !isDefaultDialect(schema.$schema, specVersion, jsonSchemaDialect)))
   );
-  if (schemas.length === 0 || areIdentifiersNeeded) {
+  if (areIdentifiersNeeded) {
     return document;
   }
 
@@ -50,16 +58,31 @@ export function omitSchemaIdentifiers(
   return { ...document, parsed: copy.parsed };
 }
 
+function collectNodes(node: unknown, nodes: Set<unknown>) {
+  if ((!isPlainObject(node) && !Array.isArray(node)) || nodes.has(node)) {
+    return;
+  }
+  nodes.add(node);
+  for (const child of Object.values(node)) {
+    collectNodes(child, nodes);
+  }
+}
+
 function isDefaultDialect(dialect: unknown, specVersion: SpecVersion, jsonSchemaDialect: unknown) {
   // OpenAPI 2.0 and 3.0 have no `$schema`, so it cannot set a dialect there.
   if (specVersion === 'oas2' || specVersion === 'oas3_0') {
     return true;
   }
   if (jsonSchemaDialect !== undefined) {
-    return dialect === jsonSchemaDialect;
+    // A URI identifies the same dialect with and without an empty fragment.
+    return withoutEmptyFragment(dialect) === withoutEmptyFragment(jsonSchemaDialect);
   }
   const isBasedOnDraft07 = ['async2', 'async3', 'openrpc1'].includes(
     getMajorSpecVersion(specVersion)
   );
   return (isBasedOnDraft07 ? DRAFT_07_DIALECT : DRAFT_2020_12_DIALECT).test(String(dialect));
+}
+
+function withoutEmptyFragment(uri: unknown) {
+  return typeof uri === 'string' ? uri.replace(/#$/, '') : uri;
 }
