@@ -132,7 +132,9 @@ describe('loadConfig', () => {
             "arazzo1Rules": {
               "criteria-unique": "off",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "off",
               "no-duplicated-enum-values": "off",
+              "no-endless-workflow-calls": "off",
               "no-enum-type-mismatch": "warn",
               "no-mixed-number-range-constraints": "off",
               "no-required-schema-properties-undefined": "warn",
@@ -172,7 +174,9 @@ describe('loadConfig', () => {
             "arazzo1_1Rules": {
               "criteria-unique": "off",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "off",
               "no-duplicated-enum-values": "off",
+              "no-endless-workflow-calls": "off",
               "no-enum-type-mismatch": "warn",
               "no-message-expression-without-asyncapi": "off",
               "no-mixed-number-range-constraints": "off",
@@ -567,7 +571,9 @@ describe('loadConfig', () => {
             "arazzo1Rules": {
               "criteria-unique": "warn",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "error",
               "no-duplicated-enum-values": "warn",
+              "no-endless-workflow-calls": "warn",
               "no-enum-type-mismatch": "error",
               "no-mixed-number-range-constraints": "warn",
               "no-required-schema-properties-undefined": "warn",
@@ -607,7 +613,9 @@ describe('loadConfig', () => {
             "arazzo1_1Rules": {
               "criteria-unique": "warn",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "error",
               "no-duplicated-enum-values": "warn",
+              "no-endless-workflow-calls": "warn",
               "no-enum-type-mismatch": "error",
               "no-message-expression-without-asyncapi": "error",
               "no-mixed-number-range-constraints": "warn",
@@ -1007,7 +1015,9 @@ describe('loadConfig', () => {
             "arazzo1Rules": {
               "criteria-unique": "off",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "off",
               "no-duplicated-enum-values": "off",
+              "no-endless-workflow-calls": "off",
               "no-enum-type-mismatch": "warn",
               "no-mixed-number-range-constraints": "off",
               "no-required-schema-properties-undefined": "warn",
@@ -1047,7 +1057,9 @@ describe('loadConfig', () => {
             "arazzo1_1Rules": {
               "criteria-unique": "off",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "off",
               "no-duplicated-enum-values": "off",
+              "no-endless-workflow-calls": "off",
               "no-enum-type-mismatch": "warn",
               "no-message-expression-without-asyncapi": "off",
               "no-mixed-number-range-constraints": "off",
@@ -1531,7 +1543,9 @@ describe('loadConfig', () => {
             "arazzo1Rules": {
               "criteria-unique": "off",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "off",
               "no-duplicated-enum-values": "off",
+              "no-endless-workflow-calls": "off",
               "no-enum-type-mismatch": "warn",
               "no-mixed-number-range-constraints": "off",
               "no-required-schema-properties-undefined": "warn",
@@ -1571,7 +1585,9 @@ describe('loadConfig', () => {
             "arazzo1_1Rules": {
               "criteria-unique": "off",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "off",
               "no-duplicated-enum-values": "off",
+              "no-endless-workflow-calls": "off",
               "no-enum-type-mismatch": "warn",
               "no-message-expression-without-asyncapi": "off",
               "no-mixed-number-range-constraints": "off",
@@ -1966,7 +1982,9 @@ describe('loadConfig', () => {
             "arazzo1Rules": {
               "criteria-unique": "warn",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "error",
               "no-duplicated-enum-values": "warn",
+              "no-endless-workflow-calls": "warn",
               "no-enum-type-mismatch": "error",
               "no-mixed-number-range-constraints": "warn",
               "no-required-schema-properties-undefined": "warn",
@@ -2006,7 +2024,9 @@ describe('loadConfig', () => {
             "arazzo1_1Rules": {
               "criteria-unique": "warn",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "error",
               "no-duplicated-enum-values": "warn",
+              "no-endless-workflow-calls": "warn",
               "no-enum-type-mismatch": "error",
               "no-message-expression-without-asyncapi": "error",
               "no-mixed-number-range-constraints": "warn",
@@ -2406,7 +2426,9 @@ describe('loadConfig', () => {
             "arazzo1Rules": {
               "criteria-unique": "off",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "off",
               "no-duplicated-enum-values": "off",
+              "no-endless-workflow-calls": "off",
               "no-enum-type-mismatch": "warn",
               "no-mixed-number-range-constraints": "off",
               "no-required-schema-properties-undefined": "warn",
@@ -2446,7 +2468,9 @@ describe('loadConfig', () => {
             "arazzo1_1Rules": {
               "criteria-unique": "off",
               "no-criteria-xpath": "off",
+              "no-dependsOn-cycles": "off",
               "no-duplicated-enum-values": "off",
+              "no-endless-workflow-calls": "off",
               "no-enum-type-mismatch": "warn",
               "no-message-expression-without-asyncapi": "off",
               "no-mixed-number-range-constraints": "off",

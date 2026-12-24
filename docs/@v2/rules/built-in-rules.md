@@ -145,6 +145,8 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 ### Arazzo
 
 - [criteria-unique](./arazzo/criteria-unique.md): the criteria list must not contain duplicated assertions
+- [no-dependsOn-cycles](./arazzo/no-dependsOn-cycles.md): workflows or steps must not depend on each other in a cycle, because they can never run
+- [no-endless-workflow-calls](./arazzo/no-endless-workflow-calls.md): workflows must not call each other from their first steps, because no step can ever complete
 - [no-message-expression-without-asyncapi](./arazzo/no-message-expression-without-asyncapi.md): the `$message` runtime expression must not be used in a step that calls an OpenAPI operation or a workflow (Arazzo 1.1)
 - [no-step-requestBody-with-workflowId](./arazzo/no-step-requestBody-with-workflowId.md): a step that uses `workflowId` should not define `requestBody`
 - [outputs-defined](./arazzo/outputs-defined.md): the output value should be defined before usage
