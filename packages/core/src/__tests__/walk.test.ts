@@ -1034,6 +1034,67 @@ describe('walk order', () => {
     `);
   });
 
+  it('should visit a shared node that the skip function skipped at an earlier $ref', async () => {
+    const calls: string[] = [];
+
+    const testRuleSet: Oas3RuleSet = {
+      test: vi.fn(() => {
+        return {
+          Response: {
+            skip: (_response: any, key: string | number) => key !== '404',
+            enter: vi.fn((_response: any, { key }: any) => calls.push(`enter response ${key}`)),
+          },
+        };
+      }),
+    };
+
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        paths:
+          /menu:
+            get:
+              responses:
+                '200':
+                  $ref: '#/components/responses/Shared'
+          /orders:
+            get:
+              responses:
+                '404':
+                  $ref: '#/components/responses/Shared'
+        components:
+          responses:
+            Shared:
+              description: Shared response
+      `,
+      ''
+    );
+
+    await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        plugins: [
+          {
+            id: 'test',
+            rules: {
+              oas3: testRuleSet,
+            },
+          },
+        ],
+        rules: {
+          'test/test': 'error',
+        },
+      }),
+    });
+
+    expect(calls).toMatchInlineSnapshot(`
+      [
+        "enter response 404",
+      ]
+    `);
+  });
+
   it('should correctly skip nested levels', async () => {
     const calls: string[] = [];
 
