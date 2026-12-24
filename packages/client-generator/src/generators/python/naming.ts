@@ -48,7 +48,7 @@ export const METHOD_ARG_SLOTS = [
   'self', 'body', 'headers', 'timeout', 'retry', 'idempotency_key',
   'encode', 'decode', 'cast', 'resolve_auth', 'build_url', 'send', 'send_async', 'to_multipart',
   'multipart_arguments', 'read_envelope_headers', 'iter_sse', 'aiter_sse', 'iter_pages',
-  'aiter_pages', 'iter_items', 'aiter_items',
+  'aiter_pages', 'iter_items', 'aiter_items', 'unexploded', 'with_query',
   'dict', 'str', 'int', 'float', 'bool',
 ];
 
