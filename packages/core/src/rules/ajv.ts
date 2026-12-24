@@ -13,6 +13,7 @@ import {
   type AjvInstance,
 } from '../utils/create-ajv.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
+import { SCHEMA_KEYWORDS, SCHEMA_MAP_KEYWORDS } from '../utils/to-ajv-schema.js';
 import type { ResolveFn, UserContext } from '../walk.js';
 
 // Ajv does not validate these keywords, so schemas that differ only in them share one compiled validator.
@@ -182,41 +183,51 @@ export class AjvValidator {
   // The unique `$id` belongs to the location of the schema, so a schema that is loaded again gets the same one.
   // With a new one every time, a recursive schema would be loaded without end.
   // An `$anchor` is left out too: the resolver finds it, and Ajv accepts it twice only under different `$id`s.
+  // Only the keywords that hold schemas are followed, so a value such as a discriminator mapping stays as it is.
   private replaceIdentifiers(
     schema: unknown,
     schemaIdKey: string,
     location: Location,
     isNested = false
   ): Record<string, unknown> {
-    const convert = (value: unknown, valueLocation: Location): unknown => {
-      if (Array.isArray(value)) {
-        return value.map((item, index) => convert(item, valueLocation.child(index)));
-      }
-      return isPlainObject(value)
+    const replace = (value: unknown, valueLocation: Location): unknown =>
+      isPlainObject(value)
         ? this.replaceIdentifiers(value, schemaIdKey, valueLocation, true)
         : value;
-    };
 
     return Object.fromEntries(
       Object.entries(schema ?? {})
-        // A property can have the same name, and then its value is a schema.
-        .filter(
-          ([key, value]) =>
-            typeof value !== 'string' || (key !== '$anchor' && (key !== schemaIdKey || isNested))
-        )
-        .map(([key, value]) => {
-          if (key === schemaIdKey && typeof value === 'string') {
+        .filter(([keyword]) => keyword !== '$anchor' && (keyword !== schemaIdKey || isNested))
+        .map(([keyword, value]) => {
+          const keywordLocation = location.child(keyword);
+
+          if (keyword === schemaIdKey && typeof value === 'string') {
             const uniqueId =
               this.uniqueIds.get(location.absolutePointer) ?? `redocly://${this.uniqueIds.size}/`;
             this.uniqueIds.set(location.absolutePointer, uniqueId);
             this.filesByUniqueId.set(uniqueId, location.source.absoluteRef);
-            return [key, uniqueId];
+            return [keyword, uniqueId];
           }
-          // An `enum` and a `const` hold data, not schemas.
-          return [
-            key,
-            key === 'enum' || key === 'const' ? value : convert(value, location.child(key)),
-          ];
+          if (SCHEMA_MAP_KEYWORDS.has(keyword) && isPlainObject(value)) {
+            return [
+              keyword,
+              Object.fromEntries(
+                Object.entries(value).map(([name, item]) => [
+                  name,
+                  replace(item, keywordLocation.child(name)),
+                ])
+              ),
+            ];
+          }
+          if (SCHEMA_KEYWORDS.has(keyword)) {
+            return [
+              keyword,
+              Array.isArray(value)
+                ? value.map((item, index) => replace(item, keywordLocation.child(index)))
+                : replace(value, keywordLocation),
+            ];
+          }
+          return [keyword, value];
         })
     );
   }

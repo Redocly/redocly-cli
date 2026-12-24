@@ -1143,6 +1143,87 @@ describe('no-invalid-media-type-examples', () => {
     `);
   });
 
+  it('should keep a discriminator mapping with a key named id', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.0.3
+        paths:
+          /lookups:
+            get:
+              responses:
+                '200':
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/Lookup'
+                      examples:
+                        valid:
+                          value:
+                            kind: id
+                            value: latte
+                        invalid:
+                          value:
+                            kind: name
+                            name: 1
+        components:
+          schemas:
+            Lookup:
+              oneOf:
+                - $ref: '#/components/schemas/ById'
+                - $ref: '#/components/schemas/ByName'
+              discriminator:
+                propertyName: kind
+                mapping:
+                  id: '#/components/schemas/ById'
+                  name: '#/components/schemas/ByName'
+            ById:
+              type: object
+              properties:
+                kind:
+                  type: string
+                value:
+                  type: string
+            ByName:
+              type: object
+              properties:
+                kind:
+                  type: string
+                name:
+                  type: string
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-invalid-media-type-examples': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "from": {
+            "pointer": "#/paths/~1lookups/get/responses/200/content/application~1json",
+            "source": "foobar.yaml",
+          },
+          "location": [
+            {
+              "pointer": "#/paths/~1lookups/get/responses/200/content/application~1json/examples/invalid/value/name",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Example value must conform to the schema: \`name\` property type must be string.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/no-invalid-media-type-examples",
+          "ruleId": "no-invalid-media-type-examples",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
   it('should not throw for ajv throw', async () => {
     const document = parseYamlToDocument(
       outdent`
