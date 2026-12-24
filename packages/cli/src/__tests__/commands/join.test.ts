@@ -543,6 +543,54 @@ describe('handleJoin', () => {
     });
   });
 
+  describe('additionalOperations', () => {
+    it('should keep the additionalOperations of every document', async () => {
+      vi.mocked(detectSpec).mockReturnValue('oas3_2');
+      vi.spyOn(BaseResolver.prototype, 'resolveDocument')
+        .mockReset()
+        .mockResolvedValueOnce({
+          source: { absoluteRef: 'ref-a' },
+          parsed: {
+            openapi: '3.2.0',
+            info: { title: 'A', version: '1.0.0' },
+            paths: {
+              '/items': {
+                get: { operationId: 'getItems' },
+                additionalOperations: { COPY: { operationId: 'copyItems' } },
+              },
+            },
+          },
+        } as Document)
+        .mockResolvedValueOnce({
+          source: { absoluteRef: 'ref-b' },
+          parsed: {
+            openapi: '3.2.0',
+            info: { title: 'B', version: '1.0.0' },
+            paths: {
+              '/items': {
+                additionalOperations: { LINK: { operationId: 'linkItems' } },
+              },
+            },
+          },
+        } as Document);
+
+      await handleJoin({
+        argv: {
+          apis: ['a.yaml', 'b.yaml'],
+        },
+        config: configFixture,
+        version: 'cli-version',
+      });
+
+      const joinedDef = writeToFileByExtensionSpy.mock.calls[0][0];
+      expect(joinedDef.paths['/items'].get.operationId).toBe('getItems');
+      expect(joinedDef.paths['/items'].additionalOperations).toMatchObject({
+        COPY: { operationId: 'copyItems' },
+        LINK: { operationId: 'linkItems' },
+      });
+    });
+  });
+
   describe('replace$Refs', () => {
     it('should prefix discriminator mapping refs when schema name contains prefix substring', () => {
       const doc = {
