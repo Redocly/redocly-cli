@@ -13,15 +13,17 @@ import {
 } from '../parser/markdoc/schema.js';
 import { resolveAssertion } from '../rules/registry.js';
 import { resolveDictionaryPaths } from '../rules/scope/spelling.js';
-import type { TokenRule } from '../rules/types.js';
+import type { ScopeRule, TokenRule } from '../rules/types.js';
 import { tokenizeSelector, wholeDocumentKeywordProblems } from '../scopes/selector.js';
 import { validateScopeSelector } from '../scopes/vocabulary.js';
 import type { RecheckRules, NormalizedRule, ValidationError, BaseRule } from '../types/index.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
 import { RECHECK_CONFIG_SCHEMA, MARKDOC_TAG_SCHEMA, RULE_OVERRIDE_SCHEMA } from './schema.js';
 
-const ajv = new (Ajv as any)({
-  // mismatching AJV typing due to fork
+// mismatching AJV typing due to fork
+const AjvConstructor = Ajv as any;
+
+const ajv = new AjvConstructor({
   useDefaults: true,
   allErrors: true,
 });
@@ -30,6 +32,12 @@ ajv.addSchema(RECHECK_CONFIG_SCHEMA, 'recheck-config');
 // Compiled once, to check the tags read from `markdoc.extend.tagsFile`.
 const validateMarkdocTagShape = ajv.compile(MARKDOC_TAG_SCHEMA);
 const validateRuleOverrideShape = ajv.compile(RULE_OVERRIDE_SCHEMA);
+
+// Checks one option value against its schema. The strict number mode is off, because `.inf`
+// is a valid number for a bound such as `max`.
+const optionAjv = new AjvConstructor({ strictNumbers: false });
+// The option schemas of the rules carry their config error in this keyword.
+optionAjv.addKeyword('errorMessage');
 
 function toValidationError(error: any): ValidationError {
   // AJV does not name the unknown key in its message, so add it.
@@ -76,10 +84,11 @@ export function validateRuleOverride(override: Record<string, unknown>): Validat
 }
 
 /**
- * Validates assertions in a rule
+ * Validates the `assertions` of a rule: each id is a registered assertion, and its options
+ * match what that assertion accepts. `name` is the config path of the rule.
  */
-function validateAssertions(rule: BaseRule, name: string, errors: ValidationError[]): void {
-  if (!isPlainObject(rule.assertions)) {
+function validateAssertions(assertions: unknown, name: string, errors: ValidationError[]): void {
+  if (!isPlainObject(assertions)) {
     errors.push({
       message: 'Assertions must be an object',
       path: `${name}.assertions`,
@@ -87,774 +96,120 @@ function validateAssertions(rule: BaseRule, name: string, errors: ValidationErro
     return;
   }
 
-  for (const assertionType of Object.keys(rule.assertions)) {
+  for (const [assertionId, options] of Object.entries(assertions)) {
+    const optionsPath = `${name}.assertions.${assertionId}`;
+
     let resolved;
     try {
       // Same lookup the runner uses, so every registered rule is known here.
-      resolved = resolveAssertion(assertionType);
+      resolved = resolveAssertion(assertionId);
     } catch {
+      errors.push({ message: `Unknown assertion type "${assertionId}"`, path: optionsPath });
+      continue;
+    }
+
+    if (!isPlainObject(options)) {
       errors.push({
-        message: `Unknown assertion type "${assertionType}"`,
-        path: `${name}.assertions.${assertionType}`,
+        message: `The ${assertionId} assertion options must be an object`,
+        path: optionsPath,
       });
       continue;
     }
 
-    // Scope assertions have their own validators below. Token rules are checked here.
     if (resolved.kind === 'token') {
-      validateTokenRuleOptions(rule, name, assertionType, resolved.rule, errors);
+      validateTokenRuleOptions(options, optionsPath, assertionId, resolved.rule, errors);
+    } else {
+      validateScopeRuleOptions(options, optionsPath, resolved.rule, errors);
+    }
+
+    if (resolved.rule.validateOptions) {
+      for (const error of resolved.rule.validateOptions(options, optionsPath)) {
+        errors.push(error);
+      }
+    }
+  }
+}
+
+/** Checks the options of a scope rule against its option schemas. */
+function validateScopeRuleOptions(
+  options: Record<string, unknown>,
+  optionsPath: string,
+  scopeRule: ScopeRule,
+  errors: ValidationError[]
+): void {
+  const optionSchemas = scopeRule.optionSchemas ?? {};
+
+  for (const key of Object.keys(options)) {
+    if (!Object.hasOwn(optionSchemas, key)) {
+      errors.push({
+        message: `Unknown ${scopeRule.id} option "${key}"${scopeRule.unknownOptionHint ?? ''}`,
+        path: `${optionsPath}.${key}`,
+      });
+    }
+  }
+
+  const requiredOptions = scopeRule.requiredOptions ?? [];
+  for (const [key, optionSchema] of Object.entries(optionSchemas)) {
+    const value = options[key];
+    let isValid: boolean;
+    if (value === undefined) {
+      isValid = !requiredOptions.includes(key);
+    } else {
+      isValid = optionAjv.validate(optionSchema, value);
+    }
+    if (!isValid) {
+      errors.push({ message: optionSchema.errorMessage, path: `${optionsPath}.${key}` });
     }
   }
 }
 
 // A misspelled option on a token rule would otherwise be silently ignored.
-// The rule's `defaults` list every option it accepts.
+// The rule's `defaults` list every option it accepts, and the type of each default value is
+// the type of the option, unless the rule has a schema for the option.
 function validateTokenRuleOptions(
-  rule: BaseRule,
-  name: string,
+  options: Record<string, unknown>,
+  optionsPath: string,
   id: string,
   tokenRule: TokenRule,
   errors: ValidationError[]
 ): void {
-  const optionsObject = requireOptionsObject(rule, name, id, errors);
-  if (!optionsObject) return;
-
   const allowed = new Set(Object.keys(tokenRule.defaults));
-  for (const key of Object.keys(optionsObject)) {
+  for (const [key, value] of Object.entries(options)) {
     if (!allowed.has(key)) {
       errors.push({
         message: `Unknown option "${key}" for assertion "${id}" (accepted: ${[...allowed].sort().join(', ')})`,
-        path: `${name}.assertions.${id}.${key}`,
+        path: `${optionsPath}.${key}`,
       });
+      continue;
     }
-  }
-}
+    // An option without a value, such as `frontMatterTitle:`, has no type to check.
+    if (value === undefined || value === null) continue;
 
-/**
- * Returns the assertion's options if they are a plain object, or `undefined` if it is not set.
- * Reports an error for any other value, which the JSON schema cannot catch.
- */
-function requireOptionsObject(
-  rule: BaseRule,
-  name: string,
-  assertionId: string,
-  errors: ValidationError[]
-): Record<string, unknown> | undefined {
-  const assertions = rule.assertions;
-  if (!isPlainObject(assertions) || !(assertionId in assertions)) {
-    return undefined;
-  }
-  const config = assertions[assertionId];
-  if (!isPlainObject(config)) {
-    errors.push({
-      message: `The ${assertionId} assertion options must be an object`,
-      path: `${name}.assertions.${assertionId}`,
-    });
-    return undefined;
-  }
-  return config;
-}
-
-// `negate` is listed so it gets its own error message below.
-const PATTERN_OPTION_KEYS = new Set(['tokens', 'ignoreCase', 'nonword', 'includeCode', 'negate']);
-
-/** Validates the `pattern` options. `negate` is rejected because it never worked. */
-function validatePatternOptions(rule: BaseRule, name: string, errors: ValidationError[]): void {
-  const patternConfig = requireOptionsObject(rule, name, 'pattern', errors);
-  if (!patternConfig) return;
-
-  for (const key of Object.keys(patternConfig)) {
-    if (!PATTERN_OPTION_KEYS.has(key)) {
-      errors.push({
-        message: `Unknown pattern option "${key}"`,
-        path: `${name}.assertions.pattern.${key}`,
-      });
-    }
-  }
-
-  if ('negate' in patternConfig) {
-    errors.push({
-      message:
-        `Pattern option "negate" was removed — it never worked ` +
-        `(it never reported anything); remove it from the config`,
-      path: `${name}.assertions.pattern.negate`,
-    });
-  }
-
-  // An empty `tokens` array can never report anything, so it is an error too.
-  const { tokens, ignoreCase, nonword } = patternConfig as {
-    tokens?: unknown;
-    ignoreCase?: unknown;
-    nonword?: unknown;
-  };
-
-  const isValidTokens =
-    Array.isArray(tokens) &&
-    tokens.length > 0 &&
-    tokens.every((token) => typeof token === 'string');
-  if (!isValidTokens) {
-    errors.push({
-      message: 'Pattern requires "tokens" to be a non-empty array of strings',
-      path: `${name}.assertions.pattern.tokens`,
-    });
-  }
-
-  if (ignoreCase !== undefined && typeof ignoreCase !== 'boolean') {
-    errors.push({
-      message: 'Pattern option "ignoreCase" must be a boolean',
-      path: `${name}.assertions.pattern.ignoreCase`,
-    });
-  }
-
-  if (nonword !== undefined && typeof nonword !== 'boolean') {
-    errors.push({
-      message: 'Pattern option "nonword" must be a boolean',
-      path: `${name}.assertions.pattern.nonword`,
-    });
-  }
-
-  const includeCode = patternConfig.includeCode;
-  if (includeCode !== undefined && typeof includeCode !== 'boolean') {
-    errors.push({
-      message: 'Pattern option "includeCode" must be a boolean',
-      path: `${name}.assertions.pattern.includeCode`,
-    });
-  }
-}
-
-/** Validates the `occurrence` options. Needs `min` or `max`, and `min` must not exceed `max`. */
-const OCCURRENCE_OPTION_KEYS = new Set(['pattern', 'min', 'max', 'ignoreCase']);
-
-function validateOccurrenceOptions(rule: BaseRule, name: string, errors: ValidationError[]): void {
-  const occurrenceConfig = requireOptionsObject(rule, name, 'occurrence', errors);
-  if (!occurrenceConfig) return;
-
-  for (const key of Object.keys(occurrenceConfig)) {
-    if (!OCCURRENCE_OPTION_KEYS.has(key)) {
-      errors.push({
-        message: `Unknown occurrence option "${key}"`,
-        path: `${name}.assertions.occurrence.${key}`,
-      });
-    }
-  }
-
-  const { min, max, pattern } = occurrenceConfig as {
-    min?: unknown;
-    max?: unknown;
-    pattern?: unknown;
-  };
-  if (min === undefined && max === undefined) {
-    errors.push({
-      message: 'Occurrence requires at least one of "min" or "max"',
-      path: `${name}.assertions.occurrence`,
-    });
-  }
-
-  if (min !== undefined && typeof min !== 'number') {
-    errors.push({
-      message: 'Occurrence option "min" must be a number',
-      path: `${name}.assertions.occurrence.min`,
-    });
-  }
-
-  if (max !== undefined && typeof max !== 'number') {
-    errors.push({
-      message: 'Occurrence option "max" must be a number',
-      path: `${name}.assertions.occurrence.max`,
-    });
-  }
-
-  if (typeof min === 'number' && typeof max === 'number' && min > max) {
-    errors.push({
-      message: `Occurrence "min" (${min}) must not exceed "max" (${max})`,
-      path: `${name}.assertions.occurrence`,
-    });
-  }
-
-  // An empty pattern would match everywhere.
-  if (typeof pattern !== 'string' || pattern.length === 0) {
-    errors.push({
-      message: 'Occurrence requires a non-empty string "pattern"',
-      path: `${name}.assertions.occurrence.pattern`,
-    });
-  }
-}
-
-/** Validates the `repetition` options. All are optional. */
-const REPETITION_OPTION_KEYS = new Set(['pattern', 'ignoreCase', 'includeCode']);
-
-function validateRepetitionOptions(rule: BaseRule, name: string, errors: ValidationError[]): void {
-  const repetitionConfig = requireOptionsObject(rule, name, 'repetition', errors);
-  if (!repetitionConfig) return;
-
-  for (const key of Object.keys(repetitionConfig)) {
-    if (!REPETITION_OPTION_KEYS.has(key)) {
-      errors.push({
-        message: `Unknown repetition option "${key}"`,
-        path: `${name}.assertions.repetition.${key}`,
-      });
-    }
-  }
-
-  const { pattern, ignoreCase, includeCode } = repetitionConfig as {
-    pattern?: unknown;
-    ignoreCase?: unknown;
-    includeCode?: unknown;
-  };
-
-  if (pattern !== undefined && (typeof pattern !== 'string' || pattern.length === 0)) {
-    errors.push({
-      message: 'Repetition option "pattern" must be a non-empty string',
-      path: `${name}.assertions.repetition.pattern`,
-    });
-  }
-
-  if (ignoreCase !== undefined && typeof ignoreCase !== 'boolean') {
-    errors.push({
-      message: 'Repetition option "ignoreCase" must be a boolean',
-      path: `${name}.assertions.repetition.ignoreCase`,
-    });
-  }
-
-  if (includeCode !== undefined && typeof includeCode !== 'boolean') {
-    errors.push({
-      message: 'Repetition option "includeCode" must be a boolean',
-      path: `${name}.assertions.repetition.includeCode`,
-    });
-  }
-}
-
-/** Validates the `consistency` options. `either` needs at least one pair of variants. */
-const CONSISTENCY_OPTION_KEYS = new Set(['either', 'ignoreCase', 'includeCode']);
-
-function validateConsistencyOptions(rule: BaseRule, name: string, errors: ValidationError[]): void {
-  const consistencyConfig = requireOptionsObject(rule, name, 'consistency', errors);
-  if (!consistencyConfig) return;
-
-  for (const key of Object.keys(consistencyConfig)) {
-    if (!CONSISTENCY_OPTION_KEYS.has(key)) {
-      errors.push({
-        message: `Unknown consistency option "${key}"`,
-        path: `${name}.assertions.consistency.${key}`,
-      });
-    }
-  }
-
-  const { either, ignoreCase, includeCode } = consistencyConfig as {
-    either?: unknown;
-    ignoreCase?: unknown;
-    includeCode?: unknown;
-  };
-
-  if (!isPlainObject(either)) {
-    errors.push({
-      message:
-        'Consistency requires "either" to be an object mapping one variant to another (e.g. behavior: behaviour)',
-      path: `${name}.assertions.consistency.either`,
-    });
-  } else {
-    const entries = Object.entries(either);
-    if (entries.length === 0) {
-      errors.push({
-        message: 'Consistency "either" must declare at least one variant pair',
-        path: `${name}.assertions.consistency.either`,
-      });
-    }
-    for (const [variant, alternative] of entries) {
-      if (variant.length === 0) {
-        errors.push({
-          message: 'Consistency "either" entry keys must be non-empty strings',
-          path: `${name}.assertions.consistency.either`,
-        });
+    const optionSchema = tokenRule.optionSchemas?.[key];
+    if (optionSchema) {
+      if (!optionAjv.validate(optionSchema, value)) {
+        errors.push({ message: optionSchema.errorMessage, path: `${optionsPath}.${key}` });
       }
-      if (typeof alternative !== 'string' || alternative.length === 0) {
-        errors.push({
-          message: `Consistency "either" entry "${variant}" must map to a non-empty string variant`,
-          path: `${name}.assertions.consistency.either.${variant}`,
-        });
-      }
+      continue;
     }
-  }
 
-  if (ignoreCase !== undefined && typeof ignoreCase !== 'boolean') {
-    errors.push({
-      message: 'Consistency option "ignoreCase" must be a boolean',
-      path: `${name}.assertions.consistency.ignoreCase`,
-    });
-  }
-
-  if (includeCode !== undefined && typeof includeCode !== 'boolean') {
-    errors.push({
-      message: 'Consistency option "includeCode" must be a boolean',
-      path: `${name}.assertions.consistency.includeCode`,
-    });
-  }
-}
-
-/** Validates the `conditional` options. `first` and `second` are required strings. */
-const CONDITIONAL_OPTION_KEYS = new Set(['first', 'second', 'ignoreCase']);
-
-function validateConditionalOptions(rule: BaseRule, name: string, errors: ValidationError[]): void {
-  const conditionalConfig = requireOptionsObject(rule, name, 'conditional', errors);
-  if (!conditionalConfig) return;
-
-  for (const key of Object.keys(conditionalConfig)) {
-    if (!CONDITIONAL_OPTION_KEYS.has(key)) {
+    const expectedType = describeType(tokenRule.defaults[key]);
+    if (expectedType !== undefined && describeType(value) !== expectedType) {
       errors.push({
-        message: `Unknown conditional option "${key}"`,
-        path: `${name}.assertions.conditional.${key}`,
-      });
-    }
-  }
-
-  const { first, second, ignoreCase } = conditionalConfig as {
-    first?: unknown;
-    second?: unknown;
-    ignoreCase?: unknown;
-  };
-
-  if (typeof first !== 'string' || first.length === 0) {
-    errors.push({
-      message: 'Conditional requires a non-empty string "first"',
-      path: `${name}.assertions.conditional.first`,
-    });
-  }
-
-  if (typeof second !== 'string' || second.length === 0) {
-    errors.push({
-      message: 'Conditional requires a non-empty string "second"',
-      path: `${name}.assertions.conditional.second`,
-    });
-  }
-
-  if (ignoreCase !== undefined && typeof ignoreCase !== 'boolean') {
-    errors.push({
-      message: 'Conditional option "ignoreCase" must be a boolean',
-      path: `${name}.assertions.conditional.ignoreCase`,
-    });
-  }
-}
-
-/** Validates the `capitalization` options. `match` is required. */
-const CAPITALIZATION_OPTION_KEYS = new Set(['match', 'exceptions', 'style', 'builtinVocabulary']);
-
-function validateCapitalizationOptions(
-  rule: BaseRule,
-  name: string,
-  errors: ValidationError[]
-): void {
-  const capitalizationConfig = requireOptionsObject(rule, name, 'capitalization', errors);
-  if (!capitalizationConfig) return;
-
-  for (const key of Object.keys(capitalizationConfig)) {
-    if (!CAPITALIZATION_OPTION_KEYS.has(key)) {
-      errors.push({
-        message: `Unknown capitalization option "${key}"`,
-        path: `${name}.assertions.capitalization.${key}`,
-      });
-    }
-  }
-
-  const { match, exceptions, style, builtinVocabulary } = capitalizationConfig as {
-    match?: unknown;
-    exceptions?: unknown;
-    style?: unknown;
-    builtinVocabulary?: unknown;
-  };
-
-  if (builtinVocabulary !== undefined && typeof builtinVocabulary !== 'boolean') {
-    errors.push({
-      message: 'Capitalization option "builtinVocabulary" must be a boolean',
-      path: `${name}.assertions.capitalization.builtinVocabulary`,
-    });
-  }
-
-  if (typeof match !== 'string' || match.length === 0) {
-    errors.push({
-      message:
-        `Capitalization requires a non-empty string "match" ` +
-        `($title, $sentence, $lower, $upper, or a regex pattern)`,
-      path: `${name}.assertions.capitalization.match`,
-    });
-  }
-
-  if (style !== undefined && style !== 'ap' && style !== 'chicago') {
-    errors.push({
-      message: 'Capitalization option "style" must be "ap" or "chicago"',
-      path: `${name}.assertions.capitalization.style`,
-    });
-  }
-
-  if (exceptions !== undefined) {
-    const isValidExceptions =
-      Array.isArray(exceptions) &&
-      exceptions.every((entry) => typeof entry === 'string' && entry.length > 0);
-    if (!isValidExceptions) {
-      errors.push({
-        message: 'Capitalization option "exceptions" must be an array of non-empty strings',
-        path: `${name}.assertions.capitalization.exceptions`,
+        message: `Option "${key}" for assertion "${id}" must be ${expectedType}`,
+        path: `${optionsPath}.${key}`,
       });
     }
   }
 }
 
-/**
- * Validates the `metric` options. `formula` is required, and `min` or `max` is needed.
- * `wordsPerMinute` is only valid with `reading-time`.
- */
-const METRIC_OPTION_KEYS = new Set(['formula', 'min', 'max', 'wordsPerMinute']);
-const METRIC_FORMULAS = new Set([
-  'flesch-reading-ease',
-  'flesch-kincaid-grade',
-  'gunning-fog',
-  'smog',
-  'coleman-liau',
-  'automated-readability',
-  'word-count',
-  'sentence-count',
-  'reading-time',
-]);
-
-function validateMetricOptions(rule: BaseRule, name: string, errors: ValidationError[]): void {
-  const metricConfig = requireOptionsObject(rule, name, 'metric', errors);
-  if (!metricConfig) return;
-
-  for (const key of Object.keys(metricConfig)) {
-    if (!METRIC_OPTION_KEYS.has(key)) {
-      errors.push({
-        message: `Unknown metric option "${key}"`,
-        path: `${name}.assertions.metric.${key}`,
-      });
-    }
-  }
-
-  const { formula, min, max, wordsPerMinute } = metricConfig as {
-    formula?: unknown;
-    min?: unknown;
-    max?: unknown;
-    wordsPerMinute?: unknown;
-  };
-
-  if (typeof formula !== 'string' || !METRIC_FORMULAS.has(formula)) {
-    errors.push({
-      message: `Metric requires "formula" to be one of ${[...METRIC_FORMULAS].join(', ')}`,
-      path: `${name}.assertions.metric.formula`,
-    });
-  }
-
-  if (wordsPerMinute !== undefined) {
-    if (typeof wordsPerMinute !== 'number' || !(wordsPerMinute > 0)) {
-      errors.push({
-        message: 'Metric option "wordsPerMinute" must be a positive number',
-        path: `${name}.assertions.metric.wordsPerMinute`,
-      });
-    } else if (formula !== 'reading-time') {
-      errors.push({
-        message: 'Metric option "wordsPerMinute" only applies to formula "reading-time"',
-        path: `${name}.assertions.metric.wordsPerMinute`,
-      });
-    }
-  }
-
-  if (min === undefined && max === undefined) {
-    errors.push({
-      message: 'Metric requires at least one of "min" or "max"',
-      path: `${name}.assertions.metric`,
-    });
-  }
-
-  if (min !== undefined && typeof min !== 'number') {
-    errors.push({
-      message: 'Metric option "min" must be a number',
-      path: `${name}.assertions.metric.min`,
-    });
-  }
-
-  if (max !== undefined && typeof max !== 'number') {
-    errors.push({
-      message: 'Metric option "max" must be a number',
-      path: `${name}.assertions.metric.max`,
-    });
-  }
-
-  if (typeof min === 'number' && typeof max === 'number' && min > max) {
-    errors.push({
-      message: `Metric "min" (${min}) must not exceed "max" (${max})`,
-      path: `${name}.assertions.metric`,
-    });
-  }
-}
-
-/**
- * Checks `min` and `max` for `length` and `list-length`. Counts cannot be negative, so `min` must
- * be a positive integer and `max` a non-negative integer. Wrong types are reported by the caller.
- */
-function validateCountBounds(
-  name: string,
-  assertionId: string,
-  min: unknown,
-  max: unknown,
-  errors: ValidationError[]
-): void {
-  if (typeof min === 'number' && (!Number.isInteger(min) || min < 1)) {
-    errors.push({
-      message:
-        `The ${assertionId} option "min" must be a positive integer ` +
-        `(${min} could never be violated by a real count)`,
-      path: `${name}.assertions.${assertionId}.min`,
-    });
-  }
-
-  if (typeof max === 'number' && (!Number.isInteger(max) || max < 0)) {
-    errors.push({
-      message:
-        `The ${assertionId} option "max" must be a non-negative integer ` +
-        `(${max} would be violated by every real count)`,
-      path: `${name}.assertions.${assertionId}.max`,
-    });
-  }
-}
-
-/**
- * Validates the `list-length` options. `min` and `max` are optional, because the rule has a
- * default `min` of 2.
- */
-function validateListLengthOptions(rule: BaseRule, name: string, errors: ValidationError[]): void {
-  const listLengthConfig = requireOptionsObject(rule, name, 'list-length', errors);
-  if (!listLengthConfig) return;
-
-  const { min, max } = listLengthConfig as { min?: unknown; max?: unknown };
-
-  if (min !== undefined && typeof min !== 'number') {
-    errors.push({
-      message: 'List-length option "min" must be a number',
-      path: `${name}.assertions.list-length.min`,
-    });
-  }
-
-  if (max !== undefined && typeof max !== 'number') {
-    errors.push({
-      message: 'List-length option "max" must be a number',
-      path: `${name}.assertions.list-length.max`,
-    });
-  }
-
-  if (typeof min === 'number' && typeof max === 'number' && min > max) {
-    errors.push({
-      message: `List-length "min" (${min}) must not exceed "max" (${max})`,
-      path: `${name}.assertions.list-length`,
-    });
-  }
-
-  validateCountBounds(name, 'list-length', min, max, errors);
-}
-
-/** Validates the `spelling` options. All are optional. */
-const SPELLING_OPTION_KEYS = new Set(['dictionary', 'vocab', 'ignore', 'builtinVocabulary']);
-
-function validateSpellingOptions(rule: BaseRule, name: string, errors: ValidationError[]): void {
-  const spellingConfig = requireOptionsObject(rule, name, 'spelling', errors);
-  if (!spellingConfig) return;
-
-  for (const key of Object.keys(spellingConfig)) {
-    if (!SPELLING_OPTION_KEYS.has(key)) {
-      errors.push({
-        message: `Unknown spelling option "${key}"`,
-        path: `${name}.assertions.spelling.${key}`,
-      });
-    }
-  }
-
-  const { dictionary, vocab, ignore, builtinVocabulary } = spellingConfig as {
-    dictionary?: unknown;
-    vocab?: unknown;
-    ignore?: unknown;
-    builtinVocabulary?: unknown;
-  };
-
-  if (builtinVocabulary !== undefined && typeof builtinVocabulary !== 'boolean') {
-    errors.push({
-      message: 'Spelling option "builtinVocabulary" must be a boolean',
-      path: `${name}.assertions.spelling.builtinVocabulary`,
-    });
-  }
-
-  if (dictionary !== undefined && (typeof dictionary !== 'string' || dictionary.length === 0)) {
-    errors.push({
-      message: 'Spelling option "dictionary" must be a non-empty string',
-      path: `${name}.assertions.spelling.dictionary`,
-    });
-  }
-
-  if (vocab !== undefined) {
-    const isValidVocab =
-      Array.isArray(vocab) && vocab.every((word) => typeof word === 'string' && word.length > 0);
-    if (!isValidVocab) {
-      errors.push({
-        message: 'Spelling option "vocab" must be an array of non-empty strings',
-        path: `${name}.assertions.spelling.vocab`,
-      });
-    }
-  }
-
-  if (ignore !== undefined) {
-    const isValidIgnore =
-      Array.isArray(ignore) && ignore.every((word) => typeof word === 'string' && word.length > 0);
-    if (!isValidIgnore) {
-      errors.push({
-        message: 'Spelling option "ignore" must be an array of non-empty strings',
-        path: `${name}.assertions.spelling.ignore`,
-      });
-    }
-  }
-}
-
-/** Validates the `length` options. `unit` is required, and `min` or `max` is needed. */
-const LENGTH_OPTION_KEYS = new Set(['unit', 'min', 'max']);
-const LENGTH_UNITS = new Set(['characters', 'words', 'sentences']);
-
-function validateLengthOptions(rule: BaseRule, name: string, errors: ValidationError[]): void {
-  const lengthConfig = requireOptionsObject(rule, name, 'length', errors);
-  if (!lengthConfig) return;
-
-  for (const key of Object.keys(lengthConfig)) {
-    if (!LENGTH_OPTION_KEYS.has(key)) {
-      errors.push({
-        message: `Unknown length option "${key}"`,
-        path: `${name}.assertions.length.${key}`,
-      });
-    }
-  }
-
-  const { unit, min, max } = lengthConfig as { unit?: unknown; min?: unknown; max?: unknown };
-
-  if (typeof unit !== 'string' || !LENGTH_UNITS.has(unit)) {
-    errors.push({
-      message: `Length requires "unit" to be one of ${[...LENGTH_UNITS].join(', ')}`,
-      path: `${name}.assertions.length.unit`,
-    });
-  }
-
-  if (min === undefined && max === undefined) {
-    errors.push({
-      message: 'Length requires at least one of "min" or "max"',
-      path: `${name}.assertions.length`,
-    });
-  }
-
-  if (min !== undefined && typeof min !== 'number') {
-    errors.push({
-      message: 'Length option "min" must be a number',
-      path: `${name}.assertions.length.min`,
-    });
-  }
-
-  if (max !== undefined && typeof max !== 'number') {
-    errors.push({
-      message: 'Length option "max" must be a number',
-      path: `${name}.assertions.length.max`,
-    });
-  }
-
-  if (typeof min === 'number' && typeof max === 'number' && min > max) {
-    errors.push({
-      message: `Length "min" (${min}) must not exceed "max" (${max})`,
-      path: `${name}.assertions.length`,
-    });
-  }
-
-  validateCountBounds(name, 'length', min, max, errors);
-}
-
-/** Validates the entries of `swap.pairs`. A replacement may be empty, which deletes the match. */
-function validateSwapPairEntries(
-  entries: [string, unknown][],
-  name: string,
-  path: string,
-  errors: ValidationError[]
-): void {
-  for (const [key, value] of entries) {
-    const entryPath = `${path}.${key}`;
-    if (key.length === 0) {
-      errors.push({
-        message: 'Swap "pairs" entry keys must be non-empty strings',
-        path: entryPath,
-      });
-    }
-    if (typeof value !== 'string') {
-      errors.push({
-        message: `Swap "pairs" entry "${key}" must map to a string replacement`,
-        path: entryPath,
-      });
-    }
-  }
-}
-
-/**
- * Validates the `swap` options. Find and replace entries must be under `pairs`.
- * Entries at the top level are rejected because they would be ignored.
- */
-const SWAP_RESERVED_KEYS = new Set([
-  'ignoreCase',
-  'wordBoundary',
-  'keysAreRegex',
-  'pairs',
-  'includeCode',
-]);
-const SWAP_BOOLEAN_OPTION_KEYS = [
-  'ignoreCase',
-  'wordBoundary',
-  'keysAreRegex',
-  'includeCode',
-] as const;
-
-function validateSwapOptions(rule: BaseRule, name: string, errors: ValidationError[]): void {
-  const swapConfig = requireOptionsObject(rule, name, 'swap', errors);
-  if (!swapConfig) return;
-
-  for (const key of Object.keys(swapConfig)) {
-    if (!SWAP_RESERVED_KEYS.has(key)) {
-      errors.push({
-        message:
-          `Unknown swap option "${key}" -- swap does not accept ` +
-          `find -> replace entries at the top level; move find -> replace entries under "pairs:"`,
-        path: `${name}.assertions.swap.${key}`,
-      });
-    }
-  }
-
-  for (const key of SWAP_BOOLEAN_OPTION_KEYS) {
-    const value = swapConfig[key];
-    if (value !== undefined && typeof value !== 'boolean') {
-      errors.push({
-        message: `Swap option "${key}" must be a boolean`,
-        path: `${name}.assertions.swap.${key}`,
-      });
-    }
-  }
-
-  if (!('pairs' in swapConfig)) {
-    errors.push({
-      message: 'Swap requires a "pairs" object mapping find -> replace strings',
-      path: `${name}.assertions.swap.pairs`,
-    });
-    return;
-  }
-
-  const pairs = swapConfig.pairs;
-  if (!isPlainObject(pairs) || Object.keys(pairs).length === 0) {
-    errors.push({
-      message: 'Swap option "pairs" must be a non-empty object mapping find -> replace strings',
-      path: `${name}.assertions.swap.pairs`,
-    });
-  } else {
-    validateSwapPairEntries(
-      Object.entries(pairs as Record<string, unknown>),
-      name,
-      `${name}.assertions.swap.pairs`,
-      errors
-    );
-  }
+/** Names the JSON type of an option value for a config error, or gives `undefined` for a type that has no check. */
+function describeType(value: unknown): string | undefined {
+  if (Array.isArray(value)) return 'an array';
+  if (typeof value === 'boolean') return 'a boolean';
+  if (typeof value === 'number') return 'a number';
+  if (typeof value === 'string') return 'a string';
+  return undefined;
 }
 
 /**
@@ -1170,20 +525,7 @@ function validateSemantics(
         });
       }
 
-      validateAssertions(rule, name, errors);
-
-      validatePatternOptions(rule, name, errors);
-
-      validateOccurrenceOptions(rule, name, errors);
-      validateRepetitionOptions(rule, name, errors);
-      validateConsistencyOptions(rule, name, errors);
-      validateConditionalOptions(rule, name, errors);
-      validateCapitalizationOptions(rule, name, errors);
-      validateMetricOptions(rule, name, errors);
-      validateListLengthOptions(rule, name, errors);
-      validateSpellingOptions(rule, name, errors);
-      validateSwapOptions(rule, name, errors);
-      validateLengthOptions(rule, name, errors);
+      validateAssertions(rule.assertions, name, errors);
 
       validateScope(rule, name, errors);
 

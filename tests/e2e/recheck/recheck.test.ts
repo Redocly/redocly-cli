@@ -12,6 +12,7 @@ const recheckCases: [dirName: string, args: string[]][] = [
   ['no-config', ['recheck', 'docs']],
   ['no-recheck-config', ['recheck', 'docs']],
   ['config-error', ['recheck', 'docs']],
+  ['config-error-options', ['recheck', 'docs']],
   ['api-descriptions', ['recheck']],
   ['api-description-beside-ref', ['recheck']],
   ['api-missing-pointer', ['recheck']],

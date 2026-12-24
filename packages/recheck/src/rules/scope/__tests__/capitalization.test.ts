@@ -305,6 +305,7 @@ describe('capitalization assertion', () => {
         { match: '$title', builtinVocabulary: 'yes' },
         'builtinVocabulary',
       ],
+      ['a match that is not a regex', { match: '(A' }, 'not a valid regular expression'],
     ])('rejects %s', async (_label, options, mention) => {
       await expectInvalidOptions('capitalization', options, mention);
     });

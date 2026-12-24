@@ -145,6 +145,13 @@ describe('occurrence assertion', () => {
       // A non-numeric bound makes the comparison always false.
       ['a non-number max', { pattern: ',', max: 'two' }, 'max', 'number'],
       ['a non-number min', { pattern: ',', min: '2' }, 'min', 'number'],
+      ['a non-boolean ignoreCase', { pattern: ',', min: 1, ignoreCase: 'yes' }, 'ignoreCase'],
+      [
+        'a pattern that is not a regex',
+        { pattern: '(,', min: 1 },
+        '"(,"',
+        'not a valid regular expression',
+      ],
     ])('rejects %s', async (_label, options, ...mentions) => {
       await expectInvalidOptions('occurrence', options, ...mentions);
     });
