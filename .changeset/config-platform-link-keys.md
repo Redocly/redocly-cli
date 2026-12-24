@@ -3,4 +3,4 @@
 '@redocly/openapi-core': patch
 ---
 
-Updated @redocly/config to v0.93.0.
+Updated @redocly/config to v0.94.0.
