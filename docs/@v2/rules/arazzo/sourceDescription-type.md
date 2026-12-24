@@ -1,3 +1,8 @@
+---
+seo:
+  description: Check that the type property of an Arazzo Source Description object is a supported type with the sourceDescription-type rule.
+---
+
 # sourceDescription-type
 
 The `type` property of the Source Description object, when present, must be a supported type.

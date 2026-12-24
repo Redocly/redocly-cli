@@ -1,7 +1,7 @@
 ---
 seo:
   title: Lint Markdoc tags with Recheck
-  description: Turn on Markdoc parsing in Recheck, validate tags with the recheck/markdoc preset, extend the tag schema, or generate a tags file from a theme.
+  description: Turn on Markdoc parsing in Recheck, validate Markdoc tags with the recheck/markdoc preset, extend the tag schema, and generate a tags file from a theme.
 ---
 
 # Markdoc tags
