@@ -558,3 +558,40 @@ const EMBEDDED_EXPRESSION = /\{\s*(\$[^{}]*)\}/g;
 export function embeddedExpressions(text: string): string[] {
   return Array.from(text.matchAll(EMBEDDED_EXPRESSION), ([, expression]) => expression.trimEnd());
 }
+
+// The chains of nodes that lead back to the node they start from, such as `[a, b, a]`.
+// `links` maps a node to the nodes it leads to: the keys of the inner map.
+// Cycles can share nodes, so a node of a cycle is in at least one chain, not in each chain it belongs to.
+export function findCycles<Node>(links: Map<Node, Map<Node, unknown>>): Node[][] {
+  const cycles: Node[][] = [];
+
+  for (const startNode of links.keys()) {
+    if (cycles.some((cycle) => cycle.includes(startNode))) continue;
+
+    const cycle = findCycle(startNode, links);
+    if (cycle) cycles.push(cycle);
+  }
+
+  return cycles;
+}
+
+function findCycle<Node>(
+  startNode: Node,
+  links: Map<Node, Map<Node, unknown>>
+): Node[] | undefined {
+  const visitedNodes = new Set<Node>();
+  const chains = [[startNode]];
+
+  // the loop also reads the chains that it adds, from the shortest to the longest
+  for (const chain of chains) {
+    for (const nextNode of links.get(chain[chain.length - 1])?.keys() ?? []) {
+      if (nextNode === startNode) return [...chain, nextNode];
+      if (visitedNodes.has(nextNode)) continue;
+
+      visitedNodes.add(nextNode);
+      chains.push([...chain, nextNode]);
+    }
+  }
+
+  return undefined;
+}
