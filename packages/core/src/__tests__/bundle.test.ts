@@ -299,6 +299,10 @@ describe('bundle', () => {
       root: 'openapi: 3.1.0\njsonSchemaDialect: http://json-schema.org/draft-07/schema#',
       dialect: 'http://json-schema.org/draft-07/schema#',
     },
+    {
+      root: 'openapi: 3.1.0\njsonSchemaDialect: http://json-schema.org/draft-07/schema#',
+      dialect: 'http://json-schema.org/draft-07/schema',
+    },
     { root: 'openapi: 3.1.0', dialect: 'http://json-schema.org/draft-07/schema#', isKept: true },
   ])(
     'should keep the identifiers of schemas only for another dialect: $root, $dialect',
@@ -325,6 +329,46 @@ describe('bundle', () => {
       );
     }
   );
+
+  it('should omit the identifiers of schemas when only a removed component needs them', async () => {
+    const { bundle: res } = await bundle({
+      config: await createConfig({}),
+      doc: parseYamlToDocument(outdent`
+        openapi: 3.1.0
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/Order'
+        components:
+          schemas:
+            Order:
+              $id: https://api.cafe.redocly.com/schemas/order
+              type: object
+            Category:
+              $dynamicRef: '#category'
+      `),
+      dereference: true,
+      removeUnusedComponents: true,
+    });
+
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.1.0
+      paths:
+        /orders:
+          get:
+            responses:
+              '200':
+                content:
+                  application/json:
+                    schema:
+                      type: object
+    `);
+  });
 
   it('should dereference a file with an $anchor twice with one resolver', async () => {
     const externalRefResolver = resolverWithFiles({
