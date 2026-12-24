@@ -338,6 +338,34 @@ describe('resolveRecheckConfig', () => {
     ]);
   });
 
+  it('merges the assertions of an apiDescriptions override with the assertions of the rule', async () => {
+    const result = await resolveRecheckConfig({
+      block: {
+        rules: {
+          'local/whitespace': {
+            severity: 'error',
+            message: 'Whitespace.',
+            assertions: { 'no-trailing-spaces': {}, 'no-hard-tabs': {} },
+          },
+        },
+        apiDescriptions: {
+          rules: { 'local/whitespace': { assertions: { 'no-hard-tabs': { spacesPerTab: 2 } } } },
+        },
+      },
+      configDir: process.cwd(),
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.config.descriptionRules[0].assertions).toEqual({
+      'no-trailing-spaces': {},
+      'no-hard-tabs': { spacesPerTab: 2 },
+    });
+    expect(result.config.rules[0].assertions).toEqual({
+      'no-trailing-spaces': {},
+      'no-hard-tabs': {},
+    });
+  });
+
   it('rejects a non-object apiDescriptions block', async () => {
     const result = await resolveRecheckConfig({
       block: { ...(await presetBlock(['recheck/markdown'])), apiDescriptions: 'off' },

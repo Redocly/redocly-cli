@@ -5,7 +5,7 @@ line-length               ./tests/e2e/recheck/shared-description/schemas.yaml:3:
 
    1 error(s)
 
-🏃 Running recheck on: 3 API description(s)
+🏃 Running recheck on: 3 description(s) in 2 API description(s)
 
 🔧 Running 53 rule(s)...
    Found 0 markdown file(s)

@@ -410,11 +410,11 @@ describe('printBaselineRun', () => {
 });
 
 describe('printBaselineStart', () => {
-  it('names the API descriptions after the roots', () => {
+  it('names the descriptions and their API descriptions after the roots', () => {
     const { stderr } = captureLogger();
-    printBaselineStart(['docs', 'guides'], 2);
+    printBaselineStart(['docs', 'guides'], { descriptionFieldCount: 5, apiDescriptionCount: 2 });
     expect(stderr).toEqual([
-      `${cyan('📋 Building recheck baseline from: docs, guides, 2 API description(s)')}\n`,
+      `${cyan('📋 Building recheck baseline from: docs, guides, 5 description(s) in 2 API description(s)')}\n`,
     ]);
   });
 });

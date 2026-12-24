@@ -133,11 +133,13 @@ describe('runRules', () => {
         throw new Error('boom');
       },
     };
-    const crashing = rule({ assertions: { 'test-crash': {} } });
+    const crashing = rule({ severity: 'warn', assertions: { 'test-crash': {} } });
     const { problems } = await runRules([{ path: 'a.md', content: 'x\n' }], [crashing]);
     expect(problems).toHaveLength(1);
     expect(problems[0].ruleName).toBe('recheck/internal-error');
-    expect(problems[0].message).toContain('boom');
+    expect(problems[0].severity).toBe('error');
+    expect(problems[0].file).toBe('a.md');
+    expect(problems[0].message).toBe('Rule recheck/test failed: boom');
   });
 });
 
