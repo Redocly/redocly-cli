@@ -24,6 +24,7 @@ import {
   type ProjectLink,
   type PublishInput,
 } from './publish-common.js';
+import { readLease, readTemporaryProject } from './temporary-project.js';
 
 export type ProjectStatusArgv = {
   path?: string;
@@ -47,6 +48,8 @@ type StatusOutput = {
   canPublishProd?: boolean;
   publishState?: ProjectStatusResponse['publishState'];
   siteUrl?: string;
+  claimUrl?: string;
+  expiresAt?: string;
   commitSha?: string;
   buildUrl?: string;
   buildErrors?: BuildErrorResponse[];
@@ -108,6 +111,29 @@ async function readStatus(
     canPublishProd: false,
   };
 
+  const temporary = source ? undefined : readTemporaryProject(input, platformUrl);
+  if (temporary) {
+    const lease = await readLease(temporary, { platformUrl, version, command: 'project status' });
+    if ('ok' in lease) {
+      return lease;
+    }
+    if (lease.state === 'claimed') {
+      return failure(
+        'PROJECT_CLAIMED',
+        'Someone claimed the temporary project of this input. Run `redocly login`, then `redocly project publish --prod` links the input to the claimed project.'
+      );
+    }
+    if (lease.state === 'live') {
+      const { status } = lease;
+      return {
+        ...localStatus,
+        project: projectField(status, platformUrl, { kind: 'temporary' }),
+        ...stateFields(status),
+        claimUrl: temporary.claimUrl,
+        expiresAt: temporary.expiresAt,
+      };
+    }
+  }
   if (!source) {
     return { ...localStatus, publishState: 'unpublished' };
   }
@@ -134,12 +160,7 @@ async function readStatus(
       },
       project: projectField(status, platformUrl, linkOf(source, status, input)),
       canPublishProd: status.canPublishProd,
-      publishState: status.publishState,
-      siteUrl: status.siteUrl,
-      commitSha: status.commitSha,
-      buildUrl: status.buildUrl,
-      buildErrors: status.buildErrors,
-      buildErrorCount: status.buildErrorCount,
+      ...stateFields(status),
     };
   } catch (error) {
     // An expired session is a state, not an error.
@@ -151,6 +172,17 @@ async function readStatus(
     }
     return withLinkHint(apiFailure(error, credentials, platformUrl), source);
   }
+}
+
+function stateFields(status: ProjectStatusResponse) {
+  return {
+    publishState: status.publishState,
+    siteUrl: status.siteUrl,
+    commitSha: status.commitSha,
+    buildUrl: status.buildUrl,
+    buildErrors: status.buildErrors,
+    buildErrorCount: status.buildErrorCount,
+  };
 }
 
 function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) {
@@ -174,12 +206,18 @@ function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) 
   if (siteUrl) {
     logger.output(`Site: ${siteUrl}\n`);
   }
+  if (output.claimUrl) {
+    logger.output(`Expires: ${output.expiresAt}\nClaim: ${output.claimUrl}\n`);
+  }
   for (const buildError of output.buildErrors ?? []) {
     logger.output(formatBuildError(buildError));
   }
 }
 
 function describeLink(link: ProjectLink): string {
+  if (link.kind === 'temporary') {
+    return 'temporary project';
+  }
   if (link.kind !== 'none') {
     return link.path;
   }

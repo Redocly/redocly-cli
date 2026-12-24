@@ -29,6 +29,7 @@ export type {
   PushResponse,
   PushStatusResponse,
   ScorecardItem,
+  TemporaryProjectResponse,
   UpsertRemoteResponse,
 } from './api/types.js';
 export { RedoclyOAuthClient, type AuthFailure, type AuthState } from './auth/oauth-client.js';
@@ -65,6 +66,7 @@ export {
 export {
   createEmptyProject,
   createPublish,
+  createTemporaryProject,
   getProjectStatus,
   listOrganizations,
   listProjects,

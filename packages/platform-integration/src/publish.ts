@@ -8,6 +8,7 @@ import {
   PlatformConnectionError,
   ProjectsApi,
   PublishesApi,
+  TemporaryProjectsApi,
 } from './api/api-client.js';
 import { createAuthHeaders, type PlatformCredentials } from './api/auth-headers.js';
 import type { PublishResponse } from './api/types.js';
@@ -63,6 +64,20 @@ export function createEmptyProject({
   ...options
 }: Omit<HostedProjectOptions, 'project'> & { name?: string }) {
   return createApis(options).projects.createEmpty(organization, name);
+}
+
+// Creates a project with no login. It expires unless a person claims it.
+export function createTemporaryProject({
+  platformUrl,
+  version,
+  name,
+}: {
+  platformUrl: string;
+  version?: string;
+  name: string;
+}) {
+  const client = new PlatformApiClient('project publish', version);
+  return new TemporaryProjectsApi(client, platformUrl, {}).create(name);
 }
 
 // Sends the create call again after a `503` or a lost connection, at most 2 times: the same files on

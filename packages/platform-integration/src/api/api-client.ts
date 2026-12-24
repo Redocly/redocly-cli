@@ -19,6 +19,7 @@ import type {
   PublishResponse,
   PullRequestResponse,
   PushResponse,
+  TemporaryProjectResponse,
   UpsertRemoteResponse,
 } from './types.js';
 
@@ -36,6 +37,9 @@ export type PlatformApiErrorDetails = {
   code?: string;
   // From the `Retry-After` header.
   retryAfterSeconds?: number;
+  // The permanent project, with the code `PROJECT_CLAIMED`.
+  organizationId?: string;
+  projectId?: string;
 };
 
 export class PlatformApiError extends Error {
@@ -197,6 +201,8 @@ abstract class ResourceApi {
     throw new PlatformApiError(detail ? `${message} ${detail}` : message, response.status, {
       code: responseBody.code,
       retryAfterSeconds,
+      organizationId: responseBody.organizationId,
+      projectId: responseBody.projectId,
     });
   }
 }
@@ -289,6 +295,17 @@ export class ProjectsApi extends ResourceApi {
       `${this.domain}/api/orgs/${encodeURIComponent(organization)}/projects`,
       { method: 'POST', body: JSON.stringify({ type: 'EMPTY', name }) },
       'Failed to create the project'
+    );
+  }
+}
+
+export class TemporaryProjectsApi extends ResourceApi {
+  // Needs no auth headers. `name` has at most 40 characters.
+  create(name: string): Promise<TemporaryProjectResponse> {
+    return this.fetchJson(
+      `${this.domain}/api/temporary-projects`,
+      { method: 'POST', body: JSON.stringify({ name }) },
+      'Failed to create a temporary project'
     );
   }
 }

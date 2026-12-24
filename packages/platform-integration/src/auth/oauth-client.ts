@@ -79,6 +79,11 @@ export class RedoclyOAuthClient {
     }
   }
 
+  // Also `true` for a login that expired or belongs to another platform URL.
+  public async hasStoredLogin(): Promise<boolean> {
+    return (await this.readCredentials()) !== null;
+  }
+
   public async isAuthorized(platformUrl: string, apiKey?: string): Promise<boolean> {
     if (apiKey) {
       const deviceFlow = new RedoclyOAuthDeviceFlow(platformUrl, this.version, this.fetch);
