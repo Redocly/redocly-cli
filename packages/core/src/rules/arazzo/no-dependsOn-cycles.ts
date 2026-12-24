@@ -3,40 +3,14 @@ import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
 import { findCycles } from '../utils.js';
 
-type DependentStep = {
-  workflowId: string;
-  stepId: string;
-  reference: string;
-  dependsOn: string[];
-  location: Location;
-};
-
 export const NoDependsOnCycles: Arazzo1Rule = () => {
   const workflowDependencies = new Map<string, Map<string, Location>>();
-  // Only the steps with `dependsOn`: a step without it cannot be a part of a cycle
-  const dependentSteps = new Map<string, DependentStep>();
+  // Only the steps with `dependsOn`: a step without it cannot be a part of a cycle.
+  // A step is known by its reference: `$workflows.<workflowId>.steps.<stepId>`.
+  const stepDependencies = new Map<string, Map<string, Location>>();
+  // The ids for the message: a reference cannot be split into them, because an id can contain `.steps.`
+  const stepIds = new Map<string, { workflowId: string; stepId: string }>();
   let currentWorkflowId: string;
-
-  // The steps are linked when the walk ends: a step can depend on a step that is visited later.
-  function getStepDependencies() {
-    const stepDependencies = new Map<DependentStep, Map<DependentStep, Location>>();
-
-    for (const step of dependentSteps.values()) {
-      const dependencies = new Map<DependentStep, Location>();
-      stepDependencies.set(step, dependencies);
-
-      for (const [index, dependency] of step.dependsOn.entries()) {
-        const dependencyStep =
-          dependentSteps.get(`$workflows.${step.workflowId}.steps.${dependency}`) ??
-          dependentSteps.get(dependency);
-        if (dependencyStep) {
-          dependencies.set(dependencyStep, step.location.child(['dependsOn', index]));
-        }
-      }
-    }
-
-    return stepDependencies;
-  }
 
   return {
     Workflow: {
@@ -55,15 +29,20 @@ export const NoDependsOnCycles: Arazzo1Rule = () => {
       Step(step, { location }: UserContext) {
         if (!Array.isArray(step?.dependsOn)) return;
 
-        const { stepId, dependsOn } = step;
-        const reference = `$workflows.${currentWorkflowId}.steps.${stepId}`;
-        dependentSteps.set(reference, {
-          workflowId: currentWorkflowId,
-          stepId,
-          reference,
-          dependsOn,
-          location,
-        });
+        const reference = `$workflows.${currentWorkflowId}.steps.${step.stepId}`;
+        const dependencies = new Map<string, Location>();
+        stepDependencies.set(reference, dependencies);
+        stepIds.set(reference, { workflowId: currentWorkflowId, stepId: step.stepId });
+        for (const [index, dependency] of step.dependsOn.entries()) {
+          const dependencyLocation = location.child(['dependsOn', index]);
+          // A dependency is a `stepId` of the current workflow or a reference to a step of another workflow.
+          // Both links are kept: the one to a step that does not exist leads nowhere.
+          dependencies.set(
+            `$workflows.${currentWorkflowId}.steps.${dependency}`,
+            dependencyLocation
+          );
+          dependencies.set(dependency, dependencyLocation);
+        }
       },
     },
     Root: {
@@ -77,15 +56,17 @@ export const NoDependsOnCycles: Arazzo1Rule = () => {
           });
         }
 
-        const stepDependencies = getStepDependencies();
         for (const cycle of findCycles(stepDependencies)) {
-          const [step, dependency] = cycle;
-          const chain = cycle.map(({ workflowId, stepId, reference }) =>
-            workflowId === step.workflowId ? stepId : reference
-          );
+          const [reference, dependencyReference] = cycle;
+          // A step of a cycle has `dependsOn`, so the `Step` visitor has stored its ids
+          const { workflowId, stepId } = stepIds.get(reference)!;
+          const chain = cycle.map((chainReference) => {
+            const chainStep = stepIds.get(chainReference);
+            return chainStep?.workflowId === workflowId ? chainStep.stepId : chainReference;
+          });
           report({
-            message: `The step \`${step.stepId}\` of the workflow \`${step.workflowId}\` can never run, because it depends on itself: ${chain.join(' → ')}.`,
-            location: stepDependencies.get(step)?.get(dependency),
+            message: `The step \`${stepId}\` of the workflow \`${workflowId}\` can never run, because it depends on itself: ${chain.join(' → ')}.`,
+            location: stepDependencies.get(reference)?.get(dependencyReference),
             reference: 'https://redocly.com/docs/cli/rules/arazzo/no-dependson-cycles',
           });
         }
