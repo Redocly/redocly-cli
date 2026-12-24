@@ -12,6 +12,7 @@ import {
   type Oas3Definition,
 } from '@redocly/openapi-core';
 import {
+  canRequestGitHubIdToken,
   createEmptyProject,
   createPublish,
   getPlatformCredentials,
@@ -47,6 +48,7 @@ import type { CommandArgs } from '../../wrapper.js';
 import { linkOf, resolveProject, saveLink, withLinkHint, type ProjectSource } from './link.js';
 import {
   apiFailure,
+  credentialsFailure,
   failure,
   findRepositoryRoot,
   formatBuildError,
@@ -54,7 +56,6 @@ import {
   projectField,
   readMode,
   resolveInput,
-  sessionCheckFailure,
   type ErrorCode,
   type Failure,
   type OutputError,
@@ -214,12 +215,20 @@ async function publish(
   if (source && 'ok' in source) {
     return source;
   }
-  const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
+  const credentials = await getPlatformCredentials(
+    platformUrl,
+    version,
+    source && {
+      organization: source.organization,
+      project: source.project,
+      command: 'project publish',
+    }
+  ).catch(credentialsFailure);
   if (!credentials) {
-    return loginRequired(platformUrl);
+    return noCredentials(argv, source, platformUrl);
   }
   if ('ok' in credentials) {
-    return credentials;
+    return withLinkHint(credentials, source);
   }
 
   const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);
@@ -285,6 +294,23 @@ async function publish(
       projectCreated,
     };
   }
+}
+
+// A GitHub Actions job can sign in only to a project that it names.
+function noCredentials(
+  argv: ProjectPublishArgv,
+  source: ProjectSource | undefined,
+  platformUrl: string
+): Failure {
+  if (argv.new && process.env.GITHUB_ACTIONS === 'true') {
+    return failure(
+      'NOT_ALLOWED',
+      'A GitHub Actions job cannot create a project. Name an existing one with `--project <organization>/<project>`.'
+    );
+  }
+  return !source && canRequestGitHubIdToken()
+    ? failure('PROJECT_REQUIRED', NAME_THE_PROJECT)
+    : loginRequired(platformUrl);
 }
 
 // The link that the create wrote, else the link that a publish to a named or picked project writes for

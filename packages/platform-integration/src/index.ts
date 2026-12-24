@@ -32,6 +32,7 @@ export type {
   UpsertRemoteResponse,
 } from './api/types.js';
 export { RedoclyOAuthClient, type AuthFailure, type AuthState } from './auth/oauth-client.js';
+export { canRequestGitHubIdToken } from './auth/github-actions-oidc.js';
 export { getPlatformCredentials, SessionCheckError } from './auth/platform-credentials.js';
 export type { PlatformCredentialsOptions } from './auth/types.js';
 export { createAuthHeaders, type PlatformCredentials } from './api/auth-headers.js';

@@ -1,5 +1,114 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > asks for the project when no link and no flag names it 1`] = `
+"{"ok":false,"error":{"code":"PROJECT_REQUIRED","message":"Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag."}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > does not blame REDOCLY_AUTHORIZATION when the exchanged key is refused 1`] = `
+"{"ok":false,"error":{"code":"INVALID_API_KEY","message":"The short-lived API key of this GitHub Actions job was refused. Run the job again."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305"}
+
+Publishing 2 files to docs.
+Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > explains the OIDC sign-in when the job has no \`id-token: write\` 1`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. In a GitHub Actions workflow, you can also grant the job \`permissions: id-token: write\` and trust the repository on the CI/CD access tab of Remote content in the project."},"humanAction":{"type":"confirm","message":"Ask the person to set up one of these ways to sign in for the job, then run the job again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > fails when GitHub cannot be reached for the token 1`] = `
+"{"ok":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"Failed to get the GitHub OIDC token. Failed to fetch. Caused by bad port."}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > publishes to the linked project with the key that the OIDC token is exchanged for 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"published","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1","project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":false},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 2 files to docs.
+Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
+
+Exit code: 0"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > reads the status of the --project project with the exchanged key 1`] = `
+"{"ok":true,"login":{"loggedIn":true,"method":"api-key","residency":"http://127.0.0.1:<port>","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme"},"mode":"folder","input":{"path":".","kind":"folder"},"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"not-linked"},"gitConnected":false},"canPublishProd":true,"publishState":"published","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1"}
+
+
+Exit code: 0"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > reports SERVICE_UNAVAILABLE when GitHub answers without a token 1`] = `
+"{"ok":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"Failed to get the GitHub OIDC token. The response has no token."}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > reports SERVICE_UNAVAILABLE when GitHub refuses with 403 1`] = `
+"{"ok":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"Failed to get the GitHub OIDC token. Forbidden. (status: 403)"}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > reports SERVICE_UNAVAILABLE when GitHub refuses with 404 1`] = `
+"{"ok":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"Failed to get the GitHub OIDC token. Not Found. (status: 404)"}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > reports why the exchange failed when no trust matches the workflow 1`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"Failed to exchange the GitHub OIDC token for an API key. No OIDC trust of this project matches the workflow. The token has repository=acme/docs, ref=refs/heads/main. The project comes from the link in .redocly/project.json. To publish to another project, remove the link, publish with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > reports why the exchange failed when no trust matches the workflow 2`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"Failed to exchange the GitHub OIDC token for an API key. No OIDC trust of this project matches the workflow. The token has repository=acme/docs, ref=refs/heads/main. The project comes from the link in .redocly/project.json. To publish to another project, remove the link, publish with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > reports why the exchange failed when the token is rejected 1`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"Failed to exchange the GitHub OIDC token for an API key. The OIDC token was rejected. It expired. The project comes from the link in .redocly/project.json. To publish to another project, remove the link, publish with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > reports why the exchange failed when the token is rejected 2`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"Failed to exchange the GitHub OIDC token for an API key. The OIDC token was rejected. It expired. The project comes from the link in .redocly/project.json. To publish to another project, remove the link, publish with \`--new\` to create a project, or run again with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > says that a job cannot create a project, with \`id-token: write\` 1`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"A GitHub Actions job cannot create a project. Name an existing one with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`in a GitHub Actions job with \`id-token: write\` and no API key > says that a job cannot create a project, without \`id-token: write\` 1`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"A GitHub Actions job cannot create a project. Name an existing one with \`--project <organization>/<project>\`."}}
+
+
+Exit code: 1"
+`;
+
 exports[`project publish > asks a person to log in when the session expired 1`] = `
 "{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
 
