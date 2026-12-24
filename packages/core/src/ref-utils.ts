@@ -146,6 +146,26 @@ export function replaceRef(ref: OasRef, resolved: ResolveResult<any>, ctx: UserC
   delete (ref as Partial<OasRef>).$ref;
 
   if (isPlainObject(resolved.node)) {
-    Object.assign(ref, { ...resolved.node, ...ref }); // ref fields take precedence
+    const node = resolved.node;
+    const siblings: Record<string, any> = ref;
+    const merged = { ...node, ...siblings }; // ref fields take precedence
+
+    // Schema siblings of $ref apply together with the referenced schema,
+    // so keep the referenced properties and required entries instead of replacing them.
+    if (isPlainObject(node.properties) && isPlainObject(siblings.properties)) {
+      merged.properties = { ...node.properties };
+      for (const [name, schema] of Object.entries(siblings.properties)) {
+        const referenced = node.properties[name];
+        merged.properties[name] =
+          isPlainObject(referenced) && isPlainObject(schema)
+            ? { ...referenced, ...schema }
+            : schema;
+      }
+    }
+    if (Array.isArray(node.required) && Array.isArray(siblings.required)) {
+      merged.required = [...new Set([...node.required, ...siblings.required])];
+    }
+
+    Object.assign(ref, merged);
   }
 }
