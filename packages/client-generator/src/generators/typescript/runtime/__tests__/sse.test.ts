@@ -88,6 +88,16 @@ describe('sse', () => {
     expect(seen).toEqual(['a', 'b', 'c']);
   });
 
+  it('keeps the lines of one frame together when they end in CRLF', async () => {
+    const fetchImpl = (async () =>
+      streamResponse(['data: a\r\ndata: b\r\n\r\n'])) as unknown as typeof fetch;
+    const seen: unknown[] = [];
+    for await (const ev of sse({ fetch: fetchImpl }, op, prep('u', { reconnect: false }), 'text')) {
+      seen.push(ev.data);
+    }
+    expect(seen).toEqual(['a\nb']);
+  });
+
   it('surfaces a malformed JSON payload as SseParseError and does NOT reconnect', async () => {
     let calls = 0;
     const fetchImpl = (async () => {
