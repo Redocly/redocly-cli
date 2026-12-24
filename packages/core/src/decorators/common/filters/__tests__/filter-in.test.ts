@@ -5,7 +5,7 @@ import { outdent } from 'outdent';
 import { parseYamlToDocument, yamlSerializer } from '../../../../../__tests__/utils.js';
 import { bundleDocument } from '../../../../bundle/bundle-document.js';
 import { createConfig } from '../../../../config/index.js';
-import { Oas2Types, Oas3Types, bundle } from '../../../../index.js';
+import { Oas2Types, Oas3Types, Oas3_2Types, bundle } from '../../../../index.js';
 import { BaseResolver } from '../../../../resolve.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -536,6 +536,59 @@ describe('oas3 filter-in with applyTo: Operation', () => {
         schemas:
           admin-schema:
             type: object
+    `);
+  });
+
+  it('should keep only matching operations in additionalOperations', async () => {
+    const testDoc = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        paths:
+          /users:
+            get:
+              x-public: true
+              summary: List users
+            additionalOperations:
+              COPY:
+                x-public: false
+                summary: Copy users
+              LINK:
+                x-public: true
+                summary: Link users
+          /admin:
+            additionalOperations:
+              PURGE:
+                x-public: false
+                summary: Purge admin data
+      `
+    );
+    const { bundle: res } = await bundleDocument({
+      document: testDoc,
+      externalRefResolver: new BaseResolver(),
+      config: await createConfig({
+        decorators: {
+          'filter-in': {
+            property: 'x-public',
+            value: [true],
+            applyTo: 'Operation',
+          },
+        },
+      }),
+      types: Oas3_2Types,
+    });
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.2.0
+      paths:
+        /users:
+          get:
+            x-public: true
+            summary: List users
+          additionalOperations:
+            LINK:
+              x-public: true
+              summary: Link users
+      components: {}
+
     `);
   });
 });
