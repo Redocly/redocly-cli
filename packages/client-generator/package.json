@@ -16,6 +16,11 @@
       "import": "./lib/generate.js",
       "default": "./lib/generate.js"
     },
+    "./request": {
+      "types": "./lib/request.d.ts",
+      "import": "./lib/request.js",
+      "default": "./lib/request.js"
+    },
     "./printers/python": {
       "types": "./lib/printers/python.d.ts",
       "import": "./lib/printers/python.js",

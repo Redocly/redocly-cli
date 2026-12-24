@@ -383,6 +383,45 @@ describe('dry-run redaction covers every credential form', () => {
     expect(captured).not.toContain(btoa('sam:hunter2'));
     expect(captured).toContain('***');
   });
+
+  it('redacts an API key in the query string', async () => {
+    const { wiring, out } = fakeWiring({
+      schemes: [{ key: 'ApiKey', kind: 'apiKey' }],
+      env: { CAFE_API_KEY_API_KEY: 'a+b/c d' },
+    });
+    let fetchStub: ((url: string, init: unknown) => Promise<unknown>) | undefined;
+    wiring.configure = (config) => {
+      fetchStub = (config.fetch as typeof fetchStub) ?? fetchStub;
+    };
+    const query = new URLSearchParams({ limit: '1', key: 'a+b/c d' });
+    wiring.client = { ping: async () => fetchStub?.(`/ping?${query}`, { method: 'GET' }) };
+
+    expect(await runCli(COMMANDS, wiring, ['ping', '--dry-run'])).toBe(0);
+    expect(JSON.parse(out.join('\n')).url).toBe('/ping?limit=1&key=***');
+  });
+});
+
+describe('header and cookie parameters', () => {
+  it('sends each flag in the layer of its parameter', async () => {
+    const list: CliCommand = {
+      ...LIST,
+      flags: [
+        { name: 'limit', param: 'limit', type: 'number', required: false },
+        { name: 'x-tenant', param: 'X-Tenant', in: 'header', type: 'string', required: true },
+        { name: 'session', param: 'session', in: 'cookie', type: 'string', required: false },
+      ],
+    };
+    const listOrders = vi.fn(async () => ({}));
+    const { wiring } = fakeWiring({ client: { listOrders } });
+
+    await runCli([list], wiring, ['listOrders', '--limit=1', '--x-tenant=kyiv', '--session=abc']);
+
+    expect(listOrders).toHaveBeenCalledWith({
+      query: { limit: 1 },
+      headers: { 'X-Tenant': 'kyiv' },
+      cookies: { session: 'abc' },
+    });
+  });
 });
 
 describe('schema is the complete contract for one command', () => {

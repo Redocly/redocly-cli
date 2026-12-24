@@ -36,6 +36,7 @@ Standalone binaries that need no Node.js, with a `SHA256SUMS` file, are attached
 | -------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------- |
 | `lint`               | Validate an API description against the configured rules                                                          | API authoring         |
 | `split`              | Break a single-file description into a multi-file structure                                                       | API authoring         |
+| `request`            | Send a request to one operation of a description: `--list`, `--describe`, `--dry-run` [experimental]              | API testing and drift |
 | `introspect-mcp`     | Record a live MCP server's tools, prompts, and resources in `x-mcp` [experimental]                                | API authoring         |
 | `build-docs`         | Render an OpenAPI, AsyncAPI, GraphQL, or gRPC description to an HTML page (Redoc)                                 | Docs rendering        |
 | `preview`            | Local preview of a Redocly project                                                                                | Docs rendering        |
