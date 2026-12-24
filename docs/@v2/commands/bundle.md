@@ -110,14 +110,14 @@ redocly bundle --dereferenced --output dist --ext json openapi/openapi.yaml open
 ```
 
 The schemas of a dereferenced bundle have no `$id`, `$anchor`, or `$dynamicAnchor`.
-Each copy of a schema would repeat them, and JSON Schema does not allow that.
-The bundle also drops a `$schema` next to an `$id`, because a nested schema can have it only with an `$id`.
+A dereferenced bundle copies a schema to each place that references it, and JSON Schema allows each of these identifiers only once.
+The bundle also omits a `$schema` next to an `$id`, because JSON Schema allows `$schema` in a nested schema only together with an `$id`.
 
-The bundle keeps all of them when it still needs them:
+The bundle keeps these keywords in all schemas if any of the following is true:
 
 - A schema uses `$dynamicRef`.
 - A `$ref` stays in the bundle, for example with `--keep-url-references`.
-- A schema has a `$schema` with another JSON Schema dialect than the default of the API description.
+- A schema has a `$schema` with a JSON Schema dialect other than the default dialect of the API description.
 
 {% admonition type="warning" name="Note" %}
 JSON output only works when there are no circular references.
