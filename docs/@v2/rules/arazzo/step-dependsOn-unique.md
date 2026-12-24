@@ -1,3 +1,8 @@
+---
+seo:
+  description: Require unique step references in the dependsOn list of an Arazzo 1.1 step with the step-dependsOn-unique rule.
+---
+
 # step-dependsOn-unique
 
 A step must not be listed more than once in the `dependsOn` list of a step.

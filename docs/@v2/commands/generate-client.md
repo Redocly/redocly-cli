@@ -1,3 +1,9 @@
+---
+seo:
+  title: generate-client command in Redocly CLI v2
+  description: Generate typed TypeScript clients, add-on modules, CLIs, and Python, Go, PHP, or Java SDKs from OpenAPI descriptions with the generate-client command.
+---
+
 # `generate-client`
 
 {% admonition type="warning" name="Experimental" %}

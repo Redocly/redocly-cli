@@ -1,3 +1,9 @@
+---
+seo:
+  title: login command in Redocly CLI v2
+  description: Authenticate your Redocly CLI v2 session to use premium features and select your application residency with the login command.
+---
+
 # `login`
 
 ## Introduction
