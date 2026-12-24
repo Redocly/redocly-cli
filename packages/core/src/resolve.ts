@@ -442,12 +442,26 @@ export async function resolveDocument(opts: {
           followRef(rootNodeDocument, { $ref: node.externalValue }, { prev: null, node })
         );
       }
+
+      // An Arazzo source description without a `type`, which is walked as `OpenAPISourceDescription`,
+      // is handled as a reference too: a visitor reads the type from its file.
+      // The file is a description, so it is parsed whatever its extension is.
+      if (
+        type.name === 'OpenAPISourceDescription' &&
+        node.type === undefined &&
+        typeof node.url === 'string'
+      ) {
+        resolvePromises.push(
+          followRef(rootNodeDocument, { $ref: node.url }, { prev: null, node }, true)
+        );
+      }
     }
 
     async function followRef(
       document: Document,
       ref: OasRef,
-      refStack: RefFrame
+      refStack: RefFrame,
+      isDescription: boolean = false
     ): Promise<ResolvedRef> {
       if (hasRef(refStack.prev, ref)) {
         throw new Error('Self-referencing circular pointer');
@@ -480,7 +494,8 @@ export async function resolveDocument(opts: {
         targetDoc = isRemote
           ? ((await externalRefResolver.resolveDocument(
               document.source.absoluteRef,
-              uri!
+              uri!,
+              isDescription
             )) as Document)
           : document;
       } catch (error) {

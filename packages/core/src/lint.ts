@@ -15,7 +15,6 @@ import { NoUnresolvedRefs } from './rules/common/no-unresolved-refs.js';
 import { Struct } from './rules/common/struct.js';
 import { normalizeTypes, type NodeType } from './types/index.js';
 import { createConfigTypes } from './types/redocly-yaml.js';
-import type { SourceDescription } from './typings/arazzo.js';
 import type { Async2Operation } from './typings/asyncapi2.js';
 import type { Async3Definition } from './typings/asyncapi3.js';
 import { isPlainObject } from './utils/is-plain-object.js';
@@ -152,7 +151,6 @@ async function collectSourceDescriptionOperationIds(opts: {
 }): Promise<SpecStepOperationIdResolvedData> {
   const { document, config, externalRefResolver } = opts;
   const operationIdsBySourceUrl = new Map<string, Set<string>>();
-  const detectedTypesBySourceUrl = new Map<string, SourceDescription['type']>();
   const sourceDescriptions =
     isPlainObject(document.parsed) && Array.isArray(document.parsed.sourceDescriptions)
       ? document.parsed.sourceDescriptions
@@ -174,7 +172,6 @@ async function collectSourceDescriptionOperationIds(opts: {
         const specVersion = detectSpec(sourceDocument.parsed);
         if (!definesOperations) {
           const detectedType = getSourceDescriptionType(specVersion);
-          detectedTypesBySourceUrl.set(url, detectedType);
           if (detectedType !== 'openapi' && detectedType !== 'asyncapi') {
             // the document can be read, but it defines no operations
             operationIdsBySourceUrl.set(url, new Set());
@@ -235,7 +232,7 @@ async function collectSourceDescriptionOperationIds(opts: {
     })
   );
 
-  return { operationIdsBySourceUrl, detectedTypesBySourceUrl };
+  return { operationIdsBySourceUrl };
 }
 
 export async function lintConfig(opts: {

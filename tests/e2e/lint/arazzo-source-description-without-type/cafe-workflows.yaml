@@ -1,0 +1,61 @@
+arazzo: 1.1.0
+info:
+  title: Redocly Cafe ordering workflows
+  version: 1.0.0
+sourceDescriptions:
+  - name: cafe-api
+    url: ../../../../resources/cafe.yaml
+  - name: account-events
+    url: ../../../../resources/asyncapi3.yaml
+  - name: loyalty
+    url: loyalty.arazzo.yaml
+  - name: missing-api
+    url: missing-api.yaml
+workflows:
+  - workflowId: report-problems
+    steps:
+      - stepId: run-workflow-of-openapi-source
+        workflowId: $sourceDescriptions.cafe-api.reward-customer
+      - stepId: go-to-workflow-of-openapi-source
+        operationId: $sourceDescriptions.cafe-api.listOrders
+        onSuccess:
+          - name: reward
+            type: goto
+            workflowId: $sourceDescriptions.cafe-api.reward-customer
+      - stepId: receive-from-openapi-operation
+        operationId: $sourceDescriptions.cafe-api.listOrders
+        action: receive
+        correlationId: signup
+      - stepId: call-asyncapi-operation-without-action
+        operationId: $sourceDescriptions.account-events.sendCustomerSignedUp
+      - stepId: read-message-of-openapi-operation
+        operationId: $sourceDescriptions.cafe-api.listOrders
+        outputs:
+          orderId: $message.payload#/id
+      - stepId: receive-from-channel-of-openapi-source
+        channelPath: '{$sourceDescriptions.cafe-api.url}#/channels/customerSignedUp'
+        action: receive
+      - stepId: call-operation-by-url-of-asyncapi-source
+        operationPath: ../../../../resources/asyncapi3.yaml#/operations/sendCustomerSignedUp
+  - workflowId: report-no-problems
+    steps:
+      - stepId: run-loyalty-workflow
+        workflowId: $sourceDescriptions.loyalty.reward-customer
+      - stepId: send-event
+        operationId: $sourceDescriptions.account-events.sendCustomerSignedUp
+        action: send
+      - stepId: call-operation-by-url
+        operationPath: ../../../../resources/cafe.yaml#/paths/~1orders/get
+      - stepId: run-workflow-of-unknown-source
+        workflowId: $sourceDescriptions.missing-api.reward-customer
+      - stepId: receive-from-unknown-source
+        operationId: $sourceDescriptions.missing-api.listOrders
+        action: receive
+        correlationId: signup
+        outputs:
+          orderId: $message.payload#/id
+      - stepId: receive-from-channel-of-unknown-source
+        channelPath: '{$sourceDescriptions.missing-api.url}#/channels/customerSignedUp'
+        action: receive
+      - stepId: call-operation-by-url-of-unknown-source
+        operationPath: missing-api.yaml#/paths/~1orders/get

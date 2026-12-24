@@ -1,13 +1,11 @@
-import type { SourceDescription } from '../../typings/arazzo.js';
 import type { Arazzo1Rule } from '../../visitors.js';
+import { withDetectedTypes } from '../utils.js';
 
 export const SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID = 'spec-step-operationId-resolved';
 
 // `lintDocument` loads the OpenAPI and AsyncAPI source descriptions and stores their operation ids by `url`
 export type SpecStepOperationIdResolvedData = {
   operationIdsBySourceUrl?: Map<string, Set<string>>;
-  // read from the documents of the source descriptions without a `type`
-  detectedTypesBySourceUrl?: Map<string, SourceDescription['type']>;
 };
 
 export const SpecStepOperationIdResolved: Arazzo1Rule = () => {
@@ -17,15 +15,14 @@ export const SpecStepOperationIdResolved: Arazzo1Rule = () => {
   const operationSourceNames: string[] = [];
 
   return {
-    SourceDescriptions(sourceDescriptions, { getVisitorData }) {
+    SourceDescriptions(sourceDescriptions, ctx) {
       // the visitor data is an untyped store, so its shape is asserted here
-      const { operationIdsBySourceUrl, detectedTypesBySourceUrl } =
-        getVisitorData() as SpecStepOperationIdResolvedData;
+      const { operationIdsBySourceUrl } = ctx.getVisitorData() as SpecStepOperationIdResolvedData;
 
-      for (const sourceDescription of sourceDescriptions) {
+      for (const sourceDescription of withDetectedTypes(sourceDescriptions, ctx)) {
         if (typeof sourceDescription?.name !== 'string') continue;
 
-        const type = sourceDescription.type ?? detectedTypesBySourceUrl?.get(sourceDescription.url);
+        const { type } = sourceDescription;
 
         // without a known type, the source description can define only workflows
         if (type !== undefined && type !== 'arazzo') {

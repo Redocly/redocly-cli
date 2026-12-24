@@ -76,6 +76,7 @@ workflows:
 
 ## Related rules
 
+- [no-dependsOn-cycles](./no-dependsOn-cycles.md)
 - [spec-step-dependsOn-defined](./spec-step-dependsOn-defined.md)
 - [stepId-unique](./stepId-unique.md)
 - [workflow-dependsOn](./workflow-dependsOn.md)

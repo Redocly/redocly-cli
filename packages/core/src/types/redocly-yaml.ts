@@ -214,6 +214,8 @@ const builtInArazzo1Rules = [
   'requestBody-replacements-unique',
   'no-step-requestBody-with-workflowId',
   'no-message-expression-without-asyncapi',
+  'no-endless-workflow-calls',
+  'no-dependsOn-cycles',
   'no-criteria-xpath',
   'criteria-unique',
   'no-x-security-scheme-name-without-openapi',

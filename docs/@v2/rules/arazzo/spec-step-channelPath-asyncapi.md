@@ -16,10 +16,11 @@ An OpenAPI description or another Arazzo description cannot describe one, so a t
 
 The `spec-step-channelPath-asyncapi` rule reports a `channelPath` that names a source description with the `openapi` or the `arazzo` type.
 
-The rule skips a source description without a `type` or with an unknown one, because it can still be an AsyncAPI description.
+For a source description without a `type`, the rule reads the type from the file of the source description.
+The rule skips a source description of an unknown type, because it can still be an AsyncAPI description.
 The [sourceDescription-type](./sourceDescription-type.md) rule reports an unknown `type`.
 
-The rule does not open the AsyncAPI description, so it does not check that the channel exists there.
+The rule does not check that the channel exists in the AsyncAPI description.
 The [spec-sourceDescriptions-defined](./spec-sourceDescriptions-defined.md) rule reports a `channelPath` that names no source description, or one that is not defined.
 
 ## Configuration
