@@ -3,7 +3,7 @@
 '@redocly/cli': patch
 ---
 
-Fixed an issue where `bundle --dereferenced` repeated the `$id`, `$anchor`, and `$dynamicAnchor` of a schema in every copy, so a JSON Schema validator could reject the output.
+Fixed an issue where `bundle --dereferenced` repeated the `$id`, `$anchor`, and `$dynamicAnchor` of a schema in every copy of the schema.
 
-**Warning:** The schemas in the output of `bundle --dereferenced` have no `$id`, `$anchor`, or `$dynamicAnchor`, and no `$schema` next to an `$id`, unless the output still needs them.
+**Warning:** Unless the output needs them, `bundle --dereferenced` removes the `$id`, `$anchor`, `$dynamicAnchor`, and a `$schema` next to an `$id` from schemas.
 To keep them, bundle without `--dereferenced`.
