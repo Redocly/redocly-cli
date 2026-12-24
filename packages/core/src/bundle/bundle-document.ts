@@ -1,5 +1,6 @@
 import { applyOverlay } from '../bundle/apply-overlay.js';
 import { makeBundleVisitor } from '../bundle/bundle-visitor.js';
+import { omitSchemaIdentifiers } from '../bundle/omit-schema-identifiers.js';
 import { type Config } from '../config/config.js';
 import { initRules } from '../config/rules.js';
 import { type RuleSeverity } from '../config/types.js';
@@ -107,6 +108,7 @@ export async function bundleDocument(opts: {
     });
   }
 
+  const dereferencedSchemas = new Set<object>();
   const makeBundler = (refMap: ResolvedRefMap, dereferenceRefs: boolean) => ({
     severity: 'error' as const,
     ruleId: 'bundler',
@@ -116,6 +118,7 @@ export async function bundleDocument(opts: {
       rootDocument: document,
       resolvedRefMap: refMap,
       keepUrlRefs,
+      dereferencedSchemas,
       componentRenamingConflicts,
       componentNamesStrategy,
     }),
@@ -214,7 +217,7 @@ export async function bundleDocument(opts: {
   }
 
   return {
-    bundle: document,
+    bundle: omitSchemaIdentifiers(document, specVersion, [...dereferencedSchemas]),
     problems: ctx.problems.map((problem) => config.addProblemToIgnore(problem)),
     fileDependencies: externalRefResolver.getFiles(),
     rootType: normalizedTypes.Root,

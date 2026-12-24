@@ -1,0 +1,59 @@
+openapi: 3.1.0
+info:
+  title: Redocly Cafe with schema identifiers
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+  /orders/{orderId}:
+    get:
+      operationId: getOrderById
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/OrderId'
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              example:
+                $id: order-1
+                id: ord_1
+components:
+  schemas:
+    Order:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      $id: https://api.cafe.redocly.com/schemas/order
+      $dynamicAnchor: order
+      type: object
+      properties:
+        $id:
+          type: string
+        id:
+          $ref: '#orderId'
+        metadata:
+          $ref: '#/components/schemas/AnyValue'
+    OrderId:
+      $anchor: orderId
+      type: string
+    AnyValue: true
+
+bundling openapi.yaml using configuration for api 'main'...
+📦 Created a bundle for openapi.yaml at stdout <test>ms.
+
+Exit code: 0

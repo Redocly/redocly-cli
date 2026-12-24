@@ -5,6 +5,7 @@ import { outdent } from 'outdent';
 import {
   parseYamlToDocument,
   replaceSourceWithRef,
+  resolverWithFiles,
   yamlSerializer,
 } from '../../__tests__/utils.js';
 import { bundleDocument } from '../bundle/bundle-document.js';
@@ -202,6 +203,204 @@ describe('bundle', () => {
 
     expect(problems).toHaveLength(0);
     expect(res.parsed).toMatchSnapshot();
+  });
+
+  it('should keep the identifiers of schemas when a $dynamicRef can need them', async () => {
+    const { bundle: res } = await bundle({
+      config: await createConfig({}),
+      doc: parseYamlToDocument(outdent`
+        openapi: 3.1.0
+        components:
+          schemas:
+            Category:
+              $id: https://api.cafe.redocly.com/schemas/category
+              $dynamicAnchor: category
+              type: object
+              properties:
+                parent:
+                  $dynamicRef: '#category'
+            MenuItem:
+              type: object
+              properties:
+                category:
+                  $ref: '#/components/schemas/Category'
+      `),
+      dereference: true,
+    });
+
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.1.0
+      components:
+        schemas:
+          Category:
+            $id: https://api.cafe.redocly.com/schemas/category
+            $dynamicAnchor: category
+            type: object
+            properties: &ref_0
+              parent:
+                $dynamicRef: '#category'
+          MenuItem:
+            type: object
+            properties:
+              category:
+                $id: https://api.cafe.redocly.com/schemas/category
+                $dynamicAnchor: category
+                type: object
+                properties: *ref_0
+    `);
+  });
+
+  it('should keep the identifiers of schemas when a $ref to a URL stays', async () => {
+    const orderUrl = 'https://api.cafe.redocly.com/schemas/order';
+    const externalRefResolver = new BaseResolver();
+    externalRefResolver.cache.set(
+      orderUrl,
+      Promise.resolve(parseYamlToDocument(`$id: ${orderUrl}`, orderUrl))
+    );
+    const { bundle: res } = await bundle({
+      config: await createConfig({}),
+      doc: parseYamlToDocument(outdent`
+        openapi: 3.1.0
+        components:
+          schemas:
+            Order:
+              $id: ${orderUrl}
+              type: object
+            OrderList:
+              type: array
+              items:
+                $ref: ${orderUrl}
+      `),
+      externalRefResolver,
+      dereference: true,
+      keepUrlRefs: true,
+    });
+
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.1.0
+      components:
+        schemas:
+          Order:
+            $id: https://api.cafe.redocly.com/schemas/order
+            type: object
+          OrderList:
+            type: array
+            items:
+              $ref: https://api.cafe.redocly.com/schemas/order
+    `);
+  });
+
+  it.each([
+    { root: 'openapi: 3.1.0', dialect: 'https://json-schema.org/draft/2020-12/schema' },
+    { root: 'openapi: 3.2.0', dialect: 'https://spec.openapis.org/oas/3.2/dialect/base' },
+    { root: 'openapi: 3.0.3', dialect: 'http://json-schema.org/draft-07/schema#' },
+    { root: 'asyncapi: 3.0.0', dialect: 'http://json-schema.org/draft-07/schema#' },
+    {
+      root: 'openapi: 3.1.0\njsonSchemaDialect: http://json-schema.org/draft-07/schema#',
+      dialect: 'http://json-schema.org/draft-07/schema#',
+    },
+    {
+      root: 'openapi: 3.1.0\njsonSchemaDialect: http://json-schema.org/draft-07/schema#',
+      dialect: 'http://json-schema.org/draft-07/schema',
+    },
+    { root: 'openapi: 3.1.0', dialect: 'http://json-schema.org/draft-07/schema#', isKept: true },
+  ])(
+    'should keep the identifiers of schemas only for another dialect: $root, $dialect',
+    async ({ root, dialect, isKept }) => {
+      const order = {
+        $schema: dialect,
+        $id: 'https://api.cafe.redocly.com/schemas/order',
+        type: 'object',
+      };
+      const { bundle: res } = await bundle({
+        config: await createConfig({}),
+        doc: parseYamlToDocument(outdent`
+          ${root}
+          components:
+            schemas:
+              Order: ${JSON.stringify(order)}
+        `),
+        dereference: true,
+      });
+
+      expect(res.parsed).toHaveProperty(
+        'components.schemas.Order',
+        isKept ? order : { type: 'object' }
+      );
+    }
+  );
+
+  it('should omit the identifiers of schemas when only a removed component needs them', async () => {
+    const { bundle: res } = await bundle({
+      config: await createConfig({}),
+      doc: parseYamlToDocument(outdent`
+        openapi: 3.1.0
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/Order'
+        components:
+          schemas:
+            Order:
+              $id: https://api.cafe.redocly.com/schemas/order
+              type: object
+            Category:
+              $dynamicRef: '#category'
+      `),
+      dereference: true,
+      removeUnusedComponents: true,
+    });
+
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.1.0
+      paths:
+        /orders:
+          get:
+            responses:
+              '200':
+                content:
+                  application/json:
+                    schema:
+                      type: object
+    `);
+  });
+
+  it('should dereference a file with an $anchor twice with one resolver', async () => {
+    const externalRefResolver = resolverWithFiles({
+      'cafe.yaml': outdent`
+        Order:
+          type: object
+          properties:
+            id:
+              $anchor: orderId
+              type: string
+            previousId:
+              $ref: '#orderId'
+      `,
+    });
+    const dereferenceSchema = async ($ref: string) =>
+      bundle({
+        config: await createConfig({}),
+        doc: parseYamlToDocument(outdent`
+          openapi: 3.1.0
+          components:
+            schemas:
+              Order:
+                $ref: '${$ref}'
+        `),
+        externalRefResolver,
+        dereference: true,
+      });
+
+    await dereferenceSchema('cafe.yaml#/Order/properties/id');
+    const { problems } = await dereferenceSchema('cafe.yaml#/Order');
+
+    expect(problems).toEqual([]);
   });
 
   it('should dereference external refs under x-query operation when dereference is enabled', async () => {
@@ -521,6 +720,47 @@ describe('bundle', () => {
             $anchor: user-profile
             type: string
 
+    `);
+  });
+
+  it('should name the component of an $anchor in another file by its pointer', async () => {
+    const { bundle: res, problems } = await bundle({
+      config: await createConfig({}),
+      doc: parseYamlToDocument(outdent`
+        openapi: 3.1.0
+        components:
+          schemas:
+            Order:
+              $ref: cafe.yaml#/Order
+      `),
+      externalRefResolver: resolverWithFiles({
+        'cafe.yaml': outdent`
+          Order:
+            type: object
+            properties:
+              id:
+                $anchor: orderId
+                type: string
+              previousId:
+                $ref: '#orderId'
+        `,
+      }),
+    });
+
+    expect(problems).toEqual([]);
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.1.0
+      components:
+        schemas:
+          Order:
+            type: object
+            properties:
+              id: &ref_0
+                $anchor: orderId
+                type: string
+              previousId:
+                $ref: '#/components/schemas/id'
+          id: *ref_0
     `);
   });
 

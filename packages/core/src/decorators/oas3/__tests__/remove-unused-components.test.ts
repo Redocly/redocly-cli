@@ -176,6 +176,44 @@ describe('oas3 remove-unused-components', () => {
     });
   });
 
+  it('should not remove a component that a $ref to its $anchor uses', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.1.0
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  description: Successful operation.
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#order'
+        components:
+          schemas:
+            Order:
+              $anchor: order
+              type: object
+            MenuItem:
+              type: object
+      `,
+      'cafe.yaml'
+    );
+
+    const results = await bundleDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({}),
+      removeUnusedComponents: true,
+      types: Oas3Types,
+    });
+
+    expect(results.bundle.parsed).toHaveProperty('components.schemas', {
+      Order: { $anchor: 'order', type: 'object' },
+    });
+  });
+
   it('should remove transitively unused components', async () => {
     const document = parseYamlToDocument(
       outdent`
