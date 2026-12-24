@@ -9,10 +9,13 @@ import {
   enumValues,
   flattenAllOf,
   type PropertyModel,
+  type SchemaModel,
+  sseResponse,
 } from '@redocly/client-generator';
 import { exported, GoPrinter } from '@redocly/client-generator/printers/go';
 
-import { naming } from './naming.ts';
+import { goServerEntries } from './client.ts';
+import { goOperationIdents, naming } from './naming.ts';
 import { goType } from './types.ts';
 
 function writeStruct(
@@ -77,12 +80,69 @@ export function renderGoModels(model: ApiModel, dateType: DateType = 'string'): 
   return printer.toString();
 }
 
+/** Planned typed-const member names and literals for a Go enum schema, or undefined when not an enum. */
+export function goEnumMembers(
+  name: string,
+  schema: SchemaModel
+): { scalar: string; entries: Array<{ member: string; value: string | number | boolean }> } | undefined {
+  const asEnum = enumValues(schema);
+  if (asEnum === undefined) return undefined;
+  const typeName = exported(name);
+  const used = new Set<string>();
+  const entries = asEnum.values.map((value) => {
+    // Two values may fold to one pascal name (`1.5` and `15`) — a duplicate const
+    // would not compile, so the names are made unique per enum. A digit-leading
+    // value needs no `_` prefix here: the member starts with the type name.
+    const base = casing.pascal(String(value)) || 'Value';
+    let suffix = '';
+    for (let n = 2; used.has(base + suffix); n++) suffix = String(n);
+    used.add(base + suffix);
+    return { member: typeName + base + suffix, value };
+  });
+  return { scalar: asEnum.scalar, entries };
+}
+
+/** Package-level declarations Go emits alongside models (enum constants, dispatchers, helpers). */
+export function goReservedModelNames(model: ApiModel): string[] {
+  const names = [
+    'Date',
+    'FlushUsageTelemetry',
+    'Middleware',
+    'NewUsageTelemetry',
+    'OperationMeta',
+    'ServerSentEvent',
+    'UsageTelemetryOptions',
+  ];
+  for (const { name, schema } of model.schemas) {
+    const typeName = exported(name);
+    names.push(typeName);
+    const enumPlan = goEnumMembers(name, schema);
+    if (enumPlan !== undefined) {
+      for (const { member } of enumPlan.entries) names.push(member);
+      continue;
+    }
+    if (discriminatorCases(schema, model) !== undefined) {
+      names.push(`Unmarshal${typeName}`);
+    }
+  }
+  for (const { op, ident } of goOperationIdents(model)) {
+    names.push(`${ident}Params`);
+    if (sseResponse(op) === undefined && (op.successResponseHeaders?.length ?? 0) > 0) {
+      names.push(`${ident}Headers`);
+    }
+  }
+  for (const { name } of goServerEntries(model)) {
+    names.push(name);
+  }
+  return names;
+}
+
 /** The struct/enum/union declarations themselves — the header is renderGoModels' job. */
 function renderGoModelBodies(model: ApiModel, dateType: DateType): string {
   const printer = new GoPrinter();
 
   for (const { name, schema } of model.schemas) {
-    const asEnum = enumValues(schema);
+    const asEnum = goEnumMembers(name, schema);
     if (asEnum !== undefined) {
       const base = asEnum.scalar === 'string' ? 'string' : 'int64';
       printer.doc(exported(name), schema.description);
@@ -91,18 +151,9 @@ function renderGoModelBodies(model: ApiModel, dateType: DateType): string {
       printer.block(
         'const (',
         () => {
-          // Two values may fold to one pascal name (`1.5` and `15`) — a duplicate const
-          // would not compile, so the names are made unique per enum. A digit-leading
-          // value needs no `_` prefix here: the member starts with the type name.
-          const used = new Set<string>();
-          asEnum.values.forEach((value) => {
-            const base = casing.pascal(String(value)) || 'Value';
-            let suffix = '';
-            for (let n = 2; used.has(base + suffix); n++) suffix = String(n);
-            used.add(base + suffix);
-            const member = exported(name) + base + suffix;
+          for (const { member, value } of asEnum.entries) {
             printer.line(`${member} ${exported(name)} = ${naming.literal(value)}`);
-          });
+          }
         },
         ')'
       );

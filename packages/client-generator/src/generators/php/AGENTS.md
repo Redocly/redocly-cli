@@ -57,7 +57,8 @@ extension — zero Composer dependencies. The namespace derives from the API tit
   **Discriminated unions** are `match`-based `unmarshalX(array $data)` dispatchers.
   Each arm hydrates its mapping target the way a property of that type does, so a
   target with no class of its own (a plain `oneOf`) stays a raw array;
-  **allOf** is flattened.
+  **allOf** is flattened (and flattenable inline compositions in properties/bodies/params
+  are lifted to named classes first via `liftInlineAllOf`).
 - **Unions keep their types where PHP 8.1 can express them.** A union of scalars, enums,
   classes, or arrays becomes a native union type (`int|string`, `string|array`)
   rather than collapsing to `mixed` — rich list filters are the common case and losing
