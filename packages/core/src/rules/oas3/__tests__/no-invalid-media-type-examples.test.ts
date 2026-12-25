@@ -1862,4 +1862,94 @@ describe('no-invalid-media-type-examples', () => {
 
     expect(replaceSourceWithRef(results)).toEqual([]);
   });
+
+  it('should check a nested object against the properties of all allOf branches', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.0.0
+        paths:
+          /orders/{orderId}:
+            get:
+              responses:
+                '200':
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/OrderDetails'
+                      examples:
+                        valid:
+                          value:
+                            customer:
+                              email: ada@cafe.redocly.com
+                            delivery:
+                              address: 1 Main Street
+                              courier: Bob
+                            orderItems:
+                              - quantity: 1
+                            parentOrder:
+                              customer:
+                                email: ada@cafe.redocly.com
+                        invalid:
+                          value:
+                            customer:
+                              email: ada@cafe.redocly.com
+                              nickname: Countess
+        components:
+          schemas:
+            Order:
+              properties:
+                parentOrder:
+                  $ref: '#/components/schemas/Order'
+                customer:
+                  properties:
+                    name: {}
+                    email: {}
+                delivery:
+                  additionalProperties: true
+                orderItems:
+                  items:
+                    properties:
+                      menuItemId: {}
+                      quantity: {}
+            OrderDetails:
+              allOf:
+                - $ref: '#/components/schemas/Order'
+                - properties:
+                    parentOrder:
+                      $ref: '#/components/schemas/OrderDetails'
+                    customer:
+                      properties:
+                        name: {}
+                    delivery:
+                      properties:
+                        address: {}
+                    orderItems:
+                      items:
+                        properties:
+                          menuItemId: {}
+      `,
+      'foobar.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-invalid-media-type-examples': 'error' } }),
+    });
+
+    expect(
+      replaceSourceWithRef(results).map((problem) => [problem.message, problem.location[0].pointer])
+    ).toMatchInlineSnapshot(`
+      [
+        [
+          "Example value must conform to the schema: \`customer\` property must NOT have unevaluated properties \`nickname\`.",
+          "#/paths/~1orders~1{orderId}/get/responses/200/content/application~1json/examples/invalid/value/customer/nickname",
+        ],
+        [
+          "Example value must conform to the schema: \`customer\` property must NOT have unevaluated properties \`nickname\`.",
+          "#/paths/~1orders~1{orderId}/get/responses/200/content/application~1json/examples/invalid/value/customer/nickname",
+        ],
+      ]
+    `);
+  });
 });

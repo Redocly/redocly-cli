@@ -13,7 +13,11 @@ import {
   type AjvInstance,
 } from '../utils/create-ajv.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
-import { SCHEMA_KEYWORDS, SCHEMA_MAP_KEYWORDS } from '../utils/to-ajv-schema.js';
+import {
+  COMPOSITE_KEYWORDS,
+  SCHEMA_KEYWORDS,
+  SCHEMA_MAP_KEYWORDS,
+} from '../utils/to-ajv-schema.js';
 import type { ResolveFn, UserContext } from '../walk.js';
 
 // Ajv does not validate these keywords, so schemas that differ only in them share one compiled validator.
@@ -68,12 +72,46 @@ export class AjvValidator {
       rootData: {},
       dynamicAnchors: {},
     };
-    const valid = validate.call(ajvContext ?? {}, data, dataCxt);
+    validate.call(ajvContext ?? {}, data, dataCxt);
+
+    const ajvErrors = validate.errors || [];
+    // When a keyword such as `oneOf` fails, the other errors explain the failure, so all of them stay.
+    const errors = ajvErrors.some(({ keyword }) => COMPOSITE_KEYWORDS.has(keyword))
+      ? ajvErrors
+      : ajvErrors.filter((error) => !isDeclaredInAllOf(error));
 
     return {
-      valid: !!valid,
-      errors: (validate.errors || []).map(beatifyErrorMessage),
+      valid: errors.length === 0,
+      errors: errors.map(beatifyErrorMessage),
     };
+
+    // Ajv closes a nested object in every `allOf` branch on its own,
+    // so it reports a property that only another branch declares.
+    function isDeclaredInAllOf(error: ErrorObject) {
+      // An `unevaluatedProperties` from the API description itself always applies.
+      if (
+        error.keyword !== 'unevaluatedProperties' ||
+        error.parentSchema?.unevaluatedProperties !== undefined
+      ) {
+        return false;
+      }
+
+      const path = error.instancePath
+        .substring(instancePath.length)
+        .split('/')
+        .slice(1)
+        .map((key) => key.replaceAll('~1', '/').replaceAll('~0', '~'));
+      const branches = getBranches(schema, schemaLoc.source.absoluteRef, data, path, resolve);
+      return (
+        !branches.some(({ discriminator }) => discriminator) &&
+        branches.some(
+          ({ properties, additionalProperties }) =>
+            additionalProperties ||
+            (isPlainObject(properties) &&
+              Object.hasOwn(properties, error.params.unevaluatedProperty))
+        )
+      );
+    }
 
     function beatifyErrorMessage(error: ErrorObject) {
       let message = error.message;
@@ -112,6 +150,8 @@ export class AjvValidator {
 
       this.instances[dialect] = createAjv(dialect, {
         schemaId: schemaIdKey,
+        // Adds `parentSchema` to the errors.
+        verbose: true,
         loadSchemaSync: (base: string, $ref: string, $id: string) => {
           const file = this.filesByUniqueId.get(base) ?? decodeURI(base.split('#')[0]);
           const resolvedRef = resolve({ $ref }, file);
@@ -230,6 +270,58 @@ export class AjvValidator {
           return [keyword, value];
         })
     );
+  }
+}
+
+// Returns the schemas that apply to the value at the path: the declared one and all its `allOf` branches.
+function getBranches(
+  schema: unknown,
+  file: string,
+  data: unknown,
+  path: string[],
+  resolve: ResolveFn
+) {
+  let value = data;
+  let branches = new Map<Record<string, unknown>, string>();
+  addBranches(branches, schema, file, resolve);
+
+  for (const key of path) {
+    const nestedBranches: typeof branches = new Map();
+    for (const [branch, branchFile] of branches) {
+      const { discriminator, properties, items, prefixItems } = branch;
+      // The variant that a discriminator picks is not among the branches.
+      if (discriminator) return [branch];
+
+      if (Array.isArray(value)) {
+        // With `prefixItems`, `items` does not apply to every item.
+        if (!prefixItems) addBranches(nestedBranches, items, branchFile, resolve);
+      } else if (isPlainObject(properties) && Object.hasOwn(properties, key)) {
+        addBranches(nestedBranches, properties[key], branchFile, resolve);
+      }
+    }
+    branches = nestedBranches;
+    value = Array.isArray(value) ? value[Number(key)] : isPlainObject(value) && value[key];
+  }
+
+  return [...branches.keys()];
+}
+
+function addBranches(
+  branches: Map<Record<string, unknown>, string>,
+  schema: unknown,
+  file: string,
+  resolve: ResolveFn
+) {
+  // A schema that is already there ends a circular `$ref`.
+  if (!isPlainObject(schema) || branches.has(schema)) return;
+  branches.set(schema, file);
+
+  if (isRef(schema)) {
+    const { node, location } = resolve(schema, file);
+    if (location) addBranches(branches, node, location.source.absoluteRef, resolve);
+  }
+  if (Array.isArray(schema.allOf)) {
+    for (const branch of schema.allOf) addBranches(branches, branch, file, resolve);
   }
 }
 
