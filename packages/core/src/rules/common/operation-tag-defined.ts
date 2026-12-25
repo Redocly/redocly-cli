@@ -15,7 +15,7 @@ export const OperationTagDefined: Oas3Rule | Oas2Rule = () => {
 
   return {
     Root(root: Oas2Definition | AnyOas3Definition) {
-      definedTags = new Set((root.tags ?? []).map((t) => t.name));
+      definedTags = new Set((root.tags ?? []).map((tag) => tag?.name));
     },
     Operation(operation: Oas2Operation | Oas3Operation, { report, location }: UserContext) {
       if (operation?.tags) {

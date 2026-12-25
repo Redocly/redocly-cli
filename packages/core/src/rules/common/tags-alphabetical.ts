@@ -11,6 +11,7 @@ export const TagsAlphabetical: Oas3Rule | Oas2Rule = ({ ignoreCase = false }) =>
     Root(root: Oas2Definition | AnyOas3Definition, { report, location }: UserContext) {
       if (!root.tags) return;
       for (let i = 0; i < root.tags.length - 1; i++) {
+        if (!root.tags[i] || !root.tags[i + 1]) continue;
         if (getTagName(root.tags[i], ignoreCase) > getTagName(root.tags[i + 1], ignoreCase)) {
           report({
             message: 'The `tags` array should be in alphabetical order.',
