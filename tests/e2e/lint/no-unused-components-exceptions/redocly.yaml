@@ -1,0 +1,10 @@
+apis:
+  main:
+    root: ./openapi.yaml
+
+rules:
+  no-unused-components:
+    severity: error
+    exceptions:
+      - Order
+      - /^(menu|oauth)/i

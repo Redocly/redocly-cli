@@ -1,0 +1,10 @@
+apis:
+  main:
+    root: ./openrpc.yaml
+
+rules:
+  no-unused-components:
+    severity: error
+    exceptions:
+      - Order
+      - /^menu/i

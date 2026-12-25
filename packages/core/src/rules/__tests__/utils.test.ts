@@ -1,4 +1,10 @@
-import { fieldNonEmpty, matchesJsonSchemaType, missingRequiredField, oasTypeOf } from '../utils.js';
+import {
+  createExceptionMatcher,
+  fieldNonEmpty,
+  matchesJsonSchemaType,
+  missingRequiredField,
+  oasTypeOf,
+} from '../utils.js';
 
 describe('field-non-empty', () => {
   it('should match expected message', () => {
@@ -118,5 +124,43 @@ describe('oas-type-of', () => {
     const car = { type: 'Fiat', model: '500', color: 'white' };
     const results = oasTypeOf(car);
     expect(results).toBe('object');
+  });
+});
+
+describe('create-exception-matcher', () => {
+  it('should match nothing without exceptions', () => {
+    expect(createExceptionMatcher()('Order')).toBe(false);
+    expect(createExceptionMatcher(null)('Order')).toBe(false);
+    expect(createExceptionMatcher([])('Order')).toBe(false);
+  });
+
+  it('should match a plain string only as the whole name', () => {
+    const isException = createExceptionMatcher(['Order', 'v1.Order']);
+    expect(isException('Order')).toBe(true);
+    expect(isException('v1.Order')).toBe(true);
+    expect(isException('order')).toBe(false);
+    expect(isException('OrderStatus')).toBe(false);
+    expect(isException('v1-Order')).toBe(false);
+  });
+
+  it('should match a name that YAML parses as a number', () => {
+    expect(createExceptionMatcher([404])('404')).toBe(true);
+  });
+
+  it('should match a string between slashes as a regular expression', () => {
+    const isException = createExceptionMatcher(['/^menu/i', '/^(?!Internal).*Error$/']);
+    expect(isException('MenuItem')).toBe(true);
+    expect(isException('NotFoundError')).toBe(true);
+    expect(isException('InternalServerError')).toBe(false);
+    expect(isException('OrderMenu')).toBe(false);
+  });
+
+  it('should match every name when the regular expression has the `g` flag', () => {
+    const isException = createExceptionMatcher(['/Menu/g']);
+    expect(['MenuItem', 'MenuBaseItem', 'MenuItemList'].map(isException)).toEqual([
+      true,
+      true,
+      true,
+    ]);
   });
 });

@@ -1,0 +1,60 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /menu:
+    get:
+      summary: List all menu items
+      operationId: listMenuItems
+      parameters:
+        - $ref: '#/components/parameters/After'
+      responses:
+        '200':
+          description: Successful operation.
+components:
+  securitySchemes:
+    OAuth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://api.cafe.redocly.com/oauth2/token
+          scopes:
+            menu:read: Read access to menu items and images
+    ApiKey:
+      type: apiKey
+      name: X-API-Key
+      in: header
+  parameters:
+    After:
+      name: after
+      in: query
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+    MenuItemId:
+      name: menuItemId
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    MenuBaseItem:
+      type: object
+      properties:
+        name:
+          type: string
+    OrderStatus:
+      type: string
+      enum:
+        - placed
+        - completed
+    Order:
+      type: object
+      properties:
+        customerName:
+          type: string

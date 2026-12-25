@@ -1,0 +1,42 @@
+openrpc: 1.2.6
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+methods:
+  - name: listMenuItems
+    params:
+      - $ref: '#/components/contentDescriptors/After'
+    result:
+      name: menuItems
+      schema:
+        type: array
+components:
+  contentDescriptors:
+    After:
+      name: after
+      schema:
+        type: string
+    Limit:
+      name: limit
+      schema:
+        type: integer
+    MenuItemId:
+      name: menuItemId
+      schema:
+        type: string
+  schemas:
+    MenuBaseItem:
+      type: object
+      properties:
+        name:
+          type: string
+    OrderStatus:
+      type: string
+      enum:
+        - placed
+        - completed
+    Order:
+      type: object
+      properties:
+        customerName:
+          type: string
