@@ -122,7 +122,7 @@ export const RemoveUnusedComponents: Oas3Decorator = () => {
     },
     NamedSchemas: {
       Schema(schema, ctx) {
-        const referencesDiscriminator = schema.allOf?.some(
+        const referencesDiscriminator = schema?.allOf?.some(
           (ref) => isRef(ref) && ctx.resolve<Oas3Schema | Oas3_1Schema>(ref)?.node?.discriminator
         );
         registerComponent('schemas', ctx.key.toString(), referencesDiscriminator);
@@ -164,7 +164,7 @@ export const RemoveUnusedComponents: Oas3Decorator = () => {
       },
     },
     SecurityRequirement(requirements) {
-      for (const schemeName of Object.keys(requirements)) {
+      for (const schemeName of Object.keys(requirements ?? {})) {
         // Security requirements reference security schemes by name, so we know that this security scheme is used in a SecurityRequirement.
         const key = `securitySchemes/${schemeName}`;
         const registered = components.get(key);
