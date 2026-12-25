@@ -1,7 +1,7 @@
 import { isRef, type Location } from '../../ref-utils.js';
 import type { Oas3_1Schema, Oas3Schema } from '../../typings/openapi.js';
 import type { Oas3Rule } from '../../visitors.js';
-import { resolveSecuritySchemeUri } from '../utils.js';
+import { createExceptionMatcher, resolveSecuritySchemeUri } from '../utils.js';
 
 type ComponentInfo = {
   used: boolean;
@@ -10,7 +10,8 @@ type ComponentInfo = {
   referencesDiscriminator?: boolean;
 };
 
-export const NoUnusedComponents: Oas3Rule = () => {
+export const NoUnusedComponents: Oas3Rule = ({ exceptions }) => {
+  const isException = createExceptionMatcher(exceptions);
   const components = new Map<string, ComponentInfo>();
   const securitySchemes = new Map<string, { rawLocation: Location; absolutePointer: string }>();
   const usedSecuritySchemeComponents = new Set<string>();
@@ -54,7 +55,11 @@ export const NoUnusedComponents: Oas3Rule = () => {
     Root: {
       leave(_, { report }) {
         components.forEach((usageInfo) => {
-          if (!usageInfo.used && !usageInfo.referencesDiscriminator) {
+          if (
+            !usageInfo.used &&
+            !usageInfo.referencesDiscriminator &&
+            !isException(usageInfo.name)
+          ) {
             report({
               message: `Component: "${usageInfo.name}" is never used.`,
               location: usageInfo.location.key(),
@@ -65,7 +70,8 @@ export const NoUnusedComponents: Oas3Rule = () => {
         securitySchemes.forEach(({ rawLocation, absolutePointer }, name) => {
           if (
             !usedSecuritySchemeComponents.has(name) &&
-            !usedSecuritySchemePointers.has(absolutePointer)
+            !usedSecuritySchemePointers.has(absolutePointer) &&
+            !isException(name)
           ) {
             report({
               message: `Security scheme: "${name}" is never used.`,

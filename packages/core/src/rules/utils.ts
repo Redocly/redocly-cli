@@ -22,6 +22,7 @@ import { getOwn } from '../utils/get-own.js';
 import { isDefined } from '../utils/is-defined.js';
 import { isNotEmptyArray } from '../utils/is-not-empty-array.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
+import { regexFromString } from '../utils/regex-from-string.js';
 import type { NonUndefined, UserContext } from '../walk.js';
 import { type AjvValidator } from './ajv.js';
 
@@ -437,6 +438,31 @@ export function getTagName(tag: Oas2Tag | Oas3Tag | Oas3_2Tag, ignoreCase: boole
 
 // The name in `$sourceDescriptions.<name>.<reference>` and in `{$sourceDescriptions.<name>.url}#/paths/...`
 export const SOURCE_DESCRIPTION_REFERENCE = /\$sourceDescriptions\.([^.}#]+)/;
+
+// An exception is an exact component name, or a regular expression when it starts with a slash:
+// a component name cannot contain one.
+export function createExceptionMatcher(
+  exceptions?: (string | number)[] | null
+): (name: string) => boolean {
+  if (exceptions && !Array.isArray(exceptions)) {
+    throw new Error('no-unused-components `exceptions` option must be an array');
+  }
+
+  const names = new Set<string>();
+  const patterns: RegExp[] = [];
+
+  for (const exception of (exceptions ?? []).map(String)) {
+    const pattern = exception.startsWith('/') && regexFromString(exception);
+    if (pattern) {
+      patterns.push(pattern);
+    } else {
+      names.add(exception);
+    }
+  }
+
+  // `search` ignores the `lastIndex` that `test` keeps between calls for the `g` and `y` flags.
+  return (name) => names.has(name) || patterns.some((pattern) => name.search(pattern) !== -1);
+}
 
 // The specification does not require the `type`, so a missing one is filled in from the file of the
 // source description, which the resolver loads as a reference.
