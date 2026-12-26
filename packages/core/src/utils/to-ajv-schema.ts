@@ -31,7 +31,14 @@ export const SCHEMA_MAP_KEYWORDS = new Set([
 ]);
 
 // Ajv reports the undeclared properties of a schema under these keywords only when the schema is referenced.
-const COMPOSITE_KEYWORDS = new Set(['anyOf', 'oneOf', 'not', 'if', 'contains', 'propertyNames']);
+export const COMPOSITE_KEYWORDS = new Set([
+  'anyOf',
+  'oneOf',
+  'not',
+  'if',
+  'contains',
+  'propertyNames',
+]);
 
 // The keywords that name a schema, so that a reference can find it.
 const IDENTIFIER_KEYWORDS = new Set(['$id', '$anchor', '$dynamicAnchor']);
