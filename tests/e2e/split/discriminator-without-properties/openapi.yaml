@@ -1,0 +1,38 @@
+openapi: 3.1.0
+info:
+  title: Redocly Cafe API
+  version: 1.0.0
+servers:
+  - url: https://api.cafe.redocly.com
+paths:
+  /menu:
+    get:
+      summary: List menu items
+      operationId: listMenuItems
+      responses:
+        '200':
+          description: Menu items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MenuItem'
+components:
+  schemas:
+    MenuItem:
+      type: object
+      discriminator:
+        propertyName: category
+      required:
+        - category
+    Beverage:
+      allOf:
+        - $ref: '#/components/schemas/MenuItem'
+        - type: object
+          properties:
+            category:
+              type: string
+              const: Beverage
+            volume:
+              type: number
