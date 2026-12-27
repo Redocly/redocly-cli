@@ -10,6 +10,7 @@ export const configFixture: Config = {
     apis: {},
   },
   configPath: undefined,
+  filesWithRewrittenPaths: new Set(),
   addIgnore: vi.fn(),
   clearIgnoreForRef: vi.fn(),
   skipRules: vi.fn(),

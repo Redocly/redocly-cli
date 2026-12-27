@@ -1,0 +1,18 @@
+arazzo: 1.1.0
+info:
+  title: Menu workflows
+  version: 1.0.0
+sourceDescriptions:
+  - name: cafe-api
+    url: https://cafe.redocly.com/_bundle/openapi/cafe.yaml
+workflows:
+  - workflowId: search-latte
+    steps:
+      - stepId: search-latte
+        operationPath: '{$sourceDescriptions.cafe-api.url}#/paths/~1menu/get'
+        parameters:
+          - name: search
+            in: query
+            value: mermaid-treasure-latte
+        successCriteria:
+          - condition: $statusCode == 200

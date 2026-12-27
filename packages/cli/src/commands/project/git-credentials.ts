@@ -1,5 +1,10 @@
 import { logger } from '@redocly/openapi-core';
-import { getPlatformCredentials, isValidPlatformUrl } from '@redocly/platform-integration';
+import {
+  getPlatformCredentials,
+  isValidPlatformUrl,
+  SessionCheckError,
+  type PlatformCredentials,
+} from '@redocly/platform-integration';
 
 import { notLoggedInMessage } from './utils.js';
 
@@ -20,7 +25,16 @@ export async function handleProjectGitCredentials({
     return '';
   }
 
-  const credentials = await getPlatformCredentials(platformUrl, version);
+  let credentials: PlatformCredentials | undefined;
+  try {
+    credentials = await getPlatformCredentials(platformUrl, version);
+  } catch (error) {
+    if (!(error instanceof SessionCheckError)) {
+      throw error;
+    }
+    logger.error(`${error.message}\n`);
+    return 'quit=1\n';
+  }
 
   if (!credentials) {
     logger.error(`${notLoggedInMessage(platformUrl)}\n`);

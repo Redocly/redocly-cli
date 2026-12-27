@@ -4,10 +4,11 @@
 // ⚠️ Experimental: this surface (the IR types and the emit toolkit re-exported here) may change
 // between minor versions until it is stabilized. Pin your version if you depend on it.
 //
-// A custom generator is `(GeneratorInput) => GeneratedFile[]` plus a `name`; select it in
-// `generators` by name (inline via `customGenerators`) or by import specifier (path/package). It
-// receives the same spec-agnostic IR (`model`) the built-in generators consume, and may use the same
-// TypeScript-emitting toolkit re-exported below, so a plugin is a first-class peer of `typescript`/`zod`/…
+// A custom generator is `(GeneratorInput) => GeneratedFile[]` plus a `name`; register it in
+// `customGenerators` and select it in `generators` by name. In `redocly.yaml`, an import specifier
+// (path/package) selects it, and the `generate-client` command imports it. It receives the same
+// spec-agnostic IR (`model`) the built-in generators consume, and may use the same TypeScript-emitting
+// toolkit re-exported below, so a plugin is a first-class peer of `typescript`/`zod`/…
 // The generated client stays dependency-free: a plugin's output is its own file(s), and its runtime
 // libraries are peers of the consumer's app, never of the client.
 //
@@ -59,7 +60,7 @@ export type {
 } from './generators/types.js';
 
 // --- The intermediate representation (the `model` a generator walks) ---------------------------
-export { allOperations, getOperationId } from './intermediate-representation/model.js';
+export { allOperations, getOperationId } from './intermediate-representation/index.js';
 export type {
   ApiModel,
   DiscriminatorModel,
@@ -77,7 +78,7 @@ export type {
   ServerModel,
   ServiceModel,
   SseModel,
-} from './intermediate-representation/model.js';
+} from './intermediate-representation/index.js';
 
 // The TypeScript-emitting renderers (`tsType`, `operationSignature`, …) are exported from
 // `@redocly/client-generator/generate`, which also carries the generation entry point —

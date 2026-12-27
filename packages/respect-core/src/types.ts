@@ -1,6 +1,8 @@
 import type {
   Config,
   CollectSpecData,
+  CoverageItem,
+  CoverageTotals,
   RuleSeverity,
   LoggerInterface,
   BaseResolver,
@@ -89,6 +91,8 @@ type AdditionalStepProps = {
   checks: Check[];
   retriesLeft?: number;
   requestSent?: boolean;
+  // the outputs this run of the step evaluated, used by the JSON logs
+  outputValues?: Record<string, unknown>;
 };
 
 export type Step = ArazzoStep & AdditionalStepProps;
@@ -145,6 +149,7 @@ export type AppOptions = {
   externalRefResolver?: BaseResolver;
   skipLint?: boolean;
   noSecretsMasking?: boolean;
+  allowAdditionalProperties?: boolean;
 };
 export type RegexpSuccessCriteria = {
   condition: string;
@@ -257,6 +262,7 @@ export interface StepExecutionResult {
     time: number;
     size: number | undefined;
   };
+  outputs?: Record<string, unknown>;
   checks: (Check & { status: ExecutionStatus })[];
 }
 
@@ -271,6 +277,7 @@ export type RunFileResult = {
   totalRequests: number;
   globalTimeoutError: boolean;
   secretValues?: string[];
+  coverage?: SourceDescriptionCoverage[];
 };
 
 export interface WorkflowExecutionResult {
@@ -287,6 +294,8 @@ export interface WorkflowExecutionResult {
   invocationContext?: string;
   ctx: TestContext;
   globalTimeoutError: boolean;
+  inputs?: Record<string, unknown>;
+  outputs?: Record<string, unknown>;
 }
 
 export type WorkflowExecutionResultJson = Omit<WorkflowExecutionResult, 'executedSteps' | 'ctx'> & {
@@ -356,10 +365,29 @@ export type JsonLogs = {
       totalTimeMs: number;
       globalTimeoutError: boolean;
       secretValues?: string[];
+      coverage?: SourceDescriptionCoverage[];
     }
   >;
   status: string;
   totalTime: number;
+};
+
+export type OperationCoverage = {
+  method: string;
+  path: string;
+  operationId?: string;
+  covered: CoverageItem[];
+  missing: CoverageItem[];
+  // for an operation that no step called: the number of its properties, which `missing` does not list
+  missingProperties?: number;
+};
+
+export type SourceDescriptionCoverage = {
+  name: string;
+  // the URL of the API description, or its path from the working directory
+  url: string;
+  totals: CoverageTotals;
+  operations: OperationCoverage[];
 };
 
 export type DescriptionChecks = {

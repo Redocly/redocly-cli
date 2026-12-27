@@ -16,6 +16,14 @@ describe('resolveReusableObjectReference', () => {
     );
   });
 
+  it('should throw an error if the component is not defined', () => {
+    expect(() =>
+      resolveReusableObjectReference({ reference: '$components.parameters.page.size' }, {
+        $components: { parameters: { page: { value: 1, in: 'query', name: 'page' } } },
+      } as unknown as TestContext)
+    ).toThrow('is not defined in `components.parameters`. Available parameters: page.');
+  });
+
   it('should return the parameter if the reference is valid', () => {
     expect(
       resolveReusableObjectReference({ reference: '$components.parameters.test' }, {

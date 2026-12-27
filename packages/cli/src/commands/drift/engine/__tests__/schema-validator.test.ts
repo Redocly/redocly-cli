@@ -42,7 +42,7 @@ const validBankTransferPayment = {
 };
 
 describe('SchemaValidator discriminated oneOf', () => {
-  const validator = new SchemaValidator();
+  const validator = new SchemaValidator('2020');
 
   it('reports no errors for a response that matches its discriminated branch', () => {
     const result = validator.validate(paymentSchema, validBankTransferPayment, 'response');
@@ -118,7 +118,7 @@ describe('SchemaValidator discriminated oneOf', () => {
 });
 
 describe('SchemaValidator readOnly and writeOnly through allOf', () => {
-  const validator = new SchemaValidator();
+  const validator = new SchemaValidator('2020');
   const schema = {
     type: 'object',
     required: ['id', 'name'],
@@ -138,7 +138,7 @@ describe('SchemaValidator readOnly and writeOnly through allOf', () => {
 });
 
 describe('SchemaValidator decimal multipleOf', () => {
-  const validator = new SchemaValidator();
+  const validator = new SchemaValidator('2020');
   const schema = { type: 'object', properties: { percent: { type: 'number', multipleOf: 0.1 } } };
 
   it('accepts a decimal value that is a multiple of a decimal multipleOf', () => {
@@ -151,7 +151,7 @@ describe('SchemaValidator decimal multipleOf', () => {
 });
 
 describe('SchemaValidator recursive schema', () => {
-  const validator = new SchemaValidator();
+  const validator = new SchemaValidator('2020');
   const menu = { name: 'Menu', sections: [{ name: 'Drinks', sections: [{ name: 42 }] }] };
   // The schema path starts at the recursive schema, with and without a target.
   const wrongNameAtThirdLevel = {
@@ -188,7 +188,7 @@ describe('SchemaValidator recursive schema', () => {
 });
 
 describe('SchemaValidator discriminator with many values', () => {
-  const validator = new SchemaValidator();
+  const validator = new SchemaValidator('2020');
   const methods = Array.from({ length: 150 }, (_, index) => `method-${index}`);
   const createInstrument = (properties: Record<string, unknown>) => ({
     discriminator: { propertyName: 'method' },
@@ -235,5 +235,70 @@ describe('SchemaValidator discriminator with many values', () => {
       valid: false,
       errors: [{ keyword: 'type', instancePath: '/detail-7' }],
     });
+  });
+});
+
+describe('SchemaValidator formats', () => {
+  const validator = new SchemaValidator('2020');
+
+  it('ignores `formatMinimum`, which is not a JSON Schema keyword', () => {
+    const schema = { type: 'string', format: 'date', formatMinimum: '2026-01-01' };
+
+    expect(validator.validate(schema, '2025-12-31').errors).toEqual([]);
+    expect(validator.validate(schema, 'yesterday').errors).toMatchObject([{ keyword: 'format' }]);
+  });
+
+  it('accepts a URL on a local host as a `url`', () => {
+    const schema = { type: 'string', format: 'url' };
+
+    expect(validator.validate(schema, 'http://localhost:4000/menu').errors).toEqual([]);
+    expect(validator.validate(schema, '/menu').errors).toMatchObject([{ keyword: 'format' }]);
+  });
+
+  it('skips an unknown format without printing a warning', () => {
+    const warn = vi.spyOn(console, 'warn');
+
+    const result = validator.validate({ type: 'string', format: 'ulid' }, 'not checked');
+
+    expect(result).toEqual({ valid: true, errors: [] });
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('SchemaValidator schema with a mistake', () => {
+  const validator = new SchemaValidator('2020');
+
+  it('reports a schema that Ajv cannot compile', () => {
+    expect(validator.validate({ type: 'strnig' }, 'Latte')).toEqual({
+      valid: false,
+      errors: [
+        { message: 'Schema compilation failed: type must be JSONType or JSONType[]: strnig' },
+      ],
+    });
+  });
+
+  it('checks the value when the mistake is in a keyword that Ajv does not use', () => {
+    // `examples` of a Schema Object is a list, not the map of the Media Type Object.
+    const schema = { type: 'string', examples: { latte: { value: 'Latte' } } };
+
+    expect(validator.validate(schema, 42).errors).toMatchObject([{ keyword: 'type' }]);
+  });
+});
+
+describe('SchemaValidator values that JSON Schema leaves open', () => {
+  const validator = new SchemaValidator('2020');
+
+  it('accepts a property that the schema does not describe', () => {
+    const schema = { type: 'object', properties: { name: { type: 'string' } } };
+
+    expect(validator.validate(schema, { name: 'Latte', price: 4 }).errors).toEqual([]);
+  });
+
+  it('reports a number that is too large for JavaScript', () => {
+    const schema = { type: 'object', properties: { price: { type: 'number' } } };
+
+    expect(validator.validate(schema, JSON.parse('{ "price": 1e999 }')).errors).toMatchObject([
+      { keyword: 'type', instancePath: '/price' },
+    ]);
   });
 });

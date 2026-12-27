@@ -10,7 +10,7 @@ The rule reports:
 
 - A `oneOf` or `anyOf` with fewer than two schemas, unless the schema declares a `discriminator`.
 - `oneOf` or `anyOf` with fewer than two schemas, unless the schema declares a `discriminator`
-- `allOf` with fewer than two schemas that neither declares another keyword of its own nor extends a discriminated schema
+- `allOf` with fewer than two schemas that neither declares another keyword of its own nor declares a subtype of a discriminated schema
 - schemas repeated inside the same keyword
 - empty schemas (`{}`) used as members
 - two `oneOf` schemas that a single value can match at the same time
@@ -65,6 +65,8 @@ A member that declares `$id` is exempt, because a `mapping` entry can name it by
 
 Wrapping one schema in `allOf` to attach sibling keywords, such as `description` or `readOnly` next to a `$ref`, stays common because support for `$ref` siblings is uneven across tools.
 Referencing a schema that declares a `discriminator` carries meaning of its own too: the discriminator resolves the subtype by its schema name, so the wrapper declares a subtype even when it adds no properties.
+Only a named schema can declare a subtype: an entry of `components.schemas`, or a schema that a `$ref` points to.
+A schema that lists its subtypes in `oneOf` or `anyOf` gets none from a wrapper.
 The rule reports an `allOf` wrapper only when neither applies.
 
 ## Configuration
@@ -191,6 +193,22 @@ components:
       allOf:
         - $ref: '#/components/schemas/MenuBaseItem'
 ```
+
+Example of an **incorrect** single-schema `allOf` that declares no subtype:
+
+```yaml
+components:
+  schemas:
+    OrderItem:
+      type: object
+      properties:
+        menuItem:
+          allOf:
+            - $ref: '#/components/schemas/MenuBaseItem'
+```
+
+`menuItem` is an inline schema, so the `discriminator` cannot select it.
+Use `$ref: '#/components/schemas/MenuBaseItem'` directly to fix this.
 
 Example of **incorrect** composition keywords:
 

@@ -1,0 +1,8 @@
+type: object
+properties:
+  id:
+    description: Order ID. Unique identifier prefixed with `ord_`.
+    type: string
+    x-resource:
+      schema:
+        $ref: order.yaml

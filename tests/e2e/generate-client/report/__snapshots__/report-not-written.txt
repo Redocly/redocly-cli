@@ -5,7 +5,7 @@ generate-client: schema "Error" is a name a generated client already declares, s
 
 Client successfully generated: 1 file (89778 bytes) at <output>/client.ts.
 
-❌  Could not write the report to <output>/report.json.
+❌  Could not write <output>/report.json.
    EISDIR: illegal operation on a directory, open '<output>/report.json'
 
 

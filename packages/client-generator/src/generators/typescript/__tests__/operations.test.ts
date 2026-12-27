@@ -12,7 +12,7 @@ import {
 import type {
   OperationModel,
   RequestBodyModel,
-} from '../../../intermediate-representation/model.js';
+} from '../../../intermediate-representation/index.js';
 import { emitClientSingleFile } from '../client.js';
 
 /** Emit a result-mode single-file client whose only operation is `operation(op)`. */

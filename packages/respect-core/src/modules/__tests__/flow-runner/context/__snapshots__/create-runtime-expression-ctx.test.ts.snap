@@ -101,6 +101,7 @@ exports[`createRuntimeExpressionCtx > should create limited runtime expression c
         "title": "Cat Facts API",
         "version": "1.0",
       },
+      "openapi": "3.0.0",
       "paths": {
         "/breeds": {
           "get": {
@@ -362,6 +363,7 @@ exports[`createRuntimeExpressionCtx > should create limited runtime expression c
         "title": "Cat Facts API",
         "version": "1.0",
       },
+      "openapi": "3.0.0",
       "paths": {
         "/breeds": {
           "get": {
@@ -733,6 +735,7 @@ exports[`createRuntimeExpressionCtx > should create limited runtime expression c
         "title": "Cat Facts API",
         "version": "1.0",
       },
+      "openapi": "3.0.0",
       "paths": {
         "/breeds": {
           "get": {
@@ -994,6 +997,7 @@ exports[`createRuntimeExpressionCtx > should create limited runtime expression c
         "title": "Cat Facts API",
         "version": "1.0",
       },
+      "openapi": "3.0.0",
       "paths": {
         "/breeds": {
           "get": {
@@ -1355,6 +1359,7 @@ exports[`createRuntimeExpressionCtx > should create limited runtime expression c
         "title": "Cat Facts API",
         "version": "1.0",
       },
+      "openapi": "3.0.0",
       "paths": {
         "/breeds": {
           "get": {
@@ -1616,6 +1621,7 @@ exports[`createRuntimeExpressionCtx > should create limited runtime expression c
         "title": "Cat Facts API",
         "version": "1.0",
       },
+      "openapi": "3.0.0",
       "paths": {
         "/breeds": {
           "get": {

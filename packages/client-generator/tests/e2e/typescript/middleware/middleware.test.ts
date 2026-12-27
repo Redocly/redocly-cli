@@ -11,7 +11,13 @@ import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses, runConsumer } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  readDescription,
+  runConsumer,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../../fixtures/base.yaml');
@@ -20,7 +26,10 @@ describe('middleware — flat surface (use)', () => {
   let dir = '';
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({ api: fixture, output: join(dir, 'client.ts') });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({ api: await readDescription(fixture), outputFileName: 'client.ts' })
+    );
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });
@@ -105,7 +114,14 @@ describe('middleware — multi-file output (split)', () => {
   let dir = '';
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({ api: fixture, output: join(dir, 'client.ts'), outputMode: 'split' });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        outputMode: 'split',
+      })
+    );
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });
@@ -125,7 +141,14 @@ describe('middleware — result error mode', () => {
   let dir = '';
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({ api: fixture, output: join(dir, 'client.ts'), errorMode: 'result' });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        errorMode: 'result',
+      })
+    );
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });

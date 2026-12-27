@@ -1,11 +1,14 @@
-import { logger } from '@redocly/openapi-core';
-
 import { apiModel, namedSchema, operation, param, SCALAR } from '../../../__tests__/fixtures.js';
-import { reportFinding } from '../../../findings.js';
 import { resolveModelPagination, type PaginationConfig } from '../../../pagination.js';
+import type { GenerateClientFinding } from '../../../types.js';
 import { renderTanstackModule } from '../render.js';
 
 const SDK = './client.js';
+
+const findings: GenerateClientFinding[] = [];
+const reportFinding = (finding: GenerateClientFinding) => {
+  findings.push(finding);
+};
 
 function render(
   ops: Parameters<typeof operation>[0][],
@@ -29,7 +32,7 @@ function render(
 
 describe('renderTanstackModule', () => {
   beforeEach(() => {
-    vi.spyOn(logger, 'warn').mockImplementation(() => {});
+    findings.length = 0;
   });
 
   it('returns empty string when the model has no operations', () => {
@@ -55,7 +58,7 @@ describe('renderTanstackModule', () => {
     ]);
     expect(out).toContain('getPetOptions');
     expect(out).not.toContain('streamEvents');
-    expect(logger.warn).toHaveBeenCalledWith(
+    expect(findings.map((finding) => finding.message)).toContainEqual(
       expect.stringContaining('skipped 1 server-sent-events operation(s)')
     );
   });
@@ -75,7 +78,7 @@ describe('renderTanstackModule', () => {
     );
     expect(out).not.toContain('getUserOptions');
     expect(out).toContain('listUsersOptions');
-    expect(logger.warn).toHaveBeenCalledWith(
+    expect(findings.map((finding) => finding.message)).toContainEqual(
       expect.stringContaining('skipped 1 operation(s) whose variables type name collides')
     );
   });

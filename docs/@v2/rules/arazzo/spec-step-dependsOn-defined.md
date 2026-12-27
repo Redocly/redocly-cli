@@ -92,8 +92,10 @@ workflows:
 
 ## Related rules
 
+- [no-dependsOn-cycles](./no-dependsOn-cycles.md)
 - [spec-action-stepId-defined](./spec-action-stepId-defined.md)
 - [spec-sourceDescriptions-defined](./spec-sourceDescriptions-defined.md)
+- [step-dependsOn-unique](./step-dependsOn-unique.md)
 - [stepId-unique](./stepId-unique.md)
 - [workflow-dependsOn](./workflow-dependsOn.md)
 

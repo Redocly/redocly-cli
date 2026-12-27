@@ -10,6 +10,32 @@ export { keysOf } from './utils/keys-of.js';
 export { pause } from './utils/pause.js';
 export { pluralize } from './utils/pluralize.js';
 export { isPropertyExcludedFromTarget, toAjvSchema } from './utils/to-ajv-schema.js';
+export {
+  createAjv,
+  getAjvDialect,
+  type AjvContext,
+  type AjvDialect,
+  type AjvErrorObject,
+  type AjvInstance,
+  type AjvOptions,
+  type AjvValidateFunction,
+  type JSONSchemaType,
+} from './utils/create-ajv.js';
+export {
+  getSchemaPropertyNames,
+  getSchemaPropertyPaths,
+  getValuePropertyPaths,
+} from './utils/schema-property-paths.js';
+export {
+  addCoverageEntry,
+  getCoverageTotals,
+  markCoverageEntry,
+  type CoverageCount,
+  type CoverageEntries,
+  type CoverageEntry,
+  type CoverageItem,
+  type CoverageTotals,
+} from './utils/coverage-entries.js';
 export { capitalize } from './utils/capitalize.js';
 export { readFileFromUrl } from './utils/read-file-from-url.js';
 export { slash } from './utils/slash.js';
@@ -21,7 +47,7 @@ export { Oas3_2Types } from './types/oas3_2.js';
 export { AsyncApi2Types } from './types/asyncapi2.js';
 export { AsyncApi3Types } from './types/asyncapi3.js';
 export { Arazzo1Types } from './types/arazzo.js';
-export { Arazzo1_1Types } from './types/arazzo1_1.js';
+export { Arazzo1_1Types, isSelectorObject } from './types/arazzo1_1.js';
 export { Overlay1Types } from './types/overlay.js';
 export { OpenRpcTypes } from './types/openrpc.js';
 export { ConfigTypes, createConfigTypes } from './types/redocly-yaml.js';
@@ -34,6 +60,7 @@ export {
   createConfig,
   findConfig,
   resolvePlugins,
+  resolveModulePath,
   clearPluginsCache,
   getPluginCacheVersion,
   ConfigValidationError,
@@ -49,6 +76,7 @@ export {
   type ResolveConfig,
 } from './config/index.js';
 export * from './config/constants.js';
+export { initRules } from './config/rules.js';
 export {
   Source,
   BaseResolver,
@@ -67,14 +95,17 @@ export {
   isRefWithSiblings,
   isMappingRef,
   isAbsoluteUrl,
+  isFileUrl,
   getDir,
   resolvePath,
   escapePointerFragment,
   Location,
 } from './ref-utils.js';
-export { detectSpec, getMajorSpecVersion } from './detect-spec.js';
+export { detectSpec, getMajorSpecVersion, getSourceDescriptionType } from './detect-spec.js';
 export { getTypes, type SpecVersion, type SpecMajorVersion } from './oas-types.js';
 export { isGraphqlRef } from './graphql/detect-graphql.js';
+export { isProtoRef } from './grpc/detect-grpc.js';
+export { createProtoReader, type ProtoReader } from './grpc/create-proto-reader.js';
 export { parseRuntimeExpression } from './runtime-expressions/index.js';
 export {
   normalizeVisitors,
@@ -128,8 +159,12 @@ export {
 } from './format/format.js';
 export { lint, lint as validate, lintDocument, lintFromString, lintConfig } from './lint.js';
 export { lintEntityFile, lintEntityWithScorecardLevel, lintSchema } from './lint-entity.js';
-export { bundle, bundleFromString, type BundleResult } from './bundle/bundle.js';
-export { bundleDocument, type ComponentNamesStrategy } from './bundle/bundle-document.js';
+export { bundle, bundleFromString } from './bundle/bundle.js';
+export {
+  bundleDocument,
+  type BundleResult,
+  type ComponentNamesStrategy,
+} from './bundle/bundle-document.js';
 export { mapTypeToComponent } from './bundle/bundle-visitor.js';
 export { type Assertions, type Assertion } from './rules/common/assertions/index.js';
 export { logger, type LoggerInterface } from './logger.js';

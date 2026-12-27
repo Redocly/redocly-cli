@@ -9,6 +9,9 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
+      - 'cookbook/**'
 
 env:
   CI: true

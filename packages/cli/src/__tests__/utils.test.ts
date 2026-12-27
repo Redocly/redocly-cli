@@ -100,10 +100,7 @@ describe('getFallbackApisOrExit', () => {
   it('should error if file from config do not exist', async () => {
     vi.mocked(fs.existsSync).mockImplementationOnce(() => false);
     await expect(getFallbackApisOrExit(undefined, config)).rejects.toThrow(
-      'Please provide a valid path.'
-    );
-    expect(process.stderr.write).toHaveBeenCalledWith(
-      '\nsomeFile.yaml does not exist or is invalid.\n\n'
+      'someFile.yaml does not exist or is invalid.\nPlease provide a valid path.'
     );
   });
 
@@ -129,10 +126,7 @@ describe('getFallbackApisOrExit', () => {
     });
     vi.mocked(fs.existsSync).mockImplementationOnce(() => false);
     await expect(getFallbackApisOrExit(['someFile.yaml'], apisConfig)).rejects.toThrow(
-      'Please provide a valid path.'
-    );
-    expect(process.stderr.write).toHaveBeenCalledWith(
-      '\nsomeFile.yaml does not exist or is invalid.\n\n'
+      'someFile.yaml does not exist or is invalid.\nPlease provide a valid path.'
     );
   });
 
@@ -143,9 +137,8 @@ describe('getFallbackApisOrExit', () => {
     vi.mocked(fs.existsSync).mockImplementationOnce(() => false);
     await expect(
       getFallbackApisOrExit(['someFile.yaml', 'someFile2.yaml'], apisConfig)
-    ).rejects.toThrow('Please provide a valid path.');
-    expect(process.stderr.write).toHaveBeenCalledWith(
-      '\nsomeFile.yaml does not exist or is invalid.\n\n'
+    ).rejects.toThrow(
+      'someFile.yaml does not exist or is invalid.\nsomeFile2.yaml does not exist or is invalid.\nPlease provide a valid path.'
     );
   });
 
@@ -163,12 +156,8 @@ describe('getFallbackApisOrExit', () => {
     );
 
     await expect(getFallbackApisOrExit(undefined, configStub)).rejects.toThrow(
-      'Please provide a valid path.'
+      'notExist.yaml does not exist or is invalid.\nPlease provide a valid path.'
     );
-    expect(process.stderr.write).toHaveBeenCalledWith(
-      '\nnotExist.yaml does not exist or is invalid.\n\n'
-    );
-    expect(process.stderr.write).toHaveBeenCalledTimes(1);
   });
 
   it('should work ok if it is url passed', async () => {
@@ -194,8 +183,8 @@ describe('getFallbackApisOrExit', () => {
     ]);
   });
 
-  it('should work ok if wildcard param is passed', async () => {
-    const specFiles = ['spec1.yaml', 'spec2.yaml'];
+  it('should return the files that a wildcard matches, sorted by path', async () => {
+    const specFiles = ['spec2.yaml', 'spec1.yaml'];
 
     vi.mocked(fs.existsSync).mockImplementation((path) => specFiles.includes(path.toString()));
     vi.spyOn(glob, 'glob').mockImplementation(async () => specFiles);
@@ -542,6 +531,23 @@ describe('checkIfRulesetExist', () => {
     };
     expect(() => checkIfRulesetExist(rules)).not.toThrow();
   });
+
+  it('should not throw an error if only `arazzo1_1` rules are provided', () => {
+    const rules = {
+      oas2: {},
+      oas3_0: {},
+      oas3_1: {},
+      oas3_2: {},
+      async2: {},
+      async3: {},
+      arazzo1: {},
+      arazzo1_1: { 'workflowId-unique': 'error' as openapiCore.RuleConfig },
+      overlay1: {},
+      openrpc1: {},
+      graphql: {},
+    };
+    expect(() => checkIfRulesetExist(rules)).not.toThrow();
+  });
 });
 
 describe('cleanColors', () => {
@@ -604,6 +610,52 @@ describe('cleanArgs', () => {
         },
       })
     );
+  });
+
+  it('should remove the paths that do not exist and the names of custom generators', () => {
+    const parsedArgs = {
+      api: 'missing/openapi.yaml',
+      output: '/home/user/project/out/client.py',
+      report: './reports/new',
+      traffic: 'customer/traffic.ndjson',
+      setup: '/home/user/project/setup',
+      'server-url': '/v1',
+      branch: 'release/v2.x',
+      generator: ['python', '@acme/redocly-generator'],
+    };
+    const rawArgs = [
+      'generate-client',
+      'missing/openapi.yaml',
+      '--output',
+      '/home/user/project/out/client.py',
+      '--report=./reports/new',
+      '--traffic',
+      'customer/traffic.ndjson',
+      '--setup',
+      '/home/user/project/setup',
+      '--server-url',
+      '/v1',
+      '--branch',
+      'release/v2.x',
+      '--generator',
+      'python',
+      '--generator',
+      '@acme/redocly-generator',
+    ];
+    expect(cleanArgs(parsedArgs, rawArgs, {})).toEqual({
+      arguments: JSON.stringify({
+        api: 'file-yaml',
+        output: 'file-py',
+        report: 'path',
+        traffic: 'file-ndjson',
+        setup: 'path',
+        'server-url': '/v1',
+        branch: 'release/v2.x',
+        generator: ['python', 'custom'],
+      }),
+      raw_input:
+        'generate-client file-yaml --output file-py --report=path --traffic file-ndjson --setup path --server-url /v1 --branch release/v2.x --generator python --generator custom',
+    });
   });
 
   it('should remove potentially sensitive data from raw CLI input', () => {
@@ -808,6 +860,112 @@ describe('cleanArgs', () => {
         message: 'Update the docs',
       })
     );
+  });
+
+  it('should remove the organization of a new project from parsed args and raw CLI input', () => {
+    const result = cleanArgs(
+      { new: true, org: 'my-org', format: 'stylish' },
+      ['project', 'publish', '--new', '--org', 'my-org'],
+      {}
+    );
+
+    expect(result).toEqual({
+      arguments: JSON.stringify({ new: true, org: '***', format: 'stylish' }),
+      raw_input: 'project publish --new --org ***',
+    });
+  });
+
+  it.each([
+    [
+      ['project', 'publish', 'fixtures', '--project', 'my-org/docs'],
+      { project: 'my-org/docs', path: 'fixtures' },
+      'project publish folder --project ***/docs',
+      { project: '***/docs', path: 'folder' },
+    ],
+    [
+      ['project', 'status', '--project=my-org/docs'],
+      { project: 'my-org/docs' },
+      'project status --project=***/docs',
+      { project: '***/docs' },
+    ],
+    [
+      [
+        'project',
+        'clone',
+        'org_01h1s5z6vf2mm1mz3hevnn9va7/prj_01hh1t9sa6gwfv5naz04gr7ehm',
+        'my-docs',
+      ],
+      {
+        project: 'org_01h1s5z6vf2mm1mz3hevnn9va7/prj_01hh1t9sa6gwfv5naz04gr7ehm',
+        directory: 'my-docs',
+      },
+      'project clone ***/prj_01hh1t9sa6gwfv5naz04gr7ehm my-docs',
+      { project: '***/prj_01hh1t9sa6gwfv5naz04gr7ehm', directory: 'my-docs' },
+    ],
+    [
+      ['project', 'clone', 'app.example.com/org/my-org/project/docs'],
+      { project: 'app.example.com/org/my-org/project/docs' },
+      'project clone ***/docs',
+      { project: '***/docs' },
+    ],
+    [
+      ['push', 'fixtures', '--project', 'docs'],
+      { project: 'docs', p: 'docs', files: ['fixtures'] },
+      'push folder --project docs',
+      { project: 'docs', p: 'docs', files: ['folder'] },
+    ],
+  ])('should keep only the project of `%s`', (rawInput, parsedArgs, raw_input, cleanedArgs) => {
+    expect(cleanArgs(parsedArgs, rawInput, { project: ['p'], p: ['project'] })).toEqual({
+      arguments: JSON.stringify(cleanedArgs),
+      raw_input,
+    });
+  });
+
+  it('should hide the headers', () => {
+    const header = ['X-Key: secret', 'X-Key: secret-token'];
+    const result = cleanArgs(
+      { 'server-url': 'https://example.com/mcp', output: 'openapi.yaml', check: false, header },
+      ['introspect-mcp', '-H', header[0], '-H', header[1]],
+      { header: ['H'] }
+    );
+
+    expect(result.raw_input).toEqual('introspect-mcp -H *** -H ***');
+    expect(result.arguments).toEqual(
+      JSON.stringify({
+        'server-url': 'https://url',
+        output: 'file-yaml',
+        check: false,
+        header: '***',
+      })
+    );
+  });
+
+  it('should hide a header that contains the value of another option', () => {
+    const serverUrl = 'https://example.com/mcp';
+    const header = [`X-Key: ${serverUrl} secret-token`];
+    const result = cleanArgs(
+      { 'server-url': serverUrl, output: 'openapi.yaml', check: false, header },
+      ['introspect-mcp', serverUrl, '-H', ...header],
+      { header: ['H'] }
+    );
+
+    expect(result.raw_input).toEqual('introspect-mcp https://url -H ***');
+  });
+
+  it('should hide the command that starts an MCP server', () => {
+    const command = 'npx -y my-mcp-server --api-key secret-token';
+    const result = cleanArgs(
+      { command, output: 'openapi.yaml', check: false },
+      ['introspect-mcp', '--command', command],
+      {}
+    );
+
+    expect(result.raw_input).toEqual('introspect-mcp --command ***');
+    expect(JSON.parse(result.arguments)).toEqual({
+      command: '***',
+      output: 'file-yaml',
+      check: false,
+    });
   });
 });
 

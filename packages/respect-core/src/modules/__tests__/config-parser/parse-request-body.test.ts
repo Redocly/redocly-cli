@@ -85,6 +85,33 @@ describe('parseRequestBody', () => {
     });
   });
 
+  it('should keep every value of a repeated name in a form-urlencoded string', async () => {
+    const { payload } = await parseRequestBody(
+      {
+        payload: 'tag=a&tag=b&limit=1',
+        contentType: 'application/x-www-form-urlencoded',
+      },
+      ctx
+    );
+
+    expect(payload).toEqual({ tag: ['a', 'b'], limit: '1' });
+  });
+
+  it('should parse a form-urlencoded payload when the content type has parameters', async () => {
+    expect(
+      await parseRequestBody(
+        {
+          payload: 'customerName={$inputs.customerName}&location=Lviv',
+          contentType: 'application/x-www-form-urlencoded; charset=utf-8',
+        },
+        ctx
+      )
+    ).toEqual({
+      payload: { customerName: '{$inputs.customerName}', location: 'Lviv' },
+      contentType: 'application/x-www-form-urlencoded; charset=utf-8',
+    });
+  });
+
   it('should return body with string replacement applied', async () => {
     expect(
       await parseRequestBody(
@@ -156,6 +183,26 @@ describe('parseRequestBody', () => {
         'multipart/form-data'
       )
     ).toEqual({ payload: { file: expect.any(Blob) } });
+  });
+
+  it('should load the files of a multipart/form-data payload when the content type has parameters', async () => {
+    vi.mocked(fs.readFileSync).mockReturnValue('file content');
+    // @ts-expect-error
+    vi.mocked(fs.access).mockImplementation((_filePath, _mode, callback) => {
+      callback();
+    });
+    expect(
+      await parseRequestBody(
+        {
+          payload: { file: "$file('file1.txt')" },
+          contentType: 'multipart/form-data; charset=utf-8',
+        },
+        ctx
+      )
+    ).toEqual({
+      payload: { file: expect.any(Blob) },
+      contentType: 'multipart/form-data; charset=utf-8',
+    });
   });
 
   it('should handle multipart/form-data and return error reading file', async () => {
@@ -236,6 +283,24 @@ describe('parseRequestBody', () => {
         ctx
       )
     ).rejects.toThrow("file3.txt doesn't exist or isn't readable.");
+  });
+
+  it('should not load a local file for a description loaded from a URL', async () => {
+    const getFileBody = vi.fn();
+    const remoteCtx = {
+      options: {
+        filePath: 'https://example.com/test.arazzo.yaml',
+        requestFileLoader: { getFileBody },
+      },
+    } as unknown as TestContext;
+
+    await expect(
+      parseRequestBody(
+        { payload: "$file('/etc/hosts')", contentType: 'application/octet-stream' },
+        remoteCtx
+      )
+    ).rejects.toThrow("A remote document can't load the local file /etc/hosts with $file().");
+    expect(getFileBody).not.toHaveBeenCalled();
   });
 });
 

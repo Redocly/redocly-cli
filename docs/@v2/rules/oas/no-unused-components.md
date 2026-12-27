@@ -1,11 +1,15 @@
 ---
 slug: /docs/cli/rules/oas/no-unused-components
+seo:
+  title: no-unused-components (CLI v2)
+  description: Use the no-unused-components rule to verify that every component in an OpenAPI 3.x description is referenced at least once, by $ref or a security requirement.
 ---
 
 # no-unused-components
 
 Ensures that every component specified in your API description is used at least once.
 In this context, "used" means that a component is referenced elsewhere in the API document with `$ref`, or that a `securitySchemes` entry is referenced by name in a `security` requirement object.
+In OpenAPI 3.2, a security requirement can also reference the entry by its URI.
 
 | OAS | Compatibility |
 | --- | ------------- |

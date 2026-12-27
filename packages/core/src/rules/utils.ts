@@ -1,14 +1,16 @@
 import type { Context as AjvContext } from '@redocly/ajv/dist/2020.js';
 import { distance as levenshtein } from 'fastest-levenshtein';
 
-import { isRef, Location } from '../ref-utils.js';
+import { detectSpec, getSourceDescriptionType } from '../detect-spec.js';
+import { isMappingRef, isRef, Location } from '../ref-utils.js';
 import type { ResolvedRefChainHop } from '../resolve.js';
-import type { Parameter, SourceDescription, Workflow } from '../typings/arazzo.js';
+import type { Parameter, SourceDescription, Step, Workflow } from '../typings/arazzo.js';
 import type { Async2Operation, Async2OperationTrait } from '../typings/asyncapi2.js';
 import type { Async3Operation, Async3OperationTrait } from '../typings/asyncapi3.js';
 import type {
   Oas3Example,
   Oas3Schema,
+  Oas3SecurityScheme,
   Oas3Tag,
   Oas3_2Tag,
   Oas3_1Schema,
@@ -147,6 +149,18 @@ export function oasTypeOf(value: unknown) {
 
 type SecuredOperation = Async2Operation | Async3Operation;
 type SecuredTrait = Async2OperationTrait | Async3OperationTrait;
+
+// In OpenAPI 3.2, a Security Requirement Object can name a security scheme by its URI.
+export function resolveSecuritySchemeUri(
+  name: string,
+  { resolve, specVersion }: Pick<UserContext, 'resolve' | 'specVersion'>
+): { node: Oas3SecurityScheme; location: Location } | undefined {
+  if (specVersion !== 'oas3_2' || !isMappingRef(name)) return undefined;
+
+  const { node, location } = resolve<Oas3SecurityScheme>({ $ref: name });
+  if (!location || !isPlainObject(node)) return undefined;
+  return { node, location };
+}
 
 export function hasSecurityRequirements(node: { security?: unknown } | undefined): boolean {
   const security = node?.security;
@@ -342,12 +356,13 @@ export function validateExample({
       }
     }
   } catch (e) {
-    if (e.message === 'discriminator: requires oneOf or anyOf composite keyword') {
+    const message = e instanceof Error ? e.message : String(e);
+    if (message === 'discriminator: requires oneOf or anyOf composite keyword') {
       return;
     }
 
     report({
-      message: `Example validation errored: ${e.message}.`,
+      message: `Example validation errored: ${message}.`,
       location: parentLocation.child('schema'),
       from: parentLocation,
       reference,
@@ -420,6 +435,32 @@ export function getTagName(tag: Oas2Tag | Oas3Tag | Oas3_2Tag, ignoreCase: boole
   return ignoreCase ? tag.name.toLowerCase() : tag.name;
 }
 
+// The name in `$sourceDescriptions.<name>.<reference>` and in `{$sourceDescriptions.<name>.url}#/paths/...`
+export const SOURCE_DESCRIPTION_REFERENCE = /\$sourceDescriptions\.([^.}#]+)/;
+
+// The specification does not require the `type`, so a missing one is filled in from the file of the
+// source description, which the resolver loads as a reference.
+export function withDetectedTypes(
+  sourceDescriptions: SourceDescription[],
+  { resolve }: UserContext
+): SourceDescription[] {
+  // The value can have a wrong type: the rules also run on a description that `struct` rejects.
+  if (!Array.isArray(sourceDescriptions)) return [];
+
+  return sourceDescriptions.map((sourceDescription) => {
+    if (!isPlainObject(sourceDescription) || sourceDescription.type !== undefined) {
+      return sourceDescription;
+    }
+    let type: SourceDescription['type'];
+    try {
+      type = getSourceDescriptionType(detectSpec(resolve({ $ref: sourceDescription.url }).node));
+    } catch {
+      // the type stays unknown when the file cannot be read or is not a known description
+    }
+    return { ...sourceDescription, type };
+  });
+}
+
 // The `workflowId` of an Arazzo step or action references a workflow of the document,
 // or a workflow of another Arazzo document: $sourceDescriptions.<name>.<workflowId>
 export function validateWorkflowIdDefined({
@@ -447,7 +488,7 @@ export function validateWorkflowIdDefined({
   if (workflowId.startsWith('$sourceDescriptions.')) {
     const [, sourceName, sourceWorkflowId] = workflowId.split('.');
     // The `spec-sourceDescriptions-defined` rule reports a source description that is not defined,
-    // and the `sourceDescription-type` rule reports one without a `type`.
+    // and one of an unknown type can still be an Arazzo description.
     const sourceType = sourceDescriptions.find(
       (sourceDescription) => sourceDescription?.name === sourceName
     )?.type;
@@ -489,4 +530,92 @@ export function resolveArazzoParameters(
       ? reusableParameters[parameter.reference.replace('$components.parameters.', '')]
       : undefined;
   });
+}
+
+// The `type` of the source description that a step calls, and `arazzo` for a step that runs a workflow.
+// `undefined` when the source description of the step or its type is not known.
+export function getArazzoStepSourceType(
+  step: Step,
+  sourceDescriptions: SourceDescription[]
+): string | undefined {
+  if (step.workflowId !== undefined) return 'arazzo';
+  // the Respect `x-operation` extension sends an HTTP request, as a call to an OpenAPI operation does
+  if (step['x-operation'] !== undefined) return 'openapi';
+
+  // the source description of a step with `channelPath` is not looked up
+  const reference = step.operationId ?? step.operationPath;
+  if (typeof reference !== 'string') return undefined;
+
+  // an `arazzo` source description defines workflows, not operations, so it is in neither collection
+  const operationSourceTypes = new Set<string | undefined>();
+  const operationSourceTypesByName = new Map<string, string | undefined>();
+  for (const sourceDescription of sourceDescriptions) {
+    if (sourceDescription?.type === 'arazzo') continue;
+
+    // every other source description counts: one without a `name` still defines operations,
+    // and the `type` of one behind a `$ref` is not known here
+    operationSourceTypes.add(sourceDescription?.type);
+    if (typeof sourceDescription?.name === 'string') {
+      operationSourceTypesByName.set(sourceDescription.name, sourceDescription.type);
+    }
+  }
+
+  const sourceName = reference.match(SOURCE_DESCRIPTION_REFERENCE)?.[1];
+  if (sourceName) return operationSourceTypesByName.get(sourceName);
+
+  // Respect also accepts the short form <sourceDescriptionName>.<operationId>
+  const [shortFormName, ...operationIdParts] = reference.split('.');
+  if (operationIdParts.length > 0 && operationSourceTypesByName.has(shortFormName)) {
+    return operationSourceTypesByName.get(shortFormName);
+  }
+
+  // An `operationId` without a source name belongs to one of the source descriptions that
+  // define operations, so the kind of the step is known when they all have the same type.
+  return operationSourceTypes.size === 1 ? [...operationSourceTypes][0] : undefined;
+}
+
+// An expression embedded in a string, such as `{$sourceDescriptions.<name>.url}` in
+// `{$sourceDescriptions.<name>.url}#/paths/~1orders~1{orderId}/get`. Spaces can surround it.
+// A group without `$`, such as the path template `{orderId}`, is not an expression.
+const EMBEDDED_EXPRESSION = /\{\s*(\$[^{}]*)\}/g;
+
+export function embeddedExpressions(text: string): string[] {
+  return Array.from(text.matchAll(EMBEDDED_EXPRESSION), ([, expression]) => expression.trimEnd());
+}
+
+// The chains of nodes that lead back to the node they start from, such as `[a, b, a]`.
+// `links` maps a node to the nodes it leads to: the keys of the inner map.
+// Cycles can share nodes, so a node of a cycle is in at least one chain, not in each chain it belongs to.
+export function findCycles<Node>(links: Map<Node, Map<Node, unknown>>): Node[][] {
+  const cycles: Node[][] = [];
+
+  for (const startNode of links.keys()) {
+    if (cycles.some((cycle) => cycle.includes(startNode))) continue;
+
+    const cycle = findCycle(startNode, links);
+    if (cycle) cycles.push(cycle);
+  }
+
+  return cycles;
+}
+
+function findCycle<Node>(
+  startNode: Node,
+  links: Map<Node, Map<Node, unknown>>
+): Node[] | undefined {
+  const visitedNodes = new Set<Node>();
+  const chains = [[startNode]];
+
+  // the loop also reads the chains that it adds, from the shortest to the longest
+  for (const chain of chains) {
+    for (const nextNode of links.get(chain[chain.length - 1])?.keys() ?? []) {
+      if (nextNode === startNode) return [...chain, nextNode];
+      if (visitedNodes.has(nextNode)) continue;
+
+      visitedNodes.add(nextNode);
+      chains.push([...chain, nextNode]);
+    }
+  }
+
+  return undefined;
 }

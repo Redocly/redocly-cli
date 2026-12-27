@@ -1,0 +1,28 @@
+asyncapi: 3.0.0
+info:
+  title: Redocly Cafe Accounts
+  version: 1.0.0
+channels:
+  customerSignedUp:
+    address: cafe/customers/signedup/
+    messages:
+      CustomerSignedUp:
+        $ref: '#/components/messages/CustomerSignedUp'
+operations:
+  sendCustomerSignedUp:
+    action: send
+    channel:
+      $ref: '#/channels/customerSignedUp'
+components:
+  operations:
+    receiveCustomerSignedUp:
+      action: receive
+      channel:
+        $ref: '#/channels/customerSignedUp'
+  messages:
+    CustomerSignedUp:
+      payload:
+        type: object
+        properties:
+          customerName:
+            type: string

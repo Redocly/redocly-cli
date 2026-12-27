@@ -1,4 +1,4 @@
-import { getLocation, type ASTNode, type ASTVisitor } from 'graphql';
+import { getLocation, type ASTNode, type ASTVisitor, type GraphQLError } from 'graphql';
 
 import type { Config } from '../config/index.js';
 import type { Source } from '../resolve.js';
@@ -22,6 +22,8 @@ export type GraphqlUserContext = {
   config?: Config;
   // Ancestor AST nodes of the visited node, outermost (Document) first.
   ancestors: ASTNode[];
+  // Builds and validates the schema that the document defines, and returns the errors.
+  getSchemaErrors(): readonly GraphQLError[];
 };
 
 export type GraphqlVisitFunction = (node: any, ctx: GraphqlUserContext) => void;
@@ -41,6 +43,7 @@ type ContextOptions = {
   message?: string;
   source: Source;
   config?: Config;
+  getSchemaErrors(): readonly GraphQLError[];
   problems: NormalizedProblem[];
 };
 
@@ -76,7 +79,7 @@ function makeContext(
   opts: ContextOptions,
   rawAncestors: (ASTNode | ASTNode[])[] = []
 ): GraphqlUserContext {
-  const { ruleId, severity, message, source, config, problems } = opts;
+  const { ruleId, severity, message, source, config, getSchemaErrors, problems } = opts;
   const ancestors = rawAncestors.filter(
     (ancestor): ancestor is ASTNode => !Array.isArray(ancestor)
   );
@@ -84,6 +87,7 @@ function makeContext(
     source,
     config,
     ancestors,
+    getSchemaErrors,
     report(problem: GraphqlProblem) {
       const node = problem.node ?? currentNode;
       const loc = problem.loc ?? nodeToLoc(node);

@@ -54,6 +54,9 @@ describe('config-driven composition (client.cliOutput)', () => {
 
   it('one generate run emits the composed entry over every api that selected cli', async () => {
     expect(generated.status, generated.stderr).toBe(0);
+    const entrySource = readFileSync(join(project, 'bin/cafe.ts'), 'utf-8');
+    expect(entrySource).toContain('../src/shop.cli.');
+    expect(entrySource).not.toContain('./../');
     const help = await runTsx(join(project, 'bin/cafe.ts'), ['--help'], { cwd: project });
     expect(help.status, help.stderr).toBe(0);
     // Run as a script, so help names the file without its extension — never `cafe.ts`,

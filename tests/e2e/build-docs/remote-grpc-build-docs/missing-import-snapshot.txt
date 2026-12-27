@@ -1,0 +1,20 @@
+
+
+    ╔════════════════════════════════════════════════════════════════════════════╗
+    ║                                                                            ║
+    ║  build-docs renders docs with Redoc 3.                                     ║
+    ║  Theme options and custom templates may need updates.                      ║
+    ║  To keep the Redoc 2 output: npx @redocly/cli@v1-archive build-docs <api>  ║
+    ║  Learn more: https://redocly.com/redoc-ce                                  ║
+    ║                                                                            ║
+    ╚════════════════════════════════════════════════════════════════════════════╝
+
+Failed to resolve the imports of http://127.0.0.1:<port>/protos/cafe/v1/cafe.proto?ref=main:
+
+  - Import "cafe/v1/menu.proto" in "cafe.proto" was not found (looked for cafe/v1/menu.proto).
+  - Import "shop/v1/money.proto" in "cafe.proto" was not found (looked for shop/v1/money.proto).
+
+Add the folder that contains each import to grpc.importPaths in redocly.yaml.
+
+
+Exit code: 1

@@ -1,0 +1,7 @@
+
+
+❌  --output can't target multiple APIs. Set `clientOutput` under each api in redocly.yaml, or pass a single <api>.
+
+
+
+Exit code: 1

@@ -1,3 +1,9 @@
+---
+seo:
+  title: recheck command in Redocly CLI v2
+  description: Lint Markdown files and API descriptions for structure and prose problems, apply fixes, and report readability with the Redocly CLI v2 recheck command.
+---
+
 # `recheck`
 
 ## Introduction
@@ -292,6 +298,7 @@ redocly recheck openapi.yaml
 ```
 
 The command lints every `description` in `openapi.yaml` and in the files it references.
+This includes a `description` next to a `$ref`.
 Rules that need a whole document, such as `recheck/single-h1`, do not run on descriptions.
 `--fix` does not change API files.
 It reports how many fixable findings it skipped.

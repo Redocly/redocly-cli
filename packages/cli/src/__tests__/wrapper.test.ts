@@ -3,6 +3,7 @@ import {
   type NormalizedProblem,
   detectSpec,
   makeDocumentFromString,
+  Source,
 } from '@redocly/openapi-core';
 import * as process from 'node:process';
 
@@ -115,6 +116,26 @@ describe('commandWrapper', () => {
     expect(sendTelemetry).toHaveBeenCalledWith(
       expect.objectContaining({
         spec_version: 'graphql',
+        spec_keyword: undefined,
+        spec_full_version: undefined,
+      })
+    );
+  });
+
+  it('should collect the spec version of a gRPC description', async () => {
+    vi.mocked(loadAndCheckConfig).mockImplementation(async () => {
+      return { resolvedConfig: { telemetry: 'on' } } as Config;
+    });
+    vi.mocked(handleLint).mockImplementation(async ({ collectSpecData }) => {
+      collectSpecData?.({ source: new Source('cafe.proto', 'syntax = "proto3";') });
+    });
+    process.env.REDOCLY_TELEMETRY = 'on';
+
+    const wrappedHandler = commandWrapper(handleLint);
+    await wrappedHandler({} as any);
+    expect(sendTelemetry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        spec_version: 'grpc',
         spec_keyword: undefined,
         spec_full_version: undefined,
       })

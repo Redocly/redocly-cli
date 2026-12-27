@@ -6,9 +6,9 @@ import {
 } from '@redocly/openapi-core';
 import * as path from 'node:path';
 
+import { assertWithinDir } from '../../../utils/assert-within-dir.js';
 import { COMPONENTS } from '../constants.js';
 import type { AnyOas3Definition, ComponentsFiles } from '../types.js';
-import { assertWithinDir } from './assert-within-dir.js';
 import { findComponentTypes } from './find-component-type.js';
 import { getFileNamePath, type FileNameConflict } from './get-file-name-path.js';
 

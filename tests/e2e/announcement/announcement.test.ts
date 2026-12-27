@@ -34,19 +34,18 @@ describe('announcement', () => {
     ).toMatchInlineSnapshot(`
       "
 
-          ╔══════════════════════════════════════════════════════════════════╗
-          ║                                                                  ║
-          ║  Redocly CLI comes with skills for AI coding agents:             ║
-          ║                                                                  ║
-          ║    redocly-cli         lint, bundle, build docs, test, and more  ║
-          ║    redocly-lint-rules  write lint rules and plugins              ║
-          ║    recheck-lint        lint the Markdown that the agent changed  ║
-          ║    recheck-config      set up recheck in redocly.yaml            ║
-          ║                                                                  ║
-          ║  Install them in your project: \`redocly skills\`.                 ║
-          ║  Docs: https://redocly.com/docs/cli/commands/skills              ║
-          ║                                                                  ║
-          ╚══════════════════════════════════════════════════════════════════╝
+          ╔═════════════════════════════════════════════════════════════════════╗
+          ║                                                                     ║
+          ║  New: find breaking changes in your API before you release it.      ║
+          ║                                                                     ║
+          ║    redocly diff main:openapi.yaml openapi.yaml                      ║
+          ║                                                                     ║
+          ║  The command compares two API descriptions: files, URLs,            ║
+          ║  or Git revisions. It rates each change as major, minor, or patch.  ║
+          ║                                                                     ║
+          ║  Docs: https://redocly.com/docs/cli/commands/diff                   ║
+          ║                                                                     ║
+          ╚═════════════════════════════════════════════════════════════════════╝
 
 
       Exit code: 0"

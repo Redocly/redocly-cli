@@ -23,9 +23,10 @@ deps=$(jq -r '.dependencies | keys[]' package.json)
 bundle_command=$(make_hyperfine_command "bundle all@latest --config=api-definitions/redocly.yaml" benchmark_bundle)
 lint_command=$(make_hyperfine_command "lint all@latest --config=api-definitions/redocly.yaml --generate-ignore-file" benchmark_lint)
 check_config_command=$(make_hyperfine_command "check-config --config=api-definitions/redocly.yaml --lint-config=warn" benchmark_check-config)
+recheck_command=$(make_hyperfine_command "recheck ../../docs --config=../../docs/redocly.yaml" benchmark_recheck)
 
 # Put the commands into the corresponding script entries of package.json:
 updated_package_json=$(
-  jq ".scripts.\"test:bundle\" = \"$bundle_command\" | .scripts.\"test:lint\" = \"$lint_command\" | .scripts.\"test:check-config\" = \"$check_config_command\"" package.json
+  jq ".scripts.\"test:bundle\" = \"$bundle_command\" | .scripts.\"test:lint\" = \"$lint_command\" | .scripts.\"test:check-config\" = \"$check_config_command\" | .scripts.\"test:recheck\" = \"$recheck_command\"" package.json
 )
 printf '%s\n' "$updated_package_json" > package.json

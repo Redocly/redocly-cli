@@ -1,7 +1,7 @@
 import { isPlainObject, type LoggerInterface } from '@redocly/openapi-core';
 
 import type { Parameter } from '../../types.js';
-import { isFormUrlencoded } from '../../utils/url-encoding.js';
+import { encodeFormFields, isFormUrlencoded } from '../../utils/url-encoding.js';
 import {
   generateTestDataFromJsonSchema,
   generateExampleValue,
@@ -94,16 +94,7 @@ function generateQuerystringValue(parameter: Parameter, logger: LoggerInterface)
     generateTestDataFromJsonSchema(mediaTypeObject?.schema, logger);
 
   if (mediaType && isFormUrlencoded(mediaType) && isPlainObject(example)) {
-    // Without an Encoding Object, OpenAPI repeats the name of an array property for each item,
-    // and serializes an object, or an array inside an array, as JSON.
-    return new URLSearchParams(
-      Object.entries(example).flatMap(([name, value]) =>
-        (Array.isArray(value) ? value : [value]).map((item) => [
-          name,
-          isPlainObject(item) || Array.isArray(item) ? JSON.stringify(item) : String(item),
-        ])
-      )
-    ).toString();
+    return encodeFormFields(example);
   }
 
   // Any other structured example is sent as JSON.

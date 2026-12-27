@@ -1,6 +1,6 @@
 import { logger } from '@redocly/openapi-core';
 import type * as PlatformIntegration from '@redocly/platform-integration';
-import { getPlatformCredentials } from '@redocly/platform-integration';
+import { getPlatformCredentials, SessionCheckError } from '@redocly/platform-integration';
 import { Readable } from 'node:stream';
 
 import { handleProjectGitCredentials } from '../git-credentials.js';
@@ -44,6 +44,17 @@ describe('handleProjectGitCredentials', () => {
     await expect(credential('get')).resolves.toBe('quit=1\n');
     expect(logger.error).toHaveBeenCalledWith(
       expect.stringContaining('redocly login --residency https://app.cloud.redocly.com')
+    );
+  });
+
+  it('tells git to stop, and does not ask the user to log in, when the login cannot be checked', async () => {
+    vi.mocked(getPlatformCredentials).mockRejectedValue(
+      new SessionCheckError('https://app.cloud.redocly.com cannot be reached to check your login.')
+    );
+
+    await expect(credential('get')).resolves.toBe('quit=1\n');
+    expect(logger.error).toHaveBeenCalledWith(
+      'https://app.cloud.redocly.com cannot be reached to check your login.\n'
     );
   });
 

@@ -1,5 +1,168 @@
 # @redocly/openapi-core
 
+## 2.99.0
+
+### Patch Changes
+
+- Fixed an issue where the `lint` command failed when the configuration had only `arazzo1_1Rules`.
+  Corrected the error message about plugin rules to name the `arazzo1` key instead of `arazzo`.
+- Fixed an issue where Respect and the `drift` command failed on a schema with an `$id`, an `$anchor`, or a `$dynamicAnchor` when several `$ref`s pointed to it.
+- Updated @redocly/config to v0.94.0.
+- Fixed the `CustomFunction` type of plugin assertion functions: the third argument is the context object with `baseLocation` and `rawValue`, not a location.
+- Fixed an issue where the `lint` command reported an Arazzo source description without a `type`, and Respect didn't load it.
+- Fixed an issue where `refTypes` in the result of `bundleDocument` had a type for the whole file when a `$ref` used only a part of the file.
+
+## 2.98.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.92.0.
+
+## 2.97.0
+
+### Minor Changes
+
+- Relative file paths in a config file included with `$ref` are now resolved from that file instead of from the root `redocly.yaml`.
+
+  **Warning:** If a config file included with `$ref` is in another folder than the root `redocly.yaml`, rewrite its paths relative to that file.
+
+## 2.96.0
+
+### Minor Changes
+
+- Added checks to the `spec-no-invalid-parameter-combinations` rule for header names that aren't valid HTTP field names and for `allowReserved` where it has no effect.
+
+### Patch Changes
+
+- Updated @redocly/config to v0.91.1.
+- Fixed an issue where a GraphQL schema was read as YAML when its URL had a query, for example `schema.graphql?ref=main`.
+- Fixed an issue where `bundle` kept the URI of a security scheme in a security requirement of an OpenAPI 3.2 description unchanged, so the URI did not point to the scheme in the bundled file, and `--remove-unused-components` removed the scheme.
+  `bundle` replaces the URI with the name of the bundled security scheme.
+- Fixed an issue where the `security-defined`, `security-scopes-defined`, and `no-unused-components` rules did not resolve a security requirement that names a security scheme by its URI in OpenAPI 3.2 descriptions.
+  The `security-defined` rule reports a URI that does not resolve, `security-scopes-defined` checks the scopes of the scheme that the URI points to, and `no-unused-components` treats that scheme as used.
+
+## 2.95.1
+
+### Patch Changes
+
+- Updated @redocly/config to v0.90.0.
+
+## 2.95.0
+
+### Minor Changes
+
+- Updated Redocly CLI to treat `$ref` file paths as case-sensitive on every operating system, as Linux does.
+  The same applies to the paths in `extends`, in `externalValue`, and in the `url` of an Arazzo source description.
+
+  **Warning:** A path whose letter case differs from the name on disk no longer resolves on macOS and Windows, and the message displays the name to use.
+  A configuration file named in another letter case, such as `Redocly.yaml`, is ignored with a warning.
+  Check the letter case of these paths, and name the configuration file `redocly.yaml`.
+
+## 2.94.1
+
+## 2.94.0
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not check the `x-tagGroups` extension in OpenAPI 3.1 and 3.2 descriptions.
+
+## 2.93.0
+
+### Patch Changes
+
+- Fixed an issue where `lint` and `bundle` followed the `$ref`s inside an `example` or `externalValue` file, and could send requests to an API without end.
+- Fixed an issue where the rules that check examples and the `schema` assertion failed with `compare is not a function` on keywords such as `formatMinimum`.
+  The rules and the assertion ignore these keywords, as Respect does.
+- Fixed an issue where the rules that check examples and the `schema` assertion reported a `url` value on `localhost` or a private host as invalid.
+
+## 2.92.0
+
+### Patch Changes
+
+- Updated @redocly/config to v0.88.0.
+
+## 2.91.0
+
+### Minor Changes
+
+- Added a check to the `spec-step-action-asyncapi` rule: it reports a step of an Arazzo 1.1 description that calls an AsyncAPI operation by `operationId` and has no `action` field.
+- Updated the `spec-step-correlationId-receive` rule to report a `correlationId` in an Arazzo 1.1 step that calls an OpenAPI operation or runs a workflow.
+- Added the `spec-step-action-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports the `action` field of a step that calls an OpenAPI operation or runs a workflow, because the field applies only to AsyncAPI steps.
+- Added the `spec-step-channelPath-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step whose `channelPath` references a source description that is not an AsyncAPI description.
+- Added the `step-dependsOn-unique` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step whose `dependsOn` list has the same value more than once.
+
+### Patch Changes
+
+- Fixed an issue where the `spec-step-correlationId-receive` rule reported a `correlationId` in an Arazzo 1.0 step that the `struct` rule already reported.
+- Fixed an issue where the `struct` rule did not report a step of an Arazzo 1.1 description that had an empty `dependsOn` list.
+- Updated @redocly/config to v0.87.0.
+
+## 2.90.0
+
+### Minor Changes
+
+- Added the `spec-step-correlationId-receive` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a step that has a `correlationId` without `action: receive`.
+- Added the `ignoreCase` and `ignoreSeparators` options to the `component-name-unique` rule.
+  **Warning:** By default, the rule reports names that differ only in the `-`, `_`, and `.` characters, such as `menu-item` and `menu_item`, so descriptions that passed before may fail. To compare the names exactly, set `ignoreSeparators` to `[]`.
+- Added the `no-message-expression-without-asyncapi` rule for Arazzo 1.1.0 descriptions.
+  The rule reports a `$message` runtime expression in a step that calls an OpenAPI operation or a workflow.
+  Only a step that calls an AsyncAPI operation receives a message.
+  The `recommended` ruleset reports it as an error.
+- Added the `request-contains-parameter` rule, which requires OpenAPI operations to define the specified parameters.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report a `$self` field of an Arazzo 1.1 description that contained a fragment identifier.
+- Fixed an issue where the `spec-sourceDescriptions-defined` rule did not report an `operationPath` or a `channelPath` of an Arazzo step that didn't reference a source description.
+  For example, `channelPath: orderReady`.
+- Fixed an issue where the `component-name-unique` rule reported schemas as not unique when a `$ref` in the root document pointed to them, such as schemas under `$defs` and `definitions`.
+- Updated @redocly/config to v0.86.0.
+- Fixed an issue where the `struct` rule did not report a `$self` field of an OpenAPI 3.2 description that contained a fragment identifier.
+
+## 2.89.0
+
+### Minor Changes
+
+- Added the `spec-no-invalid-jsonpath-expressions` rule for Arazzo descriptions.
+  It reports a JSONPath expression that does not follow the RFC 9535 syntax in the `condition` of a criterion, in the `selector` of a selector object, and in the `target` of a payload replacement.
+- Added the `spec-reusableObject-reference-defined` rule for Arazzo descriptions.
+  The rule reports a Reusable Object whose `reference` does not link to a parameter, a success action, or a failure action defined in `components`.
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+
+### Patch Changes
+
+- Fixed an issue where the `struct` rule did not report a step of an Arazzo 1.1 description that had a `channelPath` and no `action`.
+- Fixed an issue where the `struct` and `spec-no-invalid-runtime-expressions` rules did not check a Selector Object used as the `payload` of a request body in Arazzo 1.1 descriptions.
+- Fixed an issue where the `spec-step-operationId-resolved` rule did not report a step of an Arazzo description whose `operationId` was not defined in a source description with the `asyncapi` type.
+  To check that, `lint` loads the AsyncAPI source descriptions of an Arazzo description.
+- Updated @redocly/config to v0.84.0.
+
+## 2.88.0
+
+### Minor Changes
+
+- Changed the severity of the `no-step-requestBody-with-workflowId` rule for Arazzo in the `recommended` ruleset from `warn` to `error`.
+  The `lint` command fails on a step that uses `workflowId` together with `requestBody`, because the request body is not passed to the workflow.
+  To keep the warning, set `no-step-requestBody-with-workflowId: warn` in the `rules` of your `redocly.yaml`.
+- Changed the severity of the `outputs-defined` rule for Arazzo in the `recommended` ruleset from `warn` to `error`.
+  The `lint` command fails on a runtime expression that references a step, a workflow, or an output that is not defined, such as `$steps.missing.outputs.id`.
+  To keep the warning, set `outputs-defined: warn` in the `rules` of your `redocly.yaml`.
+
+### Patch Changes
+
+- Fixed an issue where the `no-illogical-composition-keywords` rule did not report a single-schema `allOf` that referenced a schema with a `discriminator` without declaring a subtype of it.
+- Fixed an issue where the `bundle` command failed with `Maximum call stack size exceeded` on a circular `$ref`, for example, in a specification extension or an `example`.
+- Fixed an issue where the `spec-step-operationId-resolved` rule did not report a step with a plain `operationId` in an Arazzo description that defined several non-`arazzo` source descriptions.
+  Use the `$sourceDescriptions.<name>.<operationId>` form in such a description.
+- Fixed an issue where the `outputs-defined` rule did not check the `context` of a criterion for references to a step, a workflow, or an output that is not defined.
+- Fixed an issue where `lint` reported an output whose name contains a dot, such as `order.status`, as not defined, and `respect` failed to read its value.
+- Fixed an issue where `lint` and `respect` reported a defined output as not defined when punctuation followed the reference, such as `$steps.create.outputs.id)` or `$steps.create.outputs.id==1`.
+
 ## 2.87.0
 
 ### Minor Changes

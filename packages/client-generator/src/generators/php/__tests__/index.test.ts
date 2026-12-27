@@ -1,4 +1,4 @@
-import type { ApiModel } from '../../../intermediate-representation/model.js';
+import type { ApiModel } from '../../../intermediate-representation/index.js';
 import { PHP_CAFE } from '../../__tests__/fixtures/cafe-models.js';
 import { generatorInput } from '../../__tests__/fixtures/generator-input.js';
 import { GENERATOR_VERSION } from '../../compatibility.js';

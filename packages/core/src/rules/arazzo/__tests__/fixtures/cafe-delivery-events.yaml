@@ -1,0 +1,15 @@
+asyncapi: 3.0.0
+info:
+  title: Redocly Cafe Delivery
+  version: 1.0.0
+channels:
+  orderDispatched:
+    address: cafe/delivery/orders/dispatched/
+operations:
+  $ref: '#/components/operations'
+components:
+  operations:
+    sendOrderDispatched:
+      action: send
+      channel:
+        $ref: '#/channels/orderDispatched'

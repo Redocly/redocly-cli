@@ -88,4 +88,23 @@ describe('resolveContentByType', () => {
       schema: { type: 'object' },
     });
   });
+
+  it('should match a content key with parameters case-insensitively', () => {
+    const content = {
+      'application/json; charset=utf-8': { schema: { type: 'object' } },
+    };
+    expect(resolveContentByType(content, 'application/json; charset=UTF-8')).toEqual({
+      schema: { type: 'object' },
+    });
+  });
+
+  it('should match the exact key regardless of the whitespace around the semicolon', () => {
+    const content = {
+      'application/json': { schema: { type: 'string' } },
+      'application/json; charset=utf-8': { schema: { type: 'object' } },
+    };
+    expect(resolveContentByType(content, 'application/json;charset=UTF-8')).toEqual({
+      schema: { type: 'object' },
+    });
+  });
 });

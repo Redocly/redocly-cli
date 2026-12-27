@@ -2,7 +2,7 @@ import type {
   ApiModel,
   NamedSchemaModel,
   PropertyModel,
-} from '../../../intermediate-representation/model.js';
+} from '../../../intermediate-representation/index.js';
 import { renderTransformersModule } from '../render.js';
 
 const base: Omit<ApiModel, 'schemas'> = {

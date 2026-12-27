@@ -72,12 +72,12 @@ workflows:
       - in: header
         name: Authorization
         value: Basic Og==
-      - reference: $components.parameters.page
+      - reference: $components.parameters.page.number
         value: 42
     steps:
       - stepId: list-menu-items
         parameters:
-          - reference: $components.parameters.page
+          - reference: $components.parameters.page.number
           - in: query
             name: search
             value: mermaid-treasure-latte
@@ -134,7 +134,7 @@ components:
       type: string
       description: Indicates the domain name of the store where the customer is browsing or buying pets, e.g. "pets.example.com" or "pets.example.co.uk".
   parameters:
-    page:
+    page.number:
       name: page
       in: header
       value: 1

@@ -10,7 +10,7 @@ import {
   type ParamModel,
   type SchemaModel,
   getOperationId,
-} from '../intermediate-representation/model.js';
+} from '../intermediate-representation/index.js';
 import { isBinaryContentType } from './operation.js';
 import { paginationRuleFor } from './pagination.js';
 import { Printer } from './printer.js';

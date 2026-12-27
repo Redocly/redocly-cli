@@ -38,6 +38,7 @@ export async function handleSplit({ argv, collectSpecData }: CommandArgs<SplitAr
   try {
     definition = parseYaml(source.body, { filename: api }) as AnyDefinition;
   } catch (error) {
+    if (!(error instanceof Error)) throw error;
     handleError(new YamlParseError(error, source), api);
   }
   collectSpecData?.({ parsed: definition });

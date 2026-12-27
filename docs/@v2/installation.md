@@ -1,32 +1,52 @@
 ---
 seo:
   title: Install Redocly CLI v2
-  description: Install Redocly CLI v2 locally with npm, run commands with npx, download standalone binaries, use Docker images, and configure proxy environment variables.
+  description: Install Redocly CLI v2 globally or locally with npm, run commands with npx, download standalone binaries, use Docker images, and configure proxy environment variables.
 ---
 
 # Install Redocly CLI
 
 Choose the most appropriate installation method for your needs:
 
-- [Install locally, using `npm`](#install-locally) to make the `redocly` command available on your system.
+- [Install globally, using `npm`](#install-globally) to make the `redocly` command available on your system.
+- [Install locally, using `npm`](#install-locally) to add Redocly CLI to the dependencies of a project.
 - [Use `npx` to get the tool at runtime](#use-the-command-at-runtime) rather than installing it.
 - [Download a standalone binary](#download-a-standalone-binary) that runs without Node.js.
 - The command is also [available through Docker](#docker).
 
-## Install locally
+## Requirements
 
-Before you begin, make sure you have the newest version of `npm`.
+To install Redocly CLI with `npm` or run it with `npx`, you need:
+
+- Node.js 22.13.0 or later.
+- npm 10 or later.
+
+The standalone binary and the Docker image don't need Node.js or npm.
+
+## Install globally
+
+To install Redocly CLI globally:
+
+1. Enter the following command:
+
+   ```bash
+   npm install -g @redocly/cli@latest
+   ```
+
+1. (Optional) Run `redocly --version` to confirm that the installation was successful and the currently-installed version of the tool.
+
+## Install locally
 
 To install Redocly CLI locally:
 
 1. In your CLI, `cd` to your project's directory.
 1. Enter the following command:
 
-```bash
-npm i @redocly/cli@latest
-```
+   ```bash
+   npm i @redocly/cli@latest
+   ```
 
-1. (Optional) Run `redocly --version` to confirm that the installation was successful and the currently-installed version of the tool.
+1. (Optional) Run `npx redocly --version` to confirm that the installation was successful and the currently-installed version of the tool.
 
 ## Use the command at runtime
 
@@ -144,6 +164,18 @@ docker run --rm -v $PWD:/spec redocly/cli lint openapi.yaml
 ```
 
 This example assumes that the API description file is in your current working folder.
+
+## Update notifications
+
+When a newer version of Redocly CLI is available, the CLI displays an update notice when you run a command.
+The CLI also displays each Redocly announcement once.
+It shows these notices only in an interactive terminal, and never in CI or in AWS Lambda.
+
+To turn off the notices, set the `REDOCLY_SUPPRESS_NOTIFICATIONS` environment variable to `true`:
+
+```bash
+export REDOCLY_SUPPRESS_NOTIFICATIONS=true
+```
 
 ## Run CLI behind a proxy
 

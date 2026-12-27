@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "import"],
-  "jsPlugins": ["./plugins/oxlint-redocly-plugin.js", "eslint-plugin-sonarjs"],
+  "jsPlugins": ["./plugins/oxlint-redocly-plugin.js", "./plugins/oxlint-sonarjs-plugin.js"],
   "categories": {
     "correctness": "error"
   },
@@ -101,9 +101,17 @@
       }
     },
     {
+      "files": ["packages/*/src/**"],
+      "rules": {
+        "oxlint-redocly-plugin/no-process-exit": "error",
+        "oxlint-redocly-plugin/no-stdout-stderr-write": "error"
+      }
+    },
+    {
       "files": ["packages/core/src/logger.ts"],
       "rules": {
-        "eslint/no-console": "allow"
+        "eslint/no-console": "allow",
+        "oxlint-redocly-plugin/no-stdout-stderr-write": "allow"
       }
     },
     {

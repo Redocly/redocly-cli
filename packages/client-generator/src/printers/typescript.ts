@@ -7,7 +7,7 @@
 import { RESERVED_WORDS } from '../authoring/naming.js';
 import { Printer } from '../authoring/printer.js';
 import { docText } from '../authoring/schema.js';
-import type { SchemaMetadata } from '../intermediate-representation/model.js';
+import type { SchemaMetadata } from '../intermediate-representation/index.js';
 
 export class TypeScriptPrinter extends Printer {
   constructor() {

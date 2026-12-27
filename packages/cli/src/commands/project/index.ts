@@ -7,7 +7,14 @@ import {
 } from '@redocly/platform-integration';
 
 import type { CommandArgs } from '../../wrapper.js';
-import { asHandledError, getCredentialHelperConfig, notLoggedInMessage, runGit } from './utils.js';
+import {
+  asHandledError,
+  getCredentialHelperConfig,
+  invalidProjectMessage,
+  notLoggedInMessage,
+  parseProject,
+  runGit,
+} from './utils.js';
 
 export type ProjectCloneArgv = {
   project: string;
@@ -17,15 +24,14 @@ export type ProjectCloneArgv = {
 
 // Clones with the credential helper saved in the repository config, so plain `git` works later.
 export async function handleProjectClone({ argv, config, version }: CommandArgs<ProjectCloneArgv>) {
-  const [organization, project, ...rest] = argv.project.split('/');
-  if (!organization || !project || rest.length > 0) {
-    throw new HandledError(
-      `Specify the project as \`<organization>/<project>\`, for example \`acme/developer-portal\`. Got: \`${argv.project}\`.`
-    );
+  const projectRef = parseProject(argv.project);
+  if (!projectRef) {
+    throw new HandledError(invalidProjectMessage(argv.project));
   }
+  const { organization, project } = projectRef;
 
   const platformUrl = getPlatformUrl(config, argv.residency);
-  const credentials = await getPlatformCredentials(platformUrl, version);
+  const credentials = await getPlatformCredentials(platformUrl, version).catch(asHandledError);
   if (!credentials) {
     throw new HandledError(notLoggedInMessage(platformUrl));
   }

@@ -1,5 +1,5 @@
 import { logger } from '@redocly/openapi-core';
-import { RedoclyOAuthClient } from '@redocly/platform-integration';
+import { getPlatformUrl, RedoclyOAuthClient } from '@redocly/platform-integration';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { handleLoginAndFetchToken } from '../login-handler.js';
@@ -10,6 +10,7 @@ vi.mock('@redocly/platform-integration', () => ({
 }));
 
 const version = '1.2.3';
+const projectUrl = 'https://app.cloud.eu.redocly.com/org/test-org/project/test-project';
 
 describe('handleLoginAndFetchToken', () => {
   const mockConfig = {
@@ -37,7 +38,7 @@ describe('handleLoginAndFetchToken', () => {
     const testToken = 'existing-token';
     mockOAuthClient.getAccessToken.mockResolvedValue(testToken);
 
-    const result = await handleLoginAndFetchToken(mockConfig, version, false);
+    const result = await handleLoginAndFetchToken(mockConfig, projectUrl, version, false);
 
     expect(result).toBe(testToken);
     expect(mockOAuthClient.getAccessToken).toHaveBeenCalledTimes(1);
@@ -48,7 +49,7 @@ describe('handleLoginAndFetchToken', () => {
     const testToken = 'existing-token';
     mockOAuthClient.getAccessToken.mockResolvedValue(testToken);
 
-    await handleLoginAndFetchToken(mockConfig, version, true);
+    await handleLoginAndFetchToken(mockConfig, projectUrl, version, true);
 
     expect(logger.info).toHaveBeenCalledWith('Using existing access token.\n');
   });
@@ -58,7 +59,7 @@ describe('handleLoginAndFetchToken', () => {
     mockOAuthClient.getAccessToken.mockResolvedValueOnce(null).mockResolvedValueOnce(newToken);
     mockOAuthClient.login.mockResolvedValue(undefined);
 
-    const result = await handleLoginAndFetchToken(mockConfig, version, false);
+    const result = await handleLoginAndFetchToken(mockConfig, projectUrl, version, false);
 
     expect(result).toBe(newToken);
     expect(mockOAuthClient.login).toHaveBeenCalled();
@@ -70,7 +71,7 @@ describe('handleLoginAndFetchToken', () => {
     mockOAuthClient.getAccessToken.mockResolvedValueOnce(null).mockResolvedValueOnce(newToken);
     mockOAuthClient.login.mockResolvedValue(undefined);
 
-    await handleLoginAndFetchToken(mockConfig, version, true);
+    await handleLoginAndFetchToken(mockConfig, projectUrl, version, true);
 
     expect(logger.warn).toHaveBeenCalledWith(
       'No valid access token found or refresh token expired. Attempting login...\n'
@@ -82,7 +83,7 @@ describe('handleLoginAndFetchToken', () => {
     mockOAuthClient.getAccessToken.mockResolvedValue(null);
     mockOAuthClient.login.mockRejectedValue(loginError);
 
-    await expect(handleLoginAndFetchToken(mockConfig, version, false)).rejects.toThrow(
+    await expect(handleLoginAndFetchToken(mockConfig, projectUrl, version, false)).rejects.toThrow(
       'Login failed. Please try again or check your connection'
     );
   });
@@ -92,11 +93,28 @@ describe('handleLoginAndFetchToken', () => {
     mockOAuthClient.getAccessToken.mockResolvedValue(null);
     mockOAuthClient.login.mockRejectedValue(loginError);
 
-    await expect(handleLoginAndFetchToken(mockConfig, version, true)).rejects.toThrow(
+    await expect(handleLoginAndFetchToken(mockConfig, projectUrl, version, true)).rejects.toThrow(
       'Login failed. Please try again or check your connection'
     );
 
     expect(logger.error).toHaveBeenCalledWith('❌ Login failed.\n');
     expect(logger.error).toHaveBeenCalledWith('Error details: Network error\n');
+  });
+
+  it('logs in to the platform of the configured residency', async () => {
+    mockOAuthClient.getAccessToken.mockResolvedValue('token');
+
+    await handleLoginAndFetchToken(mockConfig, projectUrl, version);
+
+    expect(getPlatformUrl).toHaveBeenCalledWith(mockConfig, 'us');
+  });
+
+  it('logs in to the platform of the project URL when no residency is configured', async () => {
+    const config = { resolvedConfig: {} } as any;
+    mockOAuthClient.getAccessToken.mockResolvedValue('token');
+
+    await handleLoginAndFetchToken(config, projectUrl, version);
+
+    expect(getPlatformUrl).toHaveBeenCalledWith(config, projectUrl);
   });
 });

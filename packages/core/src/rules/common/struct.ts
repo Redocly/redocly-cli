@@ -15,6 +15,10 @@ import type {
 import type { UserContext } from '../../walk.js';
 import { oasTypeOf, matchesJsonSchemaType, getSuggest, validateSchemaEnumType } from '../utils.js';
 
+function minItemsMessage(listName: string | number, minItems: number) {
+  return `The \`${listName}\` list must have at least ${minItems === 1 ? 'one entry' : `${minItems} entries`}.`;
+}
+
 export const Struct:
   | ConfigRule
   | Oas3Rule
@@ -42,7 +46,7 @@ export const Struct:
           ignoreNextVisitorsOnNode();
         } else if (type.minItems !== undefined && node.length < type.minItems) {
           report({
-            message: `The \`${key}\` list must have at least ${type.minItems === 1 ? 'one entry' : `${type.minItems} entries`}.`,
+            message: minItemsMessage(key, type.minItems),
             from: refLocation,
           });
         }
@@ -197,6 +201,18 @@ export const Struct:
           }
         }
 
+        if (
+          propSchema.minItems !== undefined &&
+          Array.isArray(propValue) &&
+          propValue.length < propSchema.minItems
+        ) {
+          report({
+            message: minItemsMessage(propName, propSchema.minItems),
+            from: refLocation,
+            location: propLocation,
+          });
+        }
+
         // A type built from a JSON Schema keeps `pattern` as a string, and struct does not check it.
         if (
           propSchema.pattern instanceof RegExp &&
@@ -204,7 +220,9 @@ export const Struct:
           !propSchema.pattern.test(propValue)
         ) {
           report({
-            message: `The "${propName}" field must match the pattern "${propSchema.pattern.source}".`,
+            message:
+              propSchema.patternMessage ??
+              `The "${propName}" field must match the pattern "${propSchema.pattern.source}".`,
             from: refLocation,
             location: propLocation,
           });

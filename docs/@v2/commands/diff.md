@@ -40,7 +40,6 @@ redocly diff <base> <revision> [--config=<path>] [--extends=<ruleset>]... [--ski
 | --lint-config   | string   | Specify the severity level for the configuration file. <br /> **Possible values:** `warn`, `error`, `off`. Default value is `warn`.                                                            |
 | --output, -o    | string   | Write the report to this file. All formats support this option, except `github-actions`.                                                                                                       |
 | --skip-rule     | [string] | Turn off these [diff rules](../rules/diff-rules.md) for this run.                                                                                                                              |
-| --version       | boolean  | Display version number.                                                                                                                                                                        |
 
 ## How the command compares descriptions
 

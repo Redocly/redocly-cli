@@ -16,7 +16,7 @@ import {
   type OperationModel,
   type SchemaModel,
   getOperationId,
-} from './intermediate-representation/model.js';
+} from './intermediate-representation/index.js';
 
 /**
  * How to auto-iterate a paginated operation (drives its `.pages()`/`.items()` members).

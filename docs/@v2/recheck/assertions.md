@@ -337,6 +337,7 @@ Message placeholders: the unknown word, then a suggestion suffix in the form `â€
 
 Requires one sentence, or one phrase, per line.
 With `--fix`, long lines are split after each sentence, and list item continuation lines are indented under the item text.
+Front matter is YAML, not prose, so it is not checked.
 
 ```yaml
 assertions:

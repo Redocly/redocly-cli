@@ -76,6 +76,7 @@ Rather than including the whole plugin, there are also sections for individual r
 - [Apply root-level security](./custom-plugin-decorators/apply-root-security/) - re-apply root-level `security` to operations that lose it after `redocly join`.
 - [Set servers URLs](./custom-plugin-decorators/set-servers-urls/) - set or overwrite the API `servers` URLs, even when the source description has none.
 - [Inline images](./custom-plugin-decorators/inline-images/) - replace the image paths in descriptions with `data:` URIs, so the bundle needs no image files.
+- [Prefix paths and operation IDs before `join`](./custom-plugin-decorators/prefix-paths-for-join/) - make the paths and the `operationId`s of each API description unique, so `redocly join` reports no conflicts.
 
 #### Rules (for custom plugins)
 

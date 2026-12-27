@@ -1,7 +1,7 @@
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { getCommandOutput, getParams, cleanupOutput } from '../helpers.js';
+import { getCommandOutput, getParams, cleanupOutput, runCommandResult } from '../helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const indexEntryPoint = join(process.cwd(), 'packages/cli/lib/index.js');
@@ -40,6 +40,13 @@ describe('join', () => {
     const args = getParams(indexEntryPoint, ['join', ...entrypoints, 'baz.yaml']);
     const result = getCommandOutput(args, { testPath });
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
+  test('prints the problems to stderr', async () => {
+    const testPath = join(__dirname, 'prints-problems-to-stderr');
+    const args = getParams(indexEntryPoint, ['join', ...entrypoints]);
+    const { stderr } = runCommandResult('node', args, { testPath });
+    await expect(cleanupOutput(stderr)).toMatchFileSnapshot(join(testPath, 'stderr.txt'));
   });
 
   describe('with options', () => {

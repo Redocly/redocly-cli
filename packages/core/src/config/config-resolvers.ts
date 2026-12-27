@@ -71,6 +71,7 @@ export async function resolveConfig({
   resolvedConfig: ResolvedConfig;
   resolvedRefMap: ResolvedRefMap;
   plugins: Plugin[];
+  filesWithRewrittenPaths: Set<string>;
 }> {
   const config = rawConfigDocument === undefined ? DEFAULT_CONFIG : rawConfigDocument.parsed;
 
@@ -118,7 +119,7 @@ export async function resolveConfig({
     resolvedPlugins = [...plugins, defaultPlugin, ...extraPlugins];
   }
 
-  const bundledConfig = bundleConfig(
+  const { config: bundledConfig, filesWithRewrittenPaths } = bundleConfig(
     rootDocument,
     deepCloneMapWithJSON(resolvedRefMap),
     resolvedPlugins,
@@ -152,6 +153,7 @@ export async function resolveConfig({
     },
     resolvedRefMap,
     plugins: resolvedPlugins,
+    filesWithRewrittenPaths,
   };
 }
 
@@ -169,6 +171,37 @@ function isPluginResolveInfo(plugin: Plugin | PluginResolveInfo): plugin is Plug
   return 'isModule' in plugin;
 }
 
+/**
+ * The absolute path of a module that a configuration names: a path that exists, then a package
+ * of the project, then a package that is installed beside the CLI.
+ * Throws the error of Node when it finds none.
+ */
+export function resolveModulePath({
+  modulePath,
+  baseDir,
+  projectDir,
+}: {
+  modulePath: string;
+  baseDir: string;
+  projectDir: string;
+}): { absolutePath: string; isModule: boolean } {
+  const maybeAbsolutePath = path.resolve(baseDir, modulePath);
+  if (fs.existsSync(maybeAbsolutePath)) {
+    return { absolutePath: maybeAbsolutePath, isModule: false };
+  }
+  return {
+    absolutePath: module.createRequire(import.meta.url ?? __dirname).resolve(modulePath, {
+      paths: [
+        // Modules imported from the node_modules in the project directory
+        projectDir,
+        // Modules imported from the node_modules in the package install directory (for example, npx cache directory)
+        import.meta.url ? path.dirname(url.fileURLToPath(import.meta.url)) : __dirname,
+      ],
+    }),
+    isModule: true,
+  };
+}
+
 export const preResolvePluginPath = (
   plugin: string | Plugin,
   base: string,
@@ -177,24 +210,13 @@ export const preResolvePluginPath = (
   if (!isString(plugin)) {
     return plugin;
   }
-
-  const maybeAbsolutePluginPath = path.resolve(path.dirname(base), plugin);
-
-  if (fs.existsSync(maybeAbsolutePluginPath)) {
-    return { absolutePath: maybeAbsolutePluginPath, rawPath: plugin, isModule: false };
-  }
-
   try {
     return {
-      absolutePath: module.createRequire(import.meta.url ?? __dirname).resolve(plugin, {
-        paths: [
-          // Plugins imported from the node_modules in the project directory
-          rootConfigDir,
-          // Plugins imported from the node_modules in the package install directory (for example, npx cache directory)
-          import.meta.url ? path.dirname(url.fileURLToPath(import.meta.url)) : __dirname,
-        ],
+      ...resolveModulePath({
+        modulePath: plugin,
+        baseDir: path.dirname(base),
+        projectDir: rootConfigDir,
       }),
-      isModule: true,
       rawPath: plugin,
     };
   } catch {
@@ -263,7 +285,8 @@ export async function resolvePlugins(
 
       return getCachedPlugins(absolutePluginPath);
     } catch (e) {
-      throw new Error(`Failed to load plugin "${plugin}": ${e.message}\n\n${e.stack}`);
+      const reason = e instanceof Error ? `${e.message}\n\n${e.stack}` : String(e);
+      throw new Error(`Failed to load plugin "${plugin}": ${reason}`);
     }
   };
 
@@ -381,7 +404,7 @@ export async function resolvePlugins(
                 !pluginInstance.rules.graphql
               ) {
                 throw new Error(
-                  `Plugin rules must have \`oas3\`, \`oas2\`, \`async2\`, \`async3\`, \`arazzo\`, \`overlay1\`, \`openrpc1\`, or \`graphql\` rules "${p}.`
+                  `Plugin rules must have \`oas3\`, \`oas2\`, \`async2\`, \`async3\`, \`arazzo1\`, \`overlay1\`, \`openrpc1\`, or \`graphql\` rules "${p}.`
                 );
               }
               plugin.rules = {};

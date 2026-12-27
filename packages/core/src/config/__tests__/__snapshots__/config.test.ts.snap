@@ -27,6 +27,7 @@ Config {
   },
   "doNotResolveExamples": false,
   "document": undefined,
+  "filesWithRewrittenPaths": Set {},
   "ignore": {
     "https://some-path.yaml": {
       "no-unused-components": Set {

@@ -25,6 +25,7 @@ function createMatchedOperation(requestParameters?: OpenApiParameter[]): Matched
       security: undefined,
       securitySchemes: {},
       specSource: 'openapi.yaml',
+      specVersion: 'oas3_1',
     },
     pathParams: {},
   };

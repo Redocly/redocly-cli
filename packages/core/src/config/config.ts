@@ -38,6 +38,7 @@ import type {
   RuleConfig,
   RuleSettings,
   IgnoreConfig,
+  IgnoreFileContent,
 } from './types.js';
 
 export class Config {
@@ -45,6 +46,9 @@ export class Config {
   configPath?: string;
   document?: Document;
   resolvedRefMap?: ResolvedRefMap;
+  /** The local config files outside the folder of the root config whose relative paths were rewritten from their own folder, as absolute refs. */
+  // FIXME: remove with the config paths warning of Redocly CLI.
+  filesWithRewrittenPaths: ReadonlySet<string>;
   resolve: ResolveConfig;
   _alias?: string;
 
@@ -67,6 +71,7 @@ export class Config {
       configPath?: string;
       document?: Document;
       resolvedRefMap?: ResolvedRefMap;
+      filesWithRewrittenPaths?: ReadonlySet<string>;
       alias?: string;
       plugins?: Plugin[];
       ignore?: IgnoreConfig;
@@ -76,6 +81,7 @@ export class Config {
     this.configPath = opts.configPath;
     this.document = opts.document;
     this.resolvedRefMap = opts.resolvedRefMap;
+    this.filesWithRewrittenPaths = opts.filesWithRewrittenPaths ?? new Set();
     this.resolve = getResolveConfig(this.resolvedConfig.resolve);
     this._alias = opts.alias;
 
@@ -189,6 +195,7 @@ export class Config {
         configPath: this.configPath,
         document: this.document,
         resolvedRefMap: this.resolvedRefMap,
+        filesWithRewrittenPaths: this.filesWithRewrittenPaths,
         alias,
         plugins: this.plugins,
         ignore: this.ignore,
@@ -205,21 +212,21 @@ export class Config {
   saveIgnore() {
     const dir = this.configPath ? path.dirname(this.configPath) : process.cwd();
     const ignoreFile = path.join(dir, IGNORE_FILE);
-    const mapped: Record<string, any> = {};
+    const mapped: IgnoreFileContent = {};
     for (const absFileName of Object.keys(this.ignore)) {
       const mappedDefinitionName = isAbsoluteUrl(absFileName)
         ? absFileName
         : slash(path.relative(dir, absFileName));
-      const ignoredRules = (mapped[mappedDefinitionName] = this.ignore[absFileName]);
-
-      for (const ruleId of Object.keys(ignoredRules)) {
-        ignoredRules[ruleId] = Array.from(ignoredRules[ruleId]) as any;
+      const ignoredRules: Record<string, string[]> = {};
+      for (const ruleId of Object.keys(this.ignore[absFileName])) {
+        ignoredRules[ruleId] = Array.from(this.ignore[absFileName][ruleId]);
       }
+      mapped[mappedDefinitionName] = ignoredRules;
     }
     fs.writeFileSync(ignoreFile, IGNORE_BANNER + stringifyYaml(mapped));
   }
 
-  addIgnore(problem: NormalizedProblem) {
+  addIgnore(problem: Pick<NormalizedProblem, 'ruleId' | 'location'>) {
     const ignore = this.ignore;
     const loc = problem.location[0];
     if (loc.pointer === undefined) return;

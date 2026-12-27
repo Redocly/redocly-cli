@@ -1,5 +1,180 @@
 # @redocly/respect-core
 
+## 2.99.0
+
+### Minor Changes
+
+- Added support for the URL or the file path of an API description as a key in the `--server` option of the `respect` command.
+  Such an override applies to the API description in every Arazzo file of the run, also when a called workflow is in a file that names the API differently.
+  Added a warning for a `--server` override that matches no API description.
+
+### Patch Changes
+
+- Fixed an issue where Respect rejected an Arazzo description when its URL or file name didn't end with `.yaml`, `.yml`, or `.json`, such as a URL with a query string.
+- Fixed an issue where Respect and the `drift` command failed on a schema with an `$id`, an `$anchor`, or a `$dynamicAnchor` when several `$ref`s pointed to it.
+- Fixed an issue where Respect didn't find the operation of an `operationPath` with percent-encoded characters, such as `%7BorderId%7D` for `{orderId}`.
+- Fixed an issue where Respect ran out of memory when workflows called each other without end.
+  A step that calls a workflow counts towards `--max-steps`, so such a run ends at the limit.
+
+  **Warning:** A run with steps that call workflows reaches the limit sooner.
+  If a run fails with `Max steps (2000) reached`, raise the limit with `--max-steps`.
+
+- Fixed an issue where the `generate-arazzo` command wrote an `operationPath` that Respect could not resolve for an operation without an `operationId` when its path had several segments.
+- Fixed an issue where Respect removed the workflow inputs that the inputs schema declares inside `allOf`, `anyOf`, `oneOf`, `if`, `then`, `else`, `dependentSchemas`, or `additionalProperties`, so steps ran without these values.
+- Fixed an issue where Respect treated a criterion of a type that it doesn't support, such as `jsonpointer`, as passed.
+  The same applies to the criteria of success and failure actions.
+
+  **Warning:** A step with such a criterion fails. Use the `simple`, `regex`, or `jsonpath` type instead.
+
+- Fixed an issue where Respect printed the `format: password` values that a schema declares in `patternProperties`, `additionalProperties`, or `prefixItems`.
+- Fixed an issue where Respect ignored the `successActions` and `failureActions` of a workflow in the steps that define their own `onSuccess` or `onFailure`.
+  An action of the step overrides the workflow action with the same name, and the other workflow actions apply after the actions of the step.
+
+  **Warning:** A workflow action can run for a step where it was ignored before, and change which steps run next.
+  To keep the previous flow, add an action with the same name to the step.
+
+- Fixed an issue where Respect passed every environment variable to a workflow with an `env` input that names no variables, such as `env: { type: string }`, and ignored the `env` value from `--input`.
+
+  **Warning:** An `env` input with only `type: object` gets no environment variables. List the variables that the workflow reads in its `properties`.
+
+- Fixed an issue where the `lint` command reported an Arazzo source description without a `type`, and Respect didn't load it.
+- Fixed an issue where a step failed without sending a request when the `url` of its `x-operation` used `$inputs`.
+- Updated @redocly/openapi-core to v2.99.0.
+
+## 2.98.0
+
+### Minor Changes
+
+- Added the inputs and outputs of each workflow, and the outputs of each step that defines them, to the JSON logs of the `respect` command.
+
+### Patch Changes
+
+- Fixed an issue where Respect couldn't load an Arazzo source description by its URL, or by a relative path from an Arazzo description loaded from a URL.
+- Fixed an issue where an Arazzo description loaded from a URL could make Respect send any local file with `$file()`.
+
+  **Warning:** In an Arazzo description loaded from a URL, a step that uses `$file()` fails.
+  To send a file, run a local copy of the description.
+
+- Updated @redocly/openapi-core to v2.98.0.
+
+## 2.97.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.97.0.
+
+## 2.96.0
+
+### Patch Changes
+
+- Fixed an issue where Respect displayed password values in the messages of failed checks, such as the part of the response body that a failed schema check quotes.
+- Fixed an issue where Respect failed the content-type check when the OpenAPI description declared a media type with a parameter, such as `application/json; charset=utf-8`.
+  For these media types, Respect also skipped the schema check, didn't mask password fields, and left the schema properties out of `--coverage`.
+- Updated @redocly/openapi-core to v2.96.0.
+
+## 2.95.1
+
+### Patch Changes
+
+- Fixed an issue where Respect lost values in `application/x-www-form-urlencoded` request bodies.
+  All values of a repeated name in a string payload are sent, an array field is sent once per item instead of comma-joined, and a nested object is sent as JSON instead of `[object Object]`.
+- Fixed an issue where Respect sent a JSON request body as `[object Object]` when the request content type had a parameter, such as `application/json; charset=utf-8`.
+  With such content types, Respect also sent `multipart/form-data` files as text, split `application/x-www-form-urlencoded` input values at `&`, and didn't mask passwords in the `--verbose` output.
+- Updated @redocly/openapi-core to v2.95.1.
+
+## 2.95.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.95.0.
+
+## 2.94.1
+
+### Patch Changes
+
+- Fixed an issue where the response schema check in Respect left out some errors or failed with a `Cannot read properties of null` error.
+  Updated the response schema and header checks to print each message once and to shorten a failing value that takes many lines.
+- Updated @redocly/openapi-core to v2.94.1.
+
+## 2.94.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.94.0.
+
+## 2.93.0
+
+### Minor Changes
+
+- Added the `--allow-additional-properties` option to the `respect` command, and the `allowAdditionalProperties` option to the `run` function of `@redocly/respect-core`.
+  With the option, the schema check accepts response properties that the schema doesn't describe.
+
+### Patch Changes
+
+- Fixed an issue where the Respect response schema check failed with `Ajv error` for OpenAPI 3.0 descriptions that used a boolean `exclusiveMinimum` or `exclusiveMaximum`.
+  If an OpenAPI 3.0 description uses the numeric form of these keywords, use the boolean form or update the description to OpenAPI 3.1.
+- Updated @redocly/openapi-core to v2.93.0.
+
+## 2.92.0
+
+### Patch Changes
+
+- Fixed an issue where the response schema check in Respect failed with `type must be string` for a binary response body.
+  For example, the check failed on an `image/png` image described with `type: string` and `format: binary`.
+- Fixed an issue where Respect did not mask a secret in the request URL when the secret contained `*`, or a space together with `!`, `'`, `(`, or `)`.
+- Fixed the encoding of parameter values in Respect.
+  Path parameter values are percent-encoded, and `allowReserved` from the OpenAPI description applies to the values that a step sets.
+  `x-allowReserved` of a reusable parameter is no longer ignored.
+- Updated @redocly/openapi-core to v2.92.0.
+
+## 2.91.0
+
+### Minor Changes
+
+- Added an experimental `--coverage` option to the `respect` command, which displays how much of each OpenAPI source description the executed steps covered.
+  Use it with `--verbose` to list what no step covered, or with `--json-output` to save the coverage in the JSON logs.
+- Added `format` validation to the workflow inputs check in Respect.
+  An input that does not match its `format`, such as `format: date`, produces a warning, and the workflow still runs.
+
+### Patch Changes
+
+- Fixed an issue where the response schema check in Respect failed with the `compare is not a function` error when the schema used `formatMinimum` or another format comparison keyword.
+  Respect ignores these keywords because they are not part of JSON Schema.
+- Fixed an issue where Respect cut off `--input` and `--server` values, and values in a `Cookie` header parameter, at the second `=` character, such as the padding of a base64 token.
+- Updated @redocly/openapi-core to v2.91.0.
+
+## 2.90.0
+
+### Patch Changes
+
+- Updated @redocly/openapi-core to v2.90.0.
+
+## 2.89.0
+
+### Minor Changes
+
+- Added the `spec-reusableObject-reference-defined` rule for Arazzo descriptions.
+  The rule reports a Reusable Object whose `reference` does not link to a parameter, a success action, or a failure action defined in `components`.
+- Removed support for Node.js 20, which reached end-of-life on April 30, 2026.
+  Update to Node.js 22.13.0 or higher.
+
+### Patch Changes
+
+- Fixed an issue where Respect could not resolve a Reusable Object that referenced a component whose name contains a dot, such as `$components.parameters.page.size`.
+- Updated @redocly/openapi-core to v2.89.0.
+
+## 2.88.0
+
+### Patch Changes
+
+- Fixed an issue where the `spec-step-operationId-resolved` rule did not report a step with a plain `operationId` in an Arazzo description that defined several non-`arazzo` source descriptions.
+  Use the `$sourceDescriptions.<name>.<operationId>` form in such a description.
+- Fixed an issue where the `outputs-defined` rule did not check the `context` of a criterion for references to a step, a workflow, or an output that is not defined.
+- Fixed an issue where `lint` reported an output whose name contains a dot, such as `order.status`, as not defined, and `respect` failed to read its value.
+- Fixed an issue where Respect did not mask a response header described with `format: password`.
+- Fixed an issue where Respect did not mask a `format: password` value nested under `allOf`, `anyOf`, `oneOf` or array `items`.
+- Updated @redocly/openapi-core to v2.88.0.
+
 ## 2.87.0
 
 ### Patch Changes

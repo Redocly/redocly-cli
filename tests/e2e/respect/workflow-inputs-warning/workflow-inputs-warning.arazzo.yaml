@@ -21,6 +21,9 @@ workflows:
           type: string
         limit:
           type: integer
+        startDate:
+          type: string
+          format: date
     steps:
       - stepId: search-menu-items
         operationId: cafe-api.listMenuItems

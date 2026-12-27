@@ -84,10 +84,10 @@ export const withHar: WithHar = function <T extends typeof fetch>(
           value,
         })),
         headersSize: -1,
-        // -1 means "not available": a body was sent but not recorded (for example FormData).
+        // -1 means "not available": a body was sent but its bytes were not recorded (for example FormData).
         bodySize:
           postData.text !== undefined ? Buffer.byteLength(postData.text) : options.body ? -1 : 0,
-        ...(postData.text !== undefined && { postData }),
+        ...((postData.text !== undefined || postData.params !== undefined) && { postData }),
         httpVersion: 'HTTP/1.1',
       },
       response: {},

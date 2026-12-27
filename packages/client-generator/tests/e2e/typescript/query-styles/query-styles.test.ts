@@ -11,10 +11,16 @@
 
 import { generateClient } from '@redocly/client-generator';
 import { readFileSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses, runTsx } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  readDescription,
+  runTsx,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, 'openapi.yaml');
@@ -26,7 +32,10 @@ describe('generate-client query serialization styles', () => {
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
     const out = join(dir, 'client.ts');
-    await generateClient({ api: fixture, output: out });
+    writeGeneratedFiles(
+      dirname(out),
+      await generateClient({ api: await readDescription(fixture), outputFileName: basename(out) })
+    );
     generated = readFileSync(out, 'utf-8');
   });
 

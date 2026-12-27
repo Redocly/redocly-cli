@@ -286,6 +286,49 @@ describe('generateWorkflowsWithAi', () => {
       expect(designRequest.user).not.toContain('xxxx');
     });
 
+    it('indexes an operation without an operationId by its operationPath', async () => {
+      const operationPath = '{$sourceDescriptions.test-api.url}#/paths/~1users~1{userId}/get';
+      vi.mocked(runProvider)
+        .mockResolvedValueOnce({
+          text: outdent`
+            scenarios:
+              - workflowId: read-user
+                operations:
+                  - '${operationPath}'
+          `,
+        })
+        .mockResolvedValueOnce({
+          text: outdent`
+            workflows:
+              - workflowId: read-user
+                steps:
+                  - stepId: read-user
+                    operationPath: '${operationPath}'
+          `,
+        });
+
+      const result = await generateWorkflowsWithAi({
+        provider: 'claude',
+        baseline: {
+          ...baseline(),
+          workflows: [
+            {
+              workflowId: 'get-users-{userId}-workflow',
+              steps: [{ stepId: 'get-users-{userId}-step', operationPath }],
+            },
+          ] as TestDescription['workflows'],
+        },
+        description: {
+          openapi: '3.1.0',
+          'x-padding': 'x'.repeat(400_001),
+          paths: { '/users/{userId}': { get: { summary: 'Get a user' } } },
+        },
+        maxWorkflows: 10,
+      });
+
+      expect(result.yaml).toContain(operationPath);
+    });
+
     it('rejects a selection that references an operation missing from the index', async () => {
       const hallucinated = selectedScenarios.replace('getUser', 'listUsers');
       await expect(generateTwoPass(hallucinated)).rejects.toThrow(

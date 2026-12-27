@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import { parse } from '@babel/parser';
 
 import {
   modelWith,
@@ -8,7 +8,7 @@ import {
   response,
   SCALAR,
 } from '../../../__tests__/fixtures.js';
-import type { ApiModel } from '../../../intermediate-representation/model.js';
+import type { ApiModel } from '../../../intermediate-representation/index.js';
 import { resolveModelPagination } from '../../../pagination.js';
 import type { EmitOptions } from '../../types.js';
 import { emitClientSingleFile, emitRuntimeFiles } from '../client.js';
@@ -405,8 +405,7 @@ describe('emitClientSingleFile (embedded runtime)', () => {
     // VALUE positions stay bare — `globalThis.Error === Error` at runtime anyway.
     expect(out).toContain('class ApiError extends Error');
     // Cheap semantic gate: the assembled module parses clean.
-    const sourceFile = ts.createSourceFile('client.ts', out, ts.ScriptTarget.Latest, true);
-    expect((sourceFile as unknown as { parseDiagnostics: unknown[] }).parseDiagnostics).toEqual([]);
+    expect(() => parse(out, { sourceType: 'module', plugins: ['typescript'] })).not.toThrow();
   });
 
   // The full inline output is not snapshotted here: the runtime bytes are pinned by

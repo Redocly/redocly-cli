@@ -24,8 +24,12 @@ export const getPlatformUrl = withHttpsValidation(
         return new URL(residency).origin;
       }
 
-      if (config?.resolvedConfig.scorecard?.fromProjectUrl) {
-        return new URL(config.resolvedConfig.scorecard.fromProjectUrl).origin;
+      const projectUrl =
+        config?.resolvedConfig.scorecardClassic?.fromProjectUrl ||
+        config?.resolvedConfig.scorecard?.fromProjectUrl;
+
+      if (projectUrl) {
+        return new URL(projectUrl).origin;
       }
 
       return PLATFORM_URLS.us;

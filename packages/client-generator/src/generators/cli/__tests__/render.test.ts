@@ -1,5 +1,5 @@
 import { reportFinding } from '../../../findings.js';
-import type { ApiModel, SchemaModel } from '../../../intermediate-representation/model.js';
+import type { ApiModel, SchemaModel } from '../../../intermediate-representation/index.js';
 import { resolveModelPagination } from '../../../pagination.js';
 import type { GenerateClientFinding } from '../../../types.js';
 import { commandData, renderCliModule, renderComposedCliEntry } from '../render.js';

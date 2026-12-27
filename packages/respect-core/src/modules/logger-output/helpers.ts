@@ -6,20 +6,6 @@ import { displayChecks } from './display-checks.js';
 
 export const RESET_ESCAPE_CODE = !isBrowser && process.env.NO_COLOR ? '' : '\x1B[0m';
 
-export function removeExtraIndentation(message: string | undefined): string {
-  if (!message) {
-    return '';
-  }
-  // Split the message into individual lines
-  const lines = message.split('\n');
-
-  // Trim leading whitespace from each line
-  const trimmedLines = lines.map((line) => line.trimStart());
-
-  // Join the trimmed lines back into a single string
-  return trimmedLines.join('\n');
-}
-
 export function indent(str: string, level: number) {
   return str
     .split('\n')

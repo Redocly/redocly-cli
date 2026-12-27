@@ -54,12 +54,87 @@ const noTypeofObject = {
   },
 };
 
+/**
+ * Custom oxlint rule: disallow `process.exit()`.
+ *
+ * Rationale: `process.exit()` stops the process immediately, so the code that runs
+ * after the command, in `commandWrapper`, never runs. A thrown error lets that code
+ * run, and `commandWrapper` sets the exit code.
+ */
+const noProcessExit = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Disallow `process.exit()`; throw an error instead.',
+    },
+    schema: [],
+    messages: {
+      noProcessExit: 'Avoid `process.exit()`. Throw an error instead.',
+    },
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const { callee } = node;
+        if (
+          callee.type === 'MemberExpression' &&
+          callee.object.name === 'process' &&
+          callee.property.name === 'exit'
+        ) {
+          context.report({ node, messageId: 'noProcessExit' });
+        }
+      },
+    };
+  },
+};
+
+/**
+ * Custom oxlint rule: disallow `process.stdout.write()` and `process.stderr.write()`.
+ *
+ * Rationale: each method of the core `logger` has its stream and its color, and
+ * works in a browser, so the output stays consistent.
+ */
+const OUTPUT_STREAMS = new Set(['stdout', 'stderr']);
+
+const noStdoutStderrWrite = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Disallow `process.stdout.write()` and `process.stderr.write()`; use the `logger` instead.',
+    },
+    schema: [],
+    messages: {
+      noStdoutStderrWrite:
+        'Avoid a direct write to `stdout` or `stderr`. Use the core `logger` instead.',
+    },
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const { callee } = node;
+        if (
+          callee.type === 'MemberExpression' &&
+          callee.property.name === 'write' &&
+          callee.object.type === 'MemberExpression' &&
+          callee.object.object.name === 'process' &&
+          OUTPUT_STREAMS.has(callee.object.property.name)
+        ) {
+          context.report({ node, messageId: 'noStdoutStderrWrite' });
+        }
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: {
     name: 'oxlint-redocly-plugin',
   },
   rules: {
     'no-typeof-object': noTypeofObject,
+    'no-process-exit': noProcessExit,
+    'no-stdout-stderr-write': noStdoutStderrWrite,
   },
 };
 

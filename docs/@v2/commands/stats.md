@@ -78,21 +78,21 @@ In this case, `stats` shows statistics for the API description that was passed i
 #### Pass an API alias
 
 Instead of a full path, you can use an API name from the `apis` section of your Redocly configuration file.
-For example, with a `redocly.yaml` configuration file containing the following entry for `core@v1`:
+For example, with a `redocly.yaml` configuration file containing the following entry for `cafe`:
 
 ```yaml
 apis:
-  core@v1:
+  cafe:
     root: ./openapi/api-description.json
 ```
 
 You can obtain the statistics by giving the API alias name, as shown below:
 
 ```bash
-redocly stats core@v1
+redocly stats cafe
 ```
 
-In this case, after resolving the path behind the `core@v1` name, `stats` displays statistics for the `openapi/api-description.json` file.
+In this case, after resolving the path behind the `cafe` name, `stats` displays statistics for the `openapi/api-description.json` file.
 For this approach, the Redocly configuration file is mandatory.
 
 ### Use alternative configuration file
@@ -101,7 +101,7 @@ By default, the CLI tool looks for the [Redocly configuration file](../configura
 Use the optional `--config` argument to provide an alternative path to a configuration file.
 
 ```bash
-redocly stats --config=./another/directory/config.yaml
+redocly stats cafe --config=./another/directory/config.yaml
 ```
 
 ### Specify output format

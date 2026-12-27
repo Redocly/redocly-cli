@@ -3,6 +3,11 @@
 - Status: Accepted
 - Date: 2026-06-10
 
+> **Note (2026-12):** The `typescript` peer dependency is gone.
+> [ADR-0021](./0021-text-printers.md) removed the TS AST from code generation, and the `--setup` file is parsed with `@babel/parser`, a regular dependency.
+> TypeScript 7 has no JavaScript compiler API that can be bundled into the CLI.
+> The zero-runtime-dependency output is unchanged.
+
 ## Context
 
 [ADR-0001](./0001-ast-codegen.md) makes `typescript` (for `ts.factory` + `ts.createPrinter`) a generation-time requirement.

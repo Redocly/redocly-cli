@@ -53,7 +53,7 @@ export function applyOverlay(
         return selectNodes(document.parsed, expression);
       } catch (error) {
         report({
-          message: `Invalid JSONPath expression: ${error.message}`,
+          message: `Invalid JSONPath expression: ${error instanceof Error ? error.message : String(error)}`,
           location: location.child([field]),
         });
         return undefined;

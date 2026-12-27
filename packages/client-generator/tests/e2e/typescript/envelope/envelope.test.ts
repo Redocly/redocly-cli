@@ -4,10 +4,15 @@
 
 import { generateClient } from '@redocly/client-generator';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -21,7 +26,13 @@ describe('generate-client envelope', () => {
   it('emits responseHeaders + Ops.headers and accepts envelope: true per call', async () => {
     dir = copyConsumer(join(__dirname, 'consumer'));
     const out = join(dir, 'client.ts');
-    await generateClient({ api: join(__dirname, 'openapi.yaml'), output: out });
+    writeGeneratedFiles(
+      dirname(out),
+      await generateClient({
+        api: await readDescription(join(__dirname, 'openapi.yaml')),
+        outputFileName: basename(out),
+      })
+    );
     expect(existsSync(out)).toBe(true);
     const generated = readFileSync(out, 'utf-8');
 

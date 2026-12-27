@@ -1,7 +1,8 @@
-import { isPlainObject } from '@redocly/openapi-core';
+import { isAbsoluteUrl, isFileUrl, isPlainObject } from '@redocly/openapi-core';
 import * as path from 'node:path';
 
 import { type TestContext, type RequestBody } from '../../types.js';
+import { getMediaType, isFormUrlencoded } from '../../utils/url-encoding.js';
 
 const KNOWN_BINARY_CONTENT_TYPES_REGEX =
   /^image\/(png|jpeg|gif|bmp|webp|svg\+xml)|application\/pdf$/;
@@ -10,6 +11,18 @@ export function stripFileDecorator(payload: string) {
   return payload.startsWith('$file(') && payload.endsWith(')')
     ? payload.substring(7, payload.length - 2)
     : payload;
+}
+
+// A remote document can't reach a local file through `$ref`, so it can't through `$file()` either.
+function resolveFilePath(fileReference: string, ctx: TestContext) {
+  const descriptionPath = ctx.options.filePath;
+  const fileName = stripFileDecorator(fileReference);
+
+  if (isAbsoluteUrl(descriptionPath) && !isFileUrl(descriptionPath)) {
+    throw new Error(`A remote document can't load the local file ${fileName} with $file().`);
+  }
+
+  return path.resolve(path.dirname(descriptionPath), fileName);
 }
 
 // Replaces each `$file(...)` reference of a multipart payload with the file it points to.
@@ -27,9 +40,7 @@ async function loadFiles(
 
 async function loadFile(item: unknown, ctx: TestContext): Promise<unknown> {
   if (typeof item === 'string' && item.startsWith('$file(') && item.endsWith(')')) {
-    const filePath = path.resolve(path.dirname(ctx.options.filePath), stripFileDecorator(item));
-
-    return ctx.options.requestFileLoader.getFileBody(filePath);
+    return ctx.options.requestFileLoader.getFileBody(resolveFilePath(item, ctx));
   } else if (Array.isArray(item)) {
     return Promise.all(item.map((arrayItem) => loadFile(arrayItem, ctx)));
   } else if (isPlainObject(item)) {
@@ -85,9 +96,7 @@ function appendFields(
 
 const getRequestBodyOctetStream = async (payload: RequestBody['payload'], ctx: TestContext) => {
   if (typeof payload === 'string' && payload.startsWith('$file(') && payload.endsWith(')')) {
-    const filePath = path.resolve(path.dirname(ctx.options.filePath), stripFileDecorator(payload));
-
-    return ctx.options.requestFileLoader.getFileBody(filePath);
+    return ctx.options.requestFileLoader.getFileBody(resolveFilePath(payload, ctx));
   } else {
     return payload;
   }
@@ -121,7 +130,10 @@ export async function parseRequestBody(
 
   const { payload, contentType } = stepRequestBody;
 
-  if ((contentType || descriptionContentType) === 'multipart/form-data' && isPlainObject(payload)) {
+  if (
+    getMediaType(contentType || descriptionContentType || '') === 'multipart/form-data' &&
+    isPlainObject(payload)
+  ) {
     return {
       ...stepRequestBody,
       payload: await loadFiles(payload, ctx),
@@ -135,11 +147,18 @@ export async function parseRequestBody(
       payload: await getRequestBodyOctetStream(payload, ctx),
       contentType: 'application/octet-stream',
     };
-  } else if (contentType === 'application/x-www-form-urlencoded' && typeof payload === 'string') {
+  } else if (contentType && isFormUrlencoded(contentType) && typeof payload === 'string') {
+    const fields = new URLSearchParams(payload);
+
     return {
       ...stepRequestBody,
-      payload: Object.fromEntries(new URLSearchParams(payload).entries()),
-      contentType: 'application/x-www-form-urlencoded',
+      // A repeated name keeps all its values, as an array
+      payload: Object.fromEntries(
+        [...new Set(fields.keys())].map((name) => {
+          const values = fields.getAll(name);
+          return [name, values.length > 1 ? values : values[0]];
+        })
+      ),
     };
   }
 

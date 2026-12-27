@@ -1,0 +1,43 @@
+asyncapi: '2.6.0'
+info:
+  title: Redocly Cafe Kitchen
+  version: 1.0.0
+channels:
+  cafe/orders/preparation/start:
+    publish:
+      operationId: startPreparation
+      message:
+        $ref: '#/components/messages/PreparationCommand'
+  cafe/orders/preparation/cancel:
+    publish:
+      operationId: stopPreparation
+      traits:
+        - $ref: '#/components/operationTraits/CancelPreparation'
+      message:
+        $ref: '#/components/messages/PreparationCommand'
+  cafe/orders/preparation/finish:
+    $ref: '#/components/channels/cafe~1orders~1preparation~1finish'
+components:
+  channels:
+    cafe/orders/preparation/finish:
+      publish:
+        operationId: finishPreparation
+        message:
+          $ref: '#/components/messages/PreparationCommand'
+    cafe/orders/progress:
+      publish:
+        operationId: reportOrderProgress
+        message:
+          $ref: '#/components/messages/PreparationCommand'
+  messages:
+    PreparationCommand:
+      payload:
+        type: object
+        properties:
+          orderId:
+            type: string
+  operationTraits:
+    CancelPreparation:
+      operationId: cancelPreparation
+    PausePreparation:
+      operationId: pausePreparation

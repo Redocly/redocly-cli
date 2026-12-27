@@ -1,14 +1,14 @@
 import type { SourceDescription, Workflow } from '../../typings/arazzo.js';
 import type { Arazzo1Rule } from '../../visitors.js';
-import { validateWorkflowIdDefined } from '../utils.js';
+import { validateWorkflowIdDefined, withDetectedTypes } from '../utils.js';
 
 export const SpecStepWorkflowIdDefined: Arazzo1Rule = () => {
   let definedSourceDescriptions: SourceDescription[] = [];
   let definedWorkflows: Workflow[] = [];
 
   return {
-    SourceDescriptions(sourceDescriptions) {
-      definedSourceDescriptions = sourceDescriptions;
+    SourceDescriptions(sourceDescriptions, ctx) {
+      definedSourceDescriptions = withDetectedTypes(sourceDescriptions, ctx);
     },
     Workflows(workflows) {
       definedWorkflows = workflows;

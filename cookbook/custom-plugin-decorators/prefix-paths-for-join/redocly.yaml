@@ -1,0 +1,16 @@
+plugins:
+  - ./prefix-paths.js
+
+apis:
+  orders:
+    root: orders.yaml
+    output: dist/orders.yaml
+    decorators:
+      prefix-paths/paths-and-operation-ids:
+        prefix: orders
+  menu:
+    root: menu.yaml
+    output: dist/menu.yaml
+    decorators:
+      prefix-paths/paths-and-operation-ids:
+        prefix: menu

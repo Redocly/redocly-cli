@@ -106,7 +106,16 @@ export type RawGovernanceConfig<T extends 'built-in' | undefined = undefined> = 
   async2Rules?: RuleMap<BuiltInAsync2RuleId, RuleConfig, T>;
   async3Rules?: RuleMap<BuiltInAsync3RuleId, RuleConfig, T>;
   arazzo1Rules?: RuleMap<
-    Exclude<BuiltInArazzo1RuleId, 'spec-querystring-parameters' | 'spec-step-dependsOn-defined'>,
+    Exclude<
+      BuiltInArazzo1RuleId,
+      | 'no-message-expression-without-asyncapi'
+      | 'spec-querystring-parameters'
+      | 'spec-step-action-asyncapi'
+      | 'spec-step-channelPath-asyncapi'
+      | 'spec-step-correlationId-receive'
+      | 'spec-step-dependsOn-defined'
+      | 'step-dependsOn-unique'
+    >,
     RuleConfig,
     T
   >;
@@ -218,12 +227,13 @@ export type DiffRulesConfig<T> = {
 };
 
 export type AssertionContext = Partial<UserContext> & SkipFunctionContext & { node: any };
+export type AssertionFnContext = AssertionContext & { baseLocation: Location; rawValue?: any };
 
 export type AssertResult = { message?: string; location?: Location };
 export type CustomFunction = (
   value: any,
   options: unknown,
-  baseLocation: Location
+  ctx: AssertionFnContext
 ) => AssertResult[];
 
 export type AssertionsConfig = Record<string, CustomFunction>;
@@ -337,3 +347,5 @@ export type ResolvedConfig = Omit<RawUniversalConfig, 'apis' | 'plugins'> &
   };
 
 export type IgnoreConfig = Record<string, Record<string, Set<string>>>;
+
+export type IgnoreFileContent = Record<string, Record<string, string[]>>;

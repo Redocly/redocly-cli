@@ -6,13 +6,16 @@
 // clean — every payload trapped inside an identifier or a comment, never a statement.
 
 import { generateClient } from '@redocly/client-generator';
-import { logger } from '@redocly/openapi-core';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { expectStrictTscPasses } from '../../helpers/helpers.js';
+import {
+  expectStrictTscPasses,
+  readDescription,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -26,10 +29,15 @@ describe('generate-client identifier / comment injection', () => {
   it('sanitizes hostile names and escapes comments; output is strict-tsc clean', async () => {
     dir = mkdtempSync(join(tmpdir(), 'injection-'));
     const entry = join(dir, 'client.ts');
-    const warn = vi.spyOn(logger, 'warn');
-    await generateClient({ api: join(__dirname, 'openapi.yaml'), output: entry });
+    const client = await generateClient({
+      api: await readDescription(join(__dirname, 'openapi.yaml')),
+      outputFileName: basename(entry),
+    });
+    writeGeneratedFiles(dirname(entry), client);
     // The unsafe operationId is reported and rewritten, not silently accepted.
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('is not a usable identifier'));
+    expect(client.findings.map((finding) => finding.message)).toContainEqual(
+      expect.stringContaining('is not a usable identifier')
+    );
 
     const src = readFileSync(entry, 'utf-8');
     // No live comment-breakout: the payload's `*/` is neutralized to `*\/`.

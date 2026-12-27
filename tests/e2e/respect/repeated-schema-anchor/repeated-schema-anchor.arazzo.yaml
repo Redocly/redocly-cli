@@ -1,0 +1,36 @@
+arazzo: 1.0.1
+info:
+  title: Test schemas that are referenced twice and have an anchor
+  description: Testing functionality based on the Redocly Cafe API example
+  version: 1.0.0
+
+sourceDescriptions:
+  - name: cafe-api
+    type: openapi
+    url: ./cafe-with-anchor.yaml
+
+workflows:
+  - workflowId: list-menu
+    inputs:
+      type: object
+      properties:
+        limit:
+          $ref: '#/components/inputs/numericText'
+        after:
+          $ref: '#numericText'
+    steps:
+      - stepId: list-menu-items-with-invalid-limit
+        operationId: listMenuItems
+        parameters:
+          - in: query
+            name: limit
+            value: $inputs.limit
+        successCriteria:
+          - condition: $statusCode == 400
+
+components:
+  inputs:
+    numericText:
+      $anchor: numericText
+      type: string
+      pattern: ^\d+$

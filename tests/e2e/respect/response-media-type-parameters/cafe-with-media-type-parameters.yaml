@@ -1,0 +1,41 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe with media type parameters
+  description: >
+    Part of the Redocly Cafe API description where the response is described
+    under a media type with a parameter, and has a field with the password
+    format.
+  version: 1.0.0
+servers:
+  - url: https://api.cafe.redocly.com
+paths:
+  /orders:
+    post:
+      summary: Place a new order
+      operationId: createOrder
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customerName:
+                  type: string
+      responses:
+        '401':
+          description: Unauthorized.
+          content:
+            application/problem+json; charset=utf-8:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                  title:
+                    type: string
+                    format: password
+                  status:
+                    type: integer
+                  instance:
+                    type: string

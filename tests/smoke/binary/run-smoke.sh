@@ -28,7 +28,7 @@ grep -q 'redocly lint' <<< "$("$binary" --help)"
 "$binary" build-docs "$cafe" --output docs.html
 grep -q 'Redoc' docs.html
 
-mkdir skills && (cd skills && mkdir .claude && "$binary" skills && test -f .claude/skills/redocly-cli/SKILL.md)
+mkdir skills && (cd skills && mkdir .claude && "$binary" skills --cli-only && test -f .claude/skills/redocly-cli/SKILL.md)
 
 (
   cd "$generator_dir"

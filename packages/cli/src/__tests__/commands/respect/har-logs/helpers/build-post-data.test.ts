@@ -54,7 +54,30 @@ describe('buildPostData', () => {
     expect(buildPostData({ bio: 'x' }, { 'content-type': 'application/json' })).toEqual({});
   });
 
-  it('omits a FormData body, which cannot be read without consuming it', () => {
-    expect(buildPostData(new FormData(), { 'content-type': 'multipart/form-data' })).toEqual({});
+  it('records a FormData body as multipart params, a file by its name and type', () => {
+    const body = new FormData();
+    body.append('anchor', 'centered');
+    body.append('file', new File(['bytes'], 'image.png', { type: 'image/png' }));
+
+    expect(buildPostData(body, {})).toEqual({
+      mimeType: 'multipart/form-data',
+      params: [
+        { name: 'anchor', value: 'centered' },
+        { name: 'file', fileName: 'image.png', contentType: 'image/png' },
+      ],
+    });
+  });
+
+  it('leaves a FormData body readable after recording it', async () => {
+    const body = new FormData();
+    body.append('file', new File(['bytes'], 'image.png', { type: 'image/png' }));
+
+    buildPostData(body, {});
+
+    expect(await (body.get('file') as File).text()).toBe('bytes');
+  });
+
+  it('treats an empty FormData body as no body', () => {
+    expect(buildPostData(new FormData(), {})).toEqual({});
   });
 });

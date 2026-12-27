@@ -12,13 +12,16 @@ This identifier can be used by subsequent systems to perform custom logic when t
 Have the following before you use the `push-status` command:
 
 - A user account in a [Redocly platform project](https://auth.cloud.redocly.com/).
-- An active organization [API key](https://redocly.com/docs/platform/organization/api-keys).
+- An active organization [API key](https://redocly.com/docs/platform/organization/api-keys), or a session from the [`login`](./login.md) command.
 - [Redocly CLI](../installation.md) v1.10.x or later.
 
 ## Authentication
 
 Use the `REDOCLY_AUTHORIZATION` environment variable to set the API key.
 See the [Manage API keys](https://redocly.com/docs/platform/organization/api-keys) page in the documentation for details on how to get your API key in the Redocly platform.
+Without an API key, the command uses the session of the [`login`](./login.md) command.
+In a GitHub Actions workflow, the command can also authenticate without an API key, as the `push` command does.
+See [Authenticate from GitHub Actions without an API key](./push.md#authenticate-from-github-actions-without-an-api-key).
 
 ## Usage
 
@@ -28,15 +31,16 @@ REDOCLY_AUTHORIZATION=<api-key> redocly push-status <pushId> --organization <org
 
 ## Options
 
-| Option                        | Type    | Description                                                                                                                    |
-| ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| pushId                        | string  | **REQUIRED.** Identifier of the push you are tracking. Returned as result of the [`push`](./push.md) command.                  |
-| --organization, -o            | string  | **REQUIRED.** [Organization ID](#find-ids), for example `org_01h1s5z6vf2mm1mz3hevnn9va7`.                                      |
-| --project, -p                 | string  | **REQUIRED.** [Project ID](#find-ids), for example `prj_01hh1t9sa6gwfv5naz04gr7ehm`.                                           |
-| --domain, -d                  | string  | The domain that the `push` command pushed to. Default value is [https://app.cloud.redocly.com](https://app.cloud.redocly.com). |
-| --wait                        | boolean | Waits until the build is completed if it is in progress. Default value is `false`.                                             |
-| --max-execution-time          | number  | Maximum wait time for build completion in seconds (used in conjunction with the `--wait` option). Default value is `1200`.     |
-| --continue-on-deploy-failures | boolean | Prevents the command from returning a non-zero exit code when the deployment fails. Default value is `false`.                  |
+| Option                        | Type    | Description                                                                                                            |
+| ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| pushId                        | string  | **REQUIRED.** Identifier of the push you are tracking. Returned as result of the [`push`](./push.md) command.          |
+| --organization, -o            | string  | **REQUIRED.** [Organization ID](#find-ids), for example `org_01h1s5z6vf2mm1mz3hevnn9va7`.                              |
+| --project, -p                 | string  | **REQUIRED.** [Project ID](#find-ids), for example `prj_01hh1t9sa6gwfv5naz04gr7ehm`.                                   |
+| --domain, -d                  | string  | The domain that the `push` command pushed to. Default: [https://app.cloud.redocly.com](https://app.cloud.redocly.com). |
+| --lint-config                 | string  | Severity level for configuration file linting. <br/> **Possible values:** `warn`, `error`, `off`. Default: `warn`.     |
+| --wait                        | boolean | Waits until the build is completed if it is in progress. Default: `false`.                                             |
+| --max-execution-time          | number  | Maximum wait time for build completion in seconds (used in conjunction with the `--wait` option). Default: `1200`.     |
+| --continue-on-deploy-failures | boolean | Prevents the command from returning a non-zero exit code when the deployment fails. Default: `false`.                  |
 
 <details>
 <summary>How to find the organization and project IDs<a id="find-ids"></a></summary>

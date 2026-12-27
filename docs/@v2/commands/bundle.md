@@ -8,11 +8,14 @@ However, most OpenAPI tools don't support that multi-file approach, and require 
 
 Redocly CLI can help you combine separate API description files (such as if you used the [`split`](./split.md) command) into one.
 The `bundle` command pulls the relevant parts of an API description into a single file output in JSON or YAML format.
+It supports OpenAPI, AsyncAPI, Arazzo, Overlay, and Open-RPC descriptions.
 
 The `bundle` command differs from the [`join`](./join.md) command.
-The `bundle` command takes a root OpenAPI file as input and follows the `$ref` mentions to include all the referenced components into a single output file.
+The `bundle` command takes a root API description file as input and follows the `$ref` mentions to include all the referenced components into a single output file.
 All components are automatically resolved and included without requiring explicit definitions.
 The `join` command can combine multiple OpenAPI files into a single unified API description file.
+
+In an OpenAPI 3.2 description, a security requirement can name a security scheme by its URI: the bundle has the name of the bundled security scheme in its place.
 
 The `bundle` command first executes preprocessors, then rules, then decorators.
 [Overlays](#apply-overlays) are applied after the API description is bundled and before the decorators.

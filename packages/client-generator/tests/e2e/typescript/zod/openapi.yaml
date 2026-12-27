@@ -20,11 +20,60 @@ paths:
                 required: [id]
                 properties:
                   id: { type: string }
+  /payments:
+    post:
+      operationId: pay
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [card]
+                  properties:
+                    card: { type: string }
+                - type: object
+                  required: [iban]
+                  properties:
+                    iban: { type: string }
+      responses:
+        '204': { description: no content }
+  /drinks:
+    post:
+      operationId: orderDrink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Drink'
+      responses:
+        '204': { description: no content }
   /health:
     get:
       operationId: health
       responses:
         '204': { description: no content }
+  /recursive:
+    get:
+      operationId: getRecursive
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  category: { $ref: '#/components/schemas/Category' }
+                  tree: { $ref: '#/components/schemas/Tree' }
+                  json: { $ref: '#/components/schemas/JsonValue' }
+                  ring: { $ref: '#/components/schemas/Ring0' }
+                  org: { $ref: '#/components/schemas/Org0' }
+                  loop: { $ref: '#/components/schemas/Loop0' }
+                  chain: { $ref: '#/components/schemas/Chain0' }
+                  step: { $ref: '#/components/schemas/Step0' }
 components:
   schemas:
     OrderBase:
@@ -41,3 +90,378 @@ components:
           properties:
             name: { type: string }
             quantity: { type: integer, minimum: 1 }
+    Drink:
+      oneOf:
+        - $ref: '#/components/schemas/Coffee'
+        - $ref: '#/components/schemas/Tea'
+      discriminator:
+        propertyName: category
+        mapping:
+          coffee: '#/components/schemas/Coffee'
+          tea: '#/components/schemas/Tea'
+    Coffee:
+      type: object
+      required: [category, volume]
+      properties:
+        category: { type: string, enum: [coffee] }
+        volume: { type: integer }
+    Tea:
+      type: object
+      required: [category, temperature]
+      properties:
+        category: { type: string, enum: [tea] }
+        temperature: { type: integer }
+    # Schemas that refer to themselves, directly, through a union, and with no object
+    # property in the cycle: the module must still pass strict tsc.
+    Category:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        subcategories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    Folder:
+      type: object
+      required: [kind, entries]
+      properties:
+        kind: { type: string, enum: [folder] }
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+    File:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [file] }
+    Entry:
+      oneOf:
+        - $ref: '#/components/schemas/File'
+        - $ref: '#/components/schemas/Folder'
+      discriminator:
+        propertyName: kind
+        mapping:
+          file: '#/components/schemas/File'
+          folder: '#/components/schemas/Folder'
+    Tree:
+      oneOf:
+        - $ref: '#/components/schemas/TreeLeaf'
+        - $ref: '#/components/schemas/TreeNode'
+    TreeLeaf:
+      type: object
+      required: [value]
+      properties:
+        value: { type: string }
+    TreeNode:
+      type: object
+      required: [children]
+      properties:
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tree'
+    JsonValue:
+      oneOf:
+        - type: string
+        - type: array
+          items:
+            $ref: '#/components/schemas/JsonValue'
+    # Types that tsc would expand too far: a cycle that repeats its schemas many times,
+    # a chain of schemas that refer to themselves, and a long ring of nested objects.
+    Ring0:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring1' },
+          b: { $ref: '#/components/schemas/Ring1' },
+          c: { $ref: '#/components/schemas/Ring1' },
+          d: { $ref: '#/components/schemas/Ring1' },
+          e: { $ref: '#/components/schemas/Ring1' },
+          f: { $ref: '#/components/schemas/Ring1' },
+        }
+    Ring1:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring2' },
+          b: { $ref: '#/components/schemas/Ring2' },
+          c: { $ref: '#/components/schemas/Ring2' },
+          d: { $ref: '#/components/schemas/Ring2' },
+          e: { $ref: '#/components/schemas/Ring2' },
+          f: { $ref: '#/components/schemas/Ring2' },
+        }
+    Ring2:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring3' },
+          b: { $ref: '#/components/schemas/Ring3' },
+          c: { $ref: '#/components/schemas/Ring3' },
+          d: { $ref: '#/components/schemas/Ring3' },
+          e: { $ref: '#/components/schemas/Ring3' },
+          f: { $ref: '#/components/schemas/Ring3' },
+        }
+    Ring3:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring4' },
+          b: { $ref: '#/components/schemas/Ring4' },
+          c: { $ref: '#/components/schemas/Ring4' },
+          d: { $ref: '#/components/schemas/Ring4' },
+          e: { $ref: '#/components/schemas/Ring4' },
+          f: { $ref: '#/components/schemas/Ring4' },
+        }
+    Ring4:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring5' },
+          b: { $ref: '#/components/schemas/Ring5' },
+          c: { $ref: '#/components/schemas/Ring5' },
+          d: { $ref: '#/components/schemas/Ring5' },
+          e: { $ref: '#/components/schemas/Ring5' },
+          f: { $ref: '#/components/schemas/Ring5' },
+        }
+    Ring5:
+      type: object
+      properties:
+        {
+          a: { $ref: '#/components/schemas/Ring0' },
+          b: { $ref: '#/components/schemas/Ring0' },
+          c: { $ref: '#/components/schemas/Ring0' },
+          d: { $ref: '#/components/schemas/Ring0' },
+          e: { $ref: '#/components/schemas/Ring0' },
+          f: { $ref: '#/components/schemas/Ring0' },
+        }
+    Org0:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org0' }
+        next: { $ref: '#/components/schemas/Org1' }
+    Org1:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org1' }
+        next: { $ref: '#/components/schemas/Org2' }
+    Org2:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org2' }
+        next: { $ref: '#/components/schemas/Org3' }
+    Org3:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org3' }
+        next: { $ref: '#/components/schemas/Org4' }
+    Org4:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org4' }
+        next: { $ref: '#/components/schemas/Org5' }
+    Org5:
+      type: object
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Org5' }
+    Loop0:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop1' }
+    Loop1:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop2' }
+    Loop2:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop3' }
+    Loop3:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop4' }
+    Loop4:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop5' }
+    Loop5:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop6' }
+    Loop6:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop7' }
+    Loop7:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop8' }
+    Loop8:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop9' }
+    Loop9:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop10' }
+    Loop10:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop11' }
+    Loop11:
+      type: object
+      properties:
+        next: { $ref: '#/components/schemas/Loop0' }
+    # A chain through required inline objects keeps its full type, and a chain through
+    # optional unions of inline objects is cut before tsc expands it too far.
+    Chain0:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain1' }
+    Chain1:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain2' }
+    Chain2:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain3' }
+    Chain3:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain4' }
+    Chain4:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain5' }
+    Chain5:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain6' }
+    Chain6:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { $ref: '#/components/schemas/Chain7' }
+    Chain7:
+      type: object
+      required: [meta]
+      properties:
+        meta:
+          type: object
+          required: [next]
+          properties:
+            next: { type: string }
+    Step0:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { $ref: '#/components/schemas/Step1' }
+            - type: object
+              properties:
+                stop: { type: string }
+    Step1:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { $ref: '#/components/schemas/Step2' }
+            - type: object
+              properties:
+                stop: { type: string }
+    Step2:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { $ref: '#/components/schemas/Step3' }
+            - type: object
+              properties:
+                stop: { type: string }
+    Step3:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { $ref: '#/components/schemas/Step4' }
+            - type: object
+              properties:
+                stop: { type: string }
+    Step4:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { $ref: '#/components/schemas/Step5' }
+            - type: object
+              properties:
+                stop: { type: string }
+    Step5:
+      type: object
+      properties:
+        action:
+          oneOf:
+            - type: object
+              properties:
+                then: { type: string }
+            - type: object
+              properties:
+                stop: { type: string }

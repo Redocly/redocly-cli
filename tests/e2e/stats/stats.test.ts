@@ -98,4 +98,11 @@ describe('stats', () => {
     const result = getCommandOutput(args, { testPath });
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
+
+  test('stats should fail on a $ref that does not resolve', async () => {
+    const testPath = join(folderPath, 'stats-unresolved-ref');
+    const args = getParams(indexEntryPoint, ['stats', 'openapi.yaml']);
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
 });

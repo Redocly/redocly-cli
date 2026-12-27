@@ -10,7 +10,7 @@ const { mockAjv2020Constructor, mockAjvDraft4Constructor, mockAddFormats } = vi.
 
 vi.mock('@redocly/ajv/dist/2020.js', () => {
   return {
-    default: vi.fn(function (...args: unknown[]) {
+    Ajv2020: vi.fn(function (...args: unknown[]) {
       return mockAjv2020Constructor(...args);
     }),
   };
@@ -147,7 +147,7 @@ describe('AjvValidator', () => {
       });
 
       expect(mockAddFormats).toHaveBeenCalledTimes(1);
-      expect(mockAddFormats).toHaveBeenCalledWith(mockAjvInstance);
+      expect(mockAddFormats).toHaveBeenCalledWith(mockAjvInstance, { keywords: false });
     });
   });
 
@@ -165,6 +165,7 @@ describe('AjvValidator', () => {
       const mockAjvInstance = {
         getSchema: mockGetSchema,
         addSchema: mockAddSchema,
+        addFormat: vi.fn(),
         setDefaultUnevaluatedProperties: mockSetDefaultUnevaluatedProperties,
       };
       mockAjvDraft4Constructor.mockReturnValue(mockAjvInstance);
@@ -191,6 +192,7 @@ describe('AjvValidator', () => {
       const mockAjvInstance = {
         getSchema: mockGetSchema,
         addSchema: mockAddSchema,
+        addFormat: vi.fn(),
         setDefaultUnevaluatedProperties: mockSetDefaultUnevaluatedProperties,
       };
       mockAjv2020Constructor.mockReturnValue(mockAjvInstance);
@@ -279,6 +281,7 @@ function createMockAjvInstance() {
     getSchema: mockGetSchema,
     compile: mockCompile,
     addSchema: mockAddSchema,
+    addFormat: vi.fn(),
     setDefaultUnevaluatedProperties: mockSetDefaultUnevaluatedProperties,
   };
 }

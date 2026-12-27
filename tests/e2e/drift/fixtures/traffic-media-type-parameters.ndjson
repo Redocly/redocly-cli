@@ -1,0 +1,1 @@
+{"request":{"method":"POST","url":"https://api.cafe.redocly.com/orders","headers":{"host":"api.cafe.redocly.com","content-type":"application/json"},"body":"{\"customerName\":42}"},"response":{"status":201,"headers":{"content-type":"application/json;charset=UTF-8"},"body":"{\"id\":\"ord_01h1s5z6vf2mm1mz3hevnn9va7\",\"customerName\":\"Mary Ann\",\"totalPrice\":\"200\"}"}}

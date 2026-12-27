@@ -1,6 +1,6 @@
-import type { CollectSpecData, Config } from '@redocly/openapi-core';
+import { BaseResolver, type CollectSpecData, type Config } from '@redocly/openapi-core';
 import { blue, red } from 'colorette';
-import { basename, dirname, resolve } from 'node:path';
+import { basename } from 'node:path';
 
 import type {
   TestDescription,
@@ -25,7 +25,7 @@ import {
 } from '../logger-output/helpers.js';
 import { calculateTotals } from '../logger-output/index.js';
 import { evaluateRuntimeExpressionPayload } from '../runtime-expressions/index.js';
-import { createTestContext } from './context/create-test-context.js';
+import { collectSecretValues, createTestContext } from './context/create-test-context.js';
 import { createRuntimeExpressionCtx, mergeWorkflowInputs } from './context/index.js';
 import { bundleArazzo } from './get-test-description-from-file.js';
 import { getWorkflowsToRun } from './get-workflows-to-run.js';
@@ -192,26 +192,32 @@ export async function runWorkflow({
     }
   };
 
+  const workflowInputs = workflowInputSchema
+    ? mergeWorkflowInputs({
+        inputs: runInputs,
+        workflowInputSchema,
+        env: ctx.options.envVariables,
+        onInvalidInputs,
+      })
+    : runInputs;
+
   // The run gets its own copy of the workflow entry, so the inputs passed to it
   // don't leak into later or concurrent runs of the same workflow.
   // The copy shares the steps object, so step data stays visible to the caller.
   const runCtx: TestContext = {
     ...ctx,
+    // not merged with `ctx.$inputs`, which holds the inputs of the calling workflow
+    $inputs: { env: {}, ...workflowInputs },
     $workflows: {
       ...ctx.$workflows,
       [workflowId]: {
         ...ctx.$workflows[workflowId],
-        inputs: workflowInputSchema
-          ? mergeWorkflowInputs({
-              inputs: runInputs,
-              workflowInputSchema,
-              env: ctx.options.envVariables,
-              onInvalidInputs,
-            })
-          : runInputs,
+        inputs: workflowInputs,
       },
     },
   };
+  // the inputs that a step or an action passes are known only when the workflow runs
+  collectSecretValues(runCtx, workflowInputSchema, runCtx.$workflows[workflowId].inputs);
 
   if (!fromStepId) {
     printWorkflowSeparator({
@@ -271,6 +277,7 @@ export async function runWorkflow({
   );
 
   // workflow level outputs
+  let workflowOutputs: Record<string, unknown> | undefined;
   if (workflow.outputs && workflowId && !hasFailedTimeoutSteps) {
     if (!ctx.$outputs) {
       ctx.$outputs = {};
@@ -280,13 +287,7 @@ export async function runWorkflow({
     }
 
     const runtimeExpressionContext = createRuntimeExpressionCtx({
-      ctx: {
-        ...runCtx,
-        $inputs: {
-          ...runCtx.$inputs,
-          ...runCtx.$workflows[workflowId]?.inputs,
-        },
-      },
+      ctx: runCtx,
       workflowId,
     });
 
@@ -310,6 +311,7 @@ export async function runWorkflow({
     ctx.$outputs[workflowId] = outputs;
     // written to the caller's entry, not the run's copy, so the caller can read them
     ctx.$workflows[workflowId].outputs = outputs;
+    workflowOutputs = outputs;
   }
 
   workflow.time = Math.ceil(performance.now() - workflowStartTime);
@@ -328,6 +330,9 @@ export async function runWorkflow({
     executedSteps: runCtx.executedSteps,
     ctx: runCtx,
     globalTimeoutError: hasFailedTimeoutSteps,
+    // the inputs and outputs of this run, so the JSON logs show what each run received and produced
+    inputs: runCtx.$workflows[workflowId].inputs,
+    outputs: workflowOutputs,
   };
 }
 
@@ -457,7 +462,10 @@ function findSourceDescriptionUrl(
   } else if (sourceDescription.type === 'openapi') {
     return sourceDescription.url;
   } else if (sourceDescription.type === 'arazzo') {
-    return resolve(dirname(options.filePath), sourceDescription.url);
+    return (options.externalRefResolver ?? new BaseResolver()).resolveExternalRef(
+      options.filePath,
+      sourceDescription.url
+    );
   } else {
     throw new Error(
       `Unknown source description type ${(sourceDescription as SourceDescription).type}`
@@ -465,7 +473,7 @@ function findSourceDescriptionUrl(
   }
 }
 
-function isWorkflowExecutionResult(
+export function isWorkflowExecutionResult(
   step: Step | WorkflowExecutionResult
 ): step is WorkflowExecutionResult {
   return 'type' in step && step.type === 'workflow';

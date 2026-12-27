@@ -74,11 +74,13 @@ Where each package sits, and the key directories inside it, are in
 [`.claude/rules/architecture.md`](./.claude/rules/architecture.md) — read it before a change lands
 in the wrong package.
 
+Commands that do a similar job do it the same way: see [`.claude/rules/architecture.md`](./.claude/rules/architecture.md#commands-that-do-a-similar-job).
+
 ## Build System
 
 `packages/core`, `packages/respect-core`, `packages/platform-integration`, and `packages/client-generator` are compiled by TypeScript (`tsc -b tsconfig.build.json`).
 `packages/cli` is bundled by esbuild (`packages/cli/scripts/build.mjs`) — it produces `lib/index.js` (entry chunk, ~160 kB) and lazy chunks under `lib/chunks/`.
-redoc + react load only when `build-docs` runs, and undici loads on the first network request; the build fails when either reaches a chunk the entry imports statically.
+redoc + react load only when `build-docs` runs, undici loads on the first network request, graphql loads when a GraphQL schema is linted, and `@babel/parser` loads when `generate-client` reads a `--setup` file; the build fails when any of them reaches a chunk the entry imports statically.
 The root `npm run compile` runs both steps: tsc for the compiled packages, then the esbuild bundle for the CLI.
 `packages/cli/scripts/build-binary.mjs` compiles that bundle into a standalone binary with Bun, and `.github/workflows/binaries.yaml` builds, smoke-tests, and attaches the binaries to each release.
 
@@ -91,6 +93,19 @@ Every rule, decorator, and preprocessor is a visitor.
 Write new ones as visitors: a visitor already hands you the typed node, so reach for it before a regular expression or manual drilling into the document object.
 A regex belongs only where a visitor cannot get you the value, such as the text inside one string.
 What each `enter` / `leave` / `skip` hook receives and when it runs, the fields of the `ctx` object, and a worked rule are in [`.claude/rules/walker-visitors-nodes.md`](./.claude/rules/walker-visitors-nodes.md).
+
+## Exceptions from the specifications
+
+Redocly CLI deviates from the specifications in these cases on purpose, so do not change them to follow a specification:
+
+- Keys next to a `$ref` apply in every specification version: Redocly CLI resolves the `$ref` and applies the keys over the target.
+  Do not add an OpenAPI version check for these keys.
+- Redocly CLI resolves a `$ref` in every place, also when a scalar field such as `description` or `example` is itself a `$ref`.
+  A `$ref` deeper inside the value of such a field stays as it is.
+- A `$ref` resolves against the file that contains it, not against `$id`.
+- Example validation does not allow additional properties by default.
+  The `allowAdditionalProperties` rule option changes that.
+- Schema validation checks `format` as an assertion, also from OpenAPI 3.1, where JSON Schema treats it as an annotation.
 
 ## Add or change a built-in rule
 
@@ -117,6 +132,11 @@ Naming and reuse:
   The `client-generators` projects are the one exception, because they need Go, PHP, Java, and Python.
 - Cover the feature or fix with one focused test, not a pile of redundant ones.
   A single clear test that exercises the behavior is enough.
+- Test a behavior where a user sees it.
+  Behavior a user can see through the CLI belongs to an e2e test, and a unit test belongs to a pure function.
+  When both prove the same contract, keep the e2e test.
+- A unit test may fake the network, the clock, and the file system, but not the modules of this repository.
+  A fake that returns what the assertion checks proves nothing.
 - Rule unit tests parse a YAML document, run `lintDocument`, and assert with `toMatchInlineSnapshot` so the whole output stays visible.
   Generate or update snapshots as part of the change.
   When the rule must report no problems, assert `toEqual([])`.
@@ -159,13 +179,24 @@ The full list of practices this repo enforces is in [`.claude/rules/code-quality
 
 The full documentation and output rules are in [`.claude/rules/documentation.md`](./.claude/rules/documentation.md).
 
+## Cookbook
+
+The [`cookbook`](./cookbook) is a library of examples that give users a hint of how they could use Redocly CLI for their needs.
+It is not part of the published packages, and it is not built or tested.
+
+- Keep an example simple, readable, and focused on the case it describes.
+- Do not add guards for unusual input to an example: a guard hides the idea that the example shows.
+- Report an example only when it fails on the case it describes, or when it silently drops part of the API description.
+
+How to add an entry is in [`CONTRIBUTING.md`](./CONTRIBUTING.md#contribute-to-the-cookbook).
+
 ## Changesets and commits
 
 The full release and commit workflow is in [`.claude/rules/workflow.md`](./.claude/rules/workflow.md).
 
-- Every feature or fix needs a changeset: run `npx changeset` and describe the change in sentence case.
-  If the change lives in `packages/core`, `packages/respect-core`, or `packages/platform-integration` but affects CLI behavior, include `@redocly/cli` as well.
-  All four packages share one version and release together.
+- Every feature or fix needs a changeset: run `npx changeset --empty`, then fill in the packages and describe the change for the user in sentence case.
+  If the change lives in another package, such as `packages/core`, but affects CLI behavior, include `@redocly/cli` as well.
+  The packages in `fixed` of `.changeset/config.json` share one version and release together.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages.
 - Don't add AI co-author or "Generated by" lines to commits.
 - Don't modify the pull request template.

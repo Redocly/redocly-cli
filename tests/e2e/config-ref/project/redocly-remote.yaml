@@ -1,0 +1,5 @@
+apis:
+  remote:
+    # pinned to a commit; the `root` of that api is a URL
+    $ref: https://raw.githubusercontent.com/Redocly/redocly-cli/d39585ed77f0e45c745662cfee076fe6e00f8dbe/tests/e2e/miscellaneous/apply-per-api-decorators/nested/redocly.yaml#/apis/test@external-url
+    output: ./generated/remote.yaml

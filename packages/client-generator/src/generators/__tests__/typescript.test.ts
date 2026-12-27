@@ -1,4 +1,4 @@
-import type { ApiModel } from '../../intermediate-representation/model.js';
+import type { ApiModel } from '../../intermediate-representation/index.js';
 import { GENERATOR_VERSION } from '../compatibility.js';
 import { HEADER } from '../typescript/banner.js';
 import { typescriptGenerator as typescriptGeneratorEntry } from '../typescript/index.js';

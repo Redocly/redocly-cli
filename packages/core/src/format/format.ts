@@ -117,15 +117,11 @@ export function formatProblems(
     case 'codeframe':
       for (let i = 0; i < problems.length; i++) {
         const problem = problems[i];
-        if (
-          command === 'bundle' ||
-          command === 'check-config' ||
-          command === 'split' ||
-          command === 'diff'
-        ) {
-          logger.info(`${formatCodeframe(problem, i)}\n`);
-        } else {
+        // The problems are the result of `lint`, so they go to stdout only there.
+        if (command === 'lint') {
           logger.output(`${formatCodeframe(problem, i)}\n`);
+        } else {
+          logger.info(`${formatCodeframe(problem, i)}\n`);
         }
       }
       break;

@@ -113,6 +113,7 @@ export function needsImageMetadata(rules: NormalizedRule[]): boolean {
  * where images start or end.
  */
 function extractImageReferences(content: string): string[] {
+  if (!content.includes('![')) return [];
   return getImageDestinations(parseMarkdown(content))
     .map(({ destination }) => destination)
     .filter(

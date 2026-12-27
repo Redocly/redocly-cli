@@ -17,7 +17,7 @@ import {
 import type { NormalizedNodeType } from '../types/index.js';
 import { NormalizedConfigTypes } from '../types/redocly-yaml.js';
 import type { CollectSpecData } from '../utils/types.js';
-import { walkDocument, type NormalizedProblem, type WalkContext } from '../walk.js';
+import { walkDocument, type WalkContext } from '../walk.js';
 import { bundleDocument, type CoreBundleOptions } from './bundle-document.js';
 
 export function collectConfigPlugins(
@@ -51,8 +51,14 @@ export function bundleConfig(
   resolvedRefMap: ResolvedRefMap,
   plugins: Plugin[],
   skipPluginEval = false
-): ResolvedConfig {
-  const visitorsData: ConfigBundlerVisitorData = { plugins, skipPluginEval };
+): { config: ResolvedConfig; filesWithRewrittenPaths: Set<string> } {
+  const visitorsData: ConfigBundlerVisitorData = {
+    plugins,
+    skipPluginEval,
+    rootRef: document.source.absoluteRef,
+    rewrittenNodes: new WeakSet(),
+    filesWithRewrittenPaths: new Set(),
+  };
   const ctx: BundleContext = {
     problems: [],
     specVersion: 'config',
@@ -70,7 +76,10 @@ export function bundleConfig(
     ctx,
   });
 
-  return document.parsed ?? {};
+  return {
+    config: document.parsed ?? {},
+    filesWithRewrittenPaths: visitorsData.filesWithRewrittenPaths,
+  };
 }
 
 export async function bundle(
@@ -124,12 +133,3 @@ export async function bundleFromString(
 }
 
 type BundleContext = WalkContext;
-
-export type BundleResult = {
-  bundle: Document;
-  problems: NormalizedProblem[];
-  fileDependencies: Set<string>;
-  rootType: NormalizedNodeType;
-  refTypes?: Map<string, NormalizedNodeType>;
-  visitorsData: Record<string, Record<string, unknown>>;
-};

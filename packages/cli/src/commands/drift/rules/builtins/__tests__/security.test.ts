@@ -19,6 +19,7 @@ function createMatchedOperation(): MatchedOperation {
       security: undefined,
       securitySchemes: {},
       specSource: 'openapi.yaml',
+      specVersion: 'oas3_1',
     },
     pathParams: {},
   };

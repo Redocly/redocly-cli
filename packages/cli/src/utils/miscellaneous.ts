@@ -16,12 +16,11 @@ import {
   type Async3Definition,
   type Async2Definition,
 } from '@redocly/openapi-core';
-import { blue, gray, green, red, yellow } from 'colorette';
+import { blue, gray, green, yellow } from 'colorette';
 import * as fs from 'node:fs';
 import { basename, dirname, extname, join, resolve, relative } from 'node:path';
 import * as process from 'node:process';
 import * as readline from 'node:readline';
-import { Writable } from 'node:stream';
 import { performance } from 'perf_hooks';
 
 import { outputExtensions, type Totals, type Entrypoint, type OutputExtension } from '../types.js';
@@ -40,10 +39,10 @@ export async function getFallbackApisOrExit(
 
   const filteredInvalidEntrypoints = res.filter(({ path }) => !isApiPathValid(path));
   if (isNotEmptyArray(filteredInvalidEntrypoints)) {
-    for (const { path } of filteredInvalidEntrypoints) {
-      logger.warn(`\n${formatPath(path)} ${red(`does not exist or is invalid.\n\n`)}`);
-    }
-    throw new HandledError('Please provide a valid path.');
+    const causes = filteredInvalidEntrypoints
+      .map(({ path }) => `${formatPath(path)} does not exist or is invalid.\n`)
+      .join('');
+    throw new HandledError(`${causes}Please provide a valid path.`);
   }
   if (res.length === 0) {
     throw new HandledError(
@@ -55,6 +54,13 @@ export async function getFallbackApisOrExit(
 
 export function getConfigDirectory(config: Config) {
   return config.configPath ? dirname(config.configPath) : process.cwd();
+}
+
+// The `overlays` of the config that `config.forAlias` returns, as absolute paths or URLs.
+export function getAliasOverlays(aliasConfig: Config): string[] | undefined {
+  return aliasConfig.resolvedConfig.overlays?.map((overlay) =>
+    isAbsoluteUrl(overlay) ? overlay : resolve(getConfigDirectory(aliasConfig), overlay)
+  );
 }
 
 function isApiPathValid(apiPath: string): string | void {
@@ -107,7 +113,8 @@ async function expandGlobsInEntrypoints(argApis: string[], config: Config) {
             cwd: getConfigDirectory(config),
           });
 
-          return data.map((g: string) => getAliasOrPath(config, g));
+          // `glob` returns the matches in no fixed order.
+          return data.sort().map((g: string) => getAliasOrPath(config, g));
         }
 
         return getAliasOrPath(config, aliasOrPath);
@@ -190,16 +197,26 @@ export function dumpBundle(obj: any, format: OutputExtension, dereference?: bool
     try {
       return JSON.stringify(obj, null, 2);
     } catch (e) {
-      if (e.message.indexOf('circular') > -1) {
+      if (e instanceof Error && e.message.indexOf('circular') > -1) {
         throw new CircularJSONNotSupportedError(e);
       }
       throw e;
     }
   } else {
-    return stringifyYaml(obj, {
-      noRefs: !dereference,
-      lineWidth: -1,
-    });
+    try {
+      return stringifyYaml(obj, {
+        noRefs: !dereference,
+        lineWidth: -1,
+      });
+    } catch (e) {
+      if (e instanceof RangeError) {
+        throw new HandledError(
+          `Detected circular reference which can't be converted to YAML.\n` +
+            `Remove the $ref to an object that contains it.`
+        );
+      }
+      throw e;
+    }
   }
 }
 
@@ -212,41 +229,30 @@ export function createParentDirectory(filePath: string) {
   }
 }
 
-export function saveBundle(filename: string, output: string) {
+export function saveFile(filename: string, output: string) {
   createParentDirectory(filename);
   fs.writeFileSync(filename, output);
 }
 
-export async function promptUser(query: string, hideUserInput = false): Promise<string> {
+// Undefined when the person closes the prompt, for example with Ctrl+C.
+export async function promptUser(query: string): Promise<string | undefined> {
   return new Promise((resolve) => {
-    let output: Writable = process.stdout;
-    let isOutputMuted = false;
-
-    if (hideUserInput) {
-      output = new Writable({
-        write: (chunk, encoding, callback) => {
-          if (!isOutputMuted) {
-            process.stdout.write(chunk, encoding);
-          }
-          callback();
-        },
-      });
-    }
-
     const rl = readline.createInterface({
       input: process.stdin,
-      output,
+      output: process.stdout,
       terminal: true,
-      historySize: hideUserInput ? 0 : 30,
     });
 
+    rl.on('close', () => resolve(undefined));
     rl.question(`${query}:\n\n  `, (answer) => {
-      rl.close();
       resolve(answer);
+      rl.close();
     });
-
-    isOutputMuted = hideUserInput;
   });
+}
+
+export function isInteractiveEnvironment(): boolean {
+  return !process.env.CI && process.stdin.isTTY;
 }
 
 export function readYaml(filename: string) {
@@ -295,7 +301,8 @@ export function getAndValidateFileExtension(fileName: string): NonNullable<Outpu
   return 'yaml';
 }
 
-export function handleError(e: Error, ref: string): never {
+export function handleError(e: unknown, ref: string): never {
+  if (!(e instanceof Error)) throw e;
   switch (e.constructor) {
     case HandledError: {
       throw e;
@@ -316,6 +323,12 @@ export function handleError(e: Error, ref: string): never {
       throw new HandledError(`Something went wrong when processing ${ref}:\n\n  - ${e.message}`);
     }
   }
+}
+
+export function printUnexpectedError(error: unknown) {
+  logger.error('An unexpected error occurred. This is likely a bug that should be reported.\n');
+  logger.error(error instanceof Error ? error.stack || error.message : String(error));
+  logger.error('\n');
 }
 
 export function printLintTotals(totals: Totals, definitionsCount: number) {
@@ -503,20 +516,7 @@ function sortDocumentKeys<T extends object>(document: T, orderedKeys: string[]):
 }
 
 export function checkIfRulesetExist(rules: Config['rules']) {
-  const ruleset = {
-    ...rules.oas2,
-    ...rules.oas3_0,
-    ...rules.oas3_1,
-    ...rules.oas3_2,
-    ...rules.async2,
-    ...rules.async3,
-    ...rules.arazzo1,
-    ...rules.overlay1,
-    ...rules.openrpc1,
-    ...rules.graphql,
-  };
-
-  if (isEmptyObject(ruleset)) {
+  if (Object.values(rules).every(isEmptyObject)) {
     throw new HandledError(
       '⚠️ No rules were configured. Learn how to configure rules: https://redocly.com/docs/cli/rules/'
     );

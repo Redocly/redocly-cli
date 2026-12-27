@@ -10,25 +10,10 @@ import {
   printChildWorkflowSeparator,
   printActionsSeparator,
   indent,
-  removeExtraIndentation,
   printStepDetails,
 } from '../../logger-output/helpers.js';
 
 describe('cliOutputs', () => {
-  describe('removeExtraIndentation', () => {
-    it('should remove extra indentation', () => {
-      const message = '  This is a message';
-      const trimmedMessage = removeExtraIndentation(message);
-      expect(trimmedMessage).toBe('This is a message');
-    });
-
-    it('should return an empty string', () => {
-      const message = undefined;
-      const trimmedMessage = removeExtraIndentation(message);
-      expect(trimmedMessage).toBe('');
-    });
-  });
-
   describe('indent', () => {
     it('should indent a string', () => {
       const indentedString = indent('string', 2);

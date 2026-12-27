@@ -10,7 +10,7 @@ import {
   type ApiModel,
   type OperationModel,
   getOperationId,
-} from '../intermediate-representation/model.js';
+} from '../intermediate-representation/index.js';
 
 /**
  * The operations a wrapper generator can wrap, with skips reported to the user under

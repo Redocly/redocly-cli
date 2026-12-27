@@ -20,6 +20,23 @@ export function isJSONPathSuccessCriteria(
   return typeValue === 'jsonpath' || (isPlainObject(typeValue) && typeValue.type === 'jsonpath');
 }
 
+function isSimpleSuccessCriteria({ type }: CriterionObject): boolean {
+  return !type || type === 'simple';
+}
+
+// Arazzo also defines the `xpath` and `jsonpointer` types, and a description that is not linted can have any type.
+export function getUnsupportedCriterionMessage(criteria: CriterionObject): string | undefined {
+  if (
+    isSimpleSuccessCriteria(criteria) ||
+    isRegexpSuccessCriteria(criteria) ||
+    isJSONPathSuccessCriteria(criteria)
+  ) {
+    return undefined;
+  }
+
+  return `The ${JSON.stringify(criteria.type)} type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.`;
+}
+
 export const ALLOWED_EXPRESSION_KEYS = [
   '$url',
   '$method',
@@ -60,7 +77,7 @@ export function validateSuccessCriteria(successCriteria: CriterionObject[]) {
       if (!criteria.condition) {
         throw new Error(`jsonpath success criteria condition is required.`);
       }
-    } else {
+    } else if (isSimpleSuccessCriteria(criteria)) {
       const regex = /\$[a-zA-Z_]\w*/g;
       const matches = condition.match(regex);
 

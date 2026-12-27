@@ -1,6 +1,7 @@
+import { hasFileExtension } from '../utils/has-file-extension.js';
+
 export const GRAPHQL_EXTENSIONS = ['.graphql', '.gql'];
 
 export function isGraphqlRef(ref: string): boolean {
-  const lowerCasedRef = ref.toLowerCase();
-  return GRAPHQL_EXTENSIONS.some((ext) => lowerCasedRef.endsWith(ext));
+  return hasFileExtension(ref, GRAPHQL_EXTENSIONS);
 }

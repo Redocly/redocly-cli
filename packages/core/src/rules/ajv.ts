@@ -1,18 +1,20 @@
-import Ajv2020, {
-  type ErrorObject,
-  type ValidateFunction,
-  type Context as AjvContext,
-  type Options,
+import type {
+  ErrorObject,
+  ValidateFunction,
+  Context as AjvContext,
 } from '@redocly/ajv/dist/2020.js';
-import AjvDraft4 from '@redocly/ajv/dist/draft4.js';
-import addFormats from 'ajv-formats';
 
 import { escapePointerFragment, isRef, isRefWithSiblings, type Location } from '../ref-utils.js';
 import type { Oas3Schema, Oas3_1Schema } from '../typings/openapi.js';
+import {
+  createAjv,
+  getAjvDialect,
+  type AjvDialect,
+  type AjvInstance,
+} from '../utils/create-ajv.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
+import { SCHEMA_KEYWORDS, SCHEMA_MAP_KEYWORDS } from '../utils/to-ajv-schema.js';
 import type { ResolveFn, UserContext } from '../walk.js';
-
-type AjvDialect = '2020' | 'draft4';
 
 // Ajv does not validate these keywords, so schemas that differ only in them share one compiled validator.
 const ANNOTATION_KEYWORDS = [
@@ -28,14 +30,11 @@ function getSchemaIdKey(dialect: AjvDialect) {
   return dialect === 'draft4' ? 'id' : '$id';
 }
 
-function getDialectBySpecVersion(specVersion: UserContext['specVersion']): AjvDialect {
-  if (specVersion === 'oas2' || specVersion === 'oas3_0') return 'draft4';
-  return '2020';
-}
-
 export class AjvValidator {
-  private instances: Partial<Record<AjvDialect, any>> = {};
+  private instances: Partial<Record<AjvDialect, AjvInstance>> = {};
   private sharedValidators = new Map<string, ValidateFunction>();
+  private uniqueIds = new Map<string, string>();
+  private filesByUniqueId = new Map<string, string>();
 
   validate(
     data: unknown,
@@ -52,7 +51,7 @@ export class AjvValidator {
     const { schemaLoc, instancePath, resolve, allowAdditionalProperties, ajvContext, specVersion } =
       options;
 
-    const dialect = getDialectBySpecVersion(specVersion);
+    const dialect = getAjvDialect(specVersion);
     const validate = this.getValidator(
       schema,
       schemaLoc,
@@ -107,40 +106,23 @@ export class AjvValidator {
     }
   }
 
-  private getAjv(resolve: ResolveFn, dialect: AjvDialect): any {
+  private getAjv(resolve: ResolveFn, dialect: AjvDialect): AjvInstance {
     if (!this.instances[dialect]) {
       const schemaIdKey = getSchemaIdKey(dialect);
 
-      const options: Options = {
+      this.instances[dialect] = createAjv(dialect, {
         schemaId: schemaIdKey,
-        meta: true,
-        allErrors: true,
-        strictSchema: false,
-        inlineRefs: false,
-        validateSchema: false,
-        discriminator: true,
-        allowUnionTypes: true,
-        validateFormats: true,
-        // Without it, `98.8` fails `multipleOf: 0.1` because of floating point division.
-        multipleOfPrecision: 6,
-        passContext: true,
-        logger: false,
-        loadSchemaSync(base: string, $ref: string, $id: string) {
-          const decodedBase = decodeURI(base.split('#')[0]);
-          const resolvedRef = resolve({ $ref }, decodedBase);
+        loadSchemaSync: (base: string, $ref: string, $id: string) => {
+          const file = this.filesByUniqueId.get(base) ?? decodeURI(base.split('#')[0]);
+          const resolvedRef = resolve({ $ref }, file);
           if (!resolvedRef || !resolvedRef.location) return false;
 
           return {
             [schemaIdKey]: encodeURI(resolvedRef.location.source.absoluteRef) + '#' + $id,
-            ...resolvedRef.node,
+            ...this.replaceIdentifiers(resolvedRef.node, schemaIdKey, resolvedRef.location),
           };
         },
-      };
-
-      this.instances[dialect] =
-        dialect === '2020' ? new (Ajv2020 as any)(options) : new (AjvDraft4 as any)(options);
-
-      (addFormats as any)(this.instances[dialect]);
+      });
     }
     return this.instances[dialect];
   }
@@ -153,6 +135,7 @@ export class AjvValidator {
     dialect: AjvDialect
   ): ValidateFunction | undefined {
     const ajv = this.getAjv(resolve, dialect);
+    const schemaIdKey = getSchemaIdKey(dialect);
 
     // Every plain `$ref` to a schema shares the validator of its target.
     if (isRef(schema) && !isRefWithSiblings(schema)) {
@@ -171,26 +154,82 @@ export class AjvValidator {
         return sharedValidator;
       }
       ajv.setDefaultUnevaluatedProperties(allowAdditionalProperties);
-      const validate: ValidateFunction = ajv.compile(schema);
+      const validate: ValidateFunction = ajv.compile(
+        this.replaceIdentifiers(schema, schemaIdKey, loc)
+      );
       this.sharedValidators.set(shape, validate);
       return validate;
     }
 
     const $id = encodeURI(loc.absolutePointer);
-    const schemaIdKey = getSchemaIdKey(dialect);
 
     if (!ajv.getSchema($id)) {
       ajv.setDefaultUnevaluatedProperties(allowAdditionalProperties);
       ajv.addSchema(
         {
           [schemaIdKey]: $id,
-          ...schema,
+          ...this.replaceIdentifiers(schema, schemaIdKey, loc),
         },
         $id
       );
     }
 
     return ajv.getSchema($id);
+  }
+
+  // Ajv resolves a `$ref` against the closest `$id`, but Redocly CLI resolves it against the file that contains it.
+  // So the `$id` of the schema itself is left out, and an `$id` inside it becomes a unique one that `loadSchemaSync`
+  // maps to the file. A unique `$id` keeps a `$dynamicAnchor` apart from the same one in another schema.
+  // The unique `$id` belongs to the location of the schema, so a schema that is loaded again gets the same one.
+  // With a new one every time, a recursive schema would be loaded without end.
+  // An `$anchor` is left out too: the resolver finds it, and Ajv accepts it twice only under different `$id`s.
+  // Only the keywords that hold schemas are followed, so a value such as a discriminator mapping stays as it is.
+  private replaceIdentifiers(
+    schema: unknown,
+    schemaIdKey: string,
+    location: Location,
+    isNested = false
+  ): Record<string, unknown> {
+    const replace = (value: unknown, valueLocation: Location): unknown =>
+      isPlainObject(value)
+        ? this.replaceIdentifiers(value, schemaIdKey, valueLocation, true)
+        : value;
+
+    return Object.fromEntries(
+      Object.entries(schema ?? {})
+        .filter(([keyword]) => keyword !== '$anchor' && (keyword !== schemaIdKey || isNested))
+        .map(([keyword, value]) => {
+          const keywordLocation = location.child(keyword);
+
+          if (keyword === schemaIdKey && typeof value === 'string') {
+            const uniqueId =
+              this.uniqueIds.get(location.absolutePointer) ?? `redocly://${this.uniqueIds.size}/`;
+            this.uniqueIds.set(location.absolutePointer, uniqueId);
+            this.filesByUniqueId.set(uniqueId, location.source.absoluteRef);
+            return [keyword, uniqueId];
+          }
+          if (SCHEMA_MAP_KEYWORDS.has(keyword) && isPlainObject(value)) {
+            return [
+              keyword,
+              Object.fromEntries(
+                Object.entries(value).map(([name, item]) => [
+                  name,
+                  replace(item, keywordLocation.child(name)),
+                ])
+              ),
+            ];
+          }
+          if (SCHEMA_KEYWORDS.has(keyword)) {
+            return [
+              keyword,
+              Array.isArray(value)
+                ? value.map((item, index) => replace(item, keywordLocation.child(index)))
+                : replace(value, keywordLocation),
+            ];
+          }
+          return [keyword, value];
+        })
+    );
   }
 }
 

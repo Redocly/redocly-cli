@@ -12,6 +12,7 @@ import type {
 } from '../../typings/openapi.js';
 import { componentNameFromTitle } from '../../utils/component-name-from-title.js';
 import { effectiveRefTarget } from '../../utils/effective-ref-target.js';
+import { isString } from '../../utils/is-string.js';
 import { isSupportedExtension } from '../../utils/is-supported-extension.js';
 import type { Oas2Rule, Oas3Rule, Oas3Visitor } from '../../visitors.js';
 import type { Problem, UserContext } from '../../walk.js';
@@ -30,12 +31,15 @@ const TYPE_NAME_TO_OPTION_COMPONENT_NAME: { [key: string]: string } = {
   [TYPE_NAME_REQUEST_BODY]: 'requestBodies',
 };
 
-type ComponentsMapValue = Map<string, Location>;
+type ComponentsMapValue = Map<string, { name: string; location: Location }>;
 
 export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
   const components = new Map<string, ComponentsMapValue>();
   const schemasWithoutTitle = new Map<string, Location>();
   const useTitleStrategy = options.strategy === 'title';
+  const ignoredSeparators = new Set<string>(
+    [options.ignoreSeparators ?? ['-', '_', '.']].flat().filter(isString).join('')
+  );
   let rootSourceRef: string;
 
   const typeNames: string[] = [];
@@ -62,6 +66,14 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
 
           const target = effectiveRefTarget(resolvedRef);
 
+          // Bundling keeps a reference from the root document to the root document in place.
+          if (
+            target.location.source.absoluteRef === rootSourceRef &&
+            location.source.absoluteRef === rootSourceRef
+          ) {
+            return;
+          }
+
           if (usesTitleStrategy(typeName, target.location, location)) {
             const { title, name } = componentNameFromTitle(target.node);
             if (title) {
@@ -84,16 +96,15 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
       leave(root: AnyOas3Definition, ctx: UserContext) {
         components.forEach((entry, key, _) => {
           if (entry.size > 1) {
-            const component = getComponentFromKey(key);
-            const optionComponentName = getOptionComponentNameForTypeName(component.typeName);
+            const optionComponentName = getOptionComponentNameForTypeName(key.split('/')[0]);
             const componentSeverity = optionComponentName ? options[optionComponentName] : null;
-            for (const [absolutePointer, location] of entry) {
+            for (const [absolutePointer, { name, location }] of entry) {
               const definitions = Array.from(entry.keys())
                 .filter((v) => v !== absolutePointer)
                 .map((v) => `- ${v}`)
                 .join('\n');
               const problem: Problem = {
-                message: `Component '${optionComponentName}/${component.componentName}' is not unique. It is also defined at:\n${definitions}`,
+                message: `Component '${optionComponentName}/${name}' is not unique. It is also defined at:\n${definitions}`,
                 location: location,
                 reference: 'https://redocly.com/docs/cli/rules/oas/component-name-unique',
               };
@@ -123,6 +134,8 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
 
   if (options.schemas != 'off') {
     rule.NamedSchemas = {
+      // Schemas under `$defs` or `definitions` are not components.
+      skip: (_, key) => key === '$defs' || key === 'definitions',
       Schema(_: Oas3Schema | Oas3_1Schema, { location, key, parentLocations }: UserContext) {
         if (usesTitleStrategy(TYPE_NAME_SCHEMA, location)) {
           addFoundComponent(TYPE_NAME_SCHEMA, String(key), parentLocations.NamedSchemas.child(key));
@@ -173,11 +186,15 @@ export const ComponentNameUnique: Oas3Rule | Oas2Rule = (options) => {
     location: Location,
     reportLocation: Location = location
   ): void {
-    const key = getKeyForComponent(typeName, componentName);
+    let comparedName = [...componentName].filter((char) => !ignoredSeparators.has(char)).join('');
+    if (options.ignoreCase) {
+      comparedName = comparedName.toLowerCase();
+    }
+    const key = getKeyForComponent(typeName, comparedName);
     const entry: ComponentsMapValue = components.get(key) ?? new Map();
     const absoluteLocation = location.absolutePointer.toString();
     if (!entry.has(absoluteLocation)) {
-      entry.set(absoluteLocation, reportLocation);
+      entry.set(absoluteLocation, { name: componentName, location: reportLocation });
     }
     components.set(key, entry);
   }
@@ -207,9 +224,4 @@ function getOptionComponentNameForTypeName(typeName: string): string | null {
 
 function getKeyForComponent(typeName: string, componentName: string): string {
   return `${typeName}/${componentName}`;
-}
-
-function getComponentFromKey(key: string): { typeName: string; componentName: string } {
-  const [typeName, componentName] = key.split('/');
-  return { typeName, componentName };
 }

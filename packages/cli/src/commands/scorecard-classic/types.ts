@@ -5,7 +5,7 @@ export type ScorecardClassicOutputFormat =
   | 'junit';
 
 export type ScorecardClassicArgv = {
-  api?: string;
+  api: string;
   'project-url'?: string;
   format: ScorecardClassicOutputFormat;
   'target-level'?: string;

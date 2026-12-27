@@ -3,7 +3,7 @@ import type { AnySchema } from '@redocly/ajv/dist/2020.js';
 import { isPlainObject } from './is-plain-object.js';
 
 // The keywords of a Schema Object that hold a schema or a list of schemas.
-const SCHEMA_KEYWORDS = new Set([
+export const SCHEMA_KEYWORDS = new Set([
   'items',
   'prefixItems',
   'contains',
@@ -22,7 +22,7 @@ const SCHEMA_KEYWORDS = new Set([
 ]);
 
 // The keywords of a Schema Object that hold a map of schemas.
-const SCHEMA_MAP_KEYWORDS = new Set([
+export const SCHEMA_MAP_KEYWORDS = new Set([
   'properties',
   'patternProperties',
   'dependentSchemas',
@@ -33,7 +33,10 @@ const SCHEMA_MAP_KEYWORDS = new Set([
 // Ajv reports the undeclared properties of a schema under these keywords only when the schema is referenced.
 const COMPOSITE_KEYWORDS = new Set(['anyOf', 'oneOf', 'not', 'if', 'contains', 'propertyNames']);
 
-type MessageTarget = 'request' | 'response';
+// The keywords that name a schema, so that a reference can find it.
+const IDENTIFIER_KEYWORDS = new Set(['$id', '$anchor', '$dynamicAnchor']);
+
+export type MessageTarget = 'request' | 'response';
 
 /**
  * Returns a schema of a dereferenced API description in the form that Ajv can compile and run.
@@ -47,6 +50,9 @@ type MessageTarget = 'request' | 'response';
  *   it on the parent schema of the `allOf` form, and there it is not used for validation.
  * - Specification extensions are left out. Ajv does not use them, and a dereferenced extension can
  *   contain the schema itself.
+ * - An `$id`, `$anchor` or `$dynamicAnchor` is left out. Every copy of a target has the same ones, and
+ *   Ajv stops on the second copy. A `$dynamicRef` is the only reference that is left after dereferencing,
+ *   so it becomes a `$ref` to the outermost schema around it that has the `$dynamicAnchor`.
  * - With a `target`, the properties that are not part of that message are left out of `required`:
  *   the `readOnly` ones for a request, and the `writeOnly` ones for a response.
  */
@@ -87,9 +93,16 @@ export function toAjvSchema(
         .filter(
           ([keyword]) =>
             !keyword.startsWith('x-') &&
+            !IDENTIFIER_KEYWORDS.has(keyword) &&
             (keyword !== 'discriminator' || variantsKeyword !== undefined)
         )
         .map(([keyword, value]) => {
+          if (keyword === '$dynamicRef') {
+            const dynamicTarget = ancestors.find(
+              ({ $dynamicAnchor }) => value === `#${$dynamicAnchor}`
+            );
+            return dynamicTarget ? ['$ref', `#/$defs/${getName(dynamicTarget)}`] : [keyword, value];
+          }
           // The variants of a discriminator are not compiled as a composite keyword.
           const isVariants = tagName !== undefined && keyword === variantsKeyword;
           const isComposite = isUnderComposite || (COMPOSITE_KEYWORDS.has(keyword) && !isVariants);

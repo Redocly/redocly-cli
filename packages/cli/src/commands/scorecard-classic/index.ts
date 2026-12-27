@@ -5,7 +5,6 @@ import {
   logger,
   pluralize,
   type Document,
-  type Config,
 } from '@redocly/openapi-core';
 import {
   evaluatePluginsFromCode,
@@ -20,12 +19,12 @@ import {
 import { blue, bold, cyan, gray, green, white } from 'colorette';
 import { dirname } from 'node:path';
 
-import { renderBanner } from '../../utils/banner.js';
 import {
   formatPath,
   getAliasOrPath,
   getExecutionTime,
   getFallbackApisOrExit,
+  isInteractiveEnvironment,
 } from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { printScorecardResultsAsCheckstyle } from './formatters/checkstyle-formatter.js';
@@ -50,15 +49,7 @@ export async function handleScorecardClassic({
   const startedAt = performance.now();
   const { verbose } = argv;
 
-  // FIXME: replace this line with `const { api } = argv;` when `getDeprecatedFirstApi` goes.
-  // The first API stays out of `argv`, so the usage data shows that the run had no API argument.
-  const api = argv.api ?? getDeprecatedFirstApi(config);
-  if (api === undefined) {
-    throw new HandledError(
-      'No API to process. Pass an API to the command: `redocly scorecard-classic <api>`.'
-    );
-  }
-  const [{ path, alias }] = await getFallbackApisOrExit([api], config);
+  const [{ path, alias }] = await getFallbackApisOrExit([argv.api], config);
   const matchedAlias = getAliasOrPath(config, path).alias || alias;
 
   const projectUrl =
@@ -80,13 +71,13 @@ export async function handleScorecardClassic({
 
   const apiKey = process.env.REDOCLY_AUTHORIZATION;
 
-  if (isNonInteractiveEnvironment() && !apiKey) {
+  if (!isInteractiveEnvironment() && !apiKey) {
     throw new HandledError(
       'Please provide an API key using the REDOCLY_AUTHORIZATION environment variable.\n'
     );
   }
 
-  const auth = apiKey || (await handleLoginAndFetchToken(config, version, verbose));
+  const auth = apiKey || (await handleLoginAndFetchToken(config, projectUrl, version, verbose));
 
   if (!auth) {
     throw new HandledError('Failed to obtain access token or API key.');
@@ -199,14 +190,15 @@ async function evaluatePlugins(
 
     return plugins;
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     if (verbose) {
       logger.error(`❌ Failed to evaluate plugins.\n`);
-      logger.error(`Error details: ${error.message}\n`);
-      if (error.stack) {
+      logger.error(`Error details: ${message}\n`);
+      if (error instanceof Error && error.stack) {
         logger.error(`Stack trace:\n${error.stack}\n`);
       }
     }
-    logger.warn(`Something went wrong during plugins evaluation: ${error.message}\n`);
+    logger.warn(`Something went wrong during plugins evaluation: ${message}\n`);
     return [];
   }
 }
@@ -230,8 +222,8 @@ async function fetchScorecard({
   } catch (error) {
     if (verbose) {
       logger.error(`❌ Failed to fetch remote scorecard configuration.\n`);
-      logger.error(`Error details: ${error.message}\n`);
-      if (error.stack) {
+      logger.error(`Error details: ${error instanceof Error ? error.message : String(error)}\n`);
+      if (error instanceof Error && error.stack) {
         logger.error(`Stack trace:\n${error.stack}\n`);
       }
     }
@@ -308,31 +300,4 @@ function reportResults({
   if (achievedLevel === 'Non Conformant') {
     throw new AbortFlowError('Scorecard validation failed.');
   }
-}
-
-function isNonInteractiveEnvironment(): boolean {
-  if (process.env.CI || !process.stdin.isTTY) {
-    return true;
-  }
-
-  return false;
-}
-
-// FIXME: remove this function when the deprecation period ends, a week to a month after the release.
-// Before, `scorecard-classic` without an API took the first API of the configuration file.
-// Such a run now fails, because the command processes one API, which the command line names.
-// Until then, it gets the first API as its `api` argument and a deprecation banner.
-// `build-docs`, `stats`, `score`, and `scorecard-classic` each hold a copy of this function.
-function getDeprecatedFirstApi(config: Config): string | undefined {
-  const [firstApi] = Object.keys(config.resolvedConfig.apis ?? {});
-  if (firstApi !== undefined) {
-    logger.info(
-      renderBanner([
-        'Deprecated: scorecard-classic without an API takes the first API of the configuration file.',
-        'A later release requires the API.',
-        `Pass the API: ${cyan('redocly scorecard-classic <api>')}`,
-      ])
-    );
-  }
-  return firstApi;
 }

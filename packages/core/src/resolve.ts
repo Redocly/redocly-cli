@@ -4,6 +4,7 @@ import * as url from 'node:url';
 import type { YAMLNode, LoadOptions } from 'yaml-ast-parser';
 
 import type { ResolveConfig } from './config/types.js';
+import { isBrowser } from './env.js';
 import { YamlParseError } from './errors/yaml-parse-error.js';
 import { isGraphqlRef } from './graphql/detect-graphql.js';
 import { parseYaml } from './js-yaml/index.js';
@@ -26,6 +27,7 @@ import { isPlainObject } from './utils/is-plain-object.js';
 import { isSupportedExtension } from './utils/is-supported-extension.js';
 import { makeRefId } from './utils/make-ref-id.js';
 import { nextTick } from './utils/next-tick.js';
+import { checkPathCasing } from './utils/path-casing.js';
 import { readFileFromUrl } from './utils/read-file-from-url.js';
 
 export type CollectedRefs = Map<string /* absoluteFilePath */, Document>;
@@ -95,6 +97,7 @@ export function makeDocumentFromString<T = unknown>(
       parsed: parseYaml(sourceString, { filename: absoluteRef }) as T,
     };
   } catch (e) {
+    if (!(e instanceof Error)) throw e;
     throw new YamlParseError(e, source);
   }
 }
@@ -104,6 +107,7 @@ export class BaseResolver {
   // Local files that overlays add to a remote API description. Any other `file:` URL is followed
   // only from a local document, so a remote description can't read the user's files.
   overlayFiles: Set<string> = new Set();
+  #folderEntries: Map<string, string[]> = new Map();
 
   constructor(protected config: ResolveConfig = { http: { headers: [] } }) {}
 
@@ -138,6 +142,7 @@ export class BaseResolver {
         return new Source(absoluteRef, content.replace(/\r\n/g, '\n'));
       }
     } catch (error) {
+      if (!(error instanceof Error)) throw error;
       error.message = error.message.replace(', lstat', '');
       throw new ResolveError(error);
     }
@@ -167,6 +172,7 @@ export class BaseResolver {
         parsed: parseYaml(source.body, { filename: source.absoluteRef }),
       };
     } catch (e) {
+      if (!(e instanceof Error)) throw e;
       throw new YamlParseError(e, source);
     }
   }
@@ -178,8 +184,9 @@ export class BaseResolver {
   ): Promise<Document<T> | ResolveError | YamlParseError> {
     const absoluteRef = this.resolveExternalRef(base, ref);
 
+    // The loader reads anything but a remote URL from the disk, such as the Windows path `C:\api.yaml`.
     if (
-      isFileUrl(absoluteRef) &&
+      (isFileUrl(absoluteRef) || !isAbsoluteUrl(absoluteRef)) &&
       base !== null &&
       isAbsoluteUrl(base) &&
       !isFileUrl(base) &&
@@ -195,13 +202,29 @@ export class BaseResolver {
       return cachedDocument;
     }
 
-    const doc = this.loadExternalRef(absoluteRef).then((source) => {
-      return this.parseDocument(source, isRoot) as Document<T>;
-    });
+    const doc = this.#checkPathCasing(base, absoluteRef)
+      .then(() => this.loadExternalRef(absoluteRef))
+      .then((source) => this.parseDocument(source, isRoot) as Document<T>);
 
     this.cache.set(absoluteRef, doc);
 
     return doc;
+  }
+
+  // Only a path written in a local file is compared: the root document comes from the caller, and a remote document has URLs.
+  async #checkPathCasing(base: string | null, absoluteRef: string) {
+    // A browser has no file system to compare with.
+    if (isBrowser || base === null || (isAbsoluteUrl(base) && !isFileUrl(base))) return;
+    if (isAbsoluteUrl(absoluteRef) && !isFileUrl(absoluteRef)) return;
+
+    const casingError = checkPathCasing(
+      isFileUrl(absoluteRef) ? url.fileURLToPath(absoluteRef) : absoluteRef,
+      path.dirname(isFileUrl(base) ? url.fileURLToPath(base) : base),
+      this.#folderEntries
+    );
+    if (casingError !== undefined) {
+      throw new ResolveError(new Error(casingError));
+    }
   }
 }
 
@@ -271,7 +294,7 @@ export async function resolveDocument(opts: {
   // circular object, and the pointer of such a node is different on every lap.
   const seenNodes = new Map<string, Set<unknown>>(); // key format "${type}::${absoluteRef}"
 
-  const resolvePromises: Array<Promise<void>> = [];
+  const resolvePromises: Array<Promise<unknown>> = [];
   resolveRefsInParallel(rootDocument.parsed, rootDocument, '#/', rootType);
 
   let resolved;
@@ -295,6 +318,10 @@ export async function resolveDocument(opts: {
     // oxlint-disable-next-line sonarjs/cognitive-complexity
     function walk(node: unknown, type: NormalizedNodeType, nodeAbsoluteRef: string) {
       if (!isPlainObject(node) && !Array.isArray(node)) {
+        return;
+      }
+      // the walker reads a scalar field, such as `example`, only when the field itself is a $ref
+      if (type === resolvableScalarType && !isRef(node)) {
         return;
       }
 
@@ -359,6 +386,14 @@ export async function resolveDocument(opts: {
         if (isExtensionKey && propType === undefined) propType = SpecExtension;
         if (propType === undefined) propType = unknownType;
 
+        if (!isNamedType(propType) && propType?.directResolveKeyAs) {
+          walk(
+            { $ref: propName },
+            propType.directResolveKeyAs,
+            joinPointer(nodeAbsoluteRef, escapePointerFragment(propName))
+          );
+        }
+
         if (!isNamedType(propType) && propType?.directResolveAs) {
           propType = propType.directResolveAs;
           propValue = { $ref: propValue };
@@ -403,31 +438,30 @@ export async function resolveDocument(opts: {
 
       // handle example.externalValue as reference
       if (isExternalValue(node)) {
-        const promise = followRef(
-          rootNodeDocument,
-          { $ref: node.externalValue },
-          {
-            prev: null,
-            node,
-          }
-        ).then((resolvedRef) => {
-          if (resolvedRef.resolved) {
-            resolveRefsInParallel(
-              resolvedRef.node,
-              resolvedRef.document,
-              resolvedRef.nodePointer,
-              type
-            );
-          }
-        });
-        resolvePromises.push(promise);
+        resolvePromises.push(
+          followRef(rootNodeDocument, { $ref: node.externalValue }, { prev: null, node })
+        );
+      }
+
+      // An Arazzo source description without a `type`, which is walked as `OpenAPISourceDescription`,
+      // is handled as a reference too: a visitor reads the type from its file.
+      // The file is a description, so it is parsed whatever its extension is.
+      if (
+        type.name === 'OpenAPISourceDescription' &&
+        node.type === undefined &&
+        typeof node.url === 'string'
+      ) {
+        resolvePromises.push(
+          followRef(rootNodeDocument, { $ref: node.url }, { prev: null, node }, true)
+        );
       }
     }
 
     async function followRef(
       document: Document,
       ref: OasRef,
-      refStack: RefFrame
+      refStack: RefFrame,
+      isDescription: boolean = false
     ): Promise<ResolvedRef> {
       if (hasRef(refStack.prev, ref)) {
         throw new Error('Self-referencing circular pointer');
@@ -460,19 +494,29 @@ export async function resolveDocument(opts: {
         targetDoc = isRemote
           ? ((await externalRefResolver.resolveDocument(
               document.source.absoluteRef,
-              uri!
+              uri!,
+              isDescription
             )) as Document)
           : document;
       } catch (error) {
+        if (!(error instanceof Error)) throw error;
         const resolvedRef = {
           resolved: false as const,
           isRemote,
           document: undefined,
-          error: error,
+          nodePointer: pointer.reduce(
+            (parentPointer, segment) => joinPointer(parentPointer, escapePointerFragment(segment)),
+            '#/'
+          ),
+          error:
+            error instanceof ResolveError || error instanceof YamlParseError
+              ? error
+              : new ResolveError(error),
         };
         const refId = makeRefId(document.source.absoluteRef, ref.$ref);
         resolvedRefMap.set(refId, resolvedRef);
-        return resolvedRef;
+        // a copy, because the caller changes the pointer when it follows the rest of its own pointer
+        return { ...resolvedRef };
       }
 
       let resolvedRef: ResolvedRef = {
@@ -519,10 +563,19 @@ export async function resolveDocument(opts: {
             );
           } else {
             target = undefined;
+            resolvedRef.nodePointer = joinPointer(
+              resolvedRef.nodePointer!,
+              escapePointerFragment(segment)
+            );
             break;
           }
         } else {
+          // the pointer of a missing part includes the missing segment, so that it differs from the pointer of the parent
           target = undefined;
+          resolvedRef.nodePointer = joinPointer(
+            resolvedRef.nodePointer!,
+            escapePointerFragment(segment)
+          );
           break;
         }
       }

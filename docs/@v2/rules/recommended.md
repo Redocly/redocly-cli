@@ -1,5 +1,8 @@
 ---
 slug: /docs/cli/rules/recommended
+seo:
+  title: Recommended ruleset (CLI v2)
+  description: See the errors and warnings included in the recommended ruleset for Redocly CLI v2.
 ---
 
 # Recommended ruleset
@@ -8,13 +11,16 @@ These are the rules in the `recommended` set, grouped by their severity.
 
 Errors:
 
+- [no-dependsOn-cycles](./arazzo/no-dependsOn-cycles.md)
 - [no-empty-servers](./oas/no-empty-servers.md)
 - [no-enum-type-mismatch](./common/no-enum-type-mismatch.md)
 - [no-identical-paths](./oas/no-identical-paths.md)
+- [no-message-expression-without-asyncapi](./arazzo/no-message-expression-without-asyncapi.md)
 - [no-path-trailing-slash](./oas/no-path-trailing-slash.md)
 - [no-schema-type-mismatch](./common/no-schema-type-mismatch.md)
 - [no-server-trailing-slash](./oas/no-server-trailing-slash.md)
 - [no-server-variables-empty-enum](./oas/no-server-variables-empty-enum.md)
+- [no-step-requestBody-with-workflowId](./arazzo/no-step-requestBody-with-workflowId.md)
 - [no-undefined-server-variable](./oas/no-undefined-server-variable.md)
 - [no-unresolved-refs](./common/no-unresolved-refs.md)
 - [nullable-type-sibling](./oas/nullable-type-sibling.md)
@@ -38,17 +44,23 @@ Errors:
 - [spec-example-values](./oas/spec-example-values.md)
 - [spec-no-invalid-additionalOperations](./oas/spec-no-invalid-additionalOperations.md)
 - [spec-no-invalid-encoding-combinations](./oas/spec-no-invalid-encoding-combinations.md)
+- [spec-no-invalid-jsonpath-expressions](./arazzo/spec-no-invalid-jsonpath-expressions.md)
 - [spec-no-invalid-runtime-expressions](./arazzo/spec-no-invalid-runtime-expressions.md)
 - [spec-no-invalid-tag-parents](./oas/spec-no-invalid-tag-parents.md)
 - [spec-no-invalid-xml-combinations](./oas/spec-no-invalid-xml-combinations.md)
 - [spec-outputs-invalid-map-name](./arazzo/spec-outputs-invalid-map-name.md)
 - [spec-querystring-parameters (Arazzo)](./arazzo/spec-querystring-parameters.md)
+- [spec-reusableObject-reference-defined](./arazzo/spec-reusableObject-reference-defined.md)
 - [spec-sourceDescriptions-defined](./arazzo/spec-sourceDescriptions-defined.md)
+- [spec-step-action-asyncapi](./arazzo/spec-step-action-asyncapi.md)
+- [spec-step-channelPath-asyncapi](./arazzo/spec-step-channelPath-asyncapi.md)
+- [spec-step-correlationId-receive](./arazzo/spec-step-correlationId-receive.md)
 - [spec-step-dependsOn-defined](./arazzo/spec-step-dependsOn-defined.md)
 - [spec-step-mutually-exclusive-fields](./arazzo/spec-step-mutually-exclusive-fields.md)
 - [spec-step-operationId-resolved](./arazzo/spec-step-operationId-resolved.md)
 - [spec-step-parameters-in-required](./arazzo/spec-step-parameters-in-required.md)
 - [spec-step-workflowId-defined](./arazzo/spec-step-workflowId-defined.md)
+- [step-dependsOn-unique](./arazzo/step-dependsOn-unique.md)
 - [stepId-unique](./arazzo/stepId-unique.md)
 - [struct](./common/struct.md)
 - [workflow-dependsOn](./arazzo/workflow-dependsOn.md)
@@ -63,13 +75,13 @@ Warnings:
 - [no-ambiguous-paths](./oas/no-ambiguous-paths.md)
 - [no-duplicated-enum-values](./common/no-duplicated-enum-values.md)
 - [no-duplicated-tag-names](./oas/no-duplicated-tag-names.md)
+- [no-endless-workflow-calls](./arazzo/no-endless-workflow-calls.md)
 - [no-illogical-composition-keywords](./oas/no-illogical-composition-keywords.md)
 - [no-invalid-media-type-examples](./oas/no-invalid-media-type-examples.md)
 - [no-invalid-parameter-examples](./oas/no-invalid-parameter-examples.md)
 - [no-invalid-schema-examples](./oas/no-invalid-schema-examples.md)
 - [no-required-schema-properties-undefined](./common/no-required-schema-properties-undefined.md)
 - [no-server-example.com](./oas/no-server-example-com.md)
-- [no-step-requestBody-with-workflowId](./arazzo/no-step-requestBody-with-workflowId.md)
 - [no-unsafe-markdown](./common/no-unsafe-markdown.md)
 - [no-unused-components](./oas/no-unused-components.md)
 - [operation-2xx-response](./oas/operation-2xx-response.md)

@@ -22,7 +22,10 @@ When a command is run, the following data is collected:
 - API specification type and version
 - names of lint rules that reported errors, warnings, or ignored problems
 - Arazzo x-security authentication types
-- for `generate-client` and `eject-generator`: which built-in generators and toolkit helpers are used, coarse outcome categories, and the toolkit versions involved — never file contents, paths, or names you chose
+- for `generate-client` and `eject-generator`:
+  - built-in generators and toolkit helpers used, never custom generator names
+  - coarse outcome categories
+  - toolkit versions
 - for `bundle`: how many overlays are applied (never their paths or contents), and how many bundles replace an earlier bundle at the same path
 - for `introspect-mcp`: the MCP protocol version of the server — never its URL or command
 - platform (Linux, macOS, Windows)
@@ -31,7 +34,8 @@ When a command is run, the following data is collected:
 - whether the CLI runs from a released build or development build
 - whether the CLI runs as a standalone binary (a standalone binary always reports `binary` in place of the `REDOCLY_ENVIRONMENT` value)
 
-Values such as file names, organization IDs, and URLs are removed, replaced by just "URL" or "file", etc.
+The CLI removes or replaces values such as file names, organization IDs, and URLs with placeholders, such as `file-yaml`, `path`, or `https://url`.
+The CLI keeps the names of the APIs from the `apis` section of the configuration file, such as `billing` in `redocly lint billing`.
 
 ## Opt out of data collection
 

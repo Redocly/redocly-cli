@@ -1,0 +1,7 @@
+
+
+❌  No API to generate. Add a `client` block or `clientOutput` under an `apis:` entry, or pass <api> (a file/URL or an `apis:` alias).
+
+
+
+Exit code: 1

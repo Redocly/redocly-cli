@@ -1,5 +1,7 @@
 ---
 slug: /docs/cli/rules/common/security-scopes-defined
+seo:
+  description: Require OAuth2 security requirements in OpenAPI and AsyncAPI descriptions to use only scopes declared in the security scheme.
 ---
 
 # security-scopes-defined
@@ -27,6 +29,9 @@ The rule checks security schemes of type `oauth2`, where the set of valid scopes
 Other scheme types are skipped: `openIdConnect` scopes are defined behind the discovery URL and can't be checked statically.
 For the remaining types OpenAPI 3.1 and later allow arbitrary role names.
 Requirements that reference undefined security schemes are skipped as well — those are reported by the [security-defined](../oas/security-defined.md) rule.
+
+In OpenAPI 3.2, a security requirement can name a security scheme by its URI.
+The rule checks the scopes against the scheme that the URI points to.
 
 ## API design principles
 

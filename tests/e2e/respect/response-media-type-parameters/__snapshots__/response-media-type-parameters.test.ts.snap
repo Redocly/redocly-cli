@@ -1,0 +1,67 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`should check, mask, and cover a response described under a media type with parameters 1`] = `
+"──────────────────────────────────────────────────────────────────────────────── 
+ 
+  Running workflow response-media-type-parameters.arazzo.yaml / order-attempt 
+ 
+  ✓ POST /orders - step create-order 
+
+    Request URL: https://api.cafe.redocly.com/orders
+    Request Headers:
+      content-type: application/json
+      accept: application/problem+json; charset=utf-8
+    Request Body:
+      {
+        "customerName": "Mary Ann"
+      } 
+ 
+
+    Response status code: 401
+    Response time: <test> ms
+    Response Headers: <response headers test>
+    Response Size: <test> bytes
+    Response Body:
+      {
+        "type": "about:blank",
+        "title": "********",
+        "status": 401,
+        "instance": "/orders"
+      } 
+ 
+    ✓ success criteria check - $statusCode == 401
+    ✓ status code check - $statusCode in [401]
+    ✓ content-type check
+    ✓ schema check
+ 
+ 
+  Summary for response-media-type-parameters.arazzo.yaml
+  
+  Workflows: 1 passed, 1 total
+  Steps: 1 passed, 1 total
+  Checks: 4 passed, 4 total
+  Time: <test>ms 
+ 
+ 
+┌────────────────────────────────────────────────────────────────────────────────────┬────────────┬─────────┬─────────┬──────────┐
+│ Filename                                                                           │ Workflows  │ Passed  │ Failed  │ Warnings │
+├────────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┼─────────┼──────────┤
+│ ✓ response-media-type-parameters.arazzo.yaml                                       │ 1          │ 1       │ -       │ -        │
+└────────────────────────────────────────────────────────────────────────────────────┴────────────┴─────────┴─────────┴──────────┘
+ 
+API coverage of cafe-api (response-media-type-parameters.arazzo.yaml)
+  operations         ████████████████████  100%    1/1
+  parameters         ░░░░░░░░░░░░░░░░░░░░   n/a    0/0
+  schema properties  ████████████████████  100%    5/5
+  response codes     ████████████████████  100%    1/1
+
+Operations of cafe-api  Parameters  Response codes  Schema properties  Not covered
+-----------------------------------------------------------------------------------------------
+POST /orders                     -             1/1                5/5
+-----------------------------------------------------------------------------------------------
+All operations                   -             1/1                5/5  1 of 1 operations called
+ 
+
+
+Exit code: 0"
+`;

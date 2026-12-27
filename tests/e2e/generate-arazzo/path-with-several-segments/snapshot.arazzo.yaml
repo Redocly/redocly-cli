@@ -1,0 +1,15 @@
+arazzo: 1.1.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+sourceDescriptions:
+  - name: cafe
+    type: openapi
+    url: cafe.yaml
+workflows:
+  - workflowId: get-orders-{orderId}-workflow
+    steps:
+      - stepId: get-orders-{orderId}-step
+        operationPath: '{$sourceDescriptions.cafe.url}#/paths/~1orders~1{orderId}/get'
+        successCriteria:
+          - condition: $statusCode == 200

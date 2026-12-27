@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readDescription, writeGeneratedFiles } from '../helpers/helpers.js';
 import { expectJavacPasses } from './javac.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -14,12 +15,15 @@ describe('generate-client --runtime module, java', () => {
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'module-runtime-java-'));
-    await generateClient({
-      api: fixture,
-      output: join(dir, 'client.ts'),
-      generators: ['java'],
-      runtime: 'module',
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        generators: ['java'],
+        runtime: 'module',
+      })
+    );
   });
 
   afterAll(() => {

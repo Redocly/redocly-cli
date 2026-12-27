@@ -1,0 +1,25 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths:
+  /menu-item-images/{menuItemId}:
+    get:
+      operationId: getMenuItemPhoto
+      summary: Retrieve a menu item photo
+      parameters:
+        - name: menuItemId
+          in: path
+          required: true
+          allowReserved: true
+          schema:
+            type: string
+      responses:
+        '404':
+          description: Menu item not found.
+          content:
+            application/problem+json:
+              schema:
+                type: object

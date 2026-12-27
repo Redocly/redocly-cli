@@ -1,0 +1,4 @@
+sendPointsEarned:
+  action: send
+  channel:
+    $ref: cafe-loyalty-events.yaml#/channels/pointsEarned

@@ -15,6 +15,8 @@ test('should warn about inputs that do not match the inputs schema and still run
     'search=mermaid-treasure-latte',
     '--input',
     'limit=abc',
+    '--input',
+    'startDate=yesterday',
   ]);
 
   const result = getCommandOutput(args);

@@ -38,4 +38,12 @@ describe('formatCliInputs', () => {
   it('should return object with key value pair if input is string with comma separated key value pairs', () => {
     expect(formatCliInputs('key1=value1,key2=value2')).toEqual({ key1: 'value1', key2: 'value2' });
   });
+
+  it('should keep = characters that are part of the value', () => {
+    expect(formatCliInputs('token=YWJjZA==')).toEqual({ token: 'YWJjZA==' });
+    expect(formatCliInputs('token=YWJjZA==,filter=a=b')).toEqual({
+      token: 'YWJjZA==',
+      filter: 'a=b',
+    });
+  });
 });

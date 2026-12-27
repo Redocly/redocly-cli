@@ -13,7 +13,11 @@ import {
 } from './helpers.js';
 
 function formParamsToBody(mimeType: string | undefined, params: unknown): string | undefined {
-  if (normalizeContentType(mimeType) !== 'application/x-www-form-urlencoded') {
+  const contentType = normalizeContentType(mimeType);
+  if (
+    contentType !== 'application/x-www-form-urlencoded' &&
+    contentType !== 'multipart/form-data'
+  ) {
     return undefined;
   }
 

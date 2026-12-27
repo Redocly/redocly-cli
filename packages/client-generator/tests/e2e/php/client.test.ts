@@ -5,7 +5,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runCommand } from '../helpers/helpers.js';
+import {
+  copyConsumer,
+  readDescription,
+  runCommand,
+  writeGeneratedFiles,
+} from '../helpers/helpers.js';
 import { MockServer } from '../helpers/mock-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -33,11 +38,14 @@ describe('generate-client php generator, base.yaml against the mock server', () 
     server = await MockServer.start(fixture);
     workDir = copyConsumer(join(__dirname, 'consumer'));
     generatedFile = join(workDir, 'client/client.php');
-    await generateClient({
-      api: fixture,
-      output: join(workDir, 'client/client.ts'),
-      generators: ['php'],
-    });
+    writeGeneratedFiles(
+      join(workDir, 'client'),
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        generators: ['php'],
+      })
+    );
   });
 
   afterAll(async () => {
@@ -87,11 +95,14 @@ describe('generate-client php generator, parameter names an SDK cannot take lite
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'php-repeated-'));
-    await generateClient({
-      api: join(__dirname, '../fixtures/repeated-params.yaml'),
-      output: join(dir, 'client.ts'),
-      generators: ['php'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(join(__dirname, '../fixtures/repeated-params.yaml')),
+        outputFileName: 'client.ts',
+        generators: ['php'],
+      })
+    );
   });
 
   afterAll(() => {
@@ -117,11 +128,14 @@ describe('generate-client php generator, an enum as a path parameter', () => {
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'php-enum-path-'));
-    await generateClient({
-      api: spec,
-      output: join(dir, 'client.ts'),
-      generators: ['php'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(spec),
+        outputFileName: 'client.ts',
+        generators: ['php'],
+      })
+    );
   });
 
   afterAll(() => {
@@ -155,11 +169,14 @@ describe('generate-client php generator, a paginated operation under a path para
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'php-page-path-'));
-    await generateClient({
-      api: join(__dirname, '../fixtures/paginated-path-param.yaml'),
-      output: join(dir, 'client.ts'),
-      generators: ['php'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(join(__dirname, '../fixtures/paginated-path-param.yaml')),
+        outputFileName: 'client.ts',
+        generators: ['php'],
+      })
+    );
   });
 
   afterAll(() => {
@@ -200,11 +217,14 @@ describe('generate-client php generator, parameters named like the variables of 
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'php-local-names-'));
-    await generateClient({
-      api: spec,
-      output: join(dir, 'client.ts'),
-      generators: ['php'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(spec),
+        outputFileName: 'client.ts',
+        generators: ['php'],
+      })
+    );
   });
 
   afterAll(() => {

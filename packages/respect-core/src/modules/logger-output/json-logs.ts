@@ -37,30 +37,37 @@ function composeJsonLogsFiles(filesResult: Omit<RunFileResult, 'options'>[]): Js
       secretValues,
     } = fileResult;
 
-    files[fileResult.file] = conditionallyMaskSecrets({
-      value: {
-        totalRequests: fileResult.totalRequests,
-        executedWorkflows: executedWorkflows.map((workflow) => mapJsonWorkflow(workflow)),
-        totalTimeMs: fileResult.totalTimeMs,
-        globalTimeoutError: fileGlobalTimeoutError,
-        secretValues,
-      },
-      noSecretsMasking: ctx.noSecretsMasking,
-      secretsSet: ctx.secretsSet || new Set(),
-    });
+    files[fileResult.file] = {
+      ...conditionallyMaskSecrets({
+        value: {
+          totalRequests: fileResult.totalRequests,
+          executedWorkflows: executedWorkflows.map((workflow) => mapJsonWorkflow(workflow)),
+          totalTimeMs: fileResult.totalTimeMs,
+          globalTimeoutError: fileGlobalTimeoutError,
+          secretValues,
+        },
+        noSecretsMasking: ctx.noSecretsMasking,
+        secretsSet: ctx.secretsSet || new Set(),
+      }),
+      // the coverage holds names from the API description and no values, so it is not masked
+      ...(fileResult.coverage && { coverage: fileResult.coverage }),
+    };
   }
 
   return files;
 }
 
 function mapJsonWorkflow(workflow: WorkflowExecutionResult): WorkflowExecutionResultJson {
-  const { ctx, ...rest } = workflow;
+  const { ctx, inputs, ...rest } = workflow;
+  // environment variables can hold any secret of the machine, so the logs leave them out
+  const { env: _env, ...loggedInputs } = inputs ?? {};
   const steps = workflow.executedSteps.map((step) => mapJsonStep(step, workflow.workflowId, ctx));
 
   const totals = calculateTotals([workflow]);
 
   const result: WorkflowExecutionResultJson = {
     ...rest,
+    ...(inputs && { inputs: loggedInputs }),
     executedSteps: steps,
     status: totals.steps.failed > 0 ? 'error' : totals.steps.warnings > 0 ? 'warn' : 'success',
     totalRequests: totals.totalRequests,
@@ -104,6 +111,7 @@ function mapJsonStep(
         size: step.response?.responseSize,
       },
     }),
+    ...(step.outputValues && { outputs: step.outputValues }),
     checks: step.checks.map((check) => ({
       ...check,
       status: calculateCheckStatus(check),

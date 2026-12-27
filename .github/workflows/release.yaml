@@ -10,7 +10,9 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A push to main waits for the run in progress.
+  # A cancelled release run does not push the Docker image or send the Slack message.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   REDOCLY_TELEMETRY: 'off'

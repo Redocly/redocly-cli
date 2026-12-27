@@ -1,0 +1,4 @@
+clientCredentials:
+  tokenUrl: https://partners.cafe.example.com/token
+  scopes:
+    menu:read: Read the menu

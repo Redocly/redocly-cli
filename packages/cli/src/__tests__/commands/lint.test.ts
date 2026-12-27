@@ -79,7 +79,7 @@ describe('handleLint', () => {
     it('should fail if config file does not exist', async () => {
       await commandWrapper(handleLint)({ ...argvMock, config: 'config.yaml' });
       expect(logger.error).toHaveBeenCalledWith(
-        'Please provide a valid path to the configuration file.\n\n'
+        'Provide a valid path to the configuration file.\n\n'
       );
     });
 

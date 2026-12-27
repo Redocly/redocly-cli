@@ -1,0 +1,55 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /menu:
+    get:
+      summary: List all menu items
+      operationId: listMenuItems
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+          description: Specify the number of menu items per page, for a menu that has more beverages and desserts than one page shows.
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItemList'
+              example:
+                $ref: '#/components/examples/MenuItemList/value'
+                description: This key is a part of the example data of the menu item list, and it is not a description of the API.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+          description: Bad request - the filter or the sort value for the menu items has invalid input parameters.
+components:
+  parameters:
+    Limit:
+      name: limit
+      description: Specify the number of results per page.
+      in: query
+      required: false
+      schema:
+        type: integer
+  responses:
+    BadRequest:
+      description: Bad request - invalid input parameters.
+  examples:
+    MenuItemList:
+      value:
+        page:
+          hasNextPage: false
+  schemas:
+    MenuItemList:
+      type: object
+      properties:
+        page:
+          $ref: '#/components/schemas/Page'
+          description: The page of the menu item collection, with the flag that tells if the cafe menu has more items.
+    Page:
+      type: object
+      properties:
+        hasNextPage:
+          type: boolean
+          description: Indicates if there is a next page with items.

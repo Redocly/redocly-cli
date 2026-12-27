@@ -34,7 +34,7 @@ const LANGUAGE_SDK_NOT_APPLICABLE: BuiltinMeta['notApplicable'] = {
 };
 
 export const BUILTIN_META: Record<GeneratorName, BuiltinMeta> = {
-  // typescript is the base client; zod emits a standalone schema module importing nothing from it.
+  // typescript is the base client.
   typescript: {
     load: () =>
       import('./typescript/index.js').then((m) => ({
@@ -43,7 +43,12 @@ export const BUILTIN_META: Record<GeneratorName, BuiltinMeta> = {
         docs: m.typescriptDocs,
       })),
   },
-  zod: { load: () => import('./zod/index.js').then((m) => ({ run: m.zodGenerator })) },
+  // zod types every ref with the client's type of its schema, imported from the client entry
+  // module, so typescript must run.
+  zod: {
+    requires: ['typescript'],
+    load: () => import('./zod/index.js').then((m) => ({ run: m.zodGenerator })),
+  },
   // transformers import the schema *types* from the client entry module (so typescript must
   // run) and assign `Date` values to those fields, which only type-checks when the client
   // types dates as `Date`.

@@ -5,8 +5,10 @@ import { outdent } from 'outdent';
 
 import { parseYamlToDocument } from '../../__tests__/utils.js';
 import { resolveDocument, BaseResolver, type Document } from '../resolve.js';
+import { Arazzo1Types } from '../types/arazzo.js';
 import { normalizeTypes } from '../types/index.js';
 import { Oas3Types } from '../types/oas3.js';
+import { Oas3_2Types } from '../types/oas3_2.js';
 
 vi.mock('node:fs', async () => {
   const actual = await vi.importActual('node:fs');
@@ -652,5 +654,117 @@ describe('remote refs with query strings', () => {
     const resolvedRef = Array.from(resolvedRefs.values())[0];
     expect(resolvedRef.resolved).toBe(true);
     expect(resolvedRef.node).toEqual({ get: { operationId: 'listInvoices' } });
+  });
+});
+
+describe('refs inside example values', () => {
+  it('should not follow a $ref inside the content of a referenced example', async () => {
+    const fetchExample = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        text: () => Promise.resolve('{ "next": { "$ref": "https://localhost/items?page=2" } }'),
+        headers: { get: () => 'application/json' },
+      })
+    );
+    const rootDocument = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        paths:
+          /items:
+            get:
+              responses:
+                '200':
+                  description: OK
+                  content:
+                    application/json:
+                      example:
+                        $ref: https://localhost/example.json
+      `,
+      'openapi.yaml'
+    );
+
+    const resolvedRefs = await resolveDocument({
+      rootDocument,
+      externalRefResolver: new BaseResolver({
+        http: { customFetch: fetchExample as any, headers: [] },
+      }),
+      rootType: normalizeTypes(Oas3_2Types).Root,
+    });
+
+    expect(fetchExample).toHaveBeenCalledTimes(1);
+    expect(Array.from(resolvedRefs.values()).map(({ node }) => node)).toEqual([
+      { next: { $ref: 'https://localhost/items?page=2' } },
+    ]);
+  });
+
+  it('should not follow a $ref inside the content of an externalValue', async () => {
+    const fetchExample = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        text: () => Promise.resolve('{ "next": { "$ref": "https://localhost/items?page=2" } }'),
+        headers: { get: () => 'application/json' },
+      })
+    );
+    const rootDocument = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        paths:
+          /items:
+            get:
+              responses:
+                '200':
+                  description: OK
+                  content:
+                    application/json:
+                      examples:
+                        Items:
+                          externalValue: https://localhost/example.json
+      `,
+      'openapi.yaml'
+    );
+
+    const resolvedRefs = await resolveDocument({
+      rootDocument,
+      externalRefResolver: new BaseResolver({
+        http: { customFetch: fetchExample as any, headers: [] },
+      }),
+      rootType: normalizeTypes(Oas3_2Types).Root,
+    });
+
+    expect(fetchExample).toHaveBeenCalledTimes(1);
+    expect(Array.from(resolvedRefs.values()).map(({ node }) => node)).toEqual([
+      { next: { $ref: 'https://localhost/items?page=2' } },
+    ]);
+  });
+});
+
+describe('Arazzo source descriptions', () => {
+  it('should load a source description without a type, and parse a file it cannot recognize by the extension', async () => {
+    const sourceUrl = `data:text/plain,${encodeURIComponent('openapi: 3.1.0')}`;
+    const rootDocument = parseYamlToDocument(
+      outdent`
+        arazzo: 1.0.1
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            url: ${sourceUrl}
+          - name: museum-api
+            type: openapi
+            url: museum.yaml
+      `,
+      'cafe.arazzo.yaml'
+    );
+
+    const resolvedRefs = await resolveDocument({
+      rootDocument,
+      externalRefResolver: new BaseResolver(),
+      rootType: normalizeTypes(Arazzo1Types).Root,
+    });
+
+    expect(Array.from(resolvedRefs.values()).map(({ node }) => node)).toEqual([
+      { openapi: '3.1.0' },
+    ]);
   });
 });

@@ -63,8 +63,8 @@ exports[`should check that the response includes the required headers 1`] = `
       MAXIMUM must be <= 10
       
       1 | {
-      > 2 |   "Content-Length": 63
-      |                     ^^ 👈🏽  maximum must be <= 10
+      2 |   "Content-Length": 63
+        |                     ^^
       3 | }
       
        

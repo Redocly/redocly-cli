@@ -60,7 +60,7 @@ describe('Arazzo spec-step-dependsOn-defined', () => {
               "source": "arazzo.yaml",
             },
           ],
-          "message": "The step \`submit-order\` is not defined in the current workflow.",
+          "message": "The step \`submit-order\` is not defined in the workflow \`place-order\`.",
           "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-dependson-defined",
           "ruleId": "spec-step-dependsOn-defined",
           "severity": "error",
@@ -74,7 +74,7 @@ describe('Arazzo spec-step-dependsOn-defined', () => {
               "source": "arazzo.yaml",
             },
           ],
-          "message": "The step \`list-menu-items\` is not defined in the current workflow.",
+          "message": "The step \`list-menu-items\` is not defined in the workflow \`place-order\`.",
           "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-dependson-defined",
           "ruleId": "spec-step-dependsOn-defined",
           "severity": "error",
@@ -238,6 +238,82 @@ describe('Arazzo spec-step-dependsOn-defined', () => {
             },
           ],
           "message": "The step \`list-menu-items\` is not defined in the workflow \`browse-menu\`.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-dependson-defined",
+          "ruleId": "spec-step-dependsOn-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('should name each workflow where a step shared through $ref has an undefined dependency', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: 1.1.0
+        info:
+          title: Redocly Cafe
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            type: openapi
+            url: openapi.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - $ref: '#/components/x-steps/get-order'
+              - stepId: create-order
+                operationId: cafe-api.createOrder
+          - workflowId: update-order
+            steps:
+              - $ref: '#/components/x-steps/get-order'
+          - workflowId: delete-order
+            steps:
+              - $ref: '#/components/x-steps/get-order'
+        components:
+          x-steps:
+            get-order:
+              stepId: get-order
+              operationId: cafe-api.getOrderById
+              dependsOn:
+                - create-order
+      `,
+      'arazzo.yaml'
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        arazzo1_1Rules: { 'spec-step-dependsOn-defined': 'error' },
+      }),
+    });
+
+    expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/components/x-steps/get-order/dependsOn/0",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The step \`create-order\` is not defined in the workflow \`update-order\`.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-dependson-defined",
+          "ruleId": "spec-step-dependsOn-defined",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/components/x-steps/get-order/dependsOn/0",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The step \`create-order\` is not defined in the workflow \`delete-order\`.",
           "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-dependson-defined",
           "ruleId": "spec-step-dependsOn-defined",
           "severity": "error",

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { runCommand } from '../helpers/helpers.js';
+import { readDescription, runCommand, writeGeneratedFiles } from '../helpers/helpers.js';
 import { MockServer } from '../helpers/mock-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -18,11 +18,14 @@ describe('generate-client python generator, base.yaml against the mock server', 
   beforeAll(async () => {
     workDir = mkdtempSync(join(tmpdir(), 'python-client-'));
     generatedFile = join(workDir, 'client.py');
-    await generateClient({
-      api: fixture,
-      output: join(workDir, 'client.ts'),
-      generators: ['python'],
-    });
+    writeGeneratedFiles(
+      workDir,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        generators: ['python'],
+      })
+    );
   });
 
   afterAll(() => {
@@ -67,12 +70,15 @@ describe('generate-client python generator, models: pydantic', () => {
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'python-pydantic-'));
-    await generateClient({
-      api: join(__dirname, '../fixtures/cafe.yaml'),
-      output: join(dir, 'client.ts'),
-      generators: ['python'],
-      options: { python: { models: 'pydantic' } },
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(join(__dirname, '../fixtures/cafe.yaml')),
+        outputFileName: 'client.ts',
+        generators: ['python'],
+        options: { python: { models: 'pydantic' } },
+      })
+    );
     generated = join(dir, 'client.py');
   });
 
@@ -109,12 +115,15 @@ describe('generate-client python generator, parameter names an SDK cannot take l
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'python-repeated-'));
-    await generateClient({
-      api: join(__dirname, '../fixtures/repeated-params.yaml'),
-      output: join(dir, 'client.ts'),
-      generators: ['python'],
-      codeSamples: true,
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(join(__dirname, '../fixtures/repeated-params.yaml')),
+        outputFileName: 'client.ts',
+        generators: ['python'],
+        codeSamples: true,
+      })
+    );
   });
 
   afterAll(() => {
@@ -151,11 +160,14 @@ describe('generate-client python generator, a paginated operation under a path p
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'python-page-path-'));
-    await generateClient({
-      api: spec,
-      output: join(dir, 'client.ts'),
-      generators: ['python'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(spec),
+        outputFileName: 'client.ts',
+        generators: ['python'],
+      })
+    );
   });
 
   afterAll(() => {
@@ -198,11 +210,14 @@ describe('generate-client python generator, parameters named like what a method 
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'python-local-names-'));
-    await generateClient({
-      api: spec,
-      output: join(dir, 'client.ts'),
-      generators: ['python'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(spec),
+        outputFileName: 'client.ts',
+        generators: ['python'],
+      })
+    );
   });
 
   afterAll(() => {

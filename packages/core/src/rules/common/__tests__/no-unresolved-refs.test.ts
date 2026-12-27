@@ -10,6 +10,50 @@ import { BaseResolver } from '../../../resolve.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 describe('oas3 boolean-parameter-prefixes', () => {
+  it('should report a $ref that a custom resolver fails to load with a plain error', async () => {
+    class FailingResolver extends BaseResolver {
+      async resolveDocument(): Promise<never> {
+        throw new Error('The file is missing.');
+      }
+    }
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.0.0
+        paths:
+          '/test':
+            put:
+              requestBody:
+                $ref: 'invalid.yaml'
+      `,
+      path.join(__dirname, 'foobar.yaml')
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new FailingResolver(),
+      document,
+      config: await createConfig({ rules: { 'no-unresolved-refs': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results, __dirname)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1test/put/requestBody",
+              "reportOnKey": false,
+              "source": "foobar.yaml",
+            },
+          ],
+          "message": "Can't resolve $ref: The file is missing.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/no-unresolved-refs",
+          "ruleId": "no-unresolved-refs",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
   it('should report on unresolved $ref', async () => {
     const document = parseYamlToDocument(
       outdent`
@@ -137,6 +181,66 @@ describe('oas3 boolean-parameter-prefixes', () => {
     });
 
     expect(replaceSourceWithRef(results, __dirname)).toEqual([]);
+  });
+
+  it('should report on a $ref whose letter case differs from the name on disk', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.0.0
+        paths:
+          '/test':
+            put:
+              requestBody:
+                $ref: 'Ref.yaml'
+            post:
+              requestBody:
+                $ref: '../Fixtures/ref.yaml'
+      `,
+      path.join(__dirname, 'fixtures', 'foobar.yaml')
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({
+        rules: {
+          'no-unresolved-refs': 'error',
+        },
+      }),
+    });
+
+    expect(replaceSourceWithRef(results, __dirname)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1test/put/requestBody",
+              "reportOnKey": false,
+              "source": "fixtures/foobar.yaml",
+            },
+          ],
+          "message": "Can't resolve $ref: 'fixtures/Ref.yaml' doesn't match the letter case on disk: use 'ref.yaml' instead of 'Ref.yaml'.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/no-unresolved-refs",
+          "ruleId": "no-unresolved-refs",
+          "severity": "error",
+          "suggest": [],
+        },
+        {
+          "location": [
+            {
+              "pointer": "#/paths/~1test/post/requestBody",
+              "reportOnKey": false,
+              "source": "fixtures/foobar.yaml",
+            },
+          ],
+          "message": "Can't resolve $ref: 'Fixtures/ref.yaml' doesn't match the letter case on disk: use 'fixtures' instead of 'Fixtures'.",
+          "reference": "https://redocly.com/docs/cli/rules/oas/no-unresolved-refs",
+          "ruleId": "no-unresolved-refs",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
   });
 
   it('should report on unresolved localr ref', async () => {

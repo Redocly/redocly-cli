@@ -1,0 +1,12 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe orders
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      summary: List orders
+      operationId: listOrders
+      responses:
+        '200':
+          description: A list of orders.

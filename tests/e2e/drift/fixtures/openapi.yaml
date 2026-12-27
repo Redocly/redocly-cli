@@ -53,3 +53,25 @@ paths:
                     type: string
                   name:
                     type: string
+  /users/{id}/avatar:
+    post:
+      operationId: uploadAvatar
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '204':
+          description: Uploaded.

@@ -1,5 +1,12 @@
 import { buildHeaders } from './build-headers.js';
 
+type HarPostDataParam = {
+  name: string;
+  value?: string;
+  fileName?: string;
+  contentType?: string;
+};
+
 /**
  * The HAR `postData` entry for a request body.
  *
@@ -10,7 +17,12 @@ import { buildHeaders } from './build-headers.js';
 export function buildPostData(
   body: unknown,
   headers: any = {}
-): { mimeType?: string; text?: string } {
+): { mimeType?: string; text?: string; params?: HarPostDataParam[] } {
+  if (body instanceof FormData) {
+    const params = formDataParams(body);
+    return params.length > 0 ? { mimeType: 'multipart/form-data', params } : {};
+  }
+
   const text = serializeBody(body);
   if (text === undefined || text === '') return {};
 
@@ -30,6 +42,26 @@ export function buildPostData(
     mimeType: typeof contentType === 'string' ? contentType : fallbackMimeType,
     text,
   };
+}
+
+/**
+ * The fields of a multipart body as HAR `params`. Iterating the entries does not
+ * consume the body, and a file contributes its name and type, never its bytes.
+ */
+function formDataParams(body: FormData): HarPostDataParam[] {
+  const params: HarPostDataParam[] = [];
+  for (const [name, value] of body.entries()) {
+    if (typeof value === 'string') {
+      params.push({ name, value });
+    } else {
+      params.push({
+        name,
+        fileName: value.name,
+        contentType: value.type || 'application/octet-stream',
+      });
+    }
+  }
+  return params;
 }
 
 /** Only bodies that are already text; a stream or binary body is left out. */

@@ -1,4 +1,4 @@
-import type { AssertionContext, AssertResult, CustomFunction } from '../../../config/types.js';
+import type { AssertionFnContext, AssertResult, CustomFunction } from '../../../config/types.js';
 import { isRef, joinPointer, Location } from '../../../ref-utils.js';
 import { Source } from '../../../resolve.js';
 import type { Oas3_1Schema } from '../../../typings/openapi.js';
@@ -9,8 +9,6 @@ import { isString as runOnValue } from '../../../utils/is-string.js';
 import { isTruthy } from '../../../utils/is-truthy.js';
 import { regexFromString } from '../../../utils/regex-from-string.js';
 import { AjvValidator } from '../../ajv.js';
-
-export type AssertionFnContext = AssertionContext & { baseLocation: Location; rawValue?: any };
 
 export type AssertionFn = (value: any, condition: any, ctx: AssertionFnContext) => AssertResult[];
 
@@ -401,7 +399,9 @@ export const asserts: Asserts = {
         specVersion: 'oas3_1',
       }));
     } catch (error) {
-      throw new Error(`the 'schema' assertion has an invalid schema: ${error.message}`);
+      throw new Error(
+        `the 'schema' assertion has an invalid schema: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
 
     return errors.map((error) => {
