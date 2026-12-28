@@ -324,7 +324,7 @@ export class ApiFetcher implements IFetcher {
     const fetchParams = {
       method: method.toUpperCase() as OperationMethod,
       headers,
-      ...(!isEmpty(requestBody) && {
+      ...(!isEmpty(requestBodyText ?? requestBody) && {
         body: encodedBody,
       }),
       redirect: 'follow' as const,
