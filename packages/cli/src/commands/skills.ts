@@ -81,7 +81,7 @@ export const SKILLS_AGENTS: string[] = [
 ];
 
 export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
-  if (argv.agent?.includes('rovo') && !argv.global) {
+  if (!argv.list && !argv.global && argv.agent?.includes('rovo')) {
     throw new HandledError('Use --global to install skills for Rovo CLI.');
   }
   const skills = await getSkills(argv['cli-only']);

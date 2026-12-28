@@ -24,6 +24,7 @@ describe('skills', () => {
       testPath: project,
       env: {
         HOME: home,
+        USERPROFILE: home,
         CLAUDE_CONFIG_DIR: join(home, '.claude'),
         XDG_CONFIG_HOME: join(home, '.config'),
         REDOCLY_TELEMETRY: 'off',
@@ -84,6 +85,12 @@ describe('skills', () => {
     expect(output).toContain('Exit code: 0');
     expect(readFileSync(join(project, '.claude/skills'), 'utf-8')).toBe('../.agents/skills');
     expect(existsSync(join(project, '.agents/skills/redocly-cli/SKILL.md'))).toBe(true);
+  });
+
+  test('lists skills for Rovo CLI without installing them', () => {
+    expect(runSkills(['--list', '--agent', 'rovo'])).toContain('redocly-cli');
+    expect(readdirSync(project)).toEqual([]);
+    expect(readdirSync(home)).toEqual([]);
   });
 
   test('installs Rovo CLI skills only in the home folder', () => {
