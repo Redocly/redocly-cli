@@ -192,23 +192,27 @@ export async function runWorkflow({
     }
   };
 
+  const workflowInputs = workflowInputSchema
+    ? mergeWorkflowInputs({
+        inputs: runInputs,
+        workflowInputSchema,
+        env: ctx.options.envVariables,
+        onInvalidInputs,
+      })
+    : runInputs;
+
   // The run gets its own copy of the workflow entry, so the inputs passed to it
   // don't leak into later or concurrent runs of the same workflow.
   // The copy shares the steps object, so step data stays visible to the caller.
   const runCtx: TestContext = {
     ...ctx,
+    // not merged with `ctx.$inputs`, which holds the inputs of the calling workflow
+    $inputs: { env: {}, ...workflowInputs },
     $workflows: {
       ...ctx.$workflows,
       [workflowId]: {
         ...ctx.$workflows[workflowId],
-        inputs: workflowInputSchema
-          ? mergeWorkflowInputs({
-              inputs: runInputs,
-              workflowInputSchema,
-              env: ctx.options.envVariables,
-              onInvalidInputs,
-            })
-          : runInputs,
+        inputs: workflowInputs,
       },
     },
   };
@@ -283,13 +287,7 @@ export async function runWorkflow({
     }
 
     const runtimeExpressionContext = createRuntimeExpressionCtx({
-      ctx: {
-        ...runCtx,
-        $inputs: {
-          ...runCtx.$inputs,
-          ...runCtx.$workflows[workflowId]?.inputs,
-        },
-      },
+      ctx: runCtx,
       workflowId,
     });
 

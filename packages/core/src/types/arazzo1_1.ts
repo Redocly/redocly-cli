@@ -42,7 +42,8 @@ const Root: NodeType = {
 const SourceDescriptions: NodeType = {
   properties: {},
   items: (value: any) => {
-    if (value?.type === 'openapi') {
+    // without a `type`, it can be an OpenAPI description, the only one that has the `x-serverUrl` field
+    if (value?.type === 'openapi' || (isPlainObject(value) && value.type === undefined)) {
       return 'OpenAPISourceDescription';
     } else if (value?.type === 'asyncapi') {
       return 'AsyncAPISourceDescription';
@@ -69,7 +70,7 @@ const AsyncAPISourceDescription: NodeType = {
         'REQUIRED. A URL to a source description to be used by a workflow. If a relative reference is used, it MUST be in the form of a URI-reference as defined by [RFC3986] Section 4.2.',
     },
   },
-  required: ['name', 'type', 'url'],
+  required: ['name', 'url'],
   extensionsPrefix: 'x-',
   description:
     'Describes a source description (such as an AsyncAPI description) that will be referenced by one or more workflows described within an Arazzo Description.',

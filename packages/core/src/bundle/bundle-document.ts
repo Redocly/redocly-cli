@@ -40,6 +40,7 @@ export type BundleResult = {
   problems: NormalizedProblem[];
   fileDependencies: Set<string>;
   rootType: NormalizedNodeType;
+  /** The type of each file that a `$ref` uses as a whole, by the absolute path or URL of the file. */
   refTypes?: Map<string, NormalizedNodeType>;
   visitorsData: Record<string, Record<string, unknown>>;
 };

@@ -28,8 +28,8 @@ The `spec-step-correlationId-receive` rule reports a `correlationId` in:
 To send a correlation identifier with a message, pass it as a parameter of the step.
 
 The rule reads the kind of the step from the `type` of the source description that the step names, in the same way as the [spec-step-action-asyncapi](./spec-step-action-asyncapi.md) rule.
-When the source description is not defined or has no `type`, the rule checks only the `action` of the step.
-The rule does not open the source description, so it does not check that the value matches the correlation ID defined there.
+When the source description is not defined or its type is unknown, the rule checks only the `action` of the step.
+The rule does not check that the value matches the correlation ID defined in the source description.
 
 ## Configuration
 

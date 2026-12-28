@@ -1,4 +1,5 @@
 import { logger } from '@redocly/openapi-core';
+import { pathToFileURL } from 'node:url';
 
 import type { ExtendedOperation, TestContext } from '../../../types.js';
 import type { OperationDetails } from '../../description-parser/index.js';
@@ -340,6 +341,80 @@ describe('getServerUrl', () => {
     const descriptionName = 'test';
     const result = getServerUrl({ ctx, descriptionName });
     expect(result).toEqual({ url: 'https://cli.com' });
+  });
+
+  describe('server override by the location of the description', () => {
+    function createContext(server: string | string[], url = './apis/cafe.yaml') {
+      return {
+        sourceDescriptions: [
+          { name: 'menu-api', type: 'openapi', url, 'x-serverUrl': 'https://x-server.com' },
+        ],
+        $sourceDescriptions: {
+          'menu-api': { servers: [{ url: 'https://api.cafe.redocly.com' }] },
+        },
+        options: { server, filePath: 'https://example.com/menu.arazzo.yaml', logger },
+      } as unknown as TestContext;
+    }
+
+    it('should win over the name, x-serverUrl, and the servers of the operation', () => {
+      const ctx = createContext([
+        'menu-api=https://by-name.com',
+        'https://example.com/apis/cafe.yaml=https://by-location.com',
+      ]);
+      const openapiOperation = {
+        servers: [{ url: 'https://operation.com' }],
+      } as unknown as OperationDetails;
+
+      expect(getServerUrl({ ctx, descriptionName: 'menu-api', openapiOperation })).toEqual({
+        url: 'https://by-location.com',
+      });
+    });
+
+    it('should accept a path from the working directory', () => {
+      const ctx = createContext('apis/cafe.yaml=http://localhost:3000');
+      ctx.options.filePath = 'workflows/menu.arazzo.yaml';
+      ctx.sourceDescriptions![0].url = '../apis/cafe.yaml';
+
+      expect(getServerUrl({ ctx, descriptionName: 'menu-api' })).toEqual({
+        url: 'http://localhost:3000',
+      });
+    });
+
+    it('should accept a path when the location is a file URL', () => {
+      const ctx = createContext('my apis/cafe.yaml=http://localhost:3000');
+      ctx.options.filePath = pathToFileURL('workflows/menu.arazzo.yaml').href;
+      ctx.sourceDescriptions![0].url = '../my apis/cafe.yaml';
+
+      expect(getServerUrl({ ctx, descriptionName: 'menu-api' })).toEqual({
+        url: 'http://localhost:3000',
+      });
+    });
+
+    it('should accept a URL with a query string as a key of a JSON object', () => {
+      const ctx = createContext(
+        '{"https://example.com/cafe.yaml?version=1,2":"http://localhost:3000"}',
+        './cafe.yaml?version=1,2'
+      );
+
+      expect(getServerUrl({ ctx, descriptionName: 'menu-api' })).toEqual({
+        url: 'http://localhost:3000',
+      });
+    });
+
+    it('should not read the working directory for a description that is loaded from a URL', () => {
+      const ctx = createContext('cafe-api=http://localhost:3000', './apis/cafe-api');
+      const workingDirectory = vi.spyOn(process, 'cwd').mockImplementation(() => {
+        throw new Error('process is not defined');
+      });
+
+      try {
+        expect(getServerUrl({ ctx, descriptionName: 'menu-api' })).toEqual({
+          url: 'https://x-server.com',
+        });
+      } finally {
+        workingDirectory.mockRestore();
+      }
+    });
   });
 
   it('should return server url from openapi server with variables', () => {

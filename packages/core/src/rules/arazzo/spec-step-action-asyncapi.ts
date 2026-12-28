@@ -1,6 +1,6 @@
 import type { SourceDescription } from '../../typings/arazzo.js';
 import type { Arazzo1Rule } from '../../visitors.js';
-import { getArazzoStepSourceType } from '../utils.js';
+import { getArazzoStepSourceType, withDetectedTypes } from '../utils.js';
 
 const REFERENCE = 'https://redocly.com/docs/cli/rules/arazzo/spec-step-action-asyncapi';
 
@@ -8,9 +8,8 @@ export const SpecStepActionAsyncapi: Arazzo1Rule = () => {
   let sourceDescriptions: SourceDescription[] = [];
 
   return {
-    SourceDescriptions(definedSourceDescriptions) {
-      // The value can have a wrong type: this rule also runs on a description that `struct` rejects.
-      if (Array.isArray(definedSourceDescriptions)) sourceDescriptions = definedSourceDescriptions;
+    SourceDescriptions(definedSourceDescriptions, ctx) {
+      sourceDescriptions = withDetectedTypes(definedSourceDescriptions, ctx);
     },
     Step(step, { report, location, specVersion }) {
       // `action` was added in Arazzo 1.1: `struct` reports it in a 1.0 step

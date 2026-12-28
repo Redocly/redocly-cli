@@ -4,6 +4,7 @@ import {
   lint,
   bundle,
   createConfig,
+  isPlainObject,
   type BaseResolver,
   type CollectSpecData,
   type LoggerInterface,
@@ -12,7 +13,6 @@ import {
 import { bold, red } from 'colorette';
 import * as path from 'node:path';
 
-import { isTestFile } from '../../utils/file.js';
 import { printConfigLintTotals } from '../logger-output/helpers.js';
 
 type BundleArazzoOptions = {
@@ -88,10 +88,10 @@ export async function bundleArazzo(options: BundleArazzoOptions) {
     throw new Error(`Could not find source description file '${fileName}'.`);
   }
 
-  if (!isTestFile(fileName, bundledDocument.bundle.parsed)) {
-    throw new Error(
-      `No test files found. File ${fileName} does not follows naming pattern "*.[yaml | yml | json]" or have not valid "Arazzo" description.`
-    );
+  const { parsed } = bundledDocument.bundle;
+
+  if (!isPlainObject(parsed) || !parsed.arazzo) {
+    throw new Error(`File ${fileName} is not an Arazzo description: it has no \`arazzo\` field.`);
   }
 
   collectSpecData?.(bundledDocument.bundle);
@@ -103,5 +103,5 @@ export async function bundleArazzo(options: BundleArazzoOptions) {
 
   // A copy, because the runner writes run results to the workflows and steps,
   // and the resolver cache returns the same parsed document to the next load.
-  return structuredClone(bundledDocument.bundle.parsed) || {};
+  return structuredClone(parsed);
 }

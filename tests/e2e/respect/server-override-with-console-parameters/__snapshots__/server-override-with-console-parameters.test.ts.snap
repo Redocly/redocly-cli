@@ -59,6 +59,7 @@ exports[`should use server override from CLI and env 1`] = `
 └─────────────────────────────────────────────────────────────────────────────────────────────┴────────────┴─────────┴─────────┴──────────┘
  
 
+The --server override for "menu-from-cafe-api" was not used: no API description in this run has this name, URL, or path. Write a path relative to the working directory, not to the Arazzo file.
  Tests exited with error 
 
 
