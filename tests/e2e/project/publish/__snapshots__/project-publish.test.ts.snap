@@ -623,7 +623,7 @@ Exit code: 0"
 `;
 
 exports[`the first publish > with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link, not the target of a symlink 2`] = `
-"{"ok":false,"error":{"code":"PUBLISH_SUPERSEDED","message":"A newer commit replaced this one before it went live. Run \`redocly project status orders.yaml --project acme/docs\`."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"file-links-another-input","path":".redocly/project.json"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+"{"ok":false,"error":{"code":"PUBLISH_SUPERSEDED","message":"The build was canceled, or a newer publish replaced it. Run \`redocly project status orders.yaml --project acme/docs\`, then publish again if you still need this version."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"file-links-another-input","path":".redocly/project.json"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
 
 Created the project acme/docs.
 .redocly/project.json links another input, so the link to acme/docs was not saved. The next run needs \`--project\`.
@@ -647,7 +647,7 @@ exports[`the project link > links an API file, and names the input and the link 
 "
 Publishing 1 files to docs.
 Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
-A newer commit replaced this one before it went live. Run \`redocly project status apis/openapi.yaml\`.
+The build was canceled, or a newer publish replaced it. Run \`redocly project status apis/openapi.yaml\`, then publish again if you still need this version.
 
 Exit code: 1"
 `;

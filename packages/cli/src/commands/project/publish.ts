@@ -835,7 +835,7 @@ function outcomeError(publish: PublishResponse, statusCommand: string): OutputEr
   if (publish.status === 'superseded') {
     return {
       code: 'PUBLISH_SUPERSEDED',
-      message: `A newer commit replaced this one before it went live. Run \`${statusCommand}\`.`,
+      message: `The build was canceled, or a newer publish replaced it. Run \`${statusCommand}\`, then publish again if you still need this version.`,
     };
   }
   if (publish.status === 'failed') {
