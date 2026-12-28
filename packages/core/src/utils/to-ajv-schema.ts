@@ -3,7 +3,7 @@ import type { AnySchema } from '@redocly/ajv/dist/2020.js';
 import { isPlainObject } from './is-plain-object.js';
 
 // The keywords of a Schema Object that hold a schema or a list of schemas.
-export const SCHEMA_KEYWORDS = new Set([
+const SCHEMA_KEYWORDS = new Set([
   'items',
   'prefixItems',
   'contains',
@@ -22,7 +22,7 @@ export const SCHEMA_KEYWORDS = new Set([
 ]);
 
 // The keywords of a Schema Object that hold a map of schemas.
-export const SCHEMA_MAP_KEYWORDS = new Set([
+const SCHEMA_MAP_KEYWORDS = new Set([
   'properties',
   'patternProperties',
   'dependentSchemas',
