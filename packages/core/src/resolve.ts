@@ -293,6 +293,8 @@ export async function resolveDocument(opts: {
   // Nodes are compared by identity, not by pointer: dereferencing turns a recursive schema into a
   // circular object, and the pointer of such a node is different on every lap.
   const seenNodes = new Map<string, Set<unknown>>(); // key format "${type}::${absoluteRef}"
+  // An anchor belongs to its file, and several $refs can reach different parts of one file.
+  const anchorsByFile = new Map<string, Map<string, { node: unknown; pointer: string }>>();
 
   const resolvePromises: Array<Promise<unknown>> = [];
   resolveRefsInParallel(rootDocument.parsed, rootDocument, '#/', rootType);
@@ -311,7 +313,9 @@ export async function resolveDocument(opts: {
     type: NormalizedNodeType
   ) {
     const rootNodeDocAbsoluteRef = rootNodeDocument.source.absoluteRef;
-    const anchorRefsMap: Map<string, { node: unknown; pointer: string }> = new Map();
+    const anchorRefsMap: Map<string, { node: unknown; pointer: string }> =
+      anchorsByFile.get(rootNodeDocAbsoluteRef) ?? new Map();
+    anchorsByFile.set(rootNodeDocAbsoluteRef, anchorRefsMap);
 
     walk(rootNode, type, rootNodeDocAbsoluteRef + rootNodePointer);
 
@@ -473,7 +477,7 @@ export async function resolveDocument(opts: {
       if (isAnchor(ref.$ref)) {
         // Wait for all anchors in the document to be collected firstly.
         await nextTick();
-        const anchor = anchorRefsMap.get(ref.$ref);
+        const anchor = anchorsByFile.get(document.source.absoluteRef)?.get(ref.$ref);
         const resolvedRef: ResolvedRef = {
           resolved: true,
           isRemote: false,

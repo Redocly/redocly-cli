@@ -370,6 +370,54 @@ describe('bundle', () => {
     `);
   });
 
+  it('should resolve a $ref to an $anchor in a file that other $refs reach in parts', async () => {
+    const { bundle: res, problems } = await bundle({
+      config: await createConfig({}),
+      doc: parseYamlToDocument(
+        outdent`
+          openapi: 3.1.0
+          components:
+            schemas:
+              OrderId:
+                $ref: cafe.yaml#/Order/properties/id
+              Order:
+                $ref: cafe.yaml#/Order
+        `,
+        'openapi.yaml'
+      ),
+      externalRefResolver: resolverWithFiles({
+        'cafe.yaml': outdent`
+          Order:
+            type: object
+            properties:
+              id:
+                $ref: '#orderId'
+            $defs:
+              OrderId:
+                $anchor: orderId
+                type: string
+        `,
+      }),
+    });
+
+    expect(problems).toEqual([]);
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.1.0
+      components:
+        schemas:
+          OrderId: &ref_0
+            $anchor: orderId
+            type: string
+          Order:
+            type: object
+            properties:
+              id:
+                $ref: '#/components/schemas/OrderId'
+            $defs:
+              OrderId: *ref_0
+    `);
+  });
+
   it('should dereference a file with an $anchor twice with one resolver', async () => {
     const externalRefResolver = resolverWithFiles({
       'cafe.yaml': outdent`
