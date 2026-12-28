@@ -86,6 +86,21 @@ describe('skills', () => {
     expect(existsSync(join(project, '.agents/skills/redocly-cli/SKILL.md'))).toBe(true);
   });
 
+  test('installs Rovo CLI skills only in the home folder', () => {
+    expect(runSkills(['--agent', 'rovo'])).toContain('Use --global');
+    expect(readdirSync(project)).toEqual([]);
+
+    runSkills(['--global', '--agent', 'rovo']);
+    const skill = 'redocly-cli/SKILL.md';
+    expect(readFileSync(join(home, '.rovo/skills', skill), 'utf-8')).toEqual(
+      readFileSync(join(home, '.agents/skills', skill), 'utf-8')
+    );
+
+    expect(runSkills(['--global'])).toContain(join(home, '.rovo/skills', skill));
+    runSkills();
+    expect(readdirSync(project)).toEqual(['.agents']);
+  });
+
   test('creates the folder of an agent named with --agent', () => {
     runSkills(['--agent', 'windsurf']);
     expect(existsSync(join(project, '.windsurf/skills/redocly-cli/SKILL.md'))).toBe(true);
