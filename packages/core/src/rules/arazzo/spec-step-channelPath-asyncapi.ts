@@ -1,13 +1,13 @@
 import type { SourceDescription } from '../../typings/arazzo.js';
 import type { Arazzo1Rule } from '../../visitors.js';
-import { SOURCE_DESCRIPTION_REFERENCE } from '../utils.js';
+import { SOURCE_DESCRIPTION_REFERENCE, withDetectedTypes } from '../utils.js';
 
 export const SpecStepChannelPathAsyncAPI: Arazzo1Rule = () => {
   let definedSourceDescriptions: SourceDescription[] = [];
 
   return {
-    SourceDescriptions(sourceDescriptions) {
-      definedSourceDescriptions = sourceDescriptions;
+    SourceDescriptions(sourceDescriptions, ctx) {
+      definedSourceDescriptions = withDetectedTypes(sourceDescriptions, ctx);
     },
     Step(step, { report, location }) {
       // A `channelPath` can have a wrong type: this rule also runs on a description that `struct` rejects.
@@ -21,7 +21,7 @@ export const SpecStepChannelPathAsyncAPI: Arazzo1Rule = () => {
       const sourceDescription = definedSourceDescriptions.find(
         (definedSourceDescription) => definedSourceDescription?.name === sourceDescriptionName
       );
-      // a source description with a missing or an unknown `type` can still be an AsyncAPI description
+      // a source description of an unknown type can still be an AsyncAPI description
       if (sourceDescription?.type !== 'openapi' && sourceDescription?.type !== 'arazzo') return;
 
       report({

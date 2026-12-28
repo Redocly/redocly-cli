@@ -81,6 +81,54 @@ describe('getOperationFromDescriptionBySource', () => {
       });
     });
 
+    it('should decode the percent-encoded characters of the pointer', () => {
+      const operation = getOperationFromDescriptionBySource(
+        {
+          operationPath: '$sourceDescriptions.cats#/paths/~1pet~1%7BpetId%7D/get',
+        },
+        context
+      );
+
+      expect(operation).toMatchObject({ operationId: 'getPetById', path: '/pet/{petId}' });
+    });
+
+    it('should find a path that is written with percent-encoded characters', () => {
+      const operation = getOperationFromDescriptionBySource(
+        {
+          operationPath: '$sourceDescriptions.cafe#/paths/~1menu~1iced%20tea/get',
+        },
+        {
+          $sourceDescriptions: {
+            cafe: { paths: { '/menu/iced%20tea': { get: { operationId: 'getIcedTea' } } } },
+          },
+          sourceDescriptions: [{ name: 'cafe', type: 'openapi', url: 'cafe.yaml' }],
+        } as unknown as TestContext
+      );
+
+      expect(operation).toMatchObject({ operationId: 'getIcedTea', path: '/menu/iced%20tea' });
+    });
+
+    it('should not look for a missing operation in a path that differs only in encoding', () => {
+      expect(() =>
+        getOperationFromDescriptionBySource(
+          {
+            operationPath: '$sourceDescriptions.cafe#/paths/~1menu~1iced%20tea/post',
+          },
+          {
+            $sourceDescriptions: {
+              cafe: {
+                paths: {
+                  '/menu/iced%20tea': { get: { operationId: 'getIcedTea' } },
+                  '/menu/iced tea': { post: { operationId: 'createIcedTea' } },
+                },
+              },
+            },
+            sourceDescriptions: [{ name: 'cafe', type: 'openapi', url: 'cafe.yaml' }],
+          } as unknown as TestContext
+        )
+      ).toThrow('Invalid reference token: post');
+    });
+
     it('should throw an error if description does not exist in sourceDescriptions', () => {
       const description =
         'https://raw.githubusercontent.com/swagger-api/swagger-petstore/master/src/main/resources/not-existing.yaml';

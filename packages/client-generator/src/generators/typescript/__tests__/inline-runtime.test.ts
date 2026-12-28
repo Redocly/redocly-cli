@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import { parse } from '@babel/parser';
 
 import { assembleInlineRuntime } from '../inline-runtime.js';
 
@@ -17,18 +17,14 @@ function expectOrder(text: string, markers: string[]): void {
   );
 }
 
-// Syntax-validity gate: `ts.createSourceFile` + its parse diagnostics. Pragmatic by
-// design — a full in-memory `ts.createProgram` typecheck is stage T3+'s e2e strict-tsc
-// job; here we assert the assembled text is at least syntactically sound TypeScript.
+// Syntax-validity gate: the parser collects the syntax errors instead of throwing. Pragmatic
+// by design — a full typecheck is the e2e strict-tsc job; here we assert the assembled text
+// is at least syntactically sound TypeScript.
 function parseErrors(source: string): readonly unknown[] {
-  const file = ts.createSourceFile(
-    'inline.ts',
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS
+  return (
+    parse(source, { sourceType: 'module', plugins: ['typescript'], errorRecovery: true }).errors ??
+    []
   );
-  return (file as unknown as { parseDiagnostics: readonly unknown[] }).parseDiagnostics;
 }
 
 describe('assembleInlineRuntime', () => {

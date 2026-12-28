@@ -13,6 +13,7 @@ import {
 import { createRuntimeExpressionCtx } from '../context/index.js';
 import { evaluateJSONPathCondition } from './evaluate-jsonpath-condition.js';
 import {
+  getUnsupportedCriterionMessage,
   validateSuccessCriteria,
   isRegexpSuccessCriteria,
   isJSONPathSuccessCriteria,
@@ -52,9 +53,18 @@ export function checkCriteria({
 
   criteriaList.forEach((criteria: CriterionObject) => {
     const { condition } = criteria;
+    const unsupportedMessage = getUnsupportedCriterionMessage(criteria);
 
     try {
-      if (isRegexpSuccessCriteria(criteria)) {
+      if (unsupportedMessage) {
+        checks.push({
+          name: CHECKS.SUCCESS_CRITERIA_CHECK,
+          passed: false,
+          message: unsupportedMessage,
+          severity: ctx.severity['SUCCESS_CRITERIA_CHECK'],
+          condition: condition,
+        });
+      } else if (isRegexpSuccessCriteria(criteria)) {
         const regexParts = condition.match(/^\/(.*)\/([gimsuy]*)$/);
 
         let regexPattern: string;

@@ -95,7 +95,7 @@ export type EmitOptions = {
  */
 export type OutputMode = 'single' | 'split';
 
-/** A single file the generator will write to disk. */
+/** A generated file. Its path is relative to the folder of the entry file. */
 export type GeneratedFile = { path: string; content: string };
 
 /** The first-party generators the registry knows. */
@@ -136,16 +136,17 @@ export type GeneratorOptionsSchema = {
 };
 
 /**
- * The `--output` anchor, parsed once by the pipeline: the full `path`, its `dir`,
+ * The entry file, parsed once by the pipeline: its name as `path`, an empty `dir`,
  * the `stem` (base name without the final extension), and the `ext` (with the dot).
- * Generators derive sibling-file names from these instead of re-parsing the path.
+ * A generator returns paths relative to the folder of the entry file, and derives
+ * sibling-file names from these instead of re-parsing the name.
  */
 export type OutputAnchor = { path: string; dir: string; stem: string; ext: string };
 
 /** Everything a generator needs to produce its files. */
 export type GeneratorInput = {
   model: ApiModel;
-  /** The `--output` anchor, parsed (see `OutputAnchor`). */
+  /** The entry file, parsed (see `OutputAnchor`). */
   output: OutputAnchor;
   /**
    * The generated-by banner lines, free of comment markers — each generator prepends
@@ -153,7 +154,7 @@ export type GeneratorInput = {
    */
   banner: string[];
   /**
-   * Logs the finding as a warning and adds it to the run's findings, so `--report` lists it.
+   * Adds the finding to the findings of the run, which the CLI prints and `--report` lists.
    * A generator reports through this function and not through an import: an ejected or custom
    * generator loads its own copy of the package, which the CLI run cannot see.
    */
@@ -190,9 +191,9 @@ export type Generator = (input: GeneratorInput) => GeneratedFile[];
 export type CodeSample = { lang: string; label?: string; source: string };
 
 /**
- * What a `sample` hook receives besides the operation. `outputPath` is the `--output`
- * anchor: a snippet has to import the module this run actually writes, and each language
- * derives that name from the anchor its own way (`openapi.client.ts` becomes
+ * What a `sample` hook receives besides the operation. `outputPath` is the name of the
+ * entry file: a snippet has to import the module this run actually writes, and each language
+ * derives that name from the entry file its own way (`openapi.client.ts` becomes
  * `openapi_client.py`), so a hardcoded module name is wrong for most stems.
  */
 export type SampleContext = {

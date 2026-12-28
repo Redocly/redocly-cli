@@ -227,12 +227,13 @@ export type DiffRulesConfig<T> = {
 };
 
 export type AssertionContext = Partial<UserContext> & SkipFunctionContext & { node: any };
+export type AssertionFnContext = AssertionContext & { baseLocation: Location; rawValue?: any };
 
 export type AssertResult = { message?: string; location?: Location };
 export type CustomFunction = (
   value: any,
   options: unknown,
-  baseLocation: Location
+  ctx: AssertionFnContext
 ) => AssertResult[];
 
 export type AssertionsConfig = Record<string, CustomFunction>;

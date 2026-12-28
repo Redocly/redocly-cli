@@ -24,7 +24,7 @@ import {
   getOutputFileName,
   handleError,
   printUnusedWarnings,
-  saveBundle,
+  saveFile,
   sortTopLevelKeys,
   formatPath,
 } from '../utils/miscellaneous.js';
@@ -135,7 +135,7 @@ export async function handleBundle({
             argv.dereferenced
           );
           trackWrittenOutput(outputFile, writtenOutputs);
-          saveBundle(outputFile, bundled);
+          saveFile(outputFile, bundled);
         }
       }
 

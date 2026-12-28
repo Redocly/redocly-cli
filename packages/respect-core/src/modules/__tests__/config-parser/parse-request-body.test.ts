@@ -284,6 +284,24 @@ describe('parseRequestBody', () => {
       )
     ).rejects.toThrow("file3.txt doesn't exist or isn't readable.");
   });
+
+  it('should not load a local file for a description loaded from a URL', async () => {
+    const getFileBody = vi.fn();
+    const remoteCtx = {
+      options: {
+        filePath: 'https://example.com/test.arazzo.yaml',
+        requestFileLoader: { getFileBody },
+      },
+    } as unknown as TestContext;
+
+    await expect(
+      parseRequestBody(
+        { payload: "$file('/etc/hosts')", contentType: 'application/octet-stream' },
+        remoteCtx
+      )
+    ).rejects.toThrow("A remote document can't load the local file /etc/hosts with $file().");
+    expect(getFileBody).not.toHaveBeenCalled();
+  });
 });
 
 describe('stripFileDecorator', () => {

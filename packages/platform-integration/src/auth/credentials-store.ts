@@ -25,7 +25,7 @@ export class FileCredentialsStore implements CredentialsStore {
     try {
       return readFileSync(this.filePath, 'utf8');
     } catch (error) {
-      if (error.code === 'ENOENT') {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
         return null;
       }
 
@@ -75,7 +75,8 @@ function tryCreateLock(lockPath: string, owner: string): LockState {
     writeFileSync(lockPath, owner, { flag: 'wx' });
     return 'locked';
   } catch (error) {
-    if (error.code !== 'EEXIST') {
+    const lockExists = error instanceof Error && 'code' in error && error.code === 'EEXIST';
+    if (!lockExists) {
       return 'unavailable';
     }
   }

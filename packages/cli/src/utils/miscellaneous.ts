@@ -21,7 +21,6 @@ import * as fs from 'node:fs';
 import { basename, dirname, extname, join, resolve, relative } from 'node:path';
 import * as process from 'node:process';
 import * as readline from 'node:readline';
-import { Writable } from 'node:stream';
 import { performance } from 'perf_hooks';
 
 import { outputExtensions, type Totals, type Entrypoint, type OutputExtension } from '../types.js';
@@ -198,7 +197,7 @@ export function dumpBundle(obj: any, format: OutputExtension, dereference?: bool
     try {
       return JSON.stringify(obj, null, 2);
     } catch (e) {
-      if (e.message.indexOf('circular') > -1) {
+      if (e instanceof Error && e.message.indexOf('circular') > -1) {
         throw new CircularJSONNotSupportedError(e);
       }
       throw e;
@@ -230,42 +229,30 @@ export function createParentDirectory(filePath: string) {
   }
 }
 
-export function saveBundle(filename: string, output: string) {
+export function saveFile(filename: string, output: string) {
   createParentDirectory(filename);
   fs.writeFileSync(filename, output);
 }
 
-export async function promptUser(query: string, hideUserInput = false): Promise<string> {
+// Undefined when the person closes the prompt, for example with Ctrl+C.
+export async function promptUser(query: string): Promise<string | undefined> {
   return new Promise((resolve) => {
-    let output: Writable = process.stdout;
-    let isOutputMuted = false;
-
-    if (hideUserInput) {
-      output = new Writable({
-        write: (chunk, encoding, callback) => {
-          if (!isOutputMuted) {
-            // oxlint-disable-next-line oxlint-redocly-plugin/no-stdout-stderr-write -- readline needs a stream, and the logger is not one
-            process.stdout.write(chunk, encoding);
-          }
-          callback();
-        },
-      });
-    }
-
     const rl = readline.createInterface({
       input: process.stdin,
-      output,
+      output: process.stdout,
       terminal: true,
-      historySize: hideUserInput ? 0 : 30,
     });
 
+    rl.on('close', () => resolve(undefined));
     rl.question(`${query}:\n\n  `, (answer) => {
-      rl.close();
       resolve(answer);
+      rl.close();
     });
-
-    isOutputMuted = hideUserInput;
   });
+}
+
+export function isInteractiveEnvironment(): boolean {
+  return !process.env.CI && process.stdin.isTTY;
 }
 
 export function readYaml(filename: string) {
@@ -314,7 +301,8 @@ export function getAndValidateFileExtension(fileName: string): NonNullable<Outpu
   return 'yaml';
 }
 
-export function handleError(e: Error, ref: string): never {
+export function handleError(e: unknown, ref: string): never {
+  if (!(e instanceof Error)) throw e;
   switch (e.constructor) {
     case HandledError: {
       throw e;
@@ -528,20 +516,7 @@ function sortDocumentKeys<T extends object>(document: T, orderedKeys: string[]):
 }
 
 export function checkIfRulesetExist(rules: Config['rules']) {
-  const ruleset = {
-    ...rules.oas2,
-    ...rules.oas3_0,
-    ...rules.oas3_1,
-    ...rules.oas3_2,
-    ...rules.async2,
-    ...rules.async3,
-    ...rules.arazzo1,
-    ...rules.overlay1,
-    ...rules.openrpc1,
-    ...rules.graphql,
-  };
-
-  if (isEmptyObject(ruleset)) {
+  if (Object.values(rules).every(isEmptyObject)) {
     throw new HandledError(
       '⚠️ No rules were configured. Learn how to configure rules: https://redocly.com/docs/cli/rules/'
     );

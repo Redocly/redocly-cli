@@ -190,7 +190,7 @@ export function walkDocument<T extends BaseVisitor>(opts: {
       const newLocation = resolved
         ? new Location(document!.source, nodePointer!)
         : error instanceof YamlParseError
-          ? new Location(error.source, '')
+          ? new Location(error.source, nodePointer ?? '')
           : undefined;
 
       return { location: newLocation, node, error, chain };
@@ -239,7 +239,10 @@ export function walkDocument<T extends BaseVisitor>(opts: {
           { node: resolvedNode, location: resolvedLocation, error, chain: resolvedChain }
         );
         if (resolvedLocation?.source.absoluteRef && ctx.refTypes) {
-          ctx.refTypes.set(resolvedLocation?.source.absoluteRef, type);
+          const { absoluteRef } = resolvedLocation.source;
+          if (resolvedLocation.absolutePointer === absoluteRef) {
+            ctx.refTypes.set(absoluteRef, type);
+          }
         }
       }
     }

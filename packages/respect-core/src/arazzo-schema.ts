@@ -32,7 +32,7 @@ const openAPISourceDescriptionSchema = {
     'x-serverUrl': { type: 'string' },
   },
   additionalProperties: false,
-  required: ['name', 'type', 'url'],
+  required: ['name', 'url'],
 } as const;
 const arazzoSourceDescriptionSchema = {
   type: 'object',
@@ -42,7 +42,7 @@ const arazzoSourceDescriptionSchema = {
     url: { type: 'string' },
   },
   additionalProperties: false,
-  required: ['name', 'type', 'url'],
+  required: ['name', 'url'],
 } as const;
 const asyncAPISourceDescriptionSchema = {
   type: 'object',
@@ -52,7 +52,7 @@ const asyncAPISourceDescriptionSchema = {
     url: { type: 'string' },
   },
   additionalProperties: false,
-  required: ['name', 'type', 'url'],
+  required: ['name', 'url'],
 } as const;
 export const sourceDescriptionSchema = {
   type: 'object',

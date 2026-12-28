@@ -33,7 +33,7 @@ export async function handleLoginAndFetchToken(
   } catch (error) {
     if (verbose) {
       logger.error(`❌ Login failed.\n`);
-      logger.error(`Error details: ${error.message}\n`);
+      logger.error(`Error details: ${error instanceof Error ? error.message : String(error)}\n`);
     }
     throw new HandledError(
       `Login failed. Please try again or check your connection to ${platformUrl}.`

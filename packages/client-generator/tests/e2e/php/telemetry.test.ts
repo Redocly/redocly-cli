@@ -4,7 +4,7 @@ import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer } from '../helpers/helpers.js';
+import { copyConsumer, readDescription, writeGeneratedFiles } from '../helpers/helpers.js';
 import { describeTelemetryRuns, runTelemetryConsumer } from '../helpers/telemetry-sink.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -13,12 +13,15 @@ let workDir = '';
 describe("generate-client php generator, telemetry: 'on' against a local OTLP sink", () => {
   beforeAll(async () => {
     workDir = copyConsumer(join(__dirname, 'consumer-telemetry'));
-    await generateClient({
-      api: join(__dirname, '../fixtures/base.yaml'),
-      output: join(workDir, 'client/client.ts'),
-      generators: ['php'],
-      telemetry: 'on',
-    });
+    writeGeneratedFiles(
+      join(workDir, 'client'),
+      await generateClient({
+        api: await readDescription(join(__dirname, '../fixtures/base.yaml')),
+        outputFileName: 'client.ts',
+        generators: ['php'],
+        telemetry: 'on',
+      })
+    );
   });
 
   afterAll(() => {

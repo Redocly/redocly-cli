@@ -1,4 +1,4 @@
-import { isPlainObject } from '@redocly/openapi-core';
+import { isAbsoluteUrl, isFileUrl, isPlainObject } from '@redocly/openapi-core';
 import * as path from 'node:path';
 
 import { type TestContext, type RequestBody } from '../../types.js';
@@ -11,6 +11,18 @@ export function stripFileDecorator(payload: string) {
   return payload.startsWith('$file(') && payload.endsWith(')')
     ? payload.substring(7, payload.length - 2)
     : payload;
+}
+
+// A remote document can't reach a local file through `$ref`, so it can't through `$file()` either.
+function resolveFilePath(fileReference: string, ctx: TestContext) {
+  const descriptionPath = ctx.options.filePath;
+  const fileName = stripFileDecorator(fileReference);
+
+  if (isAbsoluteUrl(descriptionPath) && !isFileUrl(descriptionPath)) {
+    throw new Error(`A remote document can't load the local file ${fileName} with $file().`);
+  }
+
+  return path.resolve(path.dirname(descriptionPath), fileName);
 }
 
 // Replaces each `$file(...)` reference of a multipart payload with the file it points to.
@@ -28,9 +40,7 @@ async function loadFiles(
 
 async function loadFile(item: unknown, ctx: TestContext): Promise<unknown> {
   if (typeof item === 'string' && item.startsWith('$file(') && item.endsWith(')')) {
-    const filePath = path.resolve(path.dirname(ctx.options.filePath), stripFileDecorator(item));
-
-    return ctx.options.requestFileLoader.getFileBody(filePath);
+    return ctx.options.requestFileLoader.getFileBody(resolveFilePath(item, ctx));
   } else if (Array.isArray(item)) {
     return Promise.all(item.map((arrayItem) => loadFile(arrayItem, ctx)));
   } else if (isPlainObject(item)) {
@@ -86,9 +96,7 @@ function appendFields(
 
 const getRequestBodyOctetStream = async (payload: RequestBody['payload'], ctx: TestContext) => {
   if (typeof payload === 'string' && payload.startsWith('$file(') && payload.endsWith(')')) {
-    const filePath = path.resolve(path.dirname(ctx.options.filePath), stripFileDecorator(payload));
-
-    return ctx.options.requestFileLoader.getFileBody(filePath);
+    return ctx.options.requestFileLoader.getFileBody(resolveFilePath(payload, ctx));
   } else {
     return payload;
   }

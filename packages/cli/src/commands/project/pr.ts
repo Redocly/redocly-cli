@@ -132,7 +132,9 @@ export async function readBody({ body, 'body-file': bodyFile }: ProjectPrCreateA
   try {
     return await readFile(bodyFile, 'utf8');
   } catch (error) {
-    throw new HandledError(`Can't read the body file \`${bodyFile}\`: ${error.message}`);
+    throw new HandledError(
+      `Can't read the body file \`${bodyFile}\`: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
 }
 

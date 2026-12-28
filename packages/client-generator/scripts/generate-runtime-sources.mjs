@@ -2,7 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { API } from 'typescript/sync';
 
 // Snapshot the runtime sources (src/generators/typescript/runtime/*.ts and the cli
 // engine at src/generators/cli/runtime/cli.ts) into a tracked TS module so the inline
@@ -34,6 +35,7 @@ const MODULES = [
 const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const runtimeDir = join(pkgRoot, 'src', 'generators', 'typescript', 'runtime');
 const outFile = join(pkgRoot, 'src', 'runtime-sources', 'typescript.ts');
+const api = new API();
 
 // The package-level modules whose type declarations the embed splices back in, keyed by
 // the specifier the runtime imports them with.
@@ -61,7 +63,7 @@ function declStartWithDocs(source, declaration) {
 /** The named type declarations of a contract module, verbatim and in source order. */
 function contractDeclarationsText(modulePath, names) {
   const source = readFileSync(modulePath, 'utf-8');
-  const file = ts.createSourceFile('__contract.ts', source, ts.ScriptTarget.Latest, true);
+  const file = api.createSourceFile('/__contract.ts', source).sourceFile;
   const wanted = new Set(names);
   const parts = [];
   for (const statement of file.statements) {
@@ -87,7 +89,7 @@ function contractDeclarationsText(modulePath, names) {
  * self-contained module.
  */
 function spliceContracts(source, modules = CONTRACT_MODULES) {
-  const file = ts.createSourceFile('__splice.ts', source, ts.ScriptTarget.Latest, true);
+  const file = api.createSourceFile('/__splice.ts', source).sourceFile;
   const edits = [];
   for (const statement of file.statements) {
     if (ts.isImportDeclaration(statement) && modules[statement.moduleSpecifier.text]) {
@@ -149,7 +151,7 @@ function declaredNames() {
   const names = new Set();
   for (const name of MODULES) {
     const source = runtimeSource(name);
-    const file = ts.createSourceFile(`${name}.ts`, source, ts.ScriptTarget.Latest, false);
+    const file = api.createSourceFile(`/${name}.ts`, source).sourceFile;
     for (const statement of file.statements) {
       if (
         (ts.isFunctionDeclaration(statement) ||
@@ -323,21 +325,15 @@ const KEEP_EXPORTS = {
 };
 
 function stripModule(name, source) {
-  const file = ts.createSourceFile(
-    '__embed.ts',
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS
-  );
+  const file = api.createSourceFile('/__embed.ts', source).sourceFile;
   const keeps = KEEP_EXPORTS[name];
   const parts = [];
   for (const statement of file.statements) {
     if (ts.isImportDeclaration(statement)) continue;
     const text = source.slice(statement.getFullStart(), statement.end);
-    const exportModifier = ts
-      .getModifiers(statement)
-      ?.find((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
+    const exportModifier = statement.modifiers?.find(
+      (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword
+    );
     if (exportModifier && !keeps?.(statement)) {
       const at = exportModifier.getStart() - statement.getFullStart();
       parts.push(text.slice(0, at) + text.slice(at + 'export '.length));

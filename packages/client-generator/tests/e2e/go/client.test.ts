@@ -4,7 +4,12 @@ import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runCommand } from '../helpers/helpers.js';
+import {
+  copyConsumer,
+  readDescription,
+  runCommand,
+  writeGeneratedFiles,
+} from '../helpers/helpers.js';
 import { MockServer } from '../helpers/mock-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -16,11 +21,14 @@ describe('generate-client go generator, base.yaml against the mock server', () =
   beforeAll(async () => {
     workDir = copyConsumer(join(__dirname, 'consumer'));
     generatedFile = join(workDir, 'client/client.go');
-    await generateClient({
-      api: fixture,
-      output: join(workDir, 'client/client.ts'),
-      generators: ['go'],
-    });
+    writeGeneratedFiles(
+      join(workDir, 'client'),
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        generators: ['go'],
+      })
+    );
   });
 
   afterAll(() => {
@@ -35,12 +43,15 @@ describe('generate-client go generator, base.yaml against the mock server', () =
 
   it('--go-package sets the package clause', async () => {
     const target = join(workDir, 'renamed-package');
-    await generateClient({
-      api: fixture,
-      output: join(target, 'client.ts'),
-      generators: ['go'],
-      goPackage: 'rebilly',
-    });
+    writeGeneratedFiles(
+      target,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        generators: ['go'],
+        goPackage: 'rebilly',
+      })
+    );
     expect(readFileSync(join(target, 'client.go'), 'utf-8')).toContain('\npackage rebilly\n');
   });
 
@@ -74,11 +85,14 @@ describe('generate-client go generator, parameter names an SDK cannot take liter
 
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer-repeated-params'));
-    await generateClient({
-      api: join(__dirname, '../fixtures/repeated-params.yaml'),
-      output: join(dir, 'client.ts'),
-      generators: ['go'],
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(join(__dirname, '../fixtures/repeated-params.yaml')),
+        outputFileName: 'client.ts',
+        generators: ['go'],
+      })
+    );
   });
 
   afterAll(() => {
@@ -104,11 +118,14 @@ describe('generate-client go generator, path parameters named like what a method
 
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer-local-name-params'));
-    await generateClient({
-      api: spec,
-      output: join(dir, 'client/client.ts'),
-      generators: ['go'],
-    });
+    writeGeneratedFiles(
+      join(dir, 'client'),
+      await generateClient({
+        api: await readDescription(spec),
+        outputFileName: 'client.ts',
+        generators: ['go'],
+      })
+    );
   });
 
   afterAll(() => {

@@ -60,6 +60,7 @@ export {
   createConfig,
   findConfig,
   resolvePlugins,
+  resolveModulePath,
   clearPluginsCache,
   getPluginCacheVersion,
   ConfigValidationError,
@@ -75,6 +76,7 @@ export {
   type ResolveConfig,
 } from './config/index.js';
 export * from './config/constants.js';
+export { initRules } from './config/rules.js';
 export {
   Source,
   BaseResolver,
@@ -93,12 +95,13 @@ export {
   isRefWithSiblings,
   isMappingRef,
   isAbsoluteUrl,
+  isFileUrl,
   getDir,
   resolvePath,
   escapePointerFragment,
   Location,
 } from './ref-utils.js';
-export { detectSpec, getMajorSpecVersion } from './detect-spec.js';
+export { detectSpec, getMajorSpecVersion, getSourceDescriptionType } from './detect-spec.js';
 export { getTypes, type SpecVersion, type SpecMajorVersion } from './oas-types.js';
 export { isGraphqlRef } from './graphql/detect-graphql.js';
 export { isProtoRef } from './grpc/detect-grpc.js';
@@ -156,8 +159,12 @@ export {
 } from './format/format.js';
 export { lint, lint as validate, lintDocument, lintFromString, lintConfig } from './lint.js';
 export { lintEntityFile, lintEntityWithScorecardLevel, lintSchema } from './lint-entity.js';
-export { bundle, bundleFromString, type BundleResult } from './bundle/bundle.js';
-export { bundleDocument, type ComponentNamesStrategy } from './bundle/bundle-document.js';
+export { bundle, bundleFromString } from './bundle/bundle.js';
+export {
+  bundleDocument,
+  type BundleResult,
+  type ComponentNamesStrategy,
+} from './bundle/bundle-document.js';
 export { mapTypeToComponent } from './bundle/bundle-visitor.js';
 export { type Assertions, type Assertion } from './rules/common/assertions/index.js';
 export { logger, type LoggerInterface } from './logger.js';

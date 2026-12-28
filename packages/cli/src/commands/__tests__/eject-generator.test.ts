@@ -5,9 +5,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { outdent } from 'outdent';
 
-import { ejectGeneratorTelemetry } from '../../utils/client-generator-telemetry.js';
 import type { CommandArgs } from '../../wrapper.js';
 import {
+  ejectGeneratorTelemetry,
   handleEjectGenerator,
   packedAssets,
   threeWayMerge,

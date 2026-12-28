@@ -1,7 +1,7 @@
 ---
 seo:
   title: build-docs command in Redocly CLI v2
-  description: Build standalone Redoc CE 3 HTML documentation from OpenAPI, AsyncAPI, GraphQL, or gRPC descriptions with the Redocly CLI v2 build-docs command and custom templates.
+  description: Build standalone Redoc CE 3 HTML docs from OpenAPI, AsyncAPI, GraphQL, or gRPC descriptions with the Redocly CLI v2 build-docs command and custom templates.
 ---
 
 # `build-docs`

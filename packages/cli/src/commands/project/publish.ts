@@ -12,13 +12,20 @@ import {
   type Oas3Definition,
 } from '@redocly/openapi-core';
 import {
+  canRequestGitHubIdToken,
+  createEmptyProject,
   createPublish,
   getPlatformCredentials,
   getPlatformUrl,
   getProjectStatus,
+  listOrganizations,
+  listProjects,
   PlatformApiError,
   PlatformConnectionError,
   waitForPublish,
+  type OrganizationResponse,
+  type ProjectResponse,
+  type PublishClientOptions,
   type ProjectStatusResponse,
   type PublishFile,
   type PublishResponse,
@@ -33,11 +40,15 @@ import {
   dumpBundle,
   formatPath,
   getAliasOverlays,
+  isInteractiveEnvironment,
+  promptUser,
   sortTopLevelKeys,
 } from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
+import { linkOf, resolveProject, saveLink, withLinkHint, type ProjectSource } from './link.js';
 import {
   apiFailure,
+  credentialsFailure,
   failure,
   findRepositoryRoot,
   formatBuildError,
@@ -45,23 +56,28 @@ import {
   projectField,
   readMode,
   resolveInput,
-  sessionCheckFailure,
   type ErrorCode,
   type Failure,
   type OutputError,
+  type ProjectChoice,
   type ProjectField,
+  type ProjectLink,
+  type PublishInput,
 } from './publish-common.js';
-import { invalidProjectMessage, parseProject, runGit } from './utils.js';
+import { runGit } from './utils.js';
 
 export type ProjectPublishArgv = {
   path?: string;
   prod?: boolean;
   project?: string;
+  new?: boolean;
+  org?: string;
   wait?: boolean;
   format: 'stylish' | 'json';
 };
 
 const MAX_LISTED_FILES = 100;
+const MAX_LISTED_PROJECTS = 50;
 
 // Never published, whatever the `.gitignore` files say. A matching folder is skipped as a whole.
 const NEVER_PUBLISHED = [
@@ -100,13 +116,32 @@ const FAILURE_CODES: Record<NonNullable<PublishResponse['failure']>['reason'], E
 
 const BUNDLED_API_FILE = 'index.yaml';
 
-type Upload = { files: PublishFile[]; skipped: string[] };
+// `humanAction` messages for the problems of the project create that only a person can fix.
+const CREATE_ACTIONS: Partial<Record<string, string>> = {
+  PROJECT_LIMIT_REACHED:
+    'Ask the person to upgrade the plan or delete a project, or run again with `--project <organization>/<project>`.',
+  PLAN_REQUIRED:
+    'Ask the person to choose a plan for the organization, or run again with `--project <organization>/<project>`.',
+};
+
+const NAME_THE_PROJECT =
+  'Name the project to publish to with `--project <organization>/<project>`. That publish saves the link in `.redocly/project.json`, so the next run needs no flag.';
+
+type ListedProject = ProjectResponse & { organizationSlug: string };
+
+type Upload = { files: PublishFile[]; skipped: string[]; apiTitle?: string };
+
+// `created` is the project field of the new project, before its status is read.
+type CreatedProject = { organization: string; project: string; created: ProjectField };
 
 type PublishOutput = Partial<ReturnType<typeof publishFields>> & {
   ok: boolean;
   error?: OutputError;
   humanAction?: Failure['humanAction'];
+  organizations?: Failure['organizations'];
+  projects?: ProjectChoice[];
   project?: ProjectField;
+  projectCreated?: boolean;
   skipped?: { count: number; files: string[] };
 };
 
@@ -136,15 +171,18 @@ async function publish(
       'Previews are not available yet. Run the command with `--prod` to publish to production.'
     );
   }
-  if (!argv.project) {
+
+  if (argv.new && argv.project) {
     return failure(
-      'PROJECT_REQUIRED',
-      'Name the project to publish to with `--project <organization>/<project>`.'
+      'INVALID_ARGUMENTS',
+      '`--new` creates a project and `--project` names an existing one. Use only one of them.'
     );
   }
-  const projectRef = parseProject(argv.project);
-  if (!projectRef) {
-    return failure('INVALID_ARGUMENTS', invalidProjectMessage(argv.project));
+  if (argv.org !== undefined && !argv.new) {
+    return failure(
+      'INVALID_ARGUMENTS',
+      '`--org` names the organization of a new project. Use it only with `--new`.'
+    );
   }
 
   const inputPath = argv.path ?? '.';
@@ -173,12 +211,24 @@ async function publish(
   }
 
   const platformUrl = getPlatformUrl(config);
-  const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
+  const source = argv.new ? undefined : await resolveProject(argv.project, input, platformUrl);
+  if (source && 'ok' in source) {
+    return source;
+  }
+  const credentials = await getPlatformCredentials(
+    platformUrl,
+    version,
+    source && {
+      organization: source.organization,
+      project: source.project,
+      command: 'project publish',
+    }
+  ).catch(credentialsFailure);
   if (!credentials) {
-    return loginRequired(platformUrl);
+    return noCredentials(argv, source, platformUrl);
   }
   if ('ok' in credentials) {
-    return credentials;
+    return withLinkHint(credentials, source);
   }
 
   const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);
@@ -193,28 +243,40 @@ async function publish(
   }
 
   const options = { platformUrl, version, ...credentials };
+  const target = source ?? (await chooseProject(argv, input, upload.apiTitle, options));
+  if ('ok' in target) {
+    return target;
+  }
+  const created = 'created' in target ? target.created : undefined;
+  const projectCreated = created ? true : undefined;
   let result: PublishResponse | undefined;
   try {
     const status = await getProjectStatus({
       ...options,
-      ...projectRef,
+      organization: target.organization,
+      project: target.project,
       command: 'project publish',
     });
     const ids = { organization: status.organizationId, project: status.projectId };
 
     logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
     result = await createPublish({ ...options, ...ids, files: upload.files });
+    const link = linkOfRun(target, input, status, platformUrl);
     if (argv.wait) {
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
       result = await waitForPublish({ ...options, ...ids, publish: result });
     }
-    const error = argv.wait ? outcomeError(result, argv.project) : undefined;
+    const projectFlag =
+      link.kind === 'none' ? ` --project ${status.organizationSlug}/${status.projectSlug}` : '';
+    const statusCommand = `redocly project status${argv.path ? ` ${argv.path}` : ''}${projectFlag}`;
+    const error = argv.wait ? outcomeError(result, statusCommand) : undefined;
 
     return {
       ok: !error,
       error,
       ...publishFields(result, input.api),
-      project: projectField(status, platformUrl),
+      project: projectField(status, platformUrl, link),
+      projectCreated,
       skipped: {
         count: upload.skipped.length,
         files: upload.skipped.slice(0, MAX_LISTED_FILES),
@@ -225,10 +287,253 @@ async function publish(
       throw error;
     }
     return {
-      ...apiFailure(error, credentials, platformUrl),
+      ...withLinkHint(apiFailure(error, credentials, platformUrl), source),
       publishId: result?.id,
       commitSha: result?.commitSha,
+      project: created,
+      projectCreated,
     };
+  }
+}
+
+// A GitHub Actions job can sign in only to a project that it names.
+function noCredentials(
+  argv: ProjectPublishArgv,
+  source: ProjectSource | undefined,
+  platformUrl: string
+): Failure {
+  if (argv.new && process.env.GITHUB_ACTIONS === 'true') {
+    return failure(
+      'NOT_ALLOWED',
+      'A GitHub Actions job cannot create a project. Name an existing one with `--project <organization>/<project>`.'
+    );
+  }
+  return !source && canRequestGitHubIdToken()
+    ? failure('PROJECT_REQUIRED', NAME_THE_PROJECT)
+    : loginRequired(platformUrl);
+}
+
+// The link that the create wrote, else the link that a publish to a named or picked project writes for
+// an input with no link, else the link of the input.
+function linkOfRun(
+  target: ProjectSource | CreatedProject,
+  input: PublishInput,
+  status: ProjectStatusResponse,
+  platformUrl: string
+): ProjectLink {
+  if ('created' in target) {
+    return target.created.link;
+  }
+  if (!target.fromLink && !target.link) {
+    return saveLink(input, status, platformUrl);
+  }
+  return linkOf(target, status, input);
+}
+
+// The project for an input with no link: a new one, or the one that the person picks in the terminal.
+// An API key never creates a project.
+async function chooseProject(
+  argv: ProjectPublishArgv,
+  input: PublishInput,
+  apiTitle: string | undefined,
+  options: PublishClientOptions
+): Promise<ProjectSource | CreatedProject | Failure> {
+  if ('apiKey' in options) {
+    return argv.new
+      ? failure(
+          'NOT_ALLOWED',
+          'An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with `redocly login`.',
+          {
+            type: 'confirm',
+            message:
+              'Ask the person to unset REDOCLY_AUTHORIZATION and run `redocly login` in a terminal, then run this command again.',
+          }
+        )
+      : failure('PROJECT_REQUIRED', NAME_THE_PROJECT);
+  }
+  let organizations: OrganizationResponse[] = [];
+  try {
+    organizations = await listOrganizations(options);
+    const choice = await askForProject(argv, organizations, options);
+    if (!('id' in choice)) {
+      return choice;
+    }
+
+    const project = await createEmptyProject({
+      ...options,
+      organization: choice.id,
+      name: apiTitle || (input.folder && path.basename(input.folder)),
+    });
+    logger.info(`Created the project ${choice.slug}/${project.slug}.\n`);
+    const fields = {
+      organizationId: choice.id,
+      organizationSlug: choice.slug,
+      projectId: project.id,
+      projectSlug: project.slug,
+      gitConnected: false,
+    };
+    const link = saveLink(input, fields, options.platformUrl);
+    return {
+      organization: choice.id,
+      project: project.id,
+      created: projectField(fields, options.platformUrl, link),
+    };
+  } catch (error) {
+    if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
+      throw error;
+    }
+    const output = apiFailure(error, options, options.platformUrl);
+    const action = CREATE_ACTIONS[output.error.code];
+    if (!action) {
+      return output;
+    }
+    return {
+      ...output,
+      humanAction: { type: 'confirm', message: action },
+      projects:
+        output.error.code === 'PROJECT_LIMIT_REACHED'
+          ? await listNewestProjects(organizations, options)
+              .then((projects) => projects.map(toProjectChoice))
+              .catch(() => undefined)
+          : undefined,
+    };
+  }
+}
+
+// The organization to create a project in, or an existing project. Asks only in a terminal outside CI,
+// and only when the login has projects or several organizations.
+async function askForProject(
+  argv: ProjectPublishArgv,
+  organizations: OrganizationResponse[],
+  options: PublishClientOptions
+): Promise<OrganizationResponse | ProjectSource | Failure> {
+  if (organizations.length === 0) {
+    return failure(
+      'PROJECT_REQUIRED',
+      `Your login has no organization to create a project in. ${NAME_THE_PROJECT}`
+    );
+  }
+  const organization =
+    argv.org === undefined && organizations.length === 1
+      ? organizations[0]
+      : organizations.find(({ slug }) => slug === argv.org);
+  if (argv.org !== undefined && !organization) {
+    return failure(
+      'INVALID_ARGUMENTS',
+      `Your login has no organization \`${argv.org}\`. Use one of: ${organizations.map(({ slug }) => slug).join(', ')}.`
+    );
+  }
+
+  const projects = argv.new ? [] : await listNewestProjects(organizations, options);
+  if (organization && projects.length === 0) {
+    return organization;
+  }
+  const isInteractive =
+    argv.format !== 'json' && process.stdout.isTTY && isInteractiveEnvironment();
+  if (!isInteractive) {
+    const organizationChoices = organizations.map(({ slug, name }) => ({ slug, name }));
+    if (argv.new) {
+      const nextRun = 'run again with `--new --org <organization>`';
+      return {
+        ...failure(
+          'CHOOSE_PROJECT',
+          `No organization is named for the new project. Choose one and ${nextRun}.`,
+          {
+            type: 'choose',
+            message: `Ask the person which organization the new project is for, then ${nextRun}.`,
+          }
+        ),
+        organizations: organizationChoices,
+      };
+    }
+    const nextRun = `run again with \`--project <organization>/<project>\`, or with \`--new${organization ? '' : ' --org <organization>'}\` to create a project`;
+    return {
+      ...failure('CHOOSE_PROJECT', `No project is named or linked. Choose one and ${nextRun}.`, {
+        type: 'choose',
+        message: `Ask the person which project to publish to, then ${nextRun}. \`projects\` lists at most the ${MAX_LISTED_PROJECTS} newest.`,
+      }),
+      organizations: organizationChoices,
+      projects: projects.map(toProjectChoice),
+    };
+  }
+
+  const canceled = failure('CHOOSE_PROJECT', 'No project was chosen. Nothing was published.');
+  if (projects.length > 0) {
+    const limitNote =
+      projects.length === MAX_LISTED_PROJECTS
+        ? ` This list has the ${MAX_LISTED_PROJECTS} newest projects. To publish to an older one, run again with \`--project <organization>/<project>\`.`
+        : '';
+    const index = await pickOption(`Which project do you want to publish to?${limitNote}`, [
+      'Create a new project',
+      ...projects.map(toProjectChoice).map(({ project, name }) => `${project} (${name})`),
+    ]);
+    if (index === undefined) {
+      return canceled;
+    }
+    if (index > 0) {
+      const { organizationSlug, slug } = projects[index - 1];
+      return { organization: organizationSlug, project: slug, fromLink: false, link: undefined };
+    }
+  }
+  if (organization) {
+    return organization;
+  }
+  const index = await pickOption(
+    'Which organization is the new project for?',
+    organizations.map(({ slug, name }) => `${slug} (${name})`)
+  );
+  return index === undefined ? canceled : organizations[index];
+}
+
+// The newest projects of all the organizations. When one of several organizations refuses this login,
+// for example because it needs another sign-in method, a warning takes the place of its projects.
+async function listNewestProjects(
+  organizations: OrganizationResponse[],
+  options: PublishClientOptions
+): Promise<ListedProject[]> {
+  const lists = await Promise.all(
+    organizations.map(async (organization) => {
+      try {
+        const projects = await listProjects({
+          ...options,
+          organization: organization.id,
+          limit: MAX_LISTED_PROJECTS,
+        });
+        return projects.map((project) => ({ ...project, organizationSlug: organization.slug }));
+      } catch (error) {
+        if (organizations.length > 1 && error instanceof PlatformApiError && error.status === 403) {
+          logger.warn(`The projects of ${organization.slug} are not listed. ${error.message}\n`);
+          return [];
+        }
+        throw error;
+      }
+    })
+  );
+
+  // The IDs sort by the time of creation, as in the project list of the platform.
+  return lists
+    .flat()
+    .sort((first, second) => (first.id < second.id ? 1 : -1))
+    .slice(0, MAX_LISTED_PROJECTS);
+}
+
+function toProjectChoice({ organizationSlug, slug, name }: ListedProject): ProjectChoice {
+  return { project: `${organizationSlug}/${slug}`, name };
+}
+
+// The index of the option that the person picks, or undefined after Ctrl+C.
+async function pickOption(question: string, options: string[]): Promise<number | undefined> {
+  logger.info(`${question}\n`);
+  options.forEach((option, index) => logger.info(`  ${index + 1}. ${option}\n`));
+  for (;;) {
+    const answer = await promptUser(`Type a number from 1 to ${options.length}`);
+    if (answer === undefined) {
+      return undefined;
+    }
+    const index = Number(answer) - 1;
+    if (options[index]) {
+      return index;
+    }
   }
 }
 
@@ -255,7 +560,7 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
       );
     }
   } catch (error) {
-    return bundleFailure(error.message);
+    return bundleFailure(error instanceof Error ? error.message : String(error));
   }
 
   const result = await bundle({
@@ -276,13 +581,19 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
     );
   }
   // `sortTopLevelKeys` takes every kind of API description; the cast only satisfies its parameter type.
-  const content = dumpBundle(sortTopLevelKeys(result.bundle.parsed as Oas3Definition), 'yaml');
+  const definition = sortTopLevelKeys(result.bundle.parsed as Oas3Definition);
+  const content = dumpBundle(definition, 'yaml');
 
-  return { files: [{ path: BUNDLED_API_FILE, read: () => Buffer.from(content) }], skipped: [] };
+  return {
+    files: [{ path: BUNDLED_API_FILE, read: () => Buffer.from(content) }],
+    skipped: [],
+    apiTitle: definition.info?.title,
+  };
 }
 
 // Leaves out what the `.gitignore` files exclude, from the repository root down, what
-// `.git/info/exclude` excludes, and NEVER_PUBLISHED.
+// `.git/info/exclude` excludes, and NEVER_PUBLISHED. `skipped` does not list the `.redocly` folders
+// of the project link.
 async function readFolder(folder: string): Promise<Upload> {
   const repositoryRoot = findRepositoryRoot(folder);
   const root = repositoryRoot ?? folder;
@@ -310,7 +621,7 @@ async function readFolder(folder: string): Promise<Upload> {
         visit(rulePath, filePath);
       } else if (entry.isFile() && !isIgnored) {
         files.push(filePath);
-      } else {
+      } else if (!(entry.isDirectory() && entry.name === '.redocly')) {
         skipped.push(entry.isDirectory() ? `${filePath}/` : filePath);
       }
     }
@@ -379,8 +690,7 @@ function publishFields(publish: PublishResponse, api: Entrypoint | undefined) {
   };
 }
 
-function outcomeError(publish: PublishResponse, project: string): OutputError | undefined {
-  const statusCommand = `redocly project status --project ${project}`;
+function outcomeError(publish: PublishResponse, statusCommand: string): OutputError | undefined {
   if (publish.status === 'building') {
     return {
       code: 'WAIT_TIMEOUT',
@@ -410,6 +720,12 @@ function printOutput(output: PublishOutput, format: ProjectPublishArgv['format']
 
   if (output.error) {
     logger.error(`${output.error.message}\n`);
+    if (output.organizations) {
+      logger.error(`Organizations: ${output.organizations.map(({ slug }) => slug).join(', ')}\n`);
+    }
+    if (output.projects?.length) {
+      logger.error(`Projects: ${output.projects.map(({ project }) => project).join(', ')}\n`);
+    }
     for (const buildError of output.buildErrors ?? []) {
       logger.error(formatBuildError(buildError));
     }

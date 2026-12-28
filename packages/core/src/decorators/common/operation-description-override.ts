@@ -22,7 +22,7 @@ export const OperationDescriptionOverride: Oas3Decorator | Oas2Decorator = ({ op
             );
           } catch (e) {
             report({
-              message: `Failed to read markdown override file for operation "${operationId}".\n${e.message}`,
+              message: `Failed to read markdown override file for operation "${operationId}".\n${e instanceof Error ? e.message : String(e)}`,
               location: location.child('operationId').key(),
             });
           }

@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import ts from 'typescript';
+import { API, flattenDiagnosticMessage } from 'typescript/sync';
 
 import { ejectedSkill } from './ejected-skill.mjs';
 
@@ -151,6 +151,7 @@ const GENERATORS = [
   { name: 'tanstack-query', run: "tanstackQueryGenerator('react')" },
 ];
 
+const api = new API();
 for (const { name, run, sample, docs } of GENERATORS) {
   const sourceDir = join(pkgRoot, 'src', 'generators', name);
   const assetDir = join(outDir, name);
@@ -165,9 +166,9 @@ for (const { name, run, sample, docs } of GENERATORS) {
       provenanceHeader(name) +
       source +
       (file === 'index.ts' ? defaultExport(name, { run, sample, docs }) : '');
-    const checked = ts.transpileModule(content, { reportDiagnostics: true });
+    const checked = api.transpileModule(content, { reportDiagnostics: true });
     if (checked.diagnostics !== undefined && checked.diagnostics.length > 0) {
-      const message = ts.flattenDiagnosticMessageText(checked.diagnostics[0].messageText, '\n');
+      const message = flattenDiagnosticMessage(checked.diagnostics[0], '\n');
       process.stderr.write(`eject asset ${name}/${file} does not parse: ${message}\n`);
       process.exit(1);
     }

@@ -28,7 +28,9 @@ The `struct` rule reports a step with a `channelPath` and no `action`.
 
 The rule reads the kind of the step from the `type` of the source description that the step names.
 A step names it with `$sourceDescriptions.<name>`, or with the short form `<name>.<operationId>` that Respect accepts.
-The rule skips a step whose source description is not defined or has no `type`, and a step that uses `channelPath`.
+For a source description without a `type`, the rule reads the type from the file of the source description.
+The rule skips a step whose source description is not defined or has an unknown type, and a step that uses `channelPath`.
+
 A step with a plain `operationId` names no source description.
 The rule checks it when all source descriptions with operations have the same `type`.
 A step that uses the `x-operation` extension of Respect sends an HTTP request, so the rule checks it too.

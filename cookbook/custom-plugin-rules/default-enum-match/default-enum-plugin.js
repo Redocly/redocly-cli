@@ -5,7 +5,7 @@ export default function myRulesPlugin() {
       oas3: {
         'default-enum-match': DefaultEnumMatch,
       },
-      arazzo: {
+      arazzo1: {
         'default-enum-match': DefaultEnumMatch,
       },
       async3: {

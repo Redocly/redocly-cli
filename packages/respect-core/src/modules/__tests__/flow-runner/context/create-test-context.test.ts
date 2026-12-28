@@ -1,4 +1,4 @@
-import { createConfig, logger, type Oas3_1Schema } from '@redocly/openapi-core';
+import { BaseResolver, createConfig, logger, type Oas3_1Schema } from '@redocly/openapi-core';
 
 import {
   createTestContext,
@@ -803,6 +803,31 @@ describe('createTestContext', () => {
     expect(context.secretsSet).toBe(parentSecretsSet);
     expect(parentSecretsSet).toEqual(new Set(['parent-secret', 'child-secret']));
   });
+
+  it('should name the source description whose type cannot be detected', async () => {
+    const testDescription: TestDescription = {
+      arazzo: '1.0.1',
+      info: { title: 'Cafe workflows', version: '1.0.0' },
+      sourceDescriptions: [{ name: 'cafe-overlay', url: 'overlay.yaml' }],
+      workflows: [],
+    };
+    const options: AppOptions = {
+      filePath: 'https://example.com/cafe.arazzo.yaml',
+      maxSteps: 2000,
+      maxFetchTimeout: 40_000,
+      config: await createConfig({}),
+      requestFileLoader: { getFileBody: vi.fn() },
+      externalRefResolver: new BaseResolver({
+        http: { headers: [], customFetch: async () => new Response('overlay: 1.0.0') },
+      }),
+      logger,
+      fetch,
+    };
+
+    await expect(createTestContext(testDescription, options, new ApiFetcher({}))).rejects.toThrow(
+      "Could not detect the type of the source description 'cafe-overlay' from 'overlay.yaml': It is not an OpenAPI, AsyncAPI, or Arazzo description."
+    );
+  });
 });
 
 describe('storeSecretValues', () => {
@@ -980,6 +1005,86 @@ describe('storeSecretValues', () => {
       expect(ctx.secretsSet).toEqual(new Set(['secret-token']));
     }
   );
+
+  it('should store secret fields under patternProperties and additionalProperties', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      properties: { table: { type: 'string' } },
+      patternProperties: {
+        '^card': { type: 'string', format: 'password' },
+        '^order': { type: 'string' },
+        // not a valid pattern in JavaScript
+        '(?i)^voucher': { type: 'string' },
+      },
+      additionalProperties: { type: 'string', format: 'password' },
+    };
+
+    collectSecretValues(ctx, schema, {
+      table: 'table-7',
+      cardNumber: '4242',
+      orderId: 'order-1',
+      voucher: 'V1',
+    });
+
+    expect(ctx.secretsSet).toEqual(new Set(['4242', 'V1']));
+  });
+
+  it('should store secret fields under a pattern that is valid only without the u flag', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+    const schema: Oas3_1Schema = {
+      type: 'object',
+      patternProperties: { '^card\\-': { type: 'string', format: 'password' } },
+    };
+
+    collectSecretValues(ctx, schema, { 'card-number': '4242', table: 'table-7' });
+
+    expect(ctx.secretsSet).toEqual(new Set(['4242']));
+  });
+
+  it('should store secret items under prefixItems', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+    const schema: Oas3_1Schema = {
+      type: 'array',
+      prefixItems: [{ type: 'string' }, { type: 'string', format: 'password' }],
+      items: { type: 'string' },
+    };
+
+    collectSecretValues(ctx, schema, ['table-7', '4242', 'latte']);
+
+    expect(ctx.secretsSet).toEqual(new Set(['4242']));
+  });
+
+  it('should store secret fields under conditional schemas', () => {
+    const ctx = {
+      secretsSet: new Set<string>(),
+    } as unknown as TestContext;
+    const secretSchema = (name: string): Oas3_1Schema => ({
+      type: 'object',
+      properties: { [name]: { type: 'string', format: 'password' } },
+    });
+    const schema: Oas3_1Schema = {
+      if: { type: 'object', properties: { payment: { const: 'card' } } },
+      then: secretSchema('cardNumber'),
+      else: secretSchema('voucher'),
+      dependentSchemas: { cardNumber: secretSchema('pin') },
+    };
+
+    collectSecretValues(ctx, schema, {
+      payment: 'card',
+      cardNumber: '4242',
+      voucher: 'V1',
+      pin: '77',
+    });
+
+    expect(ctx.secretsSet).toEqual(new Set(['4242', 'V1', '77']));
+  });
 
   it('should store secret fields of schemas that refer to each other through composition', () => {
     const ctx = {

@@ -7,7 +7,12 @@ import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, runTsx } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  readDescription,
+  runTsx,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -17,18 +22,24 @@ beforeAll(async () => {
   dir = copyConsumer(join(__dirname, 'consumer-compose'));
   // Two descriptions — the same fixture twice is exactly the collision case: every
   // operationId exists in both, so only namespacing can tell them apart.
-  await generateClient({
-    api: join(__dirname, 'openapi.yaml'),
-    output: join(dir, 'shop.client.ts'),
-    generators: ['cli'],
-    importExt: 'ts',
-  });
-  await generateClient({
-    api: join(__dirname, 'openapi.yaml'),
-    output: join(dir, 'kitchen.client.ts'),
-    generators: ['cli'],
-    importExt: 'ts',
-  });
+  writeGeneratedFiles(
+    dir,
+    await generateClient({
+      api: await readDescription(join(__dirname, 'openapi.yaml')),
+      outputFileName: 'shop.client.ts',
+      generators: ['cli'],
+      importExt: 'ts',
+    })
+  );
+  writeGeneratedFiles(
+    dir,
+    await generateClient({
+      api: await readDescription(join(__dirname, 'openapi.yaml')),
+      outputFileName: 'kitchen.client.ts',
+      generators: ['cli'],
+      importExt: 'ts',
+    })
+  );
 });
 
 afterAll(() => {

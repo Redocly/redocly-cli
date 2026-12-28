@@ -1,5 +1,6 @@
 import {
   type Config,
+  escapePointerFragment,
   isPlainObject,
   logger,
   parseYaml,
@@ -36,8 +37,7 @@ const HTTP_METHODS = new Set<string>(OPENAPI3_METHOD_NAMES);
 /**
  * Join the description's operations with the references the baseline uses for
  * them: operationId references end with the operationId, operationPath
- * references end with the JSON-pointer-ish path and method the generator
- * built them from.
+ * references end with the JSON Pointer of the operation.
  */
 function collectOperationEntries(
   description: unknown,
@@ -72,7 +72,7 @@ function collectOperationEntries(
         typeof operation.operationId === 'string'
           ? byOperationId.get(operation.operationId)
           : operationPathRefs.find((operationPathRef) =>
-              operationPathRef.endsWith(`#/paths/~1${path.replace(/^\//, '')}/${method}`)
+              operationPathRef.endsWith(`#/paths/${escapePointerFragment(path)}/${method}`)
             );
       if (!reference) {
         continue;

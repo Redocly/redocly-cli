@@ -1,5 +1,7 @@
 ---
 slug: /docs/cli/rules/oas/spec-no-invalid-parameter-combinations
+seo:
+  description: Ensure OpenAPI Parameter and Header Objects use valid field combinations and HTTP header names with the spec-no-invalid-parameter-combinations rule.
 ---
 
 # spec-no-invalid-parameter-combinations

@@ -1,6 +1,5 @@
-import { logger } from '@redocly/openapi-core';
-
 import { NotSupportedError } from '../../errors.js';
+import { collectFindings } from '../../findings.js';
 import { builtinGenerators, validateGenerators } from '../index.js';
 import { typescriptGenerator } from '../typescript/index.js';
 import { zodGenerator } from '../zod/index.js';
@@ -63,62 +62,98 @@ describe('validateGenerators', () => {
     expect(() => validateGenerators(['python'], { errorMode: 'result' })).not.toThrow();
   });
 
-  it('warns (never silently drops) when a language SDK ignores an option the user set', () => {
-    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
-    try {
-      // `outputMode` travels beside `emit`, hence the trailing argument.
-      validateGenerators(['php'], { runtime: 'inline', argsStyle: 'grouped' }, undefined, 'split');
-      const messages = warn.mock.calls.map(([message]) => message).join('');
-      expect(messages).toContain('the "php" generator ignores outputMode');
-      expect(messages).toContain('the "php" generator ignores runtime');
-      expect(messages).toContain('the "php" generator ignores argsStyle');
+  it('reports each option that a language SDK ignores', () => {
+    // `outputMode` travels beside `emit`, hence the trailing argument.
+    const { findings } = collectFindings(() =>
+      validateGenerators(['php'], { runtime: 'inline', argsStyle: 'grouped' }, undefined, 'split')
+    );
 
-      // Defaults must stay quiet: only an EXPLICIT option warns.
-      warn.mockClear();
-      validateGenerators(['php'], {});
-      expect(warn).not.toHaveBeenCalled();
+    expect(findings).toMatchInlineSnapshot(`
+      [
+        {
+          "kind": "option-ignored",
+          "message": "the "php" generator ignores outputMode — it always emits one self-contained file.",
+          "operations": [],
+        },
+        {
+          "kind": "option-ignored",
+          "message": "the "php" generator ignores runtime — the runtime is always embedded in the generated file.",
+          "operations": [],
+        },
+        {
+          "kind": "option-ignored",
+          "message": "the "php" generator ignores argsStyle — inputs follow the target language's own idiom.",
+          "operations": [],
+        },
+      ]
+    `);
+  });
 
-      // The TypeScript sdk applies all of them — no warning.
-      warn.mockClear();
+  it('reports nothing for an option that the user did not set', () => {
+    const { findings } = collectFindings(() => validateGenerators(['php'], {}));
+
+    expect(findings).toEqual([]);
+  });
+
+  it('reports nothing for the typescript generator, which applies every option', () => {
+    const { findings } = collectFindings(() =>
       validateGenerators(
         ['typescript'],
         { runtime: 'inline', argsStyle: 'grouped' },
         undefined,
         'split'
-      );
-      expect(warn).not.toHaveBeenCalled();
-    } finally {
-      warn.mockRestore();
-    }
+      )
+    );
+
+    expect(findings).toEqual([]);
   });
 
-  it('warns when a single-generator option is set without its generator', () => {
-    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
-    try {
-      validateGenerators(['python'], { goPackage: 'mypkg' });
-      const messages = warn.mock.calls.map(([message]) => message).join('');
-      expect(messages).toContain('goPackage is ignored');
+  it('reports `goPackage` when the go generator is not selected', () => {
+    const { findings } = collectFindings(() =>
+      validateGenerators(['python'], { goPackage: 'mypkg' })
+    );
 
-      // The generator that reads it is selected, so nothing to say — even alongside
-      // generators that don't read it.
-      warn.mockClear();
-      validateGenerators(['typescript', 'go'], { goPackage: 'mypkg' });
-      expect(warn).not.toHaveBeenCalled();
-
-      warn.mockClear();
-      validateGenerators(['java'], { telemetry: 'on' });
-      expect(warn.mock.calls.map(([message]) => message).join('')).toContain(
-        'telemetry is ignored'
-      );
-      for (const name of ['typescript', 'go', 'python', 'php'] as const) {
-        warn.mockClear();
-        validateGenerators([name], { telemetry: 'on' });
-        expect(warn, name).not.toHaveBeenCalled();
-      }
-    } finally {
-      warn.mockRestore();
-    }
+    expect(findings).toMatchInlineSnapshot(`
+      [
+        {
+          "kind": "option-ignored",
+          "message": "goPackage is ignored — it declares the Go package clause, and no selected generator uses it (add --generator go).",
+          "operations": [],
+        },
+      ]
+    `);
   });
+
+  it('reports nothing for `goPackage` when the go generator is one of the selected', () => {
+    const { findings } = collectFindings(() =>
+      validateGenerators(['typescript', 'go'], { goPackage: 'mypkg' })
+    );
+
+    expect(findings).toEqual([]);
+  });
+
+  it('reports `telemetry` when no selected generator writes a telemetry module', () => {
+    const { findings } = collectFindings(() => validateGenerators(['java'], { telemetry: 'on' }));
+
+    expect(findings).toMatchInlineSnapshot(`
+      [
+        {
+          "kind": "option-ignored",
+          "message": "telemetry is ignored — no selected generator writes a telemetry module (add --generator typescript, go, python, or php).",
+          "operations": [],
+        },
+      ]
+    `);
+  });
+
+  it.each(['typescript', 'go', 'python', 'php'] as const)(
+    'reports nothing for `telemetry` with the %s generator',
+    (name) => {
+      const { findings } = collectFindings(() => validateGenerators([name], { telemetry: 'on' }));
+
+      expect(findings).toEqual([]);
+    }
+  );
 
   it('throws NotSupportedError for an unknown generator name', () => {
     expect(() => validateGenerators(['nope' as never], {})).toThrow(NotSupportedError);

@@ -24,6 +24,7 @@ import {
   getAliasOrPath,
   getExecutionTime,
   getFallbackApisOrExit,
+  isInteractiveEnvironment,
 } from '../../utils/miscellaneous.js';
 import type { CommandArgs } from '../../wrapper.js';
 import { printScorecardResultsAsCheckstyle } from './formatters/checkstyle-formatter.js';
@@ -70,7 +71,7 @@ export async function handleScorecardClassic({
 
   const apiKey = process.env.REDOCLY_AUTHORIZATION;
 
-  if (isNonInteractiveEnvironment() && !apiKey) {
+  if (!isInteractiveEnvironment() && !apiKey) {
     throw new HandledError(
       'Please provide an API key using the REDOCLY_AUTHORIZATION environment variable.\n'
     );
@@ -189,14 +190,15 @@ async function evaluatePlugins(
 
     return plugins;
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     if (verbose) {
       logger.error(`❌ Failed to evaluate plugins.\n`);
-      logger.error(`Error details: ${error.message}\n`);
-      if (error.stack) {
+      logger.error(`Error details: ${message}\n`);
+      if (error instanceof Error && error.stack) {
         logger.error(`Stack trace:\n${error.stack}\n`);
       }
     }
-    logger.warn(`Something went wrong during plugins evaluation: ${error.message}\n`);
+    logger.warn(`Something went wrong during plugins evaluation: ${message}\n`);
     return [];
   }
 }
@@ -220,8 +222,8 @@ async function fetchScorecard({
   } catch (error) {
     if (verbose) {
       logger.error(`❌ Failed to fetch remote scorecard configuration.\n`);
-      logger.error(`Error details: ${error.message}\n`);
-      if (error.stack) {
+      logger.error(`Error details: ${error instanceof Error ? error.message : String(error)}\n`);
+      if (error instanceof Error && error.stack) {
         logger.error(`Stack trace:\n${error.stack}\n`);
       }
     }
@@ -298,12 +300,4 @@ function reportResults({
   if (achievedLevel === 'Non Conformant') {
     throw new AbortFlowError('Scorecard validation failed.');
   }
-}
-
-function isNonInteractiveEnvironment(): boolean {
-  if (process.env.CI || !process.stdin.isTTY) {
-    return true;
-  }
-
-  return false;
 }

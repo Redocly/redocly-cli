@@ -1,7 +1,7 @@
 import type { OnFailureObject, OnSuccessObject } from '../../typings/arazzo.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
-import { SOURCE_DESCRIPTION_REFERENCE } from '../utils.js';
+import { SOURCE_DESCRIPTION_REFERENCE, withDetectedTypes } from '../utils.js';
 
 // These fields must name the source description. A `workflowId` can also be a workflow of the same
 // document, and the `spec-step-operationId-resolved` rule checks `operationId`.
@@ -13,7 +13,7 @@ const STEP_PATH_FIELDS = [
 export const SpecSourceDescriptionsDefined: Arazzo1Rule = () => {
   const sourceDescriptionNames = new Set<string>();
   // Respect also resolves an `operationPath` that starts with the `url` of an OpenAPI or an Arazzo
-  // source description.
+  // source description. One of an unknown type can be either of them.
   const operationSourceUrls = new Set<string>();
 
   // The value can have a wrong type: this rule also runs on a description that `struct` rejects.
@@ -42,14 +42,16 @@ export const SpecSourceDescriptionsDefined: Arazzo1Rule = () => {
   }
 
   return {
-    SourceDescriptions(sourceDescriptions) {
-      for (const sourceDescription of sourceDescriptions) {
+    SourceDescriptions(sourceDescriptions, ctx) {
+      for (const sourceDescription of withDetectedTypes(sourceDescriptions, ctx)) {
         const name = sourceDescription?.name;
         if (typeof name === 'string') sourceDescriptionNames.add(name);
 
         if (
-          (sourceDescription?.type === 'openapi' || sourceDescription?.type === 'arazzo') &&
-          typeof sourceDescription.url === 'string'
+          (sourceDescription?.type === undefined ||
+            sourceDescription.type === 'openapi' ||
+            sourceDescription.type === 'arazzo') &&
+          typeof sourceDescription?.url === 'string'
         ) {
           operationSourceUrls.add(sourceDescription.url);
         }

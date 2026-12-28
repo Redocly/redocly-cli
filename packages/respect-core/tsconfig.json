@@ -2,8 +2,7 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "rootDir": "src",
-    "outDir": "lib",
-    "strict": true
+    "outDir": "lib"
   },
   "references": [{ "path": "../core" }],
   "include": ["src/**/*.ts"],

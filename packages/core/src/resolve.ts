@@ -97,6 +97,7 @@ export function makeDocumentFromString<T = unknown>(
       parsed: parseYaml(sourceString, { filename: absoluteRef }) as T,
     };
   } catch (e) {
+    if (!(e instanceof Error)) throw e;
     throw new YamlParseError(e, source);
   }
 }
@@ -141,6 +142,7 @@ export class BaseResolver {
         return new Source(absoluteRef, content.replace(/\r\n/g, '\n'));
       }
     } catch (error) {
+      if (!(error instanceof Error)) throw error;
       error.message = error.message.replace(', lstat', '');
       throw new ResolveError(error);
     }
@@ -170,6 +172,7 @@ export class BaseResolver {
         parsed: parseYaml(source.body, { filename: source.absoluteRef }),
       };
     } catch (e) {
+      if (!(e instanceof Error)) throw e;
       throw new YamlParseError(e, source);
     }
   }
@@ -181,8 +184,9 @@ export class BaseResolver {
   ): Promise<Document<T> | ResolveError | YamlParseError> {
     const absoluteRef = this.resolveExternalRef(base, ref);
 
+    // The loader reads anything but a remote URL from the disk, such as the Windows path `C:\api.yaml`.
     if (
-      isFileUrl(absoluteRef) &&
+      (isFileUrl(absoluteRef) || !isAbsoluteUrl(absoluteRef)) &&
       base !== null &&
       isAbsoluteUrl(base) &&
       !isFileUrl(base) &&
@@ -438,12 +442,26 @@ export async function resolveDocument(opts: {
           followRef(rootNodeDocument, { $ref: node.externalValue }, { prev: null, node })
         );
       }
+
+      // An Arazzo source description without a `type`, which is walked as `OpenAPISourceDescription`,
+      // is handled as a reference too: a visitor reads the type from its file.
+      // The file is a description, so it is parsed whatever its extension is.
+      if (
+        type.name === 'OpenAPISourceDescription' &&
+        node.type === undefined &&
+        typeof node.url === 'string'
+      ) {
+        resolvePromises.push(
+          followRef(rootNodeDocument, { $ref: node.url }, { prev: null, node }, true)
+        );
+      }
     }
 
     async function followRef(
       document: Document,
       ref: OasRef,
-      refStack: RefFrame
+      refStack: RefFrame,
+      isDescription: boolean = false
     ): Promise<ResolvedRef> {
       if (hasRef(refStack.prev, ref)) {
         throw new Error('Self-referencing circular pointer');
@@ -476,19 +494,29 @@ export async function resolveDocument(opts: {
         targetDoc = isRemote
           ? ((await externalRefResolver.resolveDocument(
               document.source.absoluteRef,
-              uri!
+              uri!,
+              isDescription
             )) as Document)
           : document;
       } catch (error) {
+        if (!(error instanceof Error)) throw error;
         const resolvedRef = {
           resolved: false as const,
           isRemote,
           document: undefined,
-          error: error,
+          nodePointer: pointer.reduce(
+            (parentPointer, segment) => joinPointer(parentPointer, escapePointerFragment(segment)),
+            '#/'
+          ),
+          error:
+            error instanceof ResolveError || error instanceof YamlParseError
+              ? error
+              : new ResolveError(error),
         };
         const refId = makeRefId(document.source.absoluteRef, ref.$ref);
         resolvedRefMap.set(refId, resolvedRef);
-        return resolvedRef;
+        // a copy, because the caller changes the pointer when it follows the rest of its own pointer
+        return { ...resolvedRef };
       }
 
       let resolvedRef: ResolvedRef = {
@@ -535,10 +563,19 @@ export async function resolveDocument(opts: {
             );
           } else {
             target = undefined;
+            resolvedRef.nodePointer = joinPointer(
+              resolvedRef.nodePointer!,
+              escapePointerFragment(segment)
+            );
             break;
           }
         } else {
+          // the pointer of a missing part includes the missing segment, so that it differs from the pointer of the parent
           target = undefined;
+          resolvedRef.nodePointer = joinPointer(
+            resolvedRef.nodePointer!,
+            escapePointerFragment(segment)
+          );
           break;
         }
       }

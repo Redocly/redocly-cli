@@ -1,6 +1,6 @@
 import { logger } from '@redocly/openapi-core';
 
-import type { TestContext, Step, RegexpSuccessCriteria } from '../../../../types.js';
+import type { CriterionObject, Step, TestContext } from '../../../../types.js';
 import { CHECKS, DEFAULT_SEVERITY_CONFIGURATION } from '../../../checks/index.js';
 import { checkCriteria } from '../../../flow-runner/success-criteria/check-success-criteria.js';
 
@@ -991,8 +991,8 @@ describe('checkSuccessCriteria', () => {
       criteria: [
         {
           condition: '$statusCode === () => {throw new Error("error")}',
-          type: 'not_exist',
-        } as unknown as RegexpSuccessCriteria,
+          type: 'simple',
+        },
       ],
       ctx: {
         arazzo: 'some spec',
@@ -1041,7 +1041,7 @@ describe('checkSuccessCriteria', () => {
     expect(result).toEqual([
       {
         message:
-          'Failed to pass {"condition":"$statusCode === () => {throw new Error(\\"error\\")}","type":"not_exist"}: Runtime expression is not valid: $statusCode === () => {throw new Error("error")}',
+          'Failed to pass {"condition":"$statusCode === () => {throw new Error(\\"error\\")}","type":"simple"}: Runtime expression is not valid: $statusCode === () => {throw new Error("error")}',
         name: CHECKS.SUCCESS_CRITERIA_CHECK,
         passed: false,
         severity: 'error',
@@ -1057,8 +1057,8 @@ describe('checkSuccessCriteria', () => {
       criteria: [
         {
           condition: '$statusCode === () => {throw new Error("error")}',
-          type: 'not_exist',
-        } as unknown as RegexpSuccessCriteria,
+          type: 'simple',
+        },
       ],
       ctx: {
         arazzo: 'some spec',
@@ -1112,6 +1112,57 @@ describe('checkSuccessCriteria', () => {
         severity: 'error',
       },
     ]);
+  });
+
+  it('should fail a criterion of a type that Respect does not support', () => {
+    // a description that is not linted can have any type
+    const criteria = [
+      { type: 'xpath', context: '$response.body', condition: '/order/id' },
+      {
+        type: { type: 'xpath', version: 'xpath-30' },
+        context: '$response.body',
+        condition: '$orders/order',
+      },
+      {
+        type: { type: 'jsonpointer', version: 'rfc6901' },
+        context: '$response.body',
+        condition: '/order/id',
+      },
+      { type: 'XPath', context: '$response.body', condition: '/order/id' },
+    ] as CriterionObject[];
+
+    const result = checkCriteria({
+      workflowId: 'workflowId',
+      step: stepMock,
+      criteria,
+      ctx: {
+        $workflows: { workflowId: { steps: { stepId: {} } } },
+        $steps: {},
+        severity: DEFAULT_SEVERITY_CONFIGURATION,
+        options: { logger },
+      } as unknown as TestContext,
+    });
+
+    expect(result.map(({ passed, message }) => ({ passed, message }))).toMatchInlineSnapshot(`
+      [
+        {
+          "message": "The "xpath" type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
+          "passed": false,
+        },
+        {
+          "message": "The {"type":"xpath","version":"xpath-30"} type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
+          "passed": false,
+        },
+        {
+          "message": "The {"type":"jsonpointer","version":"rfc6901"} type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
+          "passed": false,
+        },
+        {
+          "message": "The "XPath" type criteria is not supported by Respect. Use \`simple\`, \`regex\`, or \`jsonpath\` instead.",
+          "passed": false,
+        },
+      ]
+    `);
   });
 
   it('should pass a jsonpath criterion with an embedded expression inside quotes', () => {

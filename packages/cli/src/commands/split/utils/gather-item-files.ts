@@ -1,7 +1,7 @@
 import { escapePointerFragment, isRef } from '@redocly/openapi-core';
 
+import { assertWithinDir } from '../../../utils/assert-within-dir.js';
 import { pathToFilename } from '../../../utils/miscellaneous.js';
-import { assertWithinDir } from './assert-within-dir.js';
 import { getFileNamePath, type FileNameConflict } from './get-file-name-path.js';
 
 export function gatherItemFiles(

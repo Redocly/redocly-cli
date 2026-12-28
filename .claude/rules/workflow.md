@@ -20,7 +20,7 @@ These are procedures — follow them.
 - The packages in `fixed` of `.changeset/config.json` share one version, so list inside the changeset only the packages whose behavior changed for the end user.
   Follow semver.
 - Before writing the message, read the appropriate package `CHANGELOG.md` to match the existing entry structure.
-- Skip the changeset for a change that the user of the published packages does not see — for example, a refactor, an export that only the built-in code imports, or edits to these AI-instruction files or repository tooling.
+- Skip the changeset for a change that the user of the published packages does not see — for example, a refactor, a speedup that the user notices only with measurement tools, an export that only the built-in code imports, or edits to these AI-instruction files or repository tooling.
 
 ## Commits
 

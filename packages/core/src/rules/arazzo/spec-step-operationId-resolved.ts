@@ -1,4 +1,5 @@
 import type { Arazzo1Rule } from '../../visitors.js';
+import { withDetectedTypes } from '../utils.js';
 
 export const SPEC_STEP_OPERATION_ID_RESOLVED_RULE_ID = 'spec-step-operationId-resolved';
 
@@ -14,25 +15,24 @@ export const SpecStepOperationIdResolved: Arazzo1Rule = () => {
   const operationSourceNames: string[] = [];
 
   return {
-    SourceDescriptions(sourceDescriptions, { getVisitorData }) {
+    SourceDescriptions(sourceDescriptions, ctx) {
       // the visitor data is an untyped store, so its shape is asserted here
-      const { operationIdsBySourceUrl } = getVisitorData() as SpecStepOperationIdResolvedData;
+      const { operationIdsBySourceUrl } = ctx.getVisitorData() as SpecStepOperationIdResolvedData;
 
-      for (const sourceDescription of sourceDescriptions) {
+      for (const sourceDescription of withDetectedTypes(sourceDescriptions, ctx)) {
         if (typeof sourceDescription?.name !== 'string') continue;
 
-        if (sourceDescription.type !== 'arazzo') operationSourceNames.push(sourceDescription.name);
+        const { type } = sourceDescription;
 
-        if (sourceDescription.type === 'openapi' || sourceDescription.type === 'asyncapi') {
-          operationIdsBySourceName.set(
-            sourceDescription.name,
-            operationIdsBySourceUrl?.get(sourceDescription.url)
-          );
-        } else if (sourceDescription.type === 'arazzo') {
-          operationIdsBySourceName.set(sourceDescription.name, new Set());
-        } else {
-          operationIdsBySourceName.set(sourceDescription.name, undefined);
+        // without a known type, the source description can define only workflows
+        if (type !== undefined && type !== 'arazzo') {
+          operationSourceNames.push(sourceDescription.name);
         }
+
+        operationIdsBySourceName.set(
+          sourceDescription.name,
+          type === 'arazzo' ? new Set() : operationIdsBySourceUrl?.get(sourceDescription.url)
+        );
       }
     },
     Step(step, { report, location }) {

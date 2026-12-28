@@ -4,7 +4,7 @@ import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer } from '../helpers/helpers.js';
+import { copyConsumer, readDescription, writeGeneratedFiles } from '../helpers/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = join(__dirname, '../fixtures/cafe.yaml');
@@ -14,12 +14,15 @@ describe('generate-client --runtime module, go', () => {
 
   beforeAll(async () => {
     dir = copyConsumer(join(__dirname, 'consumer-module-runtime'));
-    await generateClient({
-      api: fixture,
-      output: join(dir, 'client.ts'),
-      generators: ['go'],
-      runtime: 'module',
-    });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        generators: ['go'],
+        runtime: 'module',
+      })
+    );
   });
 
   afterAll(() => {

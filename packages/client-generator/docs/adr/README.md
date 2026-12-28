@@ -12,7 +12,7 @@ ARCHITECTURE.md says _what is_; these ADRs say _why_.
 | #                                                      | Decision                                                                 | Status                  |
 | ------------------------------------------------------ | ------------------------------------------------------------------------ | ----------------------- |
 | [0001](./0001-ast-codegen.md)                          | Generate TypeScript via the TS AST (`ts.factory`), not strings           | Superseded by 0021      |
-| [0002](./0002-typescript-peer-dep.md)                  | `typescript` as a peer dep; zero-runtime-dependency output               | Accepted                |
+| [0002](./0002-typescript-peer-dep.md)                  | `typescript` as a peer dep; zero-runtime-dependency output               | Amended (see its note)  |
 | [0003](./0003-spec-agnostic-ir.md)                     | A spec-agnostic IR as the builder↔emitter contract                       | Accepted                |
 | [0004](./0004-registry-seams.md)                       | First-party `getGenerator` / `getWriter` registry seams                  | Accepted                |
 | [0005](./0005-error-mode-terminals.md)                 | Error handling as a generate-time mode (throw vs result)                 | Amended by 0017         |

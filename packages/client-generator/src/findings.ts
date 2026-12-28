@@ -1,16 +1,27 @@
-import { isPlainObject, logger } from '@redocly/openapi-core';
+import { isPlainObject } from '@redocly/openapi-core';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { inspect } from 'node:util';
 
-import type {
-  GenerateClientFinding,
-  GenerateClientFindingKind,
-  GenerateClientOptions,
-} from './types.js';
+import type { GenerateClientFinding, GenerateClientFindingKind } from './types.js';
 
-// The listener of the `generateClient` call that is running. The warnings come from deep in the
-// pipeline, so the listener travels with the async context instead of through every call.
-export const findingListener = new AsyncLocalStorage<GenerateClientOptions['onFinding']>();
+// The findings of the run in progress. They come from deep in the pipeline, so the list
+// travels with the async context instead of through every call.
+const runFindings = new AsyncLocalStorage<GenerateClientFinding[]>();
+
+/**
+ * Runs `run` and returns its result together with every finding reported during it.
+ * When `run` returns a promise, the findings are complete after the promise settles.
+ */
+export function collectFindings<Result>(run: () => Result): {
+  result: Result;
+  findings: GenerateClientFinding[];
+} {
+  const findings: GenerateClientFinding[] = [];
+
+  const result = runFindings.run(findings, run);
+
+  return { result, findings };
+}
 
 // A record, so the type checker reports a kind that is missing here.
 const FINDING_KINDS: Record<GenerateClientFindingKind, true> = {
@@ -25,7 +36,7 @@ const FINDING_KINDS: Record<GenerateClientFindingKind, true> = {
 };
 
 /**
- * Logs the finding as a warning and passes it to the `onFinding` listener of the run.
+ * Adds the finding to the findings of the run in progress.
  * Throws on a value without the documented shape: a custom generator can pass anything.
  */
 export function reportFinding(finding: GenerateClientFinding): void {
@@ -34,10 +45,9 @@ export function reportFinding(finding: GenerateClientFinding): void {
       `invalid finding ${inspect(finding)}: a finding is { kind, message, operations }, with a known kind and the operation IDs as strings.`
     );
   }
-  logger.warn(`generate-client: ${finding.message}\n`);
-  // A custom generator can pass more keys, and the report holds only the documented ones.
+  // A custom generator can pass more keys, and the result holds only the documented ones.
   const { kind, message, operations } = finding;
-  findingListener.getStore()?.({ kind, message, operations });
+  runFindings.getStore()?.push({ kind, message, operations });
 }
 
 function isFinding(value: unknown): value is GenerateClientFinding {

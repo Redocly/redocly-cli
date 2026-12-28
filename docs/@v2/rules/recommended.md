@@ -11,6 +11,7 @@ These are the rules in the `recommended` set, grouped by their severity.
 
 Errors:
 
+- [no-dependsOn-cycles](./arazzo/no-dependsOn-cycles.md)
 - [no-empty-servers](./oas/no-empty-servers.md)
 - [no-enum-type-mismatch](./common/no-enum-type-mismatch.md)
 - [no-identical-paths](./oas/no-identical-paths.md)
@@ -74,6 +75,7 @@ Warnings:
 - [no-ambiguous-paths](./oas/no-ambiguous-paths.md)
 - [no-duplicated-enum-values](./common/no-duplicated-enum-values.md)
 - [no-duplicated-tag-names](./oas/no-duplicated-tag-names.md)
+- [no-endless-workflow-calls](./arazzo/no-endless-workflow-calls.md)
 - [no-illogical-composition-keywords](./oas/no-illogical-composition-keywords.md)
 - [no-invalid-media-type-examples](./oas/no-invalid-media-type-examples.md)
 - [no-invalid-parameter-examples](./oas/no-invalid-parameter-examples.md)

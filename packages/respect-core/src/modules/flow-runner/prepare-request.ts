@@ -166,16 +166,8 @@ export async function prepareRequest(
     method,
   };
 
-  const ctxWithInputs = {
-    ...ctx,
-    $inputs: {
-      ...ctx.$inputs,
-      ...ctx.$workflows[workflowName]?.inputs,
-    },
-  };
-
   const expressionContext = createRuntimeExpressionCtx({
-    ctx: ctxWithInputs,
+    ctx,
     workflowId: workflowName,
     step,
   });
@@ -183,7 +175,7 @@ export async function prepareRequest(
   const workflowLevelXSecurityParameters = activeWorkflow?.['x-security'] || [];
 
   const { parameters: xSecurityParameters, digestCredentials } = await resolveXSecurityParameters({
-    ctx: ctxWithInputs,
+    ctx,
     runtimeContext: expressionContext,
     step,
     operation: openapiOperation as OperationDetails & {

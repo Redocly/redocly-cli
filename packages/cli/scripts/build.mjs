@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,7 +50,7 @@ for (const chunkPath of startupChunks) {
 const startupInputs = [...startupChunks].flatMap((chunkPath) =>
   Object.keys(result.metafile.outputs[chunkPath].inputs)
 );
-for (const packageName of ['redoc', 'undici']) {
+for (const packageName of ['redoc', 'undici', 'graphql', '@babel/parser']) {
   if (startupInputs.some((inputPath) => inputPath.includes(`node_modules/${packageName}/`))) {
     throw new Error(
       `${packageName} leaked into the startup chunks — check for stray static imports of it`
@@ -119,10 +119,28 @@ cpSync(
 );
 
 for (const skill of redocly.bundledSkills) {
-  cpSync(
-    path.join(packageDir, '..', '..', '.claude', 'skills', skill, 'SKILL.md'),
-    path.join(packageDir, 'lib', 'skills', skill, 'SKILL.md')
-  );
+  const skillDir = path.join(packageDir, '..', '..', '.claude', 'skills', skill);
+  if (!existsSync(path.join(skillDir, 'SKILL.md'))) {
+    throw new Error(`The bundled skill ${skill} has no SKILL.md in ${skillDir}`);
+  }
+  for (const entry of readdirSync(skillDir, { recursive: true, withFileTypes: true })) {
+    if (entry.isDirectory()) continue;
+    const filePath = path.join(entry.parentPath, entry.name);
+    const relativePath = path.relative(skillDir, filePath);
+    if (relativePath.split(path.sep).some((segment) => segment.startsWith('.'))) continue;
+    const isShippable =
+      entry.isFile() &&
+      redocly.skillFileExtensions.includes(path.extname(entry.name).toLowerCase());
+    if (!isShippable) {
+      throw new Error(
+        `The bundled skill ${skill} has a file that the package cannot ship: ${relativePath}`
+      );
+    }
+  }
+  cpSync(skillDir, path.join(packageDir, 'lib', 'skills', skill), {
+    recursive: true,
+    filter: (sourcePath) => !path.basename(sourcePath).startsWith('.'),
+  });
 }
 
 // `dictionary-en` reads its Hunspell data with `new URL(..., import.meta.url)`,

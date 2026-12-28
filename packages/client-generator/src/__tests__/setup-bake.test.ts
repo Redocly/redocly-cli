@@ -28,6 +28,10 @@ describe('bakeSetup', () => {
     );
   });
 
+  it('rejects a setup file that is not valid TypeScript', () => {
+    expect(() => bakeSetup(`export default {`)).toThrow(/not valid TypeScript: .*\(1:16\)/);
+  });
+
   it('errors when there is no default export', () => {
     expect(() => bakeSetup(`const x = 1;`)).toThrow(/export default/);
   });

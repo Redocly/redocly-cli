@@ -3,7 +3,6 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "lib",
-    "strict": true,
     "rewriteRelativeImportExtensions": true
   },
   "references": [{ "path": "../core" }],

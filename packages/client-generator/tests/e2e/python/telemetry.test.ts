@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readDescription, writeGeneratedFiles } from '../helpers/helpers.js';
 import { describeTelemetryRuns, runTelemetryConsumer } from '../helpers/telemetry-sink.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -13,12 +14,15 @@ let workDir = '';
 describe("generate-client python generator, telemetry: 'on' against a local OTLP sink", () => {
   beforeAll(async () => {
     workDir = mkdtempSync(join(tmpdir(), 'python-telemetry-'));
-    await generateClient({
-      api: join(__dirname, '../fixtures/base.yaml'),
-      output: join(workDir, 'client.ts'),
-      generators: ['python'],
-      telemetry: 'on',
-    });
+    writeGeneratedFiles(
+      workDir,
+      await generateClient({
+        api: await readDescription(join(__dirname, '../fixtures/base.yaml')),
+        outputFileName: 'client.ts',
+        generators: ['python'],
+        telemetry: 'on',
+      })
+    );
   });
 
   afterAll(() => {

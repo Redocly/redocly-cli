@@ -17,7 +17,7 @@ import {
 import type { NormalizedNodeType } from '../types/index.js';
 import { NormalizedConfigTypes } from '../types/redocly-yaml.js';
 import type { CollectSpecData } from '../utils/types.js';
-import { walkDocument, type NormalizedProblem, type WalkContext } from '../walk.js';
+import { walkDocument, type WalkContext } from '../walk.js';
 import { bundleDocument, type CoreBundleOptions } from './bundle-document.js';
 
 export function collectConfigPlugins(
@@ -133,12 +133,3 @@ export async function bundleFromString(
 }
 
 type BundleContext = WalkContext;
-
-export type BundleResult = {
-  bundle: Document;
-  problems: NormalizedProblem[];
-  fileDependencies: Set<string>;
-  rootType: NormalizedNodeType;
-  refTypes?: Map<string, NormalizedNodeType>;
-  visitorsData: Record<string, Record<string, unknown>>;
-};

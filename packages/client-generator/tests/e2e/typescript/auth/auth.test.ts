@@ -4,7 +4,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { copyConsumer, expectStrictTscPasses, runConsumer, runTsx } from '../../helpers/helpers.js';
+import {
+  copyConsumer,
+  expectStrictTscPasses,
+  readDescription,
+  runConsumer,
+  runTsx,
+  writeGeneratedFiles,
+} from '../../helpers/helpers.js';
 import { MockServer } from '../../helpers/mock-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -18,7 +25,10 @@ describe('generate-client auth breadth', () => {
   beforeAll(async () => {
     server = await MockServer.start(fixture);
     dir = copyConsumer(join(__dirname, 'consumer'));
-    await generateClient({ api: fixture, output: join(dir, 'client.ts') });
+    writeGeneratedFiles(
+      dir,
+      await generateClient({ api: await readDescription(fixture), outputFileName: 'client.ts' })
+    );
   });
 
   afterAll(async () => {
@@ -35,11 +45,14 @@ describe('generate-client auth breadth', () => {
     // Split mode derives its folder from a `.ts` entry path, so `output`
     // must still point at a file; the generator emits the schemas file beside it.
     splitDir = mkdtempSync(join(tmpdir(), 'ots-auth-split-'));
-    await generateClient({
-      api: fixture,
-      output: join(splitDir, 'client.ts'),
-      outputMode: 'split',
-    });
+    writeGeneratedFiles(
+      splitDir,
+      await generateClient({
+        api: await readDescription(fixture),
+        outputFileName: 'client.ts',
+        outputMode: 'split',
+      })
+    );
     expectStrictTscPasses(splitDir);
   });
 

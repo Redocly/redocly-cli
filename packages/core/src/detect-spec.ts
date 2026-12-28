@@ -1,4 +1,5 @@
 import type { SpecMajorVersion, SpecVersion } from './oas-types.js';
+import type { SourceDescription } from './typings/arazzo.js';
 import { VERSION_PATTERN } from './typings/overlay.js';
 import { isPlainObject } from './utils/is-plain-object.js';
 
@@ -21,6 +22,22 @@ export function getMajorSpecVersion(version: SpecVersion): SpecMajorVersion {
     return 'graphql';
   } else {
     return 'oas3';
+  }
+}
+
+// The `type` of an Arazzo source description that points to a document of the given version.
+export function getSourceDescriptionType(version: SpecVersion): SourceDescription['type'] {
+  switch (getMajorSpecVersion(version)) {
+    case 'oas2':
+    case 'oas3':
+      return 'openapi';
+    case 'async2':
+    case 'async3':
+      return 'asyncapi';
+    case 'arazzo1':
+      return 'arazzo';
+    default:
+      return undefined;
   }
 }
 

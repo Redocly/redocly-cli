@@ -21,7 +21,7 @@ import * as colors from 'colorette';
 import { printExecutionTime } from '../utils/miscellaneous.js';
 import { Spinner } from '../utils/spinner.js';
 import type { CommandArgs } from '../wrapper.js';
-import { notLoggedInMessage } from './project/utils.js';
+import { GITHUB_ACTIONS_LOGIN_HINT, notLoggedInMessage } from './project/utils.js';
 
 export type PushStatusArgv = {
   organization: string;
@@ -142,9 +142,7 @@ export function requireCredentials(
     return credentials;
   }
 
-  throw new Error(
-    `${notLoggedInMessage(domain)} In a GitHub Actions workflow, you can also grant the job \`permissions: id-token: write\` and trust the repository on the CI/CD access tab of Remote content in the project.`
-  );
+  throw new Error(`${notLoggedInMessage(domain)} ${GITHUB_ACTIONS_LOGIN_HINT}`);
 }
 
 // `push` and `push-status` report a session that cannot be checked as no session.
@@ -155,10 +153,7 @@ export function noSessionWhenUnchecked(error: unknown): undefined {
   throw error;
 }
 
-export function handlePlatformError(
-  message: string,
-  error: PlatformApiError | DeploymentError | Error
-): never {
+export function handlePlatformError(message: string, error: unknown): never {
   if (error instanceof DeploymentError) {
     throw new HandledError(error.message);
   }
@@ -167,7 +162,9 @@ export function handlePlatformError(
     throw new HandledError(`${message} Reason: ${error.message} (status: ${error.status})\n`);
   }
 
-  throw new HandledError(`${message} Reason: ${error.message}\n`);
+  throw new HandledError(
+    `${message} Reason: ${error instanceof Error ? error.message : String(error)}\n`
+  );
 }
 
 export function printSlugDeprecation({ organizationId, projectId }: ProjectRefResolution): void {

@@ -5,6 +5,7 @@ import { outdent } from 'outdent';
 
 import { parseYamlToDocument } from '../../__tests__/utils.js';
 import { resolveDocument, BaseResolver, type Document } from '../resolve.js';
+import { Arazzo1Types } from '../types/arazzo.js';
 import { normalizeTypes } from '../types/index.js';
 import { Oas3Types } from '../types/oas3.js';
 import { Oas3_2Types } from '../types/oas3_2.js';
@@ -733,6 +734,37 @@ describe('refs inside example values', () => {
     expect(fetchExample).toHaveBeenCalledTimes(1);
     expect(Array.from(resolvedRefs.values()).map(({ node }) => node)).toEqual([
       { next: { $ref: 'https://localhost/items?page=2' } },
+    ]);
+  });
+});
+
+describe('Arazzo source descriptions', () => {
+  it('should load a source description without a type, and parse a file it cannot recognize by the extension', async () => {
+    const sourceUrl = `data:text/plain,${encodeURIComponent('openapi: 3.1.0')}`;
+    const rootDocument = parseYamlToDocument(
+      outdent`
+        arazzo: 1.0.1
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            url: ${sourceUrl}
+          - name: museum-api
+            type: openapi
+            url: museum.yaml
+      `,
+      'cafe.arazzo.yaml'
+    );
+
+    const resolvedRefs = await resolveDocument({
+      rootDocument,
+      externalRefResolver: new BaseResolver(),
+      rootType: normalizeTypes(Arazzo1Types).Root,
+    });
+
+    expect(Array.from(resolvedRefs.values()).map(({ node }) => node)).toEqual([
+      { openapi: '3.1.0' },
     ]);
   });
 });

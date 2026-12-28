@@ -1,6 +1,5 @@
 import {
   addCoverageEntry,
-  BaseResolver,
   getCoverageTotals,
   getSchemaPropertyNames,
   getSchemaPropertyPaths,
@@ -19,7 +18,6 @@ import { relative } from 'node:path';
 
 import type {
   RunFileResult,
-  SourceDescription,
   SourceDescriptionCoverage,
   Step,
   TestContext,
@@ -33,6 +31,7 @@ import {
   getRequestBodySchema,
   getResponseKeyByStatusCode,
   getResponseSchema,
+  resolveSourceDescriptionUrl,
 } from '../description-parser/index.js';
 import { isWorkflowExecutionResult } from '../flow-runner/runner.js';
 
@@ -150,13 +149,6 @@ function addDescriptions(ctx: TestContext, descriptions: Map<string, Description
       operations,
     });
   }
-}
-
-// The same location the description is loaded from, so a description that several files use is counted once.
-function resolveSourceDescriptionUrl(sourceDescription: SourceDescription, ctx: TestContext) {
-  const { externalRefResolver = new BaseResolver(), filePath } = ctx.options;
-
-  return externalRefResolver.resolveExternalRef(filePath, sourceDescription.url);
 }
 
 function createOperationEntries(

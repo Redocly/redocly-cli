@@ -29,7 +29,7 @@ AsyncAPI source descriptions are not supported either; if you need them, upvote 
 ## Usage
 
 ```sh
-npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--severity] [--no-secrets-masking] [--coverage] [--allow-additional-properties]
+npx @redocly/cli@latest respect <your-test-file | multiple files | files bash query> [-w | --workflow] [-s | --skip] [-v | --verbose] [-i | --input] [-S | --server] [-H | --har-output] [-J | --json-output] [--max-steps] [--max-fetch-timeout] [--execution-timeout] [--mtls] [--severity] [--no-secrets-masking] [--coverage] [--allow-additional-properties]
 ```
 
 ## Options
@@ -89,6 +89,9 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 - --json-output
 - string
 - Path for the JSON file for saving logs.
+  The logs include the inputs and outputs of each workflow run, and the outputs of each step that sends a request and defines `outputs`.
+  For a step that calls a workflow, the logs show the outputs of the called workflow.
+  The `env` input is left out, because environment variables can hold secrets.
   For example, the following command runs all workflows from the `test-file.yaml` Arazzo description and saves the logs to the `logs.json` file:
 
   `npx @redocly/cli@latest respect test-file.yaml --json-output='logs.json'`
@@ -101,6 +104,9 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   Before a workflow runs, `respect` checks its inputs against the workflow's `inputs` schema.
   Input values are checked against the same formats as `SCHEMA_CHECK`.
   Inputs that don't match the schema produce a warning, and the workflow still runs with the inputs as given.
+  The `env` input gets the environment variables that its schema names in `properties` or `patternProperties`.
+  If the schema names no variables, `env` is an ordinary input.
+
   For example, the following command maps the "userEmail" and "userPassword" inputs and values to all workflows in the `test.yaml` Arazzo description:
 
   `npx @redocly/cli@latest respect test.yaml --input userEmail=name@redocly.com --input userPassword=12345`
@@ -131,6 +137,31 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
   You can also pass multiple server overrides as an environment variable by separating them with commas, as in the following example:
 
   `REDOCLY_CLI_RESPECT_SERVER="sourceDescriptionName1=https://test.com,sourceDescriptionName2=https://test2.com"`
+
+  Instead of a name, you can use the location of an API description: its URL, or its path from the working directory.
+  The override then applies to that API description in every Arazzo file of the run, whatever name the file gives it:
+
+  `npx @redocly/cli@latest respect test-file.yaml --server apis/openapi.yaml=https://test.com`
+
+  When both the location and the name of an API description match, the location wins.
+
+  A step can call a workflow from another Arazzo file, and that file has its own source description names.
+  If neither the name nor the location of its API description matches an override, Respect sends the requests to the server from the API description.
+  After the run, Respect prints a warning for each override that matches no API description.
+
+  For a URL that contains `=` or `,`, use a JSON object:
+
+  `npx @redocly/cli@latest respect test-file.yaml --server '{"https://example.com/openapi.yaml?version=1": "https://test.com"}'`
+
+---
+
+- --mtls
+- [string]
+- Client certificates for mutual TLS, as a JSON object with a hostname or an origin as the key:
+
+  `npx @redocly/cli@latest respect test-file.yaml --mtls '{"https://localhost:3443": {"clientCert": "./client.crt", "clientKey": "./client.key"}}'`
+
+  See [Use mTLS](https://redocly.com/docs/respect/guides/mtls-cli) for more details.
 
 ---
 
@@ -192,6 +223,9 @@ npx @redocly/cli@latest respect <your-test-file | multiple files | files bash qu
 - --max-steps
 - number
 - Maximum number of steps to run (default: 2000).
+  A step that calls a workflow counts too, and so does every step of that workflow.
+  The limit also ends a run in which workflows call each other without end.
+
   For example, the following command sets the maximum number of steps to 50:
 
   `npx @redocly/cli@latest respect test-file.yaml --max-steps=50`
