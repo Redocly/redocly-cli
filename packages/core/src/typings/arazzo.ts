@@ -52,6 +52,11 @@ export interface Parameter {
   'x-allowReserved'?: boolean;
 }
 
+export interface ReusableObject {
+  reference: string;
+  value?: string | number | boolean;
+}
+
 export type ExtendedSecurity =
   | {
       schemeName: string;

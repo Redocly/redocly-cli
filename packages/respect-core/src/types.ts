@@ -12,6 +12,7 @@ import type {
   OnFailureObject as CoreOnFailureObject,
   OnSuccessObject as CoreOnSuccessObject,
   Parameter as CoreParameter,
+  ReusableObject,
   SourceDescription,
   Step as CoreStep,
   Workflow as CoreWorkflow,
@@ -29,6 +30,7 @@ export type {
   InfoObject,
   Replacement,
   RequestBody,
+  ReusableObject,
   SourceDescription,
 } from '@redocly/openapi-core';
 
@@ -40,11 +42,7 @@ export type ResponseContext = {
   contentType?: string;
   time?: number;
 } & Record<string, any>;
-export type ReusableObject = {
-  reference: string;
-  value?: string | number | boolean;
-};
-// Arazzo accepts a Reusable Object in place of a parameter or an action, but the core typings don't.
+// Arazzo accepts a Reusable Object in place of a parameter or an action, but the lists in the core typings don't.
 type ArazzoParameter = Omit<CoreParameter, 'reference'> | ReusableObject;
 export type OnSuccessObject = Omit<CoreOnSuccessObject, 'parameters'> & {
   parameters?: ArazzoParameter[];
