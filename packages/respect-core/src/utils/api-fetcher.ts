@@ -24,6 +24,7 @@ import { isBinaryContentType } from './binary-content-type-checker.js';
 import { generateDigestAuthHeader } from './digest-auth/generate-digest-auth-header.js';
 import { parseWwwAuthenticateHeader } from './digest-auth/parse-www-authenticate-header.js';
 import { isEmpty } from './is-empty.js';
+import { isJSON } from './is-json.js';
 import {
   buildQueryString,
   encodeFormFields,
@@ -232,7 +233,11 @@ export class ApiFetcher implements IFetcher {
         ? encodeFormFields(requestBody)
         : new URLSearchParams(requestBody).toString();
     } else if (isJsonContentType(getMediaType(contentType))) {
-      encodedBody = JSON.stringify(requestBody);
+      // Text that holds a JSON object or array is the body itself, so it is sent as it is written.
+      encodedBody =
+        typeof requestBody === 'string' && /^\s*[[{]/.test(requestBody) && isJSON(requestBody)
+          ? requestBody
+          : JSON.stringify(requestBody);
     } else if (isXmlContentType(contentType)) {
       encodedBody = requestBody;
     } else if (contentType.includes('multipart/form-data')) {

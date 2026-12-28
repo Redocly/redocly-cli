@@ -460,6 +460,21 @@ describe('evaluateRuntimeExpressionPayload', () => {
     }
   });
 
+  it('should escape a value inside a string of a JSON payload that is written as text', () => {
+    const context = { $inputs: { id: 42, name: 'a"b' } } as unknown as RuntimeExpressionContext;
+
+    for (const contentType of ['application/json; charset=utf-8', 'application/jsonl']) {
+      expect(
+        evaluateRuntimeExpressionPayload({
+          payload: '{"name": "{$inputs.name}"}\n{"id": {$inputs.id}}',
+          context,
+          contentType,
+          logger,
+        })
+      ).toEqual('{"name": "a\\"b"}\n{"id": 42}');
+    }
+  });
+
   it('should evaluate x-www-form-urlencoded string with runtime expression values', () => {
     const payload =
       'client_id={$steps.step-three.response.body.location}&grant_type={$steps.step-three.response.body.location}';

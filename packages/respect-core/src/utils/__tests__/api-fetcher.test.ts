@@ -285,6 +285,33 @@ describe('ApiFetcher', () => {
       );
     });
 
+    it('should send the text of a JSON request body as it is written', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi.fn(
+        async () => new Response('{}', { headers: { 'content-type': 'application/json' } })
+      );
+      const ctx = {
+        options: { logger, fetch, maxFetchTimeout: 1000 },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as unknown as TestContext;
+      const requestData = {
+        serverUrl: { url: 'https://api.cafe.redocly.com' },
+        path: '/orders',
+        method: 'post' as OperationMethod,
+        parameters: [{ in: 'header' as const, name: 'content-type', value: 'application/json' }],
+        requestBody: '{"orderId": 12345678901234567890}',
+      };
+
+      await apiFetcher.fetchResult({ ctx, step: {} as Step, requestData, workflowId: 'test' });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.cafe.redocly.com/orders',
+        expect.objectContaining({ body: '{"orderId": 12345678901234567890}' })
+      );
+    });
+
     it('should resolve path parameters in the host of the response verbose logs', async () => {
       const apiFetcher = new ApiFetcher({});
       const ctx = {
