@@ -2,12 +2,10 @@ import { type RuleSeverity } from '../config/types.js';
 import { type SpecMajorVersion } from '../oas-types.js';
 import {
   isAbsoluteUrl,
-  isAnchor,
   isFileUrl,
   replaceRef,
   isExternalValue,
   isRef,
-  parseRef,
   pointerBaseName,
   refBaseName,
   type Location,
@@ -146,7 +144,6 @@ export function makeBundleVisitor({
   rootDocument,
   resolvedRefMap,
   keepUrlRefs,
-  dereferencedSchemas,
   componentRenamingConflicts = 'warn',
   componentNamesStrategy = 'basename',
 }: {
@@ -155,7 +152,6 @@ export function makeBundleVisitor({
   rootDocument: Document;
   resolvedRefMap: ResolvedRefMap;
   keepUrlRefs: boolean;
-  dereferencedSchemas: Set<object>;
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
 }) {
@@ -172,10 +168,6 @@ export function makeBundleVisitor({
   const visitor: Oas3Visitor | Oas2Visitor = {
     ref: {
       leave(node, ctx, resolved) {
-        if (dereference && ctx.type.name === 'Schema') {
-          dereferencedSchemas.add(node);
-        }
-
         if (!resolved.location || resolved.node === undefined) {
           reportUnresolvedRef(resolved, ctx.report, ctx.location);
           return;
@@ -193,11 +185,7 @@ export function makeBundleVisitor({
           // Normalize explicit self-file refs (api.yaml#/x -> #/x). Already-internal refs
           // stay as authored: rewriting them would collapse $ref chains, and AsyncAPI 3
           // operation messages must point to channel messages, not to components.
-          if (
-            !isAnchor(node.$ref) &&
-            parseRef(node.$ref).uri !== null &&
-            node.$ref !== target.location.pointer
-          ) {
+          if (!node.$ref.startsWith('#')) {
             node.$ref = target.location.pointer;
           }
 
@@ -230,11 +218,6 @@ export function makeBundleVisitor({
           }
         }
       },
-    },
-    Schema(schema: unknown) {
-      if (dereference && isPlainObject(schema)) {
-        dereferencedSchemas.add(schema);
-      }
     },
     Example: {
       leave(node: any, ctx: UserContext) {

@@ -34,7 +34,7 @@ export const SCHEMA_MAP_KEYWORDS = new Set([
 const COMPOSITE_KEYWORDS = new Set(['anyOf', 'oneOf', 'not', 'if', 'contains', 'propertyNames']);
 
 // The keywords that name a schema, so that a reference can find it.
-const IDENTIFIER_KEYWORDS = new Set(['$id', '$anchor', '$dynamicAnchor']);
+export const IDENTIFIER_KEYWORDS = new Set(['$id', '$anchor', '$dynamicAnchor']);
 
 export type MessageTarget = 'request' | 'response';
 

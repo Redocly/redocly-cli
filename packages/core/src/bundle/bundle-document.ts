@@ -108,7 +108,6 @@ export async function bundleDocument(opts: {
     });
   }
 
-  const dereferencedSchemas = new Set<object>();
   const makeBundler = (refMap: ResolvedRefMap, dereferenceRefs: boolean) => ({
     severity: 'error' as const,
     ruleId: 'bundler',
@@ -118,7 +117,6 @@ export async function bundleDocument(opts: {
       rootDocument: document,
       resolvedRefMap: refMap,
       keepUrlRefs,
-      dereferencedSchemas,
       componentRenamingConflicts,
       componentNamesStrategy,
     }),
@@ -217,7 +215,15 @@ export async function bundleDocument(opts: {
   }
 
   return {
-    bundle: omitSchemaIdentifiers(document, specVersion, [...dereferencedSchemas]),
+    bundle: dereference
+      ? await omitSchemaIdentifiers({
+          document,
+          rootType: normalizedTypes.Root,
+          types: normalizedTypes,
+          externalRefResolver,
+          ctx: { ...ctx, problems: [], refTypes: undefined },
+        })
+      : document,
     problems: ctx.problems.map((problem) => config.addProblemToIgnore(problem)),
     fileDependencies: externalRefResolver.getFiles(),
     rootType: normalizedTypes.Root,

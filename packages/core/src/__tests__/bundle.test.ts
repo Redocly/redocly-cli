@@ -290,45 +290,61 @@ describe('bundle', () => {
     `);
   });
 
-  it.each([
-    { root: 'openapi: 3.1.0', dialect: 'https://json-schema.org/draft/2020-12/schema' },
-    { root: 'openapi: 3.2.0', dialect: 'https://spec.openapis.org/oas/3.2/dialect/base' },
-    { root: 'openapi: 3.0.3', dialect: 'http://json-schema.org/draft-07/schema#' },
-    { root: 'asyncapi: 3.0.0', dialect: 'http://json-schema.org/draft-07/schema#' },
-    {
-      root: 'openapi: 3.1.0\njsonSchemaDialect: http://json-schema.org/draft-07/schema#',
-      dialect: 'http://json-schema.org/draft-07/schema#',
-    },
-    {
-      root: 'openapi: 3.1.0\njsonSchemaDialect: http://json-schema.org/draft-07/schema#',
-      dialect: 'http://json-schema.org/draft-07/schema',
-    },
-    { root: 'openapi: 3.1.0', dialect: 'http://json-schema.org/draft-07/schema#', isKept: true },
-  ])(
-    'should keep the identifiers of schemas only for another dialect: $root, $dialect',
-    async ({ root, dialect, isKept }) => {
-      const order = {
-        $schema: dialect,
-        $id: 'https://api.cafe.redocly.com/schemas/order',
-        type: 'object',
-      };
-      const { bundle: res } = await bundle({
-        config: await createConfig({}),
-        doc: parseYamlToDocument(outdent`
-          ${root}
-          components:
-            schemas:
-              Order: ${JSON.stringify(order)}
-        `),
-        dereference: true,
-      });
+  it('should omit the identifiers of a schema with another dialect', async () => {
+    const { bundle: res } = await bundle({
+      config: await createConfig({}),
+      doc: parseYamlToDocument(outdent`
+        openapi: 3.1.0
+        components:
+          schemas:
+            Order:
+              $schema: http://json-schema.org/draft-07/schema#
+              $id: https://api.cafe.redocly.com/schemas/order
+              type: object
+      `),
+      dereference: true,
+    });
 
-      expect(res.parsed).toHaveProperty(
-        'components.schemas.Order',
-        isKept ? order : { type: 'object' }
-      );
-    }
-  );
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.1.0
+      components:
+        schemas:
+          Order:
+            type: object
+    `);
+  });
+
+  it('should omit the identifiers of a schema that a decorator replaced with a copy', async () => {
+    const copySchema: Oas3Decorator = () => ({
+      Schema(schema, ctx) {
+        ctx.parent[ctx.key] = { ...schema, description: 'Copied by a decorator.' };
+      },
+    });
+    const { bundle: res } = await bundle({
+      config: await createConfig({
+        plugins: [{ id: 'test', decorators: { oas3: { 'copy-schema': copySchema } } }],
+        decorators: { 'test/copy-schema': 'on' },
+      }),
+      doc: parseYamlToDocument(outdent`
+        openapi: 3.1.0
+        components:
+          schemas:
+            Order:
+              $id: https://api.cafe.redocly.com/schemas/order
+              type: object
+      `),
+      dereference: true,
+    });
+
+    expect(res.parsed).toMatchInlineSnapshot(`
+      openapi: 3.1.0
+      components:
+        schemas:
+          Order:
+            type: object
+            description: Copied by a decorator.
+    `);
+  });
 
   it('should omit the identifiers of schemas when only a removed component needs them', async () => {
     const { bundle: res } = await bundle({

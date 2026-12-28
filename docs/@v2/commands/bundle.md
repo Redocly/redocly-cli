@@ -117,7 +117,6 @@ The bundle keeps these keywords in all schemas if any of the following is true:
 
 - A schema uses `$dynamicRef`.
 - A `$ref` to a schema stays in the bundle, for example with `--keep-url-references`.
-- A schema has a `$schema` with a JSON Schema dialect other than the default dialect of the API description.
 
 {% admonition type="warning" name="Note" %}
 JSON output only works when there are no circular references.
