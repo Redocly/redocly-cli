@@ -23,8 +23,7 @@ import type {
   TestContext,
   WorkflowExecutionResult,
 } from '../../types.js';
-import { isJsonContentType } from '../../utils/api-fetcher.js';
-import { getMediaType, isFormUrlencoded } from '../../utils/url-encoding.js';
+import { getMediaType, isFormUrlencoded, isJsonContentType } from '../../utils/url-encoding.js';
 import {
   contentTypeMatchesPattern,
   getOperationFromDescriptionBySource,

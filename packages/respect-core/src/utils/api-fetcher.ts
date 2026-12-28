@@ -24,7 +24,6 @@ import { isBinaryContentType } from './binary-content-type-checker.js';
 import { generateDigestAuthHeader } from './digest-auth/generate-digest-auth-header.js';
 import { parseWwwAuthenticateHeader } from './digest-auth/parse-www-authenticate-header.js';
 import { isEmpty } from './is-empty.js';
-import { isJSON } from './is-json.js';
 import {
   buildQueryString,
   encodeFormFields,
@@ -32,6 +31,7 @@ import {
   encodeQuerystring,
   getMediaType,
   isFormUrlencoded,
+  isJsonContentType,
 } from './url-encoding.js';
 
 interface IFetcher {
@@ -57,10 +57,6 @@ export function normalizeHeaders(headers: Record<string, string> | undefined) {
   }
 
   return headersToReturn;
-}
-
-export function isJsonContentType(contentType: string) {
-  return /^application\/([a-z0-9.-]+\+)?json$/.test(contentType);
 }
 
 export function isXmlContentType(contentType: string) {
@@ -152,6 +148,7 @@ export class ApiFetcher implements IFetcher {
       method,
       parameters,
       requestBody,
+      requestBodyText,
       openapiOperation,
       querystringMediaType,
       digestCredentials,
@@ -233,11 +230,7 @@ export class ApiFetcher implements IFetcher {
         ? encodeFormFields(requestBody)
         : new URLSearchParams(requestBody).toString();
     } else if (isJsonContentType(getMediaType(contentType))) {
-      // Text that holds a JSON object or array is the body itself, so it is sent as it is written.
-      encodedBody =
-        typeof requestBody === 'string' && /^\s*[[{]/.test(requestBody) && isJSON(requestBody)
-          ? requestBody
-          : JSON.stringify(requestBody);
+      encodedBody = requestBodyText ?? JSON.stringify(requestBody);
     } else if (isXmlContentType(contentType)) {
       encodedBody = requestBody;
     } else if (contentType.includes('multipart/form-data')) {

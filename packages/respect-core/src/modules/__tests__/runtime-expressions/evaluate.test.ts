@@ -3,6 +3,7 @@ import { logger } from '@redocly/openapi-core';
 import type { RuntimeExpressionContext } from '../../../types.js';
 import { createFaker } from '../../faker.js';
 import {
+  evaluateJsonText,
   evaluateRuntimeExpressionPayload,
   evaluateRuntimeExpression,
   evaluateSingleRuntimeExpression,
@@ -460,21 +461,6 @@ describe('evaluateRuntimeExpressionPayload', () => {
     }
   });
 
-  it('should escape a value inside a string of a JSON payload that is written as text', () => {
-    const context = { $inputs: { id: 42, name: 'a"b' } } as unknown as RuntimeExpressionContext;
-
-    for (const contentType of ['application/json; charset=utf-8', 'application/jsonl']) {
-      expect(
-        evaluateRuntimeExpressionPayload({
-          payload: '{"name": "{$inputs.name}"}\n{"id": {$inputs.id}}',
-          context,
-          contentType,
-          logger,
-        })
-      ).toEqual('{"name": "a\\"b"}\n{"id": 42}');
-    }
-  });
-
   it('should evaluate x-www-form-urlencoded string with runtime expression values', () => {
     const payload =
       'client_id={$steps.step-three.response.body.location}&grant_type={$steps.step-three.response.body.location}';
@@ -613,6 +599,32 @@ describe('evaluateRuntimeExpressionPayload', () => {
       name5: 'Mermaid Treasure Identification and Analysis',
       name6: 'Mermaid Treasure Identification and Analysis',
     });
+  });
+});
+
+describe('evaluateJsonText', () => {
+  const context = { $inputs: { id: 42, name: 'a"b' } } as unknown as RuntimeExpressionContext;
+
+  it('should escape a value inside a JSON string and insert it as it is outside', () => {
+    expect(
+      evaluateJsonText('{"name": "{$inputs.name}"}\n{"id": {$inputs.id}}', context, logger)
+    ).toEqual('{"name": "a\\"b"}\n{"id": 42}');
+  });
+
+  it('should not take a quote in an expression for the start of a JSON string', () => {
+    expect(
+      evaluateJsonText(
+        `{"same": {$inputs.name == 'a"b'}, "name": "{$inputs.name}"}`,
+        context,
+        logger
+      )
+    ).toEqual('{"same": true, "name": "a\\"b"}');
+  });
+
+  it('should keep the JSON that follows a $faker call without braces', () => {
+    expect(
+      evaluateJsonText('["$faker.string.uuid()"]', { ...context, $faker: faker }, logger)
+    ).toMatch(/^\["[0-9a-f-]{36}"\]$/);
   });
 });
 

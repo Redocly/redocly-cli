@@ -9,7 +9,6 @@ import { query, type JsonValue } from 'jsonpath-rfc9535';
 import parseJsonPath from 'jsonpath-rfc9535/parser';
 
 import type { RuntimeExpressionContext } from '../../types.js';
-import { getMediaType } from '../../utils/url-encoding.js';
 import { getFakeData, parseJson } from '../context-parser/index.js';
 import { atPointer, interpretExpression, resolveSingleExpression } from './interpret-expression.js';
 import { lintExpression } from './lint.js';
@@ -37,19 +36,9 @@ export function evaluateRuntimeExpressionPayload({
 
   if (typeof payload === 'string') {
     // Resolve string expressions
-    if (isPureRuntimeExpression(payload)) {
-      return evaluateSingleRuntimeExpression(payload, context, logger);
-    }
-
-    return evaluateExpressionsInString(
-      payload,
-      context,
-      logger,
-      false,
-      contentType && getMediaType(contentType).includes('json')
-        ? { text: payload, start: 0 }
-        : undefined
-    );
+    return isPureRuntimeExpression(payload)
+      ? evaluateSingleRuntimeExpression(payload, context, logger)
+      : evaluateExpressionsInString(payload, context, logger);
   } else if (payload instanceof Blob) {
     // A file of a multipart payload is sent as it is.
     return payload;
@@ -160,35 +149,50 @@ function createResolvingError(expression: string, error: unknown): Error {
   );
 }
 
-function isInsideJsonString(text: string, end: number): boolean {
-  let insideString = false;
+// How far a JSON text is read, and whether that place is inside a JSON string. The read only moves forward.
+type JsonTextScan = { text: string; position: number; insideString: boolean };
 
-  for (let index = 0; index < end; index++) {
-    if (text[index] === '"') {
-      insideString = !insideString;
-    } else if (insideString && text[index] === '\\') {
-      index++;
+// Evaluates the expressions in the text of a JSON object or array.
+// A value inside a JSON string is inserted with JSON escapes, so the text stays valid JSON.
+export function evaluateJsonText(
+  text: string,
+  context: RuntimeExpressionContext,
+  logger: LoggerInterface
+): string {
+  return evaluateExpressionsInString(text, context, logger, false, {
+    scan: { text, position: 0, insideString: false },
+    start: 0,
+  });
+}
+
+function isInsideJsonString(scan: JsonTextScan, offset: number): boolean {
+  for (; scan.position < offset; scan.position++) {
+    const char = scan.text[scan.position];
+    if (char === '"') {
+      scan.insideString = !scan.insideString;
+    } else if (scan.insideString && char === '\\') {
+      scan.position++;
     }
   }
 
-  return insideString;
+  return scan.insideString;
 }
 
 // Helper function to evaluate expressions within a string.
-// `json` is the JSON text that the string is a part of, and where the string starts in it:
-// a value inside a JSON string of that text gets JSON escapes.
+// `json` is the scan of the JSON text that the string is a part of, and where the string starts in that text.
 function evaluateExpressionsInString(
   expression: string,
   context: RuntimeExpressionContext,
   logger: LoggerInterface,
   insideBraces = false,
-  json?: { text: string; start: number }
+  json?: { scan: JsonTextScan; start: number }
 ): string {
-  // Inside braces that are not an expression, such as a JSON object, only an {expression}
-  // and a $faker call are evaluated.
-  const regex = insideBraces
-    ? /\{(?:[^{}]|\{[^{}]*\})*\}|\$faker\.[a-zA-Z0-9._-]+(?:\([^()]*\))?/g
-    : /\{(?:[^{}]|\{[^{}]*\})*\}|\$[^\s{}]+(?:\([^()]*\))*/g;
+  // Inside braces that are not an expression, such as a JSON object, and in a JSON text,
+  // only an {expression} and a $faker call are evaluated.
+  const regex =
+    insideBraces || json
+      ? /\{(?:[^{}]|\{[^{}]*\})*\}|\$faker\.[a-zA-Z0-9._-]+(?:\([^()]*\))?/g
+      : /\{(?:[^{}]|\{[^{}]*\})*\}|\$[^\s{}]+(?:\([^()]*\))*/g;
 
   return expression.replace(regex, (match, offset: number) => {
     const exprToEvaluate = match.trim();
@@ -206,9 +210,15 @@ function evaluateExpressionsInString(
             context,
             logger,
             true,
-            json && { text: json.text, start: json.start + offset + 1 }
+            json && { scan: json.scan, start: json.start + offset + 1 }
           )}}`
         : match;
+    }
+
+    const insideJsonString = json && isInsideJsonString(json.scan, json.start + offset);
+    if (json) {
+      // The text of an expression is not JSON, so a quote in it does not start or end a JSON string.
+      json.scan.position = json.start + offset + match.length;
     }
 
     // For dollar expressions, include the leading $ when passing to evaluateSingleRuntimeExpression
@@ -222,9 +232,7 @@ function evaluateExpressionsInString(
       );
     }
 
-    return json && isInsideJsonString(json.text, json.start + offset)
-      ? JSON.stringify(String(evaluatedValue)).slice(1, -1)
-      : evaluatedValue;
+    return insideJsonString ? JSON.stringify(String(evaluatedValue)).slice(1, -1) : evaluatedValue;
   });
 }
 

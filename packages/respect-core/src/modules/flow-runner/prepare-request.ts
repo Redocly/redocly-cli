@@ -16,7 +16,7 @@ import {
   type RuntimeExpressionContext,
 } from '../../types.js';
 import { isJSON } from '../../utils/is-json.js';
-import { isFormUrlencoded } from '../../utils/url-encoding.js';
+import { getMediaType, isFormUrlencoded, isJsonContentType } from '../../utils/url-encoding.js';
 import {
   createFormData,
   parseRequestBody,
@@ -32,7 +32,11 @@ import {
   getRequestDataFromOpenApi,
   type OperationDetails,
 } from '../description-parser/index.js';
-import { evaluateRuntimeExpressionPayload } from '../runtime-expressions/index.js';
+import {
+  evaluateJsonText,
+  evaluateRuntimeExpressionPayload,
+  isPureRuntimeExpression,
+} from '../runtime-expressions/index.js';
 import { createRuntimeExpressionCtx, collectSecretValues } from './context/index.js';
 import { getServerUrl } from './get-server-url.js';
 import {
@@ -51,6 +55,8 @@ export type RequestData = {
   // the media type the API description gives to the `querystring` parameter of the operation
   querystringMediaType?: string;
   requestBody: any;
+  // The JSON text that a step gives as its payload, evaluated. It is sent in place of the encoded `requestBody`.
+  requestBodyText?: string;
   openapiOperation?: OperationDetails & { securitySchemes?: Record<string, Oas3SecurityScheme> };
   digestCredentials?: DigestCredentials;
 };
@@ -232,14 +238,15 @@ export async function prepareRequest(
 
   const evaluatedHeaders = groupParametersValuesByName(evaluatedParameters, 'header');
   // The request is sent with the content type of this header, so it decides how the body is encoded.
-  const evaluatedBody = String(evaluatedHeaders['content-type']).includes('multipart/form-data')
-    ? evaluateMultipartPayload(requestBody, expressionContext, ctx.options.logger)
-    : evaluateRuntimeExpressionPayload({
-        payload: requestBody,
-        context: expressionContext,
-        contentType,
-        logger: ctx.options.logger,
-      });
+  const { body: evaluatedBody, text: jsonText } = evaluateRequestBody({
+    payload: requestBody,
+    stepPayload: stepRequestBodyPayload,
+    contentType,
+    sentContentType: String(evaluatedHeaders['content-type']),
+    context: expressionContext,
+    logger: ctx.options.logger,
+  });
+  let requestBodyText = jsonText;
 
   if (replacements && (isPlainObject(evaluatedBody) || Array.isArray(evaluatedBody))) {
     handlePayloadReplacements({
@@ -248,12 +255,15 @@ export async function prepareRequest(
       expressionContext,
       logger: ctx.options.logger,
     });
+    // The replacements change the value and not the text, so the value is sent.
+    requestBodyText = undefined;
   }
 
   if (contentType && openapiOperation?.requestBody) {
     const requestBodySchema = getRequestBodySchema(contentType, openapiOperation);
-    if (isPlainObject(requestBody) || Array.isArray(requestBody)) {
-      collectSecretValues(ctx, requestBodySchema, requestBody);
+    const bodyWithSecrets = jsonText === undefined ? requestBody : evaluatedBody;
+    if (isPlainObject(bodyWithSecrets) || Array.isArray(bodyWithSecrets)) {
+      collectSecretValues(ctx, requestBodySchema, bodyWithSecrets);
     }
   }
 
@@ -274,6 +284,7 @@ export async function prepareRequest(
     parameters: extractCookieParametersFromHeaderParameters(evaluatedParameters),
     querystringMediaType,
     requestBody: evaluatedBody,
+    requestBodyText,
     openapiOperation,
     digestCredentials,
   };
@@ -437,6 +448,50 @@ function evaluateMultipartPayload(
   const evaluatedPayload = evaluateRuntimeExpressionPayload({ payload, context, logger });
 
   return isPlainObject(evaluatedPayload) ? createFormData(evaluatedPayload) : evaluatedPayload;
+}
+
+// Evaluates the request body by the content type that the request is sent with.
+// A step payload that is written as the text of a JSON object or array, and not as one expression,
+// gets JSON escapes for the values in its strings when that content type is a JSON media type.
+// For `application/json` and `+json`, the body is then the value of the text, and `text` is what the request
+// sends, so a number keeps all its digits. Other JSON text, such as JSON Lines, stays text.
+function evaluateRequestBody({
+  payload,
+  stepPayload,
+  contentType,
+  sentContentType,
+  context,
+  logger,
+}: {
+  payload: unknown;
+  stepPayload: unknown;
+  contentType?: string;
+  sentContentType: string;
+  context: RuntimeExpressionContext;
+  logger: LoggerInterface;
+}): { body: unknown; text?: string } {
+  const sentMediaType = getMediaType(sentContentType);
+
+  if (
+    typeof stepPayload === 'string' &&
+    /^\s*[[{]/.test(stepPayload) &&
+    !isPureRuntimeExpression(stepPayload) &&
+    sentMediaType.includes('json')
+  ) {
+    const text = evaluateJsonText(stepPayload, context, logger);
+
+    if (!isJsonContentType(sentMediaType)) {
+      return { body: text };
+    } else if (isJSON(text)) {
+      return { body: JSON.parse(text), text };
+    }
+  }
+
+  return {
+    body: sentContentType.includes('multipart/form-data')
+      ? evaluateMultipartPayload(payload, context, logger)
+      : evaluateRuntimeExpressionPayload({ payload, context, contentType, logger }),
+  };
 }
 
 function resolveParameters(
