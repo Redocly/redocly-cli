@@ -1,7 +1,5 @@
-import { isPlainObject } from '@redocly/openapi-core';
-
 import type { Workflow, PublicWorkflow, InputSchema } from '../../../types.js';
-import { resolveInputValuesToSchema } from '../inputs/index.js';
+import { getDeclaredEnv, resolveInputValuesToSchema } from '../inputs/index.js';
 import { getPublicSteps } from './set-public-steps.js';
 
 export function getPublicWorkflows({
@@ -45,29 +43,26 @@ export function mergeWorkflowInputs({
     return {};
   }
 
-  const envProperty = workflowInputSchema.properties?.env;
-  // A boolean `env` schema declares no variables.
-  const envSchema = isPlainObject<InputSchema>(envProperty) ? envProperty : undefined;
-  const resolvedDotEnvInputs = envSchema ? resolveInputValuesToSchema(env || {}, envSchema) : {};
-
-  const problems: string[] = [];
-  const collectProblems = (text: string) => problems.push(text);
-  const result = resolveInputValuesToSchema(
-    Object.keys(resolvedDotEnvInputs).length > 0
-      ? { ...inputs, env: resolvedDotEnvInputs }
-      : inputs,
-    workflowInputSchema,
-    collectProblems
-  );
-
-  // The check above passes an absent `env`, so an empty one is checked for a required variable
-  // that is not set.
-  if (envSchema && result.env === undefined) {
-    resolveInputValuesToSchema(
-      { env: {} },
-      { type: 'object', properties: { env: envSchema } },
-      collectProblems
+  const checkInputs = (values: Record<string, unknown> | undefined) => {
+    const problems: string[] = [];
+    const result = resolveInputValuesToSchema(values, workflowInputSchema, (found) =>
+      problems.push(...found)
     );
+    return { result, problems };
+  };
+
+  const declaredEnv = getDeclaredEnv(env || {}, workflowInputSchema);
+  const checkedWithEnv = declaredEnv && checkInputs({ ...inputs, env: declaredEnv });
+  // The `env` has values when a variable is set or has a default.
+  const { result, problems } =
+    checkedWithEnv && Object.keys(checkedWithEnv.result.env).length > 0
+      ? checkedWithEnv
+      : checkInputs(inputs);
+
+  // An absent `env` passes the check, so a required variable that is not set comes from the check
+  // with an empty one.
+  if (checkedWithEnv && result.env === undefined) {
+    problems.push(...checkedWithEnv.problems.filter((text) => /^inputs\/env[/ ]/.test(text)));
   }
 
   if (problems.length > 0) {

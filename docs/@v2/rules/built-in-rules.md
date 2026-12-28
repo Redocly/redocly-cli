@@ -145,13 +145,15 @@ Within the Arazzo family of rules, there are rules for the main Arazzo specifica
 ### Arazzo
 
 - [criteria-unique](./arazzo/criteria-unique.md): the criteria list must not contain duplicated assertions
+- [no-dependsOn-cycles](./arazzo/no-dependsOn-cycles.md): workflows or steps must not depend on each other in a cycle, because they can never run
+- [no-endless-workflow-calls](./arazzo/no-endless-workflow-calls.md): workflows must not call each other from their first steps, because no step can ever complete
 - [no-message-expression-without-asyncapi](./arazzo/no-message-expression-without-asyncapi.md): the `$message` runtime expression must not be used in a step that calls an OpenAPI operation or a workflow (Arazzo 1.1)
 - [no-step-requestBody-with-workflowId](./arazzo/no-step-requestBody-with-workflowId.md): a step that uses `workflowId` should not define `requestBody`
 - [outputs-defined](./arazzo/outputs-defined.md): the output value should be defined before usage
 - [parameters-unique](./arazzo/parameters-unique.md): the `parameters` list must not include duplicate parameters
 - [requestBody-replacements-unique](./arazzo/requestBody-replacements-unique.md): the `replacements` of the `requestBody` object must be unique
 - [sourceDescription-name-unique](./arazzo/sourceDescription-name-unique.md): the `name` property of the `sourceDescription` object must be unique across all source descriptions
-- [sourceDescription-type](./arazzo/sourceDescription-type.md): the `type` property of the `sourceDescription` object must be either `openapi` or `arazzo`
+- [sourceDescription-type](./arazzo/sourceDescription-type.md): the `type` property of the `sourceDescription` object, when present, must be a supported type
 - [spec-action-mutually-exclusive-fields](./arazzo/spec-action-mutually-exclusive-fields.md): a success or failure action must use only one of `stepId` and `workflowId`
 - [spec-action-stepId-defined](./arazzo/spec-action-stepId-defined.md): the `stepId` of a success or failure action must reference a step defined in the current workflow
 - [spec-action-workflowId-defined](./arazzo/spec-action-workflowId-defined.md): the `workflowId` of a success or failure action must reference an existing workflow

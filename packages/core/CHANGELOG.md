@@ -1,5 +1,17 @@
 # @redocly/openapi-core
 
+## 2.99.0
+
+### Patch Changes
+
+- Fixed an issue where the `lint` command failed when the configuration had only `arazzo1_1Rules`.
+  Corrected the error message about plugin rules to name the `arazzo1` key instead of `arazzo`.
+- Fixed an issue where Respect and the `drift` command failed on a schema with an `$id`, an `$anchor`, or a `$dynamicAnchor` when several `$ref`s pointed to it.
+- Updated @redocly/config to v0.94.0.
+- Fixed the `CustomFunction` type of plugin assertion functions: the third argument is the context object with `baseLocation` and `rawValue`, not a location.
+- Fixed an issue where the `lint` command reported an Arazzo source description without a `type`, and Respect didn't load it.
+- Fixed an issue where `refTypes` in the result of `bundleDocument` had a type for the whole file when a `$ref` used only a part of the file.
+
 ## 2.98.0
 
 ### Patch Changes

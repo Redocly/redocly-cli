@@ -65,13 +65,13 @@ const CAFE_API = outdent`
   paths: {}
 `;
 
-async function runOptions(remoteDocuments: Record<string, string>) {
+async function runOptions(remoteDocuments: Record<string, string>, rootUrl = ROOT_URL) {
   const descriptionFetch = vi.fn(
     async (url: string) =>
       new Response(remoteDocuments[url], { headers: { 'content-type': 'application/yaml' } })
   );
   const options: RespectOptions = {
-    files: [ROOT_URL],
+    files: [rootUrl],
     config: await createConfig({}),
     maxSteps: 100,
     maxFetchTimeout: 40_000,
@@ -109,6 +109,24 @@ describe('run a description loaded from a URL', () => {
       "A remote document can't load the local file /etc/hosts with $file()."
     );
   });
+
+  it.each([`${ROOT_URL}?download`, 'https://example.com/apis/root?version=2'])(
+    'runs the description loaded from %s',
+    async (rootUrl) => {
+      const { options } = await runOptions(
+        {
+          [rootUrl]: rootDescription('./menu.arazzo.yaml?download'),
+          'https://example.com/apis/menu.arazzo.yaml?download': MENU_WORKFLOWS,
+          'https://example.com/apis/cafe.yaml': CAFE_API,
+        },
+        rootUrl
+      );
+
+      const [result] = await run(options);
+
+      expect(result.executedWorkflows).toMatchObject([{ workflowId: 'create-menu-item' }]);
+    }
+  );
 
   it('refuses an Arazzo source description that is a local file', async () => {
     const { options } = await runOptions({

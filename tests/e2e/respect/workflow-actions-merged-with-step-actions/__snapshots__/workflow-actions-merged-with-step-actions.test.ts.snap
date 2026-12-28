@@ -1,0 +1,76 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`should run the workflow actions that the step does not override by name 1`] = `
+"──────────────────────────────────────────────────────────────────────────────── 
+ 
+  Running workflow workflow-actions-merged-with-step-actions.arazzo.yaml / keep-workflow-success-action 
+ 
+  ✓ GET /menu - step list-menu-items 
+    ✓ status code check - $statusCode in [200, 400, 500]
+    ✓ content-type check
+    ✓ schema check
+ 
+──────────────────────────────────────────────────────────────────────────────── 
+ 
+  Running workflow workflow-actions-merged-with-step-actions.arazzo.yaml / override-workflow-success-action 
+ 
+  ✓ GET /menu - step list-menu-items 
+    ✓ status code check - $statusCode in [200, 400, 500]
+    ✓ content-type check
+    ✓ schema check
+ 
+  Running success action finish for the step list-menu-items 
+ 
+  ✓ GET /menu - step last-step 
+    ✓ status code check - $statusCode in [200, 400, 500]
+    ✓ content-type check
+    ✓ schema check
+ 
+ 
+──────────────────────────────────────────────────────────────────────────────── 
+ 
+  Running workflow workflow-actions-merged-with-step-actions.arazzo.yaml / keep-workflow-failure-action 
+ 
+  ✗ GET /menu - step list-menu-items 
+    ✗ success criteria check - $statusCode == 201
+    ✓ status code check - $statusCode in [200, 400, 500]
+    ✓ content-type check
+    ✓ schema check
+
+  Retrying step list-menu-items (1/1)
+ 
+  ✗ GET /menu - step list-menu-items 
+    ✗ success criteria check - $statusCode == 201
+    ✓ status code check - $statusCode in [200, 400, 500]
+    ✓ content-type check
+    ✓ schema check
+ 
+
+  Failed tests info:
+
+  Workflow name: keep-workflow-failure-action
+ 
+    stepId - list-menu-items 
+    ✗ success criteria check 
+      Checking simple criteria: {"condition":"$statusCode == 201"}
+       
+  Summary for workflow-actions-merged-with-step-actions.arazzo.yaml
+  
+  Workflows: 2 passed, 1 failed, 3 total
+  Steps: 3 passed, 1 failed, 4 total
+  Checks: 12 passed, 1 failed, 13 total
+  Time: <test>ms 
+ 
+ 
+┌───────────────────────────────────────────────────────────────────────────────────────────────┬────────────┬─────────┬─────────┬──────────┐
+│ Filename                                                                                      │ Workflows  │ Passed  │ Failed  │ Warnings │
+├───────────────────────────────────────────────────────────────────────────────────────────────┼────────────┼─────────┼─────────┼──────────┤
+│ x workflow-actions-merged-with-step-actions.arazzo.yaml                                       │ 3          │ 2       │ 1       │ -        │
+└───────────────────────────────────────────────────────────────────────────────────────────────┴────────────┴─────────┴─────────┴──────────┘
+ 
+
+ Tests exited with error 
+
+
+Exit code: 1"
+`;

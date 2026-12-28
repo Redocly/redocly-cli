@@ -1,0 +1,18 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders/{orderId}:
+    get:
+      summary: Retrieve an order
+      parameters:
+        - name: orderId
+          in: path
+          description: ID of the order to retrieve.
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful operation.

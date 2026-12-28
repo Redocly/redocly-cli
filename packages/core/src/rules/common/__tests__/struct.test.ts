@@ -1186,6 +1186,55 @@ describe('Overlay struct', () => {
 });
 
 describe('Arazzo struct', () => {
+  it.each(['1.0.1', '1.1.0'])(
+    'should check the `x-serverUrl` of a source description without a type in Arazzo %s',
+    async (version) => {
+      const document = parseYamlToDocument(
+        outdent`
+          arazzo: ${version}
+          info:
+            title: Cafe workflows
+            version: 1.0.0
+          sourceDescriptions:
+            - name: cafe-api
+              url: cafe.yaml
+              x-serverUrl: 123
+          workflows:
+            - workflowId: list-menu
+              steps:
+                - stepId: list-menu-items
+                  operationId: cafe-api.listMenuItems
+        `,
+        'arazzo.yaml'
+      );
+
+      const results = await lintDocument({
+        externalRefResolver: new BaseResolver(),
+        document,
+        config: await createConfig({ rules: { struct: 'error' } }),
+      });
+
+      expect(replaceSourceWithRef(results)).toMatchInlineSnapshot(`
+        [
+          {
+            "from": undefined,
+            "location": [
+              {
+                "pointer": "#/sourceDescriptions/0/x-serverUrl",
+                "reportOnKey": false,
+                "source": "arazzo.yaml",
+              },
+            ],
+            "message": "Expected type \`string\` but got \`integer\`.",
+            "ruleId": "struct",
+            "severity": "error",
+            "suggest": [],
+          },
+        ]
+      `);
+    }
+  );
+
   it('should report a workflow with an empty steps list', async () => {
     const document = parseYamlToDocument(
       outdent`

@@ -140,4 +140,36 @@ describe('Arazzo sourceDescription-type', () => {
       'The `type` property of the `sourceDescription` object must be either `openapi` or `arazzo`.'
     );
   });
+
+  it.each(['1.0.1', '1.1.0'])(
+    'should not report a sourceDescription without a type in Arazzo %s',
+    async (arazzoVersion) => {
+      const document = parseYamlToDocument(
+        outdent`
+          arazzo: '${arazzoVersion}'
+          info:
+            title: Cafe workflows
+            version: 1.0.0
+          sourceDescriptions:
+            - name: cafe-api
+              url: cafe.yaml
+              x-serverUrl: https://api.cafe.redocly.com
+          workflows:
+            - workflowId: list-menu
+              steps:
+                - stepId: list-menu-items
+                  operationId: listMenuItems
+        `,
+        'arazzo.yaml'
+      );
+      const results = await lintDocument({
+        externalRefResolver: new BaseResolver(),
+        document,
+        config: await createConfig({
+          rules: { struct: 'error', 'sourceDescription-type': 'error' },
+        }),
+      });
+      expect(results).toEqual([]);
+    }
+  );
 });

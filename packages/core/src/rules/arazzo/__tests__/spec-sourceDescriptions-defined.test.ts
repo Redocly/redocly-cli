@@ -286,6 +286,8 @@ describe('Arazzo spec-sourceDescriptions-defined', () => {
           - name: delivery-workflows
             type: arazzo
             url: delivery.arazzo.yaml
+          - name: menu-api
+            url: menu.yaml
         workflows:
           - workflowId: place-order
             steps:
@@ -297,6 +299,8 @@ describe('Arazzo spec-sourceDescriptions-defined', () => {
                 operationId: getOrderById
               - stepId: list-menu-items-by-url
                 operationPath: 'cafe.yaml#/paths/~1menu/get'
+              - stepId: list-menu-items-by-url-without-type
+                operationPath: 'menu.yaml#/paths/~1menu/get'
               - stepId: track-order
                 workflowId: $sourceDescriptions.delivery-workflows.track-order
                 onFailure:

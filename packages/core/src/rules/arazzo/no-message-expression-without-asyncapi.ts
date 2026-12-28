@@ -2,7 +2,7 @@ import type { SourceDescription } from '../../typings/arazzo.js';
 import { isPlainObject } from '../../utils/is-plain-object.js';
 import type { Arazzo1Rule } from '../../visitors.js';
 import type { UserContext } from '../../walk.js';
-import { getArazzoStepSourceType } from '../utils.js';
+import { getArazzoStepSourceType, withDetectedTypes } from '../utils.js';
 
 // A value is an expression when it starts with `$`, and it embeds an expression inside `{}`.
 // Other text that mentions `$message.` is sent as it is.
@@ -42,9 +42,8 @@ export const NoMessageExpressionWithoutAsyncAPI: Arazzo1Rule = () => {
   }
 
   return {
-    SourceDescriptions(definedSourceDescriptions) {
-      // The value can have a wrong type: this rule also runs on a description that `struct` rejects.
-      if (Array.isArray(definedSourceDescriptions)) sourceDescriptions = definedSourceDescriptions;
+    SourceDescriptions(definedSourceDescriptions, ctx) {
+      sourceDescriptions = withDetectedTypes(definedSourceDescriptions, ctx);
     },
     Step: {
       enter(step, { specVersion }: UserContext) {

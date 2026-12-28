@@ -1,5 +1,19 @@
 # @redocly/client-generator
 
+## 0.13.0
+
+### Minor Changes
+
+- Changed `generateClient` to take the API description in memory and return the generated files instead of reading or writing files.
+
+  **Warning:** If you call `generateClient` or `collectGeneratedFiles`, update your code to the options and results in the [package README](https://github.com/Redocly/redocly-cli/blob/main/packages/client-generator/README.md#api).
+
+### Patch Changes
+
+- Removed the `typescript` peer dependency of `@redocly/client-generator`: the `--setup` option of the `generate-client` command no longer needs the `typescript` package.
+  A `--setup` file with a syntax error fails with a message that names the position of the error.
+- Updated @redocly/openapi-core to v2.99.0.
+
 ## 0.12.10
 
 ### Patch Changes

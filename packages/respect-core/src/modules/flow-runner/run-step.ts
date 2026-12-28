@@ -9,6 +9,7 @@ import type {
   OnSuccessObject,
   OnFailureObject,
   ResolvedParameter,
+  ReusableObject,
   ExecutedStepsCount,
 } from '../../types.js';
 import { delay } from '../../utils/delay.js';
@@ -33,6 +34,7 @@ import { prepareRequest, type RequestData } from './prepare-request.js';
 import { resolveActionInputs } from './resolve-action-inputs.js';
 import { runWorkflow, resolveWorkflowContext } from './runner.js';
 import { checkCriteria } from './success-criteria/index.js';
+import { getUnsupportedCriterionMessage } from './success-criteria/validate-success-criteria.js';
 
 // the expressions that read the request or the response of a step
 const REQUEST_EXPRESSION = /\$(statusCode|response|request|url|method)\b/;
@@ -73,16 +75,37 @@ export async function runStep({
   const workflow = ctx.workflows.find((w) => w.workflowId === workflowId);
   const { stepId, onFailure, onSuccess, workflowId: targetWorkflowRef, parameters } = step;
 
-  const failureActionsToRun = (onFailure || workflow?.failureActions || []).map(
-    (action) => resolveReusableComponentItem(action, ctx) as OnFailureObject
+  const failureActionsToRun = mergeActions<OnFailureObject>(
+    onFailure,
+    workflow?.failureActions,
+    ctx
   );
-  const successActionsToRun = (onSuccess || workflow?.successActions || []).map(
-    (action) => resolveReusableComponentItem(action, ctx) as OnSuccessObject
+  const successActionsToRun = mergeActions<OnSuccessObject>(
+    onSuccess,
+    workflow?.successActions,
+    ctx
   );
 
   const resolvedParameters = parameters?.map(
     (parameter) => resolveReusableComponentItem(parameter, ctx) as ResolvedParameter
   );
+
+  // a step that calls a workflow counts too, because workflows can call each other without end
+  executedStepsCount.value++;
+  if (executedStepsCount.value > ctx.options.maxSteps) {
+    // a retry shares the checks of the previous attempt, so they are copied and not added to
+    step.checks = [
+      ...step.checks,
+      {
+        name: CHECKS.MAX_STEPS_REACHED_ERROR,
+        message: `Max steps (${ctx.options.maxSteps}) reached`,
+        passed: false,
+        severity: ctx.severity['MAX_STEPS_REACHED_ERROR'],
+      },
+    ];
+    ctx.executedSteps.push(step);
+    return { shouldEnd: true };
+  }
 
   if (targetWorkflowRef) {
     const targetWorkflow = resolveWorkflowReference({ ref: targetWorkflowRef, ctx });
@@ -110,21 +133,11 @@ export async function runStep({
     );
 
     // When the step in context specifies a workflowId, then all parameters without `in` maps to workflow inputs.
-    const ctxWithInputs = {
-      ...ctx,
-      $inputs: {
-        ...ctx.$inputs,
-        ...(workflowId ? ctx.$workflows[workflowId]?.inputs : {}),
-      },
-    };
     const workflowInputParameters = resolvedParameters
       ? Object.fromEntries(
           resolvedParameters
             .filter(isParameterWithoutIn)
-            .map((parameter) => [
-              parameter.name,
-              evaluateWorkflowInput(parameter.value, ctxWithInputs),
-            ])
+            .map((parameter) => [parameter.name, evaluateWorkflowInput(parameter.value, ctx)])
         )
       : undefined;
 
@@ -144,7 +157,7 @@ export async function runStep({
     const childWorkflowFailed = calculateTotals([stepWorkflowResult]).steps.failed > 0;
     // the step and its actions read the outputs of the workflow it calls as `$outputs`
     const childWorkflowOutputs = workflowCtx.$outputs?.[targetWorkflow.workflowId] || {};
-    const stepCtx = { ...ctxWithInputs, $outputs: childWorkflowOutputs };
+    const stepCtx = { ...ctx, $outputs: childWorkflowOutputs };
 
     // a new list, so a retry does not keep the checks of the previous attempt
     step.checks = [];
@@ -251,17 +264,6 @@ export async function runStep({
   }
   ctx.executedSteps.push(step);
 
-  executedStepsCount.value++;
-  if (executedStepsCount.value > ctx.options.maxSteps) {
-    step.checks.push({
-      name: CHECKS.MAX_STEPS_REACHED_ERROR,
-      message: `Max steps (${ctx.options.maxSteps}) reached`,
-      passed: false,
-      severity: ctx.severity['MAX_STEPS_REACHED_ERROR'],
-    });
-    return { shouldEnd: true };
-  }
-
   if (resolvedParameters && resolvedParameters.length) {
     // When the step in context does not specify a workflowId the `in` field MUST be specified.
     const parameterWithoutIn = resolvedParameters.find((parameter: Parameter) => {
@@ -351,13 +353,7 @@ export async function runStep({
     kind: 'failure' | 'success',
     executedStepsCount: ExecutedStepsCount,
     // the context the criteria and the parameters of the actions are evaluated in
-    expressionCtx: TestContext = {
-      ...ctx,
-      $inputs: {
-        ...ctx.$inputs,
-        ...(workflowId ? ctx.$workflows[workflowId]?.inputs : {}),
-      },
-    }
+    expressionCtx: TestContext = ctx
   ): Promise<{
     retriesLeft?: number;
     shouldEnd?: boolean;
@@ -392,6 +388,14 @@ export async function runStep({
       if (action.workflowId && action.stepId) {
         return failStepWithActionError(
           `Cannot use both workflowId: ${action.workflowId} and stepId: ${action.stepId} in ${action.type} action`
+        );
+      }
+
+      // an action that is only skipped would hide that its criteria were not checked
+      const unsupportedMessage = criteria?.map(getUnsupportedCriterionMessage).find(Boolean);
+      if (unsupportedMessage) {
+        return failStepWithActionError(
+          `Cannot check the criteria of the ${type} action ${action.name}: ${unsupportedMessage}`
         );
       }
 
@@ -565,6 +569,24 @@ export async function runStep({
       return { shouldEnd: true };
     }
   }
+}
+
+// A step action overrides the workflow action with the same name. The other workflow actions
+// still apply, after the actions of the step.
+function mergeActions<Action extends OnFailureObject | OnSuccessObject>(
+  stepActions: (Action | ReusableObject)[] = [],
+  workflowActions: (Action | ReusableObject)[] = [],
+  ctx: TestContext
+): Action[] {
+  const resolveAction = (action: Action | ReusableObject) =>
+    resolveReusableComponentItem(action, ctx) as Action;
+  const resolvedStepActions = stepActions.map(resolveAction);
+  const overriddenNames = new Set(resolvedStepActions.map(({ name }) => name));
+
+  return [
+    ...resolvedStepActions,
+    ...workflowActions.map(resolveAction).filter(({ name }) => !overriddenNames.has(name)),
+  ];
 }
 
 function endStepAtExecutionTimeout(

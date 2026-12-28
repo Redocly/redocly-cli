@@ -183,6 +183,85 @@ describe('Arazzo spec-step-operationId-resolved', () => {
     expect(results).toEqual([]);
   });
 
+  it('reads the type of a source description without a type from its file', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-api
+            url: cafe-split/cafe.yaml
+          - name: museum-workflows
+            url: museum-api.arazzo.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: list-menu-items
+                operationId: listMenuItems
+              - stepId: unknown-operation
+                operationId: brewCoffee
+      `,
+      path.join(resourcesDir, 'arazzo.yaml')
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'spec-step-operationId-resolved': 'error' } }),
+    });
+
+    expect(replaceSourceWithRef(results, resourcesDir)).toMatchInlineSnapshot(`
+      [
+        {
+          "location": [
+            {
+              "pointer": "#/workflows/0/steps/1/operationId",
+              "reportOnKey": false,
+              "source": "arazzo.yaml",
+            },
+          ],
+          "message": "The operation \`brewCoffee\` is not defined in any of the source descriptions.",
+          "reference": "https://redocly.com/docs/cli/rules/arazzo/spec-step-operationid-resolved",
+          "ruleId": "spec-step-operationId-resolved",
+          "severity": "error",
+          "suggest": [],
+        },
+      ]
+    `);
+  });
+
+  it('reports an operationId when the file of a source description without a type cannot define operations', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        arazzo: '1.0.1'
+        info:
+          title: Cafe workflows
+          version: 1.0.0
+        sourceDescriptions:
+          - name: cafe-overlay
+            url: overlay.yaml
+        workflows:
+          - workflowId: place-order
+            steps:
+              - stepId: list-menu-items
+                operationId: listMenuItems
+      `,
+      path.join(resourcesDir, 'arazzo.yaml')
+    );
+
+    const results = await lintDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({ rules: { 'spec-step-operationId-resolved': 'error' } }),
+    });
+
+    expect(results.map(({ message }) => message)).toEqual([
+      'The operation `listMenuItems` is not defined in any of the source descriptions.',
+    ]);
+  });
+
   it('reports an operationId that an AsyncAPI source description does not define', async () => {
     const document = parseYamlToDocument(
       outdent`

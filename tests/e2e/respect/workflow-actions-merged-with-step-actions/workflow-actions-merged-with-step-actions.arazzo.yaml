@@ -1,0 +1,66 @@
+arazzo: 1.0.1
+info:
+  title: Test that the actions of a step are merged with the actions of its workflow
+  description: Testing functionality based on the Redocly Cafe API example
+  version: 1.0.0
+
+sourceDescriptions:
+  - name: cafe-api
+    type: openapi
+    url: https://cafe.redocly.com/_bundle/openapi/cafe.yaml
+
+workflows:
+  - workflowId: keep-workflow-success-action
+    successActions:
+      - name: finish
+        type: end
+    steps:
+      - stepId: list-menu-items
+        operationId: listMenuItems
+        onSuccess:
+          - name: skip-next-step
+            type: goto
+            stepId: last-step
+            criteria:
+              - condition: $statusCode == 201
+      - stepId: not-reached
+        operationId: listMenuItems
+      - stepId: last-step
+        operationId: listMenuItems
+
+  - workflowId: override-workflow-success-action
+    successActions:
+      - name: finish
+        type: end
+    steps:
+      - stepId: list-menu-items
+        operationId: listMenuItems
+        onSuccess:
+          - reference: $components.successActions.finish-at-last-step
+      - stepId: not-reached
+        operationId: listMenuItems
+      - stepId: last-step
+        operationId: listMenuItems
+
+  - workflowId: keep-workflow-failure-action
+    failureActions:
+      - name: retry-request
+        type: retry
+        retryLimit: 1
+    steps:
+      - stepId: list-menu-items
+        operationId: listMenuItems
+        successCriteria:
+          - condition: $statusCode == 201
+        onFailure:
+          - name: finish
+            type: end
+            criteria:
+              - condition: $statusCode == 404
+
+components:
+  successActions:
+    finish-at-last-step:
+      name: finish
+      type: goto
+      stepId: last-step

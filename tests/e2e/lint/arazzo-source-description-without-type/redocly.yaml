@@ -1,0 +1,12 @@
+apis:
+  main:
+    root: ./cafe-workflows.yaml
+extends: []
+rules:
+  no-message-expression-without-asyncapi: error
+  spec-action-workflowId-defined: error
+  spec-sourceDescriptions-defined: error
+  spec-step-action-asyncapi: error
+  spec-step-channelPath-asyncapi: error
+  spec-step-correlationId-receive: error
+  spec-step-workflowId-defined: error

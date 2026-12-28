@@ -12,6 +12,7 @@ import {
   type Oas3Definition,
 } from '@redocly/openapi-core';
 import {
+  canRequestGitHubIdToken,
   createEmptyProject,
   createPublish,
   getPlatformCredentials,
@@ -48,6 +49,7 @@ import type { CommandArgs } from '../../wrapper.js';
 import { linkOf, resolveProject, saveLink, withLinkHint, type ProjectSource } from './link.js';
 import {
   apiFailure,
+  credentialsFailure,
   failure,
   findRepositoryRoot,
   formatBuildError,
@@ -55,7 +57,6 @@ import {
   projectField,
   readMode,
   resolveInput,
-  sessionCheckFailure,
   type ErrorCode,
   type Failure,
   type OutputError,
@@ -221,19 +222,28 @@ async function publish(
   if (source && 'ok' in source) {
     return source;
   }
-  const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
+  const credentials = await getPlatformCredentials(
+    platformUrl,
+    version,
+    source && {
+      organization: source.organization,
+      project: source.project,
+      command: 'project publish',
+    }
+  ).catch(credentialsFailure);
   if (!credentials) {
     const isAnonymous =
       !source &&
       !argv.new &&
       !argv.prod &&
+      !canRequestGitHubIdToken() &&
       !(await new RedoclyOAuthClient(version).hasStoredLogin());
     return isAnonymous
       ? publishAnonymously(argv, input, config, { platformUrl, version })
-      : loginRequired(platformUrl);
+      : noCredentials(argv, source, platformUrl);
   }
   if ('ok' in credentials) {
-    return credentials;
+    return withLinkHint(credentials, source);
   }
   const options = { platformUrl, version, ...credentials };
   const claimed = source || argv.new ? undefined : await findClaimedProject(input, options);
@@ -304,7 +314,7 @@ async function publishAnonymously(
   config: Config,
   options: { platformUrl: string; version: string }
 ): Promise<PublishOutput> {
-  if (process.env.CI) {
+  if (process.env.CI || process.env.GITHUB_ACTIONS === 'true') {
     return failure(
       'ANONYMOUS_IN_CI',
       'A CI job cannot publish with no account. Set the REDOCLY_AUTHORIZATION environment variable to an API key, and name the project with `--project <organization>/<project>` and `--prod`.'
@@ -416,6 +426,23 @@ async function publishUpload(
       projectCreated,
     };
   }
+}
+
+// A GitHub Actions job can sign in only to a project that it names.
+function noCredentials(
+  argv: ProjectPublishArgv,
+  source: ProjectSource | undefined,
+  platformUrl: string
+): Failure {
+  if (argv.new && process.env.GITHUB_ACTIONS === 'true') {
+    return failure(
+      'NOT_ALLOWED',
+      'A GitHub Actions job cannot create a project. Name an existing one with `--project <organization>/<project>`.'
+    );
+  }
+  return !source && canRequestGitHubIdToken()
+    ? failure('PROJECT_REQUIRED', NAME_THE_PROJECT)
+    : loginRequired(platformUrl);
 }
 
 // `temporary` for a temporary project, else the link that the create wrote, else the link that a publish

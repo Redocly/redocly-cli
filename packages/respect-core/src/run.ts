@@ -6,6 +6,7 @@ import {
 } from '@redocly/openapi-core';
 
 import { calculateCoverage } from './modules/api-coverage/calculate-coverage.js';
+import { getUnmatchedServerOverrides } from './modules/flow-runner/get-unmatched-server-overrides.js';
 import { runTestFile } from './modules/flow-runner/index.js';
 import { displayErrors, displaySummary, calculateTotals } from './modules/logger-output/index.js';
 import { type ExecutedStepsCount, type RunFileResult, type RunOptions } from './types.js';
@@ -54,6 +55,12 @@ export async function run(options: RespectOptions): Promise<RunFileResult[]> {
 
     testsRunProblemsStatus.push(result.hasProblems);
     runAllFilesResult.push(result);
+  }
+
+  for (const key of getUnmatchedServerOverrides(options.server, runAllFilesResult)) {
+    options.logger.warn(
+      `The --server override for "${key}" was not used: no API description in this run has this name, URL, or path. Write a path relative to the working directory, not to the Arazzo file.\n`
+    );
   }
 
   return runAllFilesResult;
