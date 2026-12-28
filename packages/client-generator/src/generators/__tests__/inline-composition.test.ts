@@ -1,25 +1,11 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { makeDocumentFromString } from '@redocly/openapi-core';
 import { outdent } from 'outdent';
 
 import { generateClient } from '../../index.js';
 
 describe('inline schema composition across generators (issue #3513)', () => {
-  let workDir: string;
-
-  beforeEach(async () => {
-    workDir = await mkdtemp(join(tmpdir(), 'client-gen-inline-comp-'));
-  });
-
-  afterEach(async () => {
-    await rm(workDir, { recursive: true, force: true });
-  });
-
   it('emits named models in python, go, java, and php while keeping typescript and zod inline', async () => {
-    const api = join(workDir, 'orders.yaml');
-    await writeFile(
-      api,
+    const api = makeDocumentFromString(
       outdent`
         openapi: 3.1.0
         info:
@@ -107,32 +93,32 @@ describe('inline schema composition across generators (issue #3513)', () => {
                           properties:
                             b:
                               type: integer
-      `
+      `,
+      'orders.yaml'
     );
 
-    const out = join(workDir, 'out', 'client.ts');
     const result = await generateClient({
       api,
-      output: out,
+      outputFileName: 'client.ts',
       generators: ['typescript', 'zod', 'python', 'go', 'java', 'php'],
       codeSamples: true,
     });
 
-    const byName = async (suffix: string) => {
+    const byName = (suffix: string) => {
       const match = result.files.find((f) => f.path.endsWith(suffix));
       expect(match, `missing generated file ending with ${suffix}`).toBeDefined();
-      return readFile(match!.path, 'utf-8');
+      return match!.content;
     };
 
-    const ts = await byName('client.ts');
+    const ts = byName('client.ts');
     expect(ts).toContain('total: Money & {');
     expect(ts).not.toContain('interface OrderTotal');
 
-    const zod = await byName('client.zod.ts');
+    const zod = byName('client.zod.ts');
     expect(zod).toContain('MoneySchema as z.ZodType<any, any>).and(');
     expect(zod).not.toContain('OrderTotalSchema');
 
-    const py = await byName('client.py');
+    const py = byName('client.py');
     expect(py).toContain('class OrderTotal:');
     expect(py).toContain('class OrderFee:');
     expect(py).toContain('class OrderLinesItem:');
@@ -145,7 +131,7 @@ describe('inline schema composition across generators (issue #3513)', () => {
     expect(py).toContain('body: CreateOrderRequest');
     expect(py).toContain('-> CreateOrderResponse:');
 
-    const go = await byName('client.go');
+    const go = byName('client.go');
     expect(go).toContain('type OrderTotal struct {');
     expect(go).toContain('type OrderFee struct {');
     expect(go).toContain('type OrderLinesItem struct {');
@@ -157,7 +143,7 @@ describe('inline schema composition across generators (issue #3513)', () => {
     expect(go).toMatch(/Unflattenable\s+any\s+`json:"unflattenable,omitempty"`/);
     expect(go).toContain('CreateOrder(ctx context.Context, body CreateOrderRequest) (CreateOrderResponse, error)');
 
-    const java = await byName('Client.java');
+    const java = byName('Client.java');
     expect(java).toContain('public record OrderTotal(');
     expect(java).toContain('public record OrderFee(');
     expect(java).toContain('public record OrderLinesItem(');
@@ -170,7 +156,7 @@ describe('inline schema composition across generators (issue #3513)', () => {
     expect(java).toContain('OrderTotal.fromJson(');
     expect(java).toContain('public CreateOrderResponse createOrder(CreateOrderRequest body)');
 
-    const php = await byName('client.php');
+    const php = byName('client.php');
     expect(php).toContain('class OrderTotal');
     expect(php).toContain('class OrderFee');
     expect(php).toContain('class OrderLinesItem');
@@ -185,18 +171,18 @@ describe('inline schema composition across generators (issue #3513)', () => {
       'public function createOrder(CreateOrderRequest $body, ?array $headers = null, ?string $idempotencyKey = null): CreateOrderResponse'
     );
 
-    const samples = await byName('.code-samples.yaml');
+    const samples = byName('.code-samples.yaml');
     expect(samples).toContain('CreateOrderRequest{');
     expect(samples).toContain('CreateOrderResponse result = client.createOrder(body);');
 
     // Also verify Python pydantic mode works cleanly on the lifted models.
     const pyPydanticResult = await generateClient({
       api,
-      output: join(workDir, 'pydantic', 'client.ts'),
+      outputFileName: 'client.ts',
       generators: ['python'],
       options: { python: { models: 'pydantic' } },
     });
-    const pyPydantic = await readFile(pyPydanticResult.files[0].path, 'utf-8');
+    const pyPydantic = pyPydanticResult.files[0].content;
     expect(pyPydantic).toContain('class OrderTotal(BaseModel):');
     expect(pyPydantic).toContain('class CreateOrderRequest(BaseModel):');
     expect(pyPydantic).toContain('total: OrderTotal');
@@ -209,9 +195,7 @@ describe('inline schema composition across generators (issue #3513)', () => {
   });
 
   it('does not collide lifted model names with SDK runtime types like ApiError', async () => {
-    const api = join(workDir, 'api-error.yaml');
-    await writeFile(
-      api,
+    const api = makeDocumentFromString(
       outdent`
         openapi: 3.1.0
         info:
@@ -285,35 +269,27 @@ describe('inline schema composition across generators (issue #3513)', () => {
                       properties:
                         detail:
                           type: string
-      `
+      `,
+      'api-error.yaml'
     );
 
     const result = await generateClient({
       api,
-      output: join(workDir, 'err-out', 'client.ts'),
+      outputFileName: 'client.ts',
       generators: ['python', 'go', 'java', 'php'],
     });
-    const py = await readFile(
-      result.files.find((f) => f.path.endsWith('client.py'))!.path,
-      'utf-8'
-    );
+    const py = result.files.find((f) => f.path.endsWith('client.py'))!.content;
     expect(py).toContain('class ApiError2:');
     expect(py).toContain('error: Optional[ApiError2] = None');
     expect(py).toContain('class ApiError(Exception):');
     expect(py).toContain('class LIst2:');
     expect(py).toContain('ist: Optional[LIst2] = None');
 
-    const java = await readFile(
-      result.files.find((f) => f.path.endsWith('Client.java'))!.path,
-      'utf-8'
-    );
+    const java = result.files.find((f) => f.path.endsWith('Client.java'))!.content;
     expect(java).toContain('public record ConfigModel(');
     expect(java).toContain('public record ConfigModel2(');
 
-    const php = await readFile(
-      result.files.find((f) => f.path.endsWith('client.php'))!.path,
-      'utf-8'
-    );
+    const php = result.files.find((f) => f.path.endsWith('client.php'))!.content;
     expect(php).toContain('class Orderfee');
     expect(php).toContain('class OrderFee2');
   });
