@@ -353,10 +353,10 @@ const resolveValue = (
         )?.find(({ name }) => name === sourceDescriptionName);
 
         if (
-          sourceDescriptionObject &&
+          isPlainObject(sourceDescriptionObject) &&
           Object.prototype.hasOwnProperty.call(sourceDescriptionObject, reference)
         ) {
-          return (sourceDescriptionObject as Record<string, unknown>)[reference];
+          return sourceDescriptionObject[reference];
         }
 
         if (Object.prototype.hasOwnProperty.call(sourceDescriptionDocument, reference)) {

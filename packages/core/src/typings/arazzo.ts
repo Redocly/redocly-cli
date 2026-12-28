@@ -49,6 +49,7 @@ export interface Parameter {
   name: string;
   value: string | number | boolean;
   reference?: string;
+  'x-allowReserved'?: boolean;
 }
 
 export type ExtendedSecurity =
@@ -125,13 +126,13 @@ export interface ExtendedOperation {
 
 export interface Replacement {
   target: string;
-  value: string | object | any[];
+  value: string | number | boolean | object | any[];
   targetSelectorType?: ExpressionType['type'] | ExpressionType; // added in Arazzo 1.1
 }
 
 export interface RequestBody {
   contentType?: string;
-  payload?: string | object | any[];
+  payload?: string | number | boolean | object | any[];
   encoding?: string;
   replacements?: Replacement[];
 }

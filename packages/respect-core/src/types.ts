@@ -7,31 +7,32 @@ import type {
   LoggerInterface,
   BaseResolver,
   Oas3Example,
+  ExtendedOperation,
+  InfoObject,
+  OnFailureObject as CoreOnFailureObject,
+  OnSuccessObject as CoreOnSuccessObject,
+  Parameter as CoreParameter,
+  SourceDescription,
+  Step as CoreStep,
+  Workflow as CoreWorkflow,
 } from '@redocly/openapi-core';
-import type { FromSchema } from 'json-schema-to-ts';
 
-import type {
-  parameter,
-  operationMethod,
-  sourceDescriptionSchema,
-  infoObject,
-  requestBody,
-  replacement,
-  criteriaObject,
-  step,
-  workflow,
-  reusableObject,
-  onSuccessObject,
-  onFailureObject,
-  extendedOperation,
-  extendedSecurity,
-} from './arazzo-schema.js';
 import type { OperationDetails } from './modules/description-parser/index.js';
 import type { Faker } from './modules/faker.js';
 import type { RespectOptions } from './run.js';
 import type { ApiFetcher } from './utils/api-fetcher.js';
 
-export type OperationMethod = FromSchema<typeof operationMethod>;
+export type {
+  CriterionObject,
+  ExtendedOperation,
+  ExtendedSecurity,
+  InfoObject,
+  Replacement,
+  RequestBody,
+  SourceDescription,
+} from '@redocly/openapi-core';
+
+export type OperationMethod = ExtendedOperation['method'];
 export type ResponseContext = {
   statusCode: number;
   body: any;
@@ -39,20 +40,27 @@ export type ResponseContext = {
   contentType?: string;
   time?: number;
 } & Record<string, any>;
-export type SourceDescription = FromSchema<typeof sourceDescriptionSchema>;
-type ArazzoParameter = FromSchema<typeof parameter>;
-export type InfoObject = FromSchema<typeof infoObject>;
-export type RequestBody = FromSchema<typeof requestBody>;
-export type Replacement = FromSchema<typeof replacement>;
-export type CriterionObject = FromSchema<typeof criteriaObject>;
-export type ReusableObject = FromSchema<typeof reusableObject>;
-export type OnSuccessObject = FromSchema<typeof onSuccessObject>;
-export type OnFailureObject = FromSchema<typeof onFailureObject>;
-export type ExtendedOperation = FromSchema<typeof extendedOperation>;
-export type ExtendedSecurity = FromSchema<typeof extendedSecurity>;
-type ArazzoStep = FromSchema<typeof step>;
-type ArazzoWorkflow = FromSchema<typeof workflow> & {
-  steps: Step[];
+export type ReusableObject = {
+  reference: string;
+  value?: string | number | boolean;
+};
+// Arazzo accepts a Reusable Object in place of a parameter or an action, but the core typings don't.
+type ArazzoParameter = Omit<CoreParameter, 'reference'> | ReusableObject;
+export type OnSuccessObject = Omit<CoreOnSuccessObject, 'parameters'> & {
+  parameters?: ArazzoParameter[];
+};
+export type OnFailureObject = Omit<CoreOnFailureObject, 'parameters'> & {
+  parameters?: ArazzoParameter[];
+};
+type ArazzoStep = Omit<CoreStep, 'parameters' | 'onSuccess' | 'onFailure'> & {
+  parameters?: ArazzoParameter[];
+  onSuccess?: (OnSuccessObject | ReusableObject)[];
+  onFailure?: (OnFailureObject | ReusableObject)[];
+};
+type ArazzoWorkflow = Omit<CoreWorkflow, 'parameters' | 'successActions' | 'failureActions'> & {
+  parameters?: ArazzoParameter[];
+  successActions?: (OnSuccessObject | ReusableObject)[];
+  failureActions?: (OnFailureObject | ReusableObject)[];
 };
 
 export type AdditionalParameterProperties = {

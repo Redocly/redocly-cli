@@ -9,7 +9,6 @@ import {
   type Config,
   type Exact,
 } from '@redocly/openapi-core';
-import type { ExtendedSecurity } from '@redocly/respect-core';
 import { execSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -317,7 +316,7 @@ export function collectXSecurityAuthTypes(
   for (const workflow of document.workflows ?? []) {
     // Collect auth types from workflow-level x-security
     for (const security of workflow['x-security'] ?? []) {
-      const scheme = (security as ExtendedSecurity).scheme;
+      const scheme = 'scheme' in security ? security.scheme : undefined;
       if (scheme?.type) {
         const authType = scheme.type === 'http' ? scheme.scheme : scheme.type;
         if (authType) {
@@ -330,7 +329,7 @@ export function collectXSecurityAuthTypes(
     for (const step of workflow.steps ?? []) {
       for (const security of step['x-security'] ?? []) {
         // Handle scheme case
-        const scheme = (security as ExtendedSecurity).scheme;
+        const scheme = 'scheme' in security ? security.scheme : undefined;
         if (scheme?.type) {
           const authType = scheme.type === 'http' ? scheme.scheme : scheme.type;
           if (authType) {
@@ -339,7 +338,7 @@ export function collectXSecurityAuthTypes(
         }
 
         // Handle schemeName case
-        const schemeName = (security as ExtendedSecurity).schemeName;
+        const schemeName = 'schemeName' in security ? security.schemeName : undefined;
         if (schemeName) {
           respectXSecurityAuthTypesAndSchemeName.add(schemeName);
         }
