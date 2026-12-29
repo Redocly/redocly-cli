@@ -60,6 +60,7 @@ import {
   projectField,
   readMode,
   resolveInput,
+  runOptions,
   type ErrorCode,
   type Failure,
   type OutputError,
@@ -84,6 +85,8 @@ export type ProjectPublishArgv = {
   new?: boolean;
   org?: string;
   wait?: boolean;
+  residency?: string;
+  config?: string;
   format: 'stylish' | 'json';
 };
 
@@ -136,7 +139,7 @@ const CREATE_ACTIONS: Partial<Record<string, string>> = {
 };
 
 const NAME_THE_PROJECT =
-  'Name the project to publish to with `--project <organization>/<project>`. That publish saves the link in `.redocly/project.json`, so the next run needs no flag.';
+  'Name the project to publish to with `--project <organization>/<project>`. That publish saves the link in `.redocly/project.json`, so the next run needs no `--project`.';
 
 type ListedProject = ProjectResponse & { organizationSlug: string };
 
@@ -227,7 +230,7 @@ async function publish(
     );
   }
 
-  const platformUrl = getPlatformUrl(config);
+  const platformUrl = getPlatformUrl(config, argv.residency);
   const source = argv.new ? undefined : await resolveProject(argv.project, input, platformUrl);
   if (source && 'ok' in source) {
     return source;
@@ -408,7 +411,7 @@ async function publishUpload(
     }
     const projectFlag =
       link.kind === 'none' ? ` --project ${status.organizationSlug}/${status.projectSlug}` : '';
-    const statusCommand = `redocly project status${argv.path ? ` ${argv.path}` : ''}${projectFlag}`;
+    const statusCommand = `redocly project status${argv.path ? ` ${argv.path}` : ''}${projectFlag}${runOptions(argv)}`;
     const error =
       argv.wait || result.status !== 'building' ? outcomeError(result, statusCommand) : undefined;
 
@@ -488,11 +491,10 @@ async function chooseProject(
     return argv.new
       ? failure(
           'NOT_ALLOWED',
-          'An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with `redocly login`.',
+          `An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with \`redocly login --residency ${options.platformUrl}\`.`,
           {
             type: 'confirm',
-            message:
-              'Ask the person to unset REDOCLY_AUTHORIZATION and run `redocly login` in a terminal, then run this command again.',
+            message: `Ask the person to unset REDOCLY_AUTHORIZATION and run \`redocly login --residency ${options.platformUrl}\` in a terminal, then run this command again.`,
           }
         )
       : failure('PROJECT_REQUIRED', NAME_THE_PROJECT);

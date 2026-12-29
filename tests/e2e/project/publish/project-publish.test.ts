@@ -1778,6 +1778,82 @@ describe('project status', () => {
   });
 });
 
+describe('with --residency and --config', () => {
+  const LOGGED_OUT = { REDOCLY_AUTHORIZATION: '', REDOCLY_TELEMETRY: 'off' };
+  const residencyOption = () => ['--residency', platformUrl];
+
+  beforeEach(() => {
+    rmSync(join(workspace, 'redocly.yaml'));
+    writeFiles(workspace, { 'docs/index.md': '# Cafe\n' });
+  });
+
+  test('publishes and reads the status with no residency in redocly.yaml', async () => {
+    const publishDocs = ['project', 'publish', 'docs', '--prod', '--format', 'json'];
+    const published = await runCli([
+      ...publishDocs,
+      '--project',
+      'acme/docs',
+      ...residencyOption(),
+    ]);
+    const status = await runCli(['project', 'status', 'docs', '-r', platformUrl]);
+    requests = [];
+    const withoutResidency = await runCli(publishDocs);
+
+    expect(published).toMatchSnapshot();
+    expect(status).toMatchSnapshot();
+    expect(withoutResidency).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
+  test('takes the residency and the API aliases from the file of --config', async () => {
+    writeFiles(workspace, {
+      'config/cafe.yaml': outdent`
+        residency: ${platformUrl}
+        apis:
+          main:
+            root: openapi.yaml
+      `,
+      'config/openapi.yaml': outdent`
+        openapi: 3.1.0
+        info:
+          title: Cafe
+          version: 1.0.0
+        paths: {}
+      `,
+    });
+    const options = ['--project', 'acme/docs', '--config', 'config/cafe.yaml'];
+
+    expect(await runCli(['project', 'publish', 'main', '--prod', ...options])).toMatchSnapshot();
+    expect(await runCli(['project', 'status', 'main', ...options])).toMatchSnapshot();
+  });
+
+  test('keeps both options in the commands that it suggests', async () => {
+    writeFiles(workspace, { 'cafe.yaml': 'rules: {}\n' });
+    const options = [...residencyOption(), '--config', 'cafe.yaml'];
+    createAnswer = { status: 200, body: publish({ status: 'superseded' }) };
+
+    const superseded = await runCli(['project', 'publish', 'docs', ...options], LOGGED_OUT);
+    temporaryKeyAnswers[1] = {
+      status: 410,
+      body: {
+        title: 'Gone',
+        code: 'PROJECT_CLAIMED',
+        organizationId: ORGANIZATION_ID,
+        projectId: API_PROJECT_ID,
+      },
+    };
+    const claimed = await runCli(['project', 'status', 'docs', ...options], LOGGED_OUT);
+    const linked = await runCli(
+      ['project', 'status', '--project', 'acme/docs', ...options],
+      LOGGED_OUT
+    );
+
+    expect(superseded).toMatchSnapshot();
+    expect(claimed).toMatchSnapshot();
+    expect(linked).toMatchSnapshot();
+  });
+});
+
 describe('in a GitHub Actions job with `id-token: write` and no API key', () => {
   const PUBLISH = ['project', 'publish', '--prod', '--format', 'json'];
   const STATUS = ['project', 'status', '--format', 'json'];

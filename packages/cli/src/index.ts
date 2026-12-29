@@ -841,6 +841,16 @@ cli
                 description: 'Wait until the site is live or the build fails.',
                 type: 'boolean',
               },
+              residency: {
+                description: 'Residency of the application. Defaults to `us`.',
+                alias: ['r'],
+                type: 'string',
+              },
+              config: {
+                description: 'Path to the config file.',
+                requiresArg: true,
+                type: 'string',
+              },
               format: {
                 description: 'Use a specific output format.',
                 choices: ['stylish', 'json'] as const,
@@ -865,6 +875,16 @@ cli
             .options({
               project: {
                 description: 'Project, as `<organization>/<project>`.',
+                type: 'string',
+              },
+              residency: {
+                description: 'Residency of the application. Defaults to `us`.',
+                alias: ['r'],
+                type: 'string',
+              },
+              config: {
+                description: 'Path to the config file.',
+                requiresArg: true,
                 type: 'string',
               },
               format: {
