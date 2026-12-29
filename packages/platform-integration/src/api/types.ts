@@ -166,7 +166,6 @@ export type ProjectStatusResponse = {
   canPublishProd: boolean;
   publishState: 'unpublished' | 'building' | 'failed' | 'published' | 'temporary';
   siteUrl: string;
-  expiresAt?: string;
   // Absent when `publishState` is `unpublished`.
   commitSha?: string;
   buildUrl?: string;

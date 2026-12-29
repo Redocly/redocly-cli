@@ -22,6 +22,7 @@ import {
   listProjects,
   PlatformApiError,
   PlatformConnectionError,
+  readTemporaryProject,
   RedoclyOAuthClient,
   waitForPublish,
   type OrganizationResponse,
@@ -30,6 +31,7 @@ import {
   type ProjectStatusResponse,
   type PublishFile,
   type PublishResponse,
+  type TemporaryProject,
 } from '@redocly/platform-integration';
 import ignore, { type Ignore } from 'ignore';
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
@@ -70,9 +72,8 @@ import {
   createProjectOf,
   isExpired,
   readLease,
-  readTemporaryProject,
+  storagePathOf,
   toAnonymousOutput,
-  type TemporaryProject,
 } from './temporary-project.js';
 import { runGit } from './utils.js';
 
@@ -246,7 +247,7 @@ async function publish(
       !argv.new &&
       !argv.prod &&
       !canRequestGitHubIdToken() &&
-      !(await new RedoclyOAuthClient(version).hasStoredLogin());
+      (await new RedoclyOAuthClient(version).getAuthState(platformUrl)).status === 'signed-out';
     return isAnonymous
       ? publishAnonymously(argv, input, config, { platformUrl, version })
       : noCredentials(argv, source, platformUrl);
@@ -283,7 +284,7 @@ async function findClaimedProject(
   input: PublishInput,
   { platformUrl, version }: { platformUrl: string; version: string }
 ): Promise<ProjectSource | Failure | undefined> {
-  const temporary = readTemporaryProject(input, platformUrl);
+  const temporary = readTemporaryProject(storagePathOf(input), platformUrl);
   if (!temporary) {
     return undefined;
   }
@@ -295,7 +296,7 @@ async function findClaimedProject(
     case 'live':
       return failure(
         'CLAIM_REQUIRED',
-        `This input is published to the temporary site ${lease.status.siteUrl} until ${temporary.expiresAt}. Claim it at ${temporary.claimUrl} to publish to it with your account, or run again with \`--new\` or \`--project <organization>/<project>\`.`,
+        `This input is published to the temporary site ${lease.status.siteUrl} until ${temporary.expiresAt}. Claim it at ${temporary.claimUrl} to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`.`,
         {
           type: 'open-url',
           message:
@@ -323,7 +324,7 @@ async function publishAnonymously(
   config: Config,
   options: { platformUrl: string; version: string }
 ): Promise<PublishOutput> {
-  if (process.env.CI || process.env.GITHUB_ACTIONS === 'true') {
+  if (process.env.CI) {
     return failure(
       'ANONYMOUS_IN_CI',
       'A CI job cannot publish with no account. Set the REDOCLY_AUTHORIZATION environment variable to an API key, and name the project with `--project <organization>/<project>` and `--prod`.'
@@ -340,7 +341,7 @@ async function publishAnonymously(
     return publishUpload(argv, input, upload, target, { ...options, apiKey });
   };
 
-  const stored = readTemporaryProject(input, platformUrl);
+  const stored = readTemporaryProject(storagePathOf(input), platformUrl);
   if (stored) {
     const output = await publishTo(stored);
     if (output.ok) {
@@ -412,8 +413,7 @@ async function publishUpload(
       argv.wait || result.status !== 'building' ? outcomeError(result, statusCommand) : undefined;
 
     const details: PublishDetails = {
-      ...publishFields(result, input.api),
-      ...(temporary && result.status === 'succeeded' && { publishState: 'temporary' }),
+      ...publishFields(result, input.api, temporary !== undefined),
       ...claim,
       project: projectField(status, platformUrl, link),
       projectCreated,
@@ -820,11 +820,16 @@ function scopePatterns(content: string, base: string): string[] {
 
 // The build reports `index.yaml`, the bundle. A line of the bundle is not a line of the input, because
 // bundling reorders the keys, drops the comments and writes the YAML again.
-function publishFields(publish: PublishResponse, api: Entrypoint | undefined) {
+function publishFields(
+  publish: PublishResponse,
+  api: Entrypoint | undefined,
+  isTemporary: boolean
+) {
   return {
     publishId: publish.id,
-    target: publish.target,
-    publishState: PUBLISH_STATES[publish.status],
+    target: isTemporary ? undefined : publish.target,
+    publishState:
+      isTemporary && publish.status === 'succeeded' ? 'temporary' : PUBLISH_STATES[publish.status],
     siteUrl: publish.siteUrl,
     commitSha: publish.commitSha,
     hasChanges: publish.hasChanges,

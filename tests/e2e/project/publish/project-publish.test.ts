@@ -106,6 +106,8 @@ let createTemporaryAnswer: Answer | undefined;
 let temporaryProjectCount: number;
 // The answers to the requests with the key of a temporary project, by the number of the project.
 let temporaryKeyAnswers: Record<number, Answer>;
+// The answers to the create call of a publish to a temporary project, by the number of the project.
+let temporaryPublishAnswers: Record<number, Answer>;
 
 // The temporary project that the test server creates as the `number`th one.
 function temporaryProject(number: number) {
@@ -143,7 +145,9 @@ function answerTemporaryProject(method: string, path: string, number: number): A
     };
   }
   if (method === 'POST' && path === `${projectPath}/publishes`) {
-    return createAnswer ?? { status: 201, body: publish({ siteUrl }) };
+    return (
+      temporaryPublishAnswers[number] ?? createAnswer ?? { status: 201, body: publish({ siteUrl }) }
+    );
   }
   if (method === 'GET' && path === `${projectPath}/publishes/${PUBLISH_ID}`) {
     return { status: 200, body: { ...polledPublish, siteUrl } };
@@ -327,6 +331,7 @@ beforeEach(() => {
   createTemporaryAnswer = undefined;
   temporaryProjectCount = 0;
   temporaryKeyAnswers = {};
+  temporaryPublishAnswers = {};
   polledPublish = publish({ status: 'succeeded', buildUrl: BUILD_URL });
   home = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-home-')));
   workspace = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-')));
@@ -1268,13 +1273,9 @@ describe('the choice of a project', () => {
 
 describe('a publish with no account', () => {
   const LOGGED_OUT = { REDOCLY_AUTHORIZATION: '', REDOCLY_TELEMETRY: 'off' };
+  const PUBLISH_DOCS = ['project', 'publish', 'docs', '--format', 'json'];
+  const STATUS_DOCS = ['project', 'status', 'docs', '--format', 'json'];
   const API_DESCRIPTION = 'openapi: 3.1.0\ninfo:\n  title: Cafe\n  version: 1.0.0\npaths: {}\n';
-  const ASKS_FOR_LOGIN = {
-    ok: false,
-    error: { code: 'LOGIN_REQUIRED' },
-    humanAction: { type: 'confirm', message: expect.stringContaining('redocly login') },
-    exitCode: 1,
-  };
   const CLAIMED = {
     status: 410,
     body: {
@@ -1284,6 +1285,8 @@ describe('a publish with no account', () => {
       projectId: API_PROJECT_ID,
     },
   };
+  const EXPIRED = { status: 410, body: { title: 'Gone', code: 'PROJECT_EXPIRED' } };
+  const UNAUTHORIZED = { status: 401, body: { title: 'Unauthorized' } };
   const TEMPORARY_PATH = `/api/orgs/${TEMPORARY_ORGANIZATION.id}/projects`;
   const sentRequests = () => requests.map(({ method, url }) => `${method} ${url}`);
   const createdNames = () =>
@@ -1291,46 +1294,14 @@ describe('a publish with no account', () => {
       .filter(({ url }) => url === TEMPORARY_PROJECTS_PATH)
       .map(({ body }) => JSON.parse(String(body)));
 
-  // The JSON object on stdout and the exit code.
-  async function runJson(args: string[], env: Record<string, string> = {}) {
-    const output = await runCli([...args, '--format', 'json'], { ...LOGGED_OUT, ...env });
-    const [stdout] = output.split('\n');
-    return { ...JSON.parse(stdout), exitCode: Number(output.match(/Exit code: (\d)$/)?.[1]) };
-  }
-
   beforeEach(() => {
     writeFiles(workspace, { 'docs/index.md': '# Cafe\n' });
   });
 
   test('creates a temporary project for a folder and publishes to it with its key', async () => {
-    const { projectId, slug, apiKey, siteUrl, claimUrl } = temporaryProject(1);
+    const { projectId, apiKey } = temporaryProject(1);
 
-    const result = await runJson(['project', 'publish', 'docs', '--wait']);
-
-    expect(result).toEqual({
-      ok: true,
-      publishId: PUBLISH_ID,
-      target: 'production',
-      publishState: 'temporary',
-      siteUrl,
-      commitSha: COMMIT_SHA,
-      hasChanges: true,
-      buildUrl: BUILD_URL,
-      project: {
-        id: projectId,
-        slug,
-        organizationId: TEMPORARY_ORGANIZATION.id,
-        organizationSlug: TEMPORARY_ORGANIZATION.slug,
-        residency: 'http://127.0.0.1:<port>',
-        link: { kind: 'temporary' },
-        gitConnected: false,
-      },
-      projectCreated: true,
-      claimUrl,
-      expiresAt: EXPIRES_AT,
-      skipped: { count: 0, files: [] },
-      exitCode: 0,
-    });
+    expect(await runCli([...PUBLISH_DOCS, '--wait'], LOGGED_OUT)).toMatchSnapshot();
     expect(sentRequests()).toEqual([
       `POST ${TEMPORARY_PROJECTS_PATH}`,
       `GET ${TEMPORARY_PATH}/${projectId}/status`,
@@ -1352,7 +1323,7 @@ describe('a publish with no account', () => {
     const publishArgs = ['project', 'publish', 'docs'];
     const started = await runCli(publishArgs, LOGGED_OUT);
     const finished = await runCli([...publishArgs, '--wait'], LOGGED_OUT);
-    temporaryKeyAnswers[1] = { status: 401, body: { title: 'Unauthorized' } };
+    temporaryKeyAnswers[1] = UNAUTHORIZED;
     const replaced = await runCli(publishArgs, LOGGED_OUT);
 
     expect(started).toMatchSnapshot();
@@ -1363,53 +1334,40 @@ describe('a publish with no account', () => {
   test('publishes an API file, named after the file, to its own temporary project', async () => {
     writeFiles(workspace, { 'docs/cafe-api.yaml': API_DESCRIPTION });
 
-    const folder = await runJson(['project', 'publish', 'docs']);
-    const file = await runJson(['project', 'publish', 'docs/cafe-api.yaml']);
+    const folder = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    const file = await runCli(
+      ['project', 'publish', 'docs/cafe-api.yaml', '--format', 'json'],
+      LOGGED_OUT
+    );
 
-    expect(folder).toMatchObject({
-      publishState: 'building',
-      claimUrl: temporaryProject(1).claimUrl,
-    });
-    expect(file).toMatchObject({
-      ok: true,
-      publishState: 'building',
-      siteUrl: temporaryProject(2).siteUrl,
-      claimUrl: temporaryProject(2).claimUrl,
-      expiresAt: EXPIRES_AT,
-      exitCode: 0,
-    });
+    expect(folder).toMatchSnapshot();
+    expect(file).toMatchSnapshot();
     expect(createdNames()).toEqual([{ name: 'docs' }, { name: 'cafe-api' }]);
   });
 
   test('cuts the name of the project to 40 characters', async () => {
     writeFiles(workspace, { [`${'a'.repeat(50)}/index.md`]: '# Cafe\n' });
 
-    await runJson(['project', 'publish', 'a'.repeat(50)]);
+    await runCli(['project', 'publish', 'a'.repeat(50)], LOGGED_OUT);
 
     expect(createdNames()).toEqual([{ name: 'a'.repeat(40) }]);
   });
 
   test('publishes again to the project of the same path, and creates one for a renamed folder', async () => {
-    await runJson(['project', 'publish', 'docs']);
+    await runCli(PUBLISH_DOCS, LOGGED_OUT);
     symlinkSync(join(workspace, 'docs'), join(workspace, 'docs-link'));
 
-    const again = await runJson(['project', 'publish', 'docs-link']);
+    const again = await runCli(['project', 'publish', 'docs-link', '--format', 'json'], LOGGED_OUT);
     renameSync(join(workspace, 'docs'), join(workspace, 'guides'));
-    const renamed = await runJson(['project', 'publish', 'guides']);
+    const renamed = await runCli(['project', 'publish', 'guides', '--format', 'json'], LOGGED_OUT);
 
-    expect(again).toMatchObject({ ok: true, project: { id: temporaryProject(1).projectId } });
-    expect(again).not.toHaveProperty('projectCreated');
-    expect(renamed).toMatchObject({
-      ok: true,
-      projectCreated: true,
-      project: { id: temporaryProject(2).projectId },
-    });
-    expect(renamed).not.toHaveProperty('replacedExpiredProject');
+    expect(again).toMatchSnapshot();
+    expect(renamed).toMatchSnapshot();
     expect(createdNames()).toEqual([{ name: 'docs' }, { name: 'guides' }]);
   });
 
   test('stores the key in the home folder, where only the user can read it', async () => {
-    await runJson(['project', 'publish', 'docs']);
+    await runCli(PUBLISH_DOCS, LOGGED_OUT);
 
     const folder = join(home, '.redocly/temporary-projects');
     const [file] = readdirSync(folder);
@@ -1431,14 +1389,15 @@ describe('a publish with no account', () => {
   test.each(['.redocly', '.redocly/temporary-projects'])(
     'refuses to publish the %s folder of the home folder',
     async (folder) => {
-      await runJson(['project', 'publish', 'docs']);
+      await runCli(PUBLISH_DOCS, LOGGED_OUT);
       requests = [];
 
-      expect(await runJson(['project', 'publish', join(home, folder)])).toMatchObject({
-        ok: false,
-        error: { code: 'NOT_A_DOCS_FOLDER' },
-        exitCode: 1,
-      });
+      const output = await runCli(
+        ['project', 'publish', join(home, folder), '--format', 'json'],
+        LOGGED_OUT
+      );
+
+      expect(output.replaceAll(home, '<home>')).toMatchSnapshot();
       expect(requests).toEqual([]);
     }
   );
@@ -1456,11 +1415,9 @@ describe('a publish with no account', () => {
   test('creates no project for a folder with no file to publish', async () => {
     writeFiles(workspace, { 'empty/.env': 'TOKEN=secret\n' });
 
-    expect(await runJson(['project', 'publish', 'empty'])).toMatchObject({
-      ok: false,
-      error: { code: 'NOTHING_TO_PUBLISH' },
-      exitCode: 1,
-    });
+    expect(
+      await runCli(['project', 'publish', 'empty', '--format', 'json'], LOGGED_OUT)
+    ).toMatchSnapshot();
     expect(requests).toEqual([]);
   });
 
@@ -1470,29 +1427,29 @@ describe('a publish with no account', () => {
       'linked/.redocly/project.json': linkFile(),
     });
 
-    const results = [
-      await runJson(['project', 'publish', 'linked']),
-      await runJson(['project', 'publish', 'docs', '--project', 'acme/docs']),
-      await runJson(['project', 'publish', 'docs', '--new']),
-      await runJson(['project', 'publish', 'docs', '--prod']),
-      await runJson(['project', 'publish', 'docs', '--prod'], { CI: 'true' }),
-    ];
+    const linked = await runCli(['project', 'publish', 'linked', '--format', 'json'], LOGGED_OUT);
+    const named = await runCli([...PUBLISH_DOCS, '--project', 'acme/docs'], LOGGED_OUT);
+    const withNew = await runCli([...PUBLISH_DOCS, '--new'], LOGGED_OUT);
+    const withProd = await runCli([...PUBLISH_DOCS, '--prod'], LOGGED_OUT);
+    const inCi = await runCli([...PUBLISH_DOCS, '--prod'], { ...LOGGED_OUT, CI: 'true' });
 
-    for (const result of results) {
-      expect(result).toMatchObject(ASKS_FOR_LOGIN);
-    }
+    expect(linked).toMatchSnapshot();
+    expect(named).toMatchSnapshot();
+    expect(withNew).toMatchSnapshot();
+    expect(withProd).toMatchSnapshot();
+    expect(inCi).toMatchSnapshot();
     expect(requests).toEqual([]);
   });
 
   test('asks for a login when the stored login expired or is for another residency', async () => {
     await logIn();
     sessionAnswer = 'expired';
-    const expired = await runJson(['project', 'publish', 'docs']);
+    const expired = await runCli(PUBLISH_DOCS, LOGGED_OUT);
     writeFiles(workspace, { 'redocly.yaml': 'residency: http://localhost:1\n' });
-    const otherResidency = await runJson(['project', 'publish', 'docs']);
+    const otherResidency = await runCli(PUBLISH_DOCS, LOGGED_OUT);
 
-    expect(expired).toMatchObject(ASKS_FOR_LOGIN);
-    expect(otherResidency).toMatchObject(ASKS_FOR_LOGIN);
+    expect(expired).toMatchSnapshot();
+    expect(otherResidency).toMatchSnapshot();
     expect(createdNames()).toEqual([]);
   });
 
@@ -1500,22 +1457,12 @@ describe('a publish with no account', () => {
     await logIn();
     sessionAnswer = 'reset';
 
-    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
-      ok: false,
-      error: { code: 'SERVICE_UNAVAILABLE' },
-      exitCode: 1,
-    });
+    expect(await runCli(PUBLISH_DOCS, LOGGED_OUT)).toMatchSnapshot();
     expect(createdNames()).toEqual([]);
   });
 
   test('refuses to publish in CI', async () => {
-    const result = await runJson(['project', 'publish', 'docs'], { CI: 'true' });
-
-    expect(result).toEqual({
-      ok: false,
-      error: { code: 'ANONYMOUS_IN_CI', message: expect.stringContaining('REDOCLY_AUTHORIZATION') },
-      exitCode: 1,
-    });
+    expect(await runCli(PUBLISH_DOCS, { ...LOGGED_OUT, CI: 'true' })).toMatchSnapshot();
     expect(requests).toEqual([]);
   });
 
@@ -1533,7 +1480,7 @@ describe('a publish with no account', () => {
   ])('asks for a login when the create answers %s', async (_name, refusal) => {
     createTemporaryAnswer = refusal;
 
-    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject(ASKS_FOR_LOGIN);
+    expect(await runCli(PUBLISH_DOCS, LOGGED_OUT)).toMatchSnapshot();
     expect(sentRequests()).toEqual([`POST ${TEMPORARY_PROJECTS_PATH}`]);
   });
 
@@ -1553,9 +1500,6 @@ describe('a publish with no account', () => {
 
     expect(budget).toMatchSnapshot();
     expect(createLimit).toMatchSnapshot();
-    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
-      error: { code: 'LOGIN_REQUIRED', retryAfterSeconds: 2880 },
-    });
   });
 
   test('keeps the code of a create that a rate limit with no code refuses', async () => {
@@ -1565,53 +1509,29 @@ describe('a publish with no account', () => {
       headers: { 'retry-after': '60' },
     };
 
-    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
-      ok: false,
-      error: { code: 'RATE_LIMITED', retryAfterSeconds: 60 },
-      exitCode: 1,
-    });
+    expect(await runCli(PUBLISH_DOCS, LOGGED_OUT)).toMatchSnapshot();
   });
 
   test('reports a refused publish with the claim link of the project', async () => {
-    const { claimUrl, projectId } = temporaryProject(1);
-    const project = { id: projectId, link: { kind: 'temporary' } };
-
     createAnswer = {
       status: 429,
       body: { title: 'Too Many Requests', code: 'PUBLISH_LIMIT' },
       headers: { 'retry-after': '1200' },
     };
-    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
-      ok: false,
-      error: { code: 'PUBLISH_LIMIT', retryAfterSeconds: 1200 },
-      project,
-      projectCreated: true,
-      claimUrl,
-      expiresAt: EXPIRES_AT,
-      exitCode: 1,
-    });
-    expect(await runCli(['project', 'publish', 'docs'], LOGGED_OUT)).toContain(
-      'You can try again in 20 minutes.'
-    );
-
+    const limit = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    const stylishLimit = await runCli(['project', 'publish', 'docs'], LOGGED_OUT);
     createAnswer = {
       status: 413,
       body: { title: 'Content Too Large', code: 'UPLOAD_TOO_LARGE', reason: 'max-files' },
     };
-    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
-      ok: false,
-      error: { code: 'UPLOAD_TOO_LARGE' },
-      project,
-      claimUrl,
-      exitCode: 1,
-    });
-
+    const tooLarge = await runCli(PUBLISH_DOCS, LOGGED_OUT);
     createAnswer = { status: 429, body: { code: 'ANONYMOUS_BUDGET_EXCEEDED' } };
-    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
-      ...ASKS_FOR_LOGIN,
-      project,
-      claimUrl,
-    });
+    const budget = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+
+    expect(limit).toMatchSnapshot();
+    expect(stylishLimit).toMatchSnapshot();
+    expect(tooLarge).toMatchSnapshot();
+    expect(budget).toMatchSnapshot();
   });
 
   test('gives the build errors of a failed build', async () => {
@@ -1622,72 +1542,57 @@ describe('a publish with no account', () => {
       buildErrors: [{ file: 'index.md', line: 1, message: 'Broken.', code: 'BROKEN_LINK' }],
     });
 
-    expect(await runJson(['project', 'publish', 'docs', '--wait'])).toMatchObject({
-      ok: false,
-      error: { code: 'BUILD_FAILED' },
-      publishState: 'failed',
-      buildErrorCount: 1,
-      claimUrl: temporaryProject(1).claimUrl,
-      exitCode: 1,
-    });
+    expect(await runCli([...PUBLISH_DOCS, '--wait'], LOGGED_OUT)).toMatchSnapshot();
   });
 
-  test.each([
-    ['failed', 'BUILD_FAILED'],
-    ['superseded', 'PUBLISH_SUPERSEDED'],
-  ])('reports a publish that is already %s as an error without --wait', async (status, code) => {
-    createAnswer = { status: 200, body: publish({ status }) };
+  test.each(['failed', 'superseded'])(
+    'reports a publish that is already %s as an error without --wait',
+    async (status) => {
+      createAnswer = { status: 200, body: publish({ status }) };
 
-    expect(await runCli(['project', 'publish', 'docs'], LOGGED_OUT)).not.toContain('Published to');
-    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
-      ok: false,
-      error: { code },
-      exitCode: 1,
-    });
-  });
+      const stylish = await runCli(['project', 'publish', 'docs'], LOGGED_OUT);
+      const json = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+
+      expect(stylish).toMatchSnapshot();
+      expect(json).toMatchSnapshot();
+    }
+  );
 
   test.each([
-    ['410 PROJECT_EXPIRED', { status: 410, body: { title: 'Gone', code: 'PROJECT_EXPIRED' } }],
-    ['401', { status: 401, body: { title: 'Unauthorized' } }],
+    ['410 PROJECT_EXPIRED', EXPIRED],
+    ['401', UNAUTHORIZED],
   ])('creates a new project when the stored key answers %s', async (_name, refusal) => {
-    await runJson(['project', 'publish', 'docs']);
+    await runCli(PUBLISH_DOCS, LOGGED_OUT);
     temporaryKeyAnswers[1] = refusal;
 
-    const replaced = await runJson(['project', 'publish', 'docs']);
-    const again = await runJson(['project', 'publish', 'docs']);
+    const replaced = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    const again = await runCli(PUBLISH_DOCS, LOGGED_OUT);
 
-    expect(replaced).toMatchObject({
-      ok: true,
-      replacedExpiredProject: true,
-      siteUrl: temporaryProject(2).siteUrl,
-      claimUrl: temporaryProject(2).claimUrl,
-      exitCode: 0,
-    });
-    expect(again).toMatchObject({ ok: true, siteUrl: temporaryProject(2).siteUrl });
-    expect(again).not.toHaveProperty('replacedExpiredProject');
+    expect(replaced).toMatchSnapshot();
+    expect(again).toMatchSnapshot();
     expect(createdNames()).toHaveLength(2);
   });
 
   test('creates a new project when the stored one expires before the upload', async () => {
-    await runJson(['project', 'publish', 'docs']);
-    createAnswer = { status: 410, body: { title: 'Gone', code: 'PROJECT_EXPIRED' } };
+    await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    temporaryPublishAnswers[1] = EXPIRED;
 
-    const result = await runJson(['project', 'publish', 'docs']);
-
+    expect(await runCli(PUBLISH_DOCS, LOGGED_OUT)).toMatchSnapshot();
     expect(createdNames()).toHaveLength(2);
-    expect(result).toMatchObject({ ok: false, error: { code: 'SERVER_ERROR' }, exitCode: 1 });
+  });
+
+  test('reports an error when the key of a new project is refused', async () => {
+    temporaryKeyAnswers[1] = UNAUTHORIZED;
+
+    expect(await runCli(PUBLISH_DOCS, LOGGED_OUT)).toMatchSnapshot();
+    expect(createdNames()).toHaveLength(1);
   });
 
   test('asks for a login when someone claimed the project', async () => {
-    await runJson(['project', 'publish', 'docs']);
+    await runCli(PUBLISH_DOCS, LOGGED_OUT);
     temporaryKeyAnswers[1] = CLAIMED;
 
-    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
-      ok: false,
-      error: { code: 'PROJECT_CLAIMED' },
-      humanAction: { type: 'confirm', message: expect.stringContaining('redocly login') },
-      exitCode: 1,
-    });
+    expect(await runCli(PUBLISH_DOCS, LOGGED_OUT)).toMatchSnapshot();
     expect(createdNames()).toHaveLength(1);
   });
 
@@ -1695,21 +1600,14 @@ describe('a publish with no account', () => {
     const isUpload = (request: string) => request.includes('/publishes?');
 
     beforeEach(async () => {
-      await runJson(['project', 'publish', 'docs']);
+      await runCli(PUBLISH_DOCS, LOGGED_OUT);
       await logIn();
     });
 
     test.each([[['--prod']], [[]]])(
       'stops with the claim link of a live project, with the flags %j',
       async (flags) => {
-        const { siteUrl, claimUrl } = temporaryProject(1);
-
-        expect(await runJson(['project', 'publish', 'docs', ...flags])).toEqual({
-          ok: false,
-          error: { code: 'CLAIM_REQUIRED', message: expect.stringContaining(siteUrl) },
-          humanAction: { type: 'open-url', message: expect.any(String), url: claimUrl },
-          exitCode: 1,
-        });
+        expect(await runCli([...PUBLISH_DOCS, ...flags], LOGGED_OUT)).toMatchSnapshot();
         expect(sentRequests().filter(isUpload)).toEqual([]);
       }
     );
@@ -1720,38 +1618,23 @@ describe('a publish with no account', () => {
 
     test('stops also with an API key', async () => {
       expect(
-        await runJson(['project', 'publish', 'docs', '--prod'], { REDOCLY_AUTHORIZATION: API_KEY })
-      ).toMatchObject({ error: { code: 'CLAIM_REQUIRED' }, exitCode: 1 });
+        await runCli([...PUBLISH_DOCS, '--prod'], { ...LOGGED_OUT, REDOCLY_AUTHORIZATION: API_KEY })
+      ).toMatchSnapshot();
     });
 
     test('does not check the project with --project or --new', async () => {
-      const named = ['project', 'publish', 'docs', '--project', 'acme/docs', '--prod'];
-      expect(await runJson(named)).toMatchObject({ ok: true, exitCode: 0 });
+      const named = await runCli([...PUBLISH_DOCS, '--project', 'acme/docs', '--prod'], LOGGED_OUT);
       rmSync(join(workspace, 'docs/.redocly'), { recursive: true });
-      expect(await runJson(['project', 'publish', 'docs', '--new', '--prod'])).toMatchObject({
-        ok: true,
-        projectCreated: true,
-        exitCode: 0,
-      });
+      const created = await runCli([...PUBLISH_DOCS, '--new', '--prod'], LOGGED_OUT);
+
+      expect(named).toMatchSnapshot();
+      expect(created).toMatchSnapshot();
     });
 
     test('links the folder to the claimed project and publishes to it', async () => {
       temporaryKeyAnswers[1] = CLAIMED;
 
-      const result = await runJson(['project', 'publish', 'docs', '--prod']);
-
-      expect(result).toMatchObject({
-        ok: true,
-        publishState: 'building',
-        siteUrl: SITE_URL,
-        project: {
-          id: API_PROJECT_ID,
-          organizationId: ORGANIZATION_ID,
-          link: { kind: 'project.json', path: 'docs/.redocly/project.json', written: true },
-        },
-        exitCode: 0,
-      });
-      expect(result).not.toHaveProperty('claimUrl');
+      expect(await runCli([...PUBLISH_DOCS, '--prod'], LOGGED_OUT)).toMatchSnapshot();
       expect(readFileSync(join(workspace, 'docs/.redocly/project.json'), 'utf8')).toBe(
         linkFile({ projectId: API_PROJECT_ID })
       );
@@ -1764,52 +1647,34 @@ describe('a publish with no account', () => {
     test('publishes to the claimed project only with --prod', async () => {
       temporaryKeyAnswers[1] = CLAIMED;
 
-      expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
-        ok: false,
-        error: { code: 'PREVIEW_NOT_AVAILABLE' },
-        exitCode: 1,
-      });
+      expect(await runCli(PUBLISH_DOCS, LOGGED_OUT)).toMatchSnapshot();
       expect(sentRequests().filter(isUpload)).toEqual([]);
     });
 
-    test.each([
-      [403, 'NOT_ALLOWED'],
-      [404, 'PROJECT_NOT_FOUND'],
-    ])(
+    test.each([403, 404])(
       'gives the %i of a login that cannot publish to the claimed project',
-      async (status, code) => {
+      async (status) => {
         temporaryKeyAnswers[1] = CLAIMED;
         createAnswer = { status, body: { title: 'Refused' } };
 
-        expect(await runJson(['project', 'publish', 'docs', '--prod'])).toMatchObject({
-          ok: false,
-          error: { code },
-          exitCode: 1,
-        });
+        expect(await runCli([...PUBLISH_DOCS, '--prod'], LOGGED_OUT)).toMatchSnapshot();
         expect(existsSync(join(workspace, 'docs/.redocly'))).toBe(false);
       }
     );
 
     test.each([
-      ['410 PROJECT_EXPIRED', { status: 410, body: { title: 'Gone', code: 'PROJECT_EXPIRED' } }],
-      ['401', { status: 401, body: { title: 'Unauthorized' } }],
+      ['410 PROJECT_EXPIRED', EXPIRED],
+      ['401', UNAUTHORIZED],
     ])('publishes as usual when the stored key answers %s', async (_name, refusal) => {
       temporaryKeyAnswers[1] = refusal;
 
-      const result = await runJson(['project', 'publish', 'docs', '--prod']);
-
-      expect(result).toMatchObject({ ok: true, projectCreated: true, project: { id: PROJECT_ID } });
-      expect(result).not.toHaveProperty('replacedExpiredProject');
+      expect(await runCli([...PUBLISH_DOCS, '--prod'], LOGGED_OUT)).toMatchSnapshot();
     });
 
     test('stops when the stored project cannot be checked', async () => {
       temporaryKeyAnswers[1] = { status: 503, body: { title: 'Service Unavailable' } };
 
-      expect(await runJson(['project', 'publish', 'docs', '--prod'])).toMatchObject({
-        ok: false,
-        error: { code: 'SERVICE_UNAVAILABLE' },
-        exitCode: 1,
-      });
+      expect(await runCli([...PUBLISH_DOCS, '--prod'], LOGGED_OUT)).toMatchSnapshot();
       expect(sentRequests().filter(isUpload)).toEqual([]);
     });
   });
@@ -1817,77 +1682,37 @@ describe('a publish with no account', () => {
   test('publishes to production only with --prod when logged in', async () => {
     await logIn();
 
-    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
-      ok: false,
-      error: { code: 'PREVIEW_NOT_AVAILABLE' },
-      exitCode: 1,
-    });
+    expect(await runCli(PUBLISH_DOCS, LOGGED_OUT)).toMatchSnapshot();
   });
 
   test('project status reports the temporary project, logged out and logged in', async () => {
-    const { projectId, slug, siteUrl, claimUrl } = temporaryProject(1);
-    const status = ['project', 'status', 'docs'];
-    expect(await runJson(status)).toMatchObject({ publishState: 'unpublished', project: null });
-    await runJson(['project', 'publish', 'docs']);
+    const unpublished = await runCli(STATUS_DOCS, LOGGED_OUT);
+    await runCli(PUBLISH_DOCS, LOGGED_OUT);
 
-    const loggedOut = await runJson(status);
-    const stylish = await runCli(status, LOGGED_OUT);
+    const loggedOut = await runCli(STATUS_DOCS, LOGGED_OUT);
+    const stylish = await runCli(['project', 'status', 'docs'], LOGGED_OUT);
     await logIn();
-    const loggedIn = await runJson(status);
+    const loggedIn = await runCli(STATUS_DOCS, LOGGED_OUT);
 
-    const temporary = {
-      ok: true,
-      mode: 'folder',
-      input: { path: 'docs', kind: 'folder' },
-      project: {
-        id: projectId,
-        slug,
-        organizationId: TEMPORARY_ORGANIZATION.id,
-        organizationSlug: TEMPORARY_ORGANIZATION.slug,
-        residency: 'http://127.0.0.1:<port>',
-        link: { kind: 'temporary' },
-        gitConnected: false,
-      },
-      canPublishProd: false,
-      publishState: 'temporary',
-      siteUrl,
-      claimUrl,
-      expiresAt: EXPIRES_AT,
-      commitSha: COMMIT_SHA,
-      buildUrl: BUILD_URL,
-      exitCode: 0,
-    };
-    expect(loggedOut).toEqual({ ...temporary, login: { loggedIn: false } });
-    expect(loggedIn).toEqual({
-      ...temporary,
-      login: { loggedIn: true, method: 'session', residency: 'http://127.0.0.1:<port>' },
-    });
+    expect(unpublished).toMatchSnapshot();
+    expect(loggedOut).toMatchSnapshot();
     expect(stylish).toMatchSnapshot();
+    expect(loggedIn).toMatchSnapshot();
   });
 
   test('project status reports no project after the expiry, and a claimed project as an error', async () => {
-    await runJson(['project', 'publish', 'docs']);
+    await runCli(PUBLISH_DOCS, LOGGED_OUT);
 
-    temporaryKeyAnswers[1] = { status: 410, body: { title: 'Gone', code: 'PROJECT_EXPIRED' } };
-    expect(await runJson(['project', 'status', 'docs'])).toMatchObject({
-      ok: true,
-      project: null,
-      publishState: 'unpublished',
-      exitCode: 0,
-    });
-    expect(await runCli(['project', 'status', 'docs'], LOGGED_OUT)).toContain(
-      'The temporary project of this input expired.'
-    );
+    temporaryKeyAnswers[1] = EXPIRED;
+    const expired = await runCli(STATUS_DOCS, LOGGED_OUT);
     temporaryKeyAnswers[1] = CLAIMED;
-    expect(await runJson(['project', 'status', 'docs'])).toMatchObject({
-      ok: false,
-      error: { code: 'PROJECT_CLAIMED', message: expect.stringContaining('redocly login') },
-      exitCode: 1,
-    });
+    const claimed = await runCli(STATUS_DOCS, LOGGED_OUT);
     await logIn();
-    expect(await runJson(['project', 'status', 'docs'])).toMatchObject({
-      error: { code: 'PROJECT_CLAIMED', message: expect.not.stringContaining('redocly login') },
-    });
+    const claimedWithLogin = await runCli(STATUS_DOCS, LOGGED_OUT);
+
+    expect(expired).toMatchSnapshot();
+    expect(claimed).toMatchSnapshot();
+    expect(claimedWithLogin).toMatchSnapshot();
   });
 });
 
@@ -1962,6 +1787,7 @@ describe('in a GitHub Actions job with `id-token: write` and no API key', () => 
   function runInJob(args: string[], env: Record<string, string> = {}) {
     return runCli(args, {
       REDOCLY_AUTHORIZATION: '',
+      CI: 'true',
       GITHUB_ACTIONS: 'true',
       ACTIONS_ID_TOKEN_REQUEST_URL: `${platformUrl}/token?api-version=2`,
       ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'runner-token',

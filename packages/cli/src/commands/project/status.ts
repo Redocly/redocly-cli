@@ -5,6 +5,7 @@ import {
   getProjectStatus,
   PlatformApiError,
   PlatformConnectionError,
+  readTemporaryProject,
   type BuildErrorResponse,
   type ProjectStatusResponse,
 } from '@redocly/platform-integration';
@@ -24,7 +25,7 @@ import {
   type ProjectLink,
   type PublishInput,
 } from './publish-common.js';
-import { readLease, readTemporaryProject } from './temporary-project.js';
+import { readLease, storagePathOf } from './temporary-project.js';
 
 export type ProjectStatusArgv = {
   path?: string;
@@ -119,16 +120,19 @@ async function readStatus(
     canPublishProd: false,
   };
 
-  const temporary = source ? undefined : readTemporaryProject(input, platformUrl);
+  const temporary = source ? undefined : readTemporaryProject(storagePathOf(input), platformUrl);
   if (temporary) {
     const lease = await readLease(temporary, { platformUrl, version, command: 'project status' });
     if ('ok' in lease) {
       return lease;
     }
     if (lease.state === 'claimed') {
+      const publishCommand = ['redocly project publish', argv.path, '--prod']
+        .filter(Boolean)
+        .join(' ');
       return failure(
         'PROJECT_CLAIMED',
-        `Someone claimed the temporary project of this input. ${credentials ? '' : 'Run `redocly login` first. '}Run \`redocly project publish --prod\` to link the input to the claimed project.`
+        `Someone claimed the temporary project of this input. ${credentials ? '' : 'Run `redocly login` first. '}Run \`${publishCommand}\` to link the input to the claimed project.`
       );
     }
     if (lease.state === 'live') {

@@ -1,24 +1,16 @@
-import { isAbsoluteUrl, isPlainObject, logger } from '@redocly/openapi-core';
+import { logger } from '@redocly/openapi-core';
 import {
   createTemporaryProject,
   getProjectStatus,
   PlatformApiError,
   PlatformConnectionError,
+  saveTemporaryProject,
   type ProjectStatusResponse,
-  type TemporaryProjectResponse,
+  type TemporaryProject,
 } from '@redocly/platform-integration';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import * as path from 'node:path';
 
-import { REDOCLY_HOME_FOLDER } from '../../utils/constants.js';
 import { apiFailure, loginRequired, type Failure, type PublishInput } from './publish-common.js';
-
-export type TemporaryProject = Pick<
-  TemporaryProjectResponse,
-  'organizationId' | 'projectId' | 'apiKey' | 'claimUrl' | 'expiresAt'
->;
 
 type Lease =
   | { state: 'live'; status: ProjectStatusResponse }
@@ -29,21 +21,9 @@ type RequestOptions = { platformUrl: string; version: string };
 
 const MAX_NAME_LENGTH = 40;
 
-// The temporary project of the last anonymous publish of the input, also an expired or claimed one.
-export function readTemporaryProject(
-  input: PublishInput,
-  platformUrl: string
-): TemporaryProject | undefined {
-  const file = storeFileOf(input, platformUrl);
-  if (!existsSync(file)) {
-    return undefined;
-  }
-  try {
-    const project: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    return isTemporaryProject(project) ? project : undefined;
-  } catch {
-    return undefined;
-  }
+// The path that a temporary project is stored by.
+export function storagePathOf(input: PublishInput): string {
+  return input.api ? input.api.path : input.folder;
 }
 
 // Creates a temporary project and stores it as the one of the input. When it cannot be stored, a
@@ -73,13 +53,11 @@ export async function createProjectOf(
     return toAnonymousOutput(apiFailure(error, {}, platformUrl), platformUrl);
   }
 
-  const file = storeFileOf(input, platformUrl);
   try {
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(project, null, 2)}\n`, { mode: 0o600 });
+    saveTemporaryProject(project, storagePathOf(input), platformUrl);
   } catch (error) {
     logger.warn(
-      `The temporary project was not saved in ${path.dirname(file)}: ${error instanceof Error ? error.message : String(error)}. The next publish creates another one.\n`
+      `The temporary project was not saved: ${error instanceof Error ? error.message : String(error)}. The next publish creates another one.\n`
     );
   }
   return project;
@@ -169,25 +147,7 @@ export function toAnonymousOutput<Output extends Failure>(
   }
 }
 
-// Outside the published folder, because the file has a secret.
-function storeFileOf(input: PublishInput, platformUrl: string): string {
-  const inputPath = input.api ? input.api.path : input.folder;
-  const canonicalPath =
-    isAbsoluteUrl(inputPath) || !existsSync(inputPath) ? inputPath : realpathSync.native(inputPath);
-  const key = createHash('sha256').update(`${platformUrl}\n${canonicalPath}`).digest('hex');
-  return path.join(homedir(), REDOCLY_HOME_FOLDER, 'temporary-projects', `${key}.json`);
-}
-
 function nameOf(input: PublishInput): string {
   const name = input.api ? path.parse(input.api.path).name : path.basename(input.folder);
   return name.slice(0, MAX_NAME_LENGTH);
-}
-
-function isTemporaryProject(value: unknown): value is TemporaryProject {
-  return (
-    isPlainObject(value) &&
-    [value.organizationId, value.projectId, value.apiKey, value.claimUrl, value.expiresAt].every(
-      (field) => typeof field === 'string'
-    )
-  );
 }
