@@ -80,7 +80,7 @@ export const RemoveUnusedComponents: Oas3Decorator = () => {
 
   return {
     ref: {
-      leave(ref, { location, type, key }) {
+      leave(ref, { location, type, key, resolve }) {
         if (
           [
             'Schema',
@@ -93,7 +93,9 @@ export const RemoveUnusedComponents: Oas3Decorator = () => {
             'SecurityScheme',
           ].includes(type.name)
         ) {
-          const targetPointer = getComponentKey(ref.$ref);
+          // A `$ref` to an `$anchor` does not name the component, so its target does.
+          const target = ref.$ref.startsWith('#/') ? ref.$ref : resolve(ref).location?.pointer;
+          const targetPointer = target && getComponentKey(target);
           if (!targetPointer) return;
 
           const sourcePointer = getComponentKey(location.pointer) ?? location.pointer;
