@@ -1827,6 +1827,18 @@ describe('with --residency and --config', () => {
     expect(await runCli(['project', 'status', 'main', ...options])).toMatchSnapshot();
   });
 
+  test('names the valid values when the residency is wrong', async () => {
+    const published = await runCli(['project', 'publish', 'docs', '--residency', 'uss']);
+    const status = await runCli(['project', 'status', 'docs', '--residency', 'uss']);
+    writeFiles(workspace, { 'redocly.yaml': 'residency: http://example.com\n' });
+    const fromConfig = await runCli(['project', 'status', 'docs', '--format', 'json']);
+
+    expect(published).toMatchSnapshot();
+    expect(status).toMatchSnapshot();
+    expect(fromConfig).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
   test('keeps both options in the commands that it suggests', async () => {
     writeFiles(workspace, { 'cafe.yaml': 'rules: {}\n' });
     const options = [...residencyOption(), '--config', 'cafe.yaml'];

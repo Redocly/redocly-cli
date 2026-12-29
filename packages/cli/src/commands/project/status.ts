@@ -19,6 +19,7 @@ import {
   formatBuildError,
   projectField,
   readMode,
+  residencyFailure,
   resolveInput,
   runOptions,
   type OutputError,
@@ -66,7 +67,7 @@ export async function handleProjectStatus({
   config,
   version,
 }: CommandArgs<ProjectStatusArgv>) {
-  const output = await readStatus(argv, config, version);
+  const output = await readStatus(argv, config, version).catch(residencyFailure);
 
   printOutput(output, argv);
 

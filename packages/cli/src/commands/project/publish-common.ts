@@ -1,5 +1,6 @@
 import { isAbsoluteUrl, type Config } from '@redocly/openapi-core';
 import {
+  InvalidPlatformUrlError,
   parseProjectGitUrl,
   PlatformApiError,
   PlatformConnectionError,
@@ -218,6 +219,16 @@ export function credentialsFailure(error: unknown): Failure {
   }
   if (error instanceof PlatformApiError) {
     return problemFailure(error);
+  }
+  throw error;
+}
+
+export function residencyFailure(error: unknown): Failure {
+  if (error instanceof InvalidPlatformUrlError) {
+    return failure(
+      'INVALID_ARGUMENTS',
+      'The residency is not valid. Set `--residency`, or `residency` in redocly.yaml, to `us`, `eu` or the full URL of the platform.'
+    );
   }
   throw error;
 }

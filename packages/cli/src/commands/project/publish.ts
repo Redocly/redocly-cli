@@ -59,6 +59,7 @@ import {
   loginRequired,
   projectField,
   readMode,
+  residencyFailure,
   resolveInput,
   runOptions,
   type ErrorCode,
@@ -167,7 +168,7 @@ export async function handleProjectPublish({
   config,
   version,
 }: CommandArgs<ProjectPublishArgv>) {
-  const output = await publish(argv, config, version);
+  const output = await publish(argv, config, version).catch(residencyFailure);
 
   printOutput(output, argv.format);
 
