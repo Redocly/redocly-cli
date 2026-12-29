@@ -41,6 +41,14 @@ components:
           properties:
             name:
               type: string
+    category:
+      $id: https://cafe.example.com/schemas/category
+      type: object
+      properties:
+        name:
+          type: string
+        parent:
+          $ref: '#/components/schemas/category'
     order:
       type: object
       properties:
@@ -56,6 +64,8 @@ components:
           $ref: '#/components/schemas/special'
         previousSpecial:
           $ref: '#/components/schemas/special'
+        category:
+          $ref: '#/components/schemas/category'
       $defs:
         OrderId:
           $anchor: orderId

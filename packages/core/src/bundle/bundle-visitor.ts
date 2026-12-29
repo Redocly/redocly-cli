@@ -144,6 +144,7 @@ export function makeBundleVisitor({
   rootDocument,
   resolvedRefMap,
   keepUrlRefs,
+  identifiedSchemas,
   componentRenamingConflicts = 'warn',
   componentNamesStrategy = 'basename',
 }: {
@@ -152,6 +153,7 @@ export function makeBundleVisitor({
   rootDocument: Document;
   resolvedRefMap: ResolvedRefMap;
   keepUrlRefs: boolean;
+  identifiedSchemas: Set<Record<string, unknown>>;
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
 }) {
@@ -163,12 +165,9 @@ export function makeBundleVisitor({
   const circularRefs: Array<{ node: OasRef; target: ComponentTarget; ctx: UserContext }> = [];
   const rootSecuritySchemeNames = new Map<string, string>();
 
-  // Each `$ref` gets a copy of its target, and the copies share the schemas inside the target,
-  // so every `$id` and `$anchor` would repeat, while no `$ref` is left to use them.
-  const removeSchemaIdentifiers = (schema: unknown) => {
-    if (isPlainObject(schema)) {
-      delete schema.$id;
-      delete schema.$anchor;
+  const collectIdentifiedSchema = (schema: unknown) => {
+    if (dereference && isPlainObject(schema) && ('$id' in schema || '$anchor' in schema)) {
+      identifiedSchemas.add(schema);
     }
   };
 
@@ -177,11 +176,6 @@ export function makeBundleVisitor({
   const visitor: Oas3Visitor | Oas2Visitor = {
     ref: {
       leave(node, ctx, resolved) {
-        // The `Schema` visitor gets the target of a `$ref`, and not the schema that holds the `$ref`.
-        if (dereference && ctx.type.name === 'Schema') {
-          removeSchemaIdentifiers(node);
-        }
-
         if (!resolved.location || resolved.node === undefined) {
           reportUnresolvedRef(resolved, ctx.report, ctx.location);
           return;
@@ -231,8 +225,14 @@ export function makeBundleVisitor({
             resolveBundledComponent(node, resolved, ctx);
           }
         }
+
+        // The `Schema` visitor gets the target of a `$ref`, and not the copy that replaces the `$ref`.
+        if (ctx.type.name === 'Schema') {
+          collectIdentifiedSchema(node);
+        }
       },
     },
+    Schema: { leave: collectIdentifiedSchema },
     Example: {
       leave(node: any, ctx: UserContext) {
         if (isExternalValue(node) && node.value === undefined) {
@@ -293,10 +293,6 @@ export function makeBundleVisitor({
       },
     },
   };
-
-  if (dereference) {
-    visitor.Schema = { leave: removeSchemaIdentifiers };
-  }
 
   if (version === 'oas3') {
     visitor.Discriminator = {

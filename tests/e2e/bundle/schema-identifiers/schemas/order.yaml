@@ -12,6 +12,8 @@ properties:
     $ref: ./special.yaml
   previousSpecial:
     $ref: ./special.yaml
+  category:
+    $ref: ./category.yaml
 $defs:
   OrderId:
     $anchor: orderId
