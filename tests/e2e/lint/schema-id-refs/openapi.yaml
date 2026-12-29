@@ -97,6 +97,9 @@ components:
     Special:
       $id: https://cafe.example.com/schemas/special
       $ref: menu-item
+    Featured:
+      $id: https://cafe.example.com/schemas/featured
+      $ref: '#/components/schemas/MenuItem'
     Customer:
       type: object
       properties:
