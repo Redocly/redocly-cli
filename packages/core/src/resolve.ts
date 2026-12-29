@@ -668,7 +668,9 @@ export async function resolveDocument(opts: {
             resolvedRef.nodePointer!,
             escapePointerFragment(segment)
           );
-        } else if (isRef(target)) {
+        } else if (isRef(target) && target !== ref) {
+          // The pointer goes on in the target of another `$ref` on its way. It can meet the `$ref` that is
+          // followed, because a pointer in a schema with an `$id` starts at that schema, and then it has no target.
           resolvedRef = await followRef(targetDoc, target, pushRef(refStack, target));
           // a chain collected while traversing into a ref does not belong to the outer ref
           resolvedRef.chain = undefined;
