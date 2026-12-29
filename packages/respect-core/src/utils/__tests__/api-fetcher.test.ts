@@ -1,12 +1,7 @@
 import { logger } from '@redocly/openapi-core';
 
 import type { OperationMethod, Step, TestContext } from '../../types.js';
-import {
-  normalizeHeaders,
-  isJsonContentType,
-  isXmlContentType,
-  ApiFetcher,
-} from '../api-fetcher.js';
+import { normalizeHeaders, isXmlContentType, ApiFetcher } from '../api-fetcher.js';
 
 describe('normalizeHeaders', () => {
   it('should return empty object if no headers', () => {
@@ -28,28 +23,6 @@ describe('normalizeHeaders', () => {
       'content-type': 'application/json',
       'x-api-key': '123',
     });
-  });
-});
-
-describe('isJsonContentType', () => {
-  it('should return true if json content type', () => {
-    const result = isJsonContentType('application/json');
-    expect(result).toEqual(true);
-  });
-
-  it('should return true if json mime type with suffix', () => {
-    const result = isJsonContentType('application/vnd.api+json');
-    expect(result).toEqual(true);
-  });
-
-  it('should return false if not json content type', () => {
-    const result = isJsonContentType('application/xml');
-    expect(result).toEqual(false);
-  });
-
-  it('should return true if json content type with numbers', () => {
-    const result = isJsonContentType('application/ast.some.test.value-3v3.info+json');
-    expect(result).toEqual(true);
   });
 });
 
@@ -282,6 +255,62 @@ describe('ApiFetcher', () => {
           headers: expect.objectContaining({ 'content-type': 'application/json; charset=utf-8' }),
           body: '{"customerName":"Mary Ann"}',
         })
+      );
+    });
+
+    it('should send the text of a JSON request body as it is written', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi.fn(
+        async () => new Response('{}', { headers: { 'content-type': 'application/json' } })
+      );
+      const ctx = {
+        options: { logger, fetch, maxFetchTimeout: 1000 },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as unknown as TestContext;
+      const requestData = {
+        serverUrl: { url: 'https://api.cafe.redocly.com' },
+        path: '/orders',
+        method: 'post' as OperationMethod,
+        parameters: [{ in: 'header' as const, name: 'content-type', value: 'application/json' }],
+        requestBody: { orderId: Number('12345678901234567890') },
+        requestBodyText: '{"orderId": 12345678901234567890}',
+      };
+
+      await apiFetcher.fetchResult({ ctx, step: {} as Step, requestData, workflowId: 'test' });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.cafe.redocly.com/orders',
+        expect.objectContaining({ body: '{"orderId": 12345678901234567890}' })
+      );
+    });
+
+    it('should send the text of an empty JSON object', async () => {
+      const apiFetcher = new ApiFetcher({});
+      const fetch = vi.fn(
+        async () => new Response('{}', { headers: { 'content-type': 'application/json' } })
+      );
+      const ctx = {
+        options: { logger, fetch, maxFetchTimeout: 1000 },
+        workflows: [],
+        noSecretsMasking: false,
+        secretsSet: new Set(),
+      } as unknown as TestContext;
+      const requestData = {
+        serverUrl: { url: 'https://api.cafe.redocly.com' },
+        path: '/orders',
+        method: 'post' as OperationMethod,
+        parameters: [{ in: 'header' as const, name: 'content-type', value: 'application/json' }],
+        requestBody: {},
+        requestBodyText: '{}',
+      };
+
+      await apiFetcher.fetchResult({ ctx, step: {} as Step, requestData, workflowId: 'test' });
+
+      expect(fetch).toHaveBeenCalledWith(
+        'https://api.cafe.redocly.com/orders',
+        expect.objectContaining({ body: '{}' })
       );
     });
 

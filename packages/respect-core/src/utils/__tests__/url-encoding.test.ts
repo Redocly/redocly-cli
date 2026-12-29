@@ -3,6 +3,7 @@ import {
   buildQueryString,
   encodePathValue,
   encodeQuerystring,
+  isJsonContentType,
 } from '../url-encoding.js';
 
 describe('encodeURIValue', () => {
@@ -66,5 +67,27 @@ describe('encodeQuerystring', () => {
       '%7B%22numbers%22%3A%5B1%2C2%5D%2C%22flag%22%3Anull%7D'
     );
     expect(encodeQuerystring('$.a.b[1:1]', 'application/jsonpath')).toBe('%24.a.b%5B1%3A1%5D');
+  });
+});
+
+describe('isJsonContentType', () => {
+  it('should return true if json content type', () => {
+    const result = isJsonContentType('application/json');
+    expect(result).toEqual(true);
+  });
+
+  it('should return true if json mime type with suffix', () => {
+    const result = isJsonContentType('application/vnd.api+json');
+    expect(result).toEqual(true);
+  });
+
+  it('should return false if not json content type', () => {
+    const result = isJsonContentType('application/xml');
+    expect(result).toEqual(false);
+  });
+
+  it('should return true if json content type with numbers', () => {
+    const result = isJsonContentType('application/ast.some.test.value-3v3.info+json');
+    expect(result).toEqual(true);
   });
 });
