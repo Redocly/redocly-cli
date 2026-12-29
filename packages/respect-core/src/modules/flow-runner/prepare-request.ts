@@ -1,6 +1,5 @@
 import {
   isPlainObject,
-  type ExtendedSecurity,
   type LoggerInterface,
   type Oas3MediaType,
   type Oas3Parameter,
@@ -196,7 +195,7 @@ export async function prepareRequest(
         logger: ctx.options.logger,
       })
     ),
-    workflowLevelXSecurityParameters: workflowLevelXSecurityParameters as ExtendedSecurity[],
+    workflowLevelXSecurityParameters,
   });
 
   const evaluatedParameters = dropGeneratedQueryConflicts(

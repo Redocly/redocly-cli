@@ -106,19 +106,7 @@ export async function parseRequestBody(
   stepRequestBody: RequestBody | undefined,
   ctx: TestContext,
   descriptionContentType?: string
-): Promise<
-  Omit<RequestBody, 'payload'> & {
-    payload?:
-      | string
-      | number
-      | boolean
-      | Record<string, unknown>
-      | Array<unknown>
-      | BodyInit
-      | FormData
-      | URLSearchParams;
-  }
-> {
+): Promise<RequestBody> {
   if (!stepRequestBody) {
     return {
       payload: undefined,
