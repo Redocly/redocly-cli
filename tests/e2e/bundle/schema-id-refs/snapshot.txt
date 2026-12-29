@@ -37,6 +37,16 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Receipt'
+  /specials:
+    get:
+      operationId: listSpecials
+      responses:
+        '200':
+          description: The specials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItem'
 components:
   schemas:
     Menu:

@@ -253,6 +253,19 @@ describe('bundle with option: dereferenced', () => {
     const result = getCommandOutput(args, { testPath });
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot_2.txt'));
   });
+
+  it('should dereference a URL $ref to a schema of the same file when it keeps URL references', async () => {
+    const testPath = join(__dirname, `schema-id-refs`);
+    const args = getParams(indexEntryPoint, [
+      'bundle',
+      'openapi.yaml',
+      '--dereferenced',
+      '--keep-url-references',
+    ]);
+
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot_2.txt'));
+  });
 });
 
 describe('bundle with long description', () => {

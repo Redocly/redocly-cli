@@ -1,0 +1,105 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /menu:
+    get:
+      operationId: listMenuItems
+      responses:
+        '200':
+          description: The menu.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &ref_2
+                  type: object
+                  properties: &ref_0
+                    name:
+                      type: string
+                    price:
+                      type: number
+                  $defs: &ref_1
+                    Price: &ref_4
+                      type: number
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties: &ref_6
+                    id:
+                      type: string
+                    total:
+                      type: number
+                  $defs: &ref_7
+                    Amount: &ref_5
+                      type: number
+  /receipts:
+    get:
+      operationId: listReceipts
+      responses:
+        '200':
+          description: The receipts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties: &ref_3
+                    customer:
+                      type: object
+                      properties: &ref_8
+                        name:
+                          type: string
+  /specials:
+    get:
+      operationId: listSpecials
+      responses:
+        '200':
+          description: The specials.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: *ref_0
+                $defs: *ref_1
+components:
+  schemas:
+    Menu:
+      type: array
+      items: *ref_2
+    MenuItem:
+      type: object
+      properties: *ref_0
+      $defs: *ref_1
+    Special:
+      type: object
+      properties: *ref_0
+      $defs: *ref_1
+    Receipt:
+      type: object
+      properties: *ref_3
+    Price: *ref_4
+    Amount: *ref_5
+    order:
+      type: object
+      properties: *ref_6
+      $defs: *ref_7
+    customer:
+      type: object
+      properties: *ref_8
+
+bundling openapi.yaml using configuration for api 'main'...
+📦 Created a bundle for openapi.yaml at stdout <test>ms.
+
+Exit code: 0

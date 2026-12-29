@@ -216,7 +216,13 @@ export function makeBundleVisitor({
         }
 
         // A `file:` URL is a local file, so it is bundled even when URL references are kept.
-        if (keepUrlRefs && isAbsoluteUrl(node.$ref) && !isFileUrl(node.$ref)) {
+        // So is a URL that is the `$id` of a schema of the same file.
+        if (
+          keepUrlRefs &&
+          isAbsoluteUrl(node.$ref) &&
+          !isFileUrl(node.$ref) &&
+          target.location.source !== ctx.location.source
+        ) {
           return;
         }
 
