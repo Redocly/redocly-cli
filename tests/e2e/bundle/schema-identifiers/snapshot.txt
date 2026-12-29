@@ -23,16 +23,16 @@ components:
       properties:
         name:
           type: string
-    '#orderId':
+    OrderId:
       $anchor: orderId
       type: string
     order:
       type: object
       properties:
         id:
-          $ref: '#/components/schemas/#orderId'
+          $ref: '#/components/schemas/OrderId'
         previousId:
-          $ref: '#/components/schemas/#orderId'
+          $ref: '#/components/schemas/OrderId'
         item:
           $ref: '#/components/schemas/MenuItem'
         replacedItem:

@@ -36,7 +36,7 @@ components:
     MenuItem:
       type: object
       properties: *ref_0
-    '#orderId': *ref_1
+    OrderId: *ref_1
     order:
       type: object
       properties: *ref_2
