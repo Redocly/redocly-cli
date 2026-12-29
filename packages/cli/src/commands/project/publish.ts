@@ -873,7 +873,9 @@ function printOutput(output: PublishOutput, format: ProjectPublishArgv['format']
     logger.error(`${output.error.message}\n`);
     if (output.error.retryAfterSeconds) {
       const minutes = Math.ceil(output.error.retryAfterSeconds / 60);
-      logger.error(`You can try again in ${minutes} ${pluralize('minute', minutes)}.\n`);
+      const action =
+        output.error.code === 'LOGIN_REQUIRED' ? 'publish with no account again' : 'try again';
+      logger.error(`You can ${action} in ${minutes} ${pluralize('minute', minutes)}.\n`);
     }
     if (output.organizations) {
       logger.error(`Organizations: ${output.organizations.map(({ slug }) => slug).join(', ')}\n`);
