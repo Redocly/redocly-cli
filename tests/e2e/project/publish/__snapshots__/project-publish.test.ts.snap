@@ -49,6 +49,21 @@ Claim: https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret
 Exit code: 0"
 `;
 
+exports[`a publish with no account > says once how to log in and when to try again after a refused create 1`] = `
+"
+Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > says once how to log in and when to try again after a refused create 2`] = `
+"
+This network created too many temporary projects. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable.
+You can try again in 48 minutes.
+
+Exit code: 1"
+`;
+
 exports[`in a GitHub Actions job with \`id-token: write\` and no API key > asks for the project when no link and no flag names it 1`] = `
 "{"ok":false,"error":{"code":"PROJECT_REQUIRED","message":"Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag."}}
 

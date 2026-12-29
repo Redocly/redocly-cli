@@ -13,21 +13,13 @@ import { homedir } from 'node:os';
 import * as path from 'node:path';
 
 import { REDOCLY_HOME_FOLDER } from '../../utils/constants.js';
-import {
-  apiFailure,
-  loginRequired,
-  type Failure,
-  type OutputError,
-  type PublishInput,
-} from './publish-common.js';
+import { apiFailure, loginRequired, type Failure, type PublishInput } from './publish-common.js';
 
-// `apiKey` is a secret: it is never printed and never leaves the home folder of the user.
 export type TemporaryProject = Pick<
   TemporaryProjectResponse,
   'organizationId' | 'projectId' | 'apiKey' | 'claimUrl' | 'expiresAt'
 >;
 
-// What the platform says about a stored temporary project.
 type Lease =
   | { state: 'live'; status: ProjectStatusResponse }
   | { state: 'claimed'; organizationId: string; projectId: string }
@@ -124,22 +116,34 @@ export async function readLease(
 
 // For the output of a request with the key of a temporary project. The platform forgets an expired
 // project after some time, and then it refuses the key.
-export function isExpired({ error }: { error?: OutputError }): boolean {
-  return error?.code === 'PROJECT_EXPIRED' || error?.code === 'INVALID_API_KEY';
+export function isExpired({ error }: Failure): boolean {
+  return error.code === 'PROJECT_EXPIRED' || error.code === 'INVALID_API_KEY';
 }
 
 // The output of a publish with no account, which asks for a login when only a login can fix the cause.
-export function toAnonymousOutput<Output extends Pick<Partial<Failure>, 'error' | 'humanAction'>>(
+export function toAnonymousOutput<Output extends Failure>(
   output: Output,
   platformUrl: string
 ): Output {
   const { error, humanAction } = loginRequired(platformUrl);
-  switch (output.error?.code) {
+  switch (output.error.code) {
     case 'ANONYMOUS_BUDGET_EXCEEDED':
+      return {
+        ...output,
+        error: {
+          code: error.code,
+          message: `Publishing with no account is not available now. ${error.message}`,
+        },
+        humanAction,
+      };
     case 'ANONYMOUS_CREATE_LIMIT':
       return {
         ...output,
-        error: { code: error.code, message: `${output.error.message} ${error.message}` },
+        error: {
+          code: error.code,
+          message: `This network created too many temporary projects. ${error.message}`,
+          retryAfterSeconds: output.error.retryAfterSeconds,
+        },
         humanAction,
       };
     case 'PROJECT_CLAIMED':

@@ -141,6 +141,7 @@ async function readStatus(
         expiresAt: temporary.expiresAt,
       };
     }
+    logger.info('The temporary project of this input expired.\n');
   }
   if (!source) {
     return { ...localStatus, publishState: 'unpublished' };

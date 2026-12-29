@@ -65,8 +65,7 @@ export type Failure = {
   projects?: ProjectChoice[];
 };
 
-// How a later run without flags reaches the project of a result. `temporary` is the temporary project
-// that the home folder of the user stores for the input. `path` is the link file or the
+// How a later run without flags reaches the project of a result. `path` is the link file or the
 // redocly.yaml, relative to the current folder. `linkedProject` is `<organization>/<project>` (IDs)
 // of the project that the existing link names.
 export type ProjectLink =

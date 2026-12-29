@@ -145,19 +145,16 @@ type CreatedProject = { organization: string; project: string; created: ProjectF
 
 type TemporaryTarget = { organization: string; project: string; temporary: TemporaryProject };
 
-type PublishOutput = Partial<ReturnType<typeof publishFields>> & {
-  ok: boolean;
-  error?: OutputError;
-  humanAction?: Failure['humanAction'];
-  organizations?: Failure['organizations'];
-  projects?: ProjectChoice[];
-  project?: ProjectField;
+type PublishDetails = ReturnType<typeof publishFields> & {
+  project: ProjectField;
   projectCreated?: boolean;
   replacedExpiredProject?: boolean;
   claimUrl?: string;
   expiresAt?: string;
-  skipped?: { count: number; files: string[] };
+  skipped: { count: number; files: string[] };
 };
+
+type PublishOutput = ({ ok: true } & PublishDetails) | (Failure & Partial<PublishDetails>);
 
 // Exits 0 for `ok: true` and 1 otherwise.
 export async function handleProjectPublish({
@@ -334,6 +331,9 @@ async function publishAnonymously(
   const stored = readTemporaryProject(input, platformUrl);
   if (stored) {
     const output = await publishTo(stored);
+    if (output.ok) {
+      return output;
+    }
     if (!isExpired(output)) {
       return toAnonymousOutput(output, platformUrl);
     }
@@ -342,8 +342,9 @@ async function publishAnonymously(
   if ('ok' in temporary) {
     return temporary;
   }
+  const output = await publishTo(temporary);
   return {
-    ...toAnonymousOutput(await publishTo(temporary), platformUrl),
+    ...(output.ok ? output : toAnonymousOutput(output, platformUrl)),
     projectCreated: true,
     replacedExpiredProject: stored && true,
   };
@@ -397,9 +398,7 @@ async function publishUpload(
     const statusCommand = `redocly project status${argv.path ? ` ${argv.path}` : ''}${projectFlag}`;
     const error = argv.wait ? outcomeError(result, statusCommand) : undefined;
 
-    return {
-      ok: !error,
-      error,
+    const details: PublishDetails = {
       ...publishFields(result, input.api),
       ...(temporary && result.status === 'succeeded' && { publishState: 'temporary' }),
       ...claim,
@@ -410,6 +409,7 @@ async function publishUpload(
         files: upload.skipped.slice(0, MAX_LISTED_FILES),
       },
     };
+    return error ? { ok: false, error, ...details } : { ok: true, ...details };
   } catch (error) {
     if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
       throw error;
@@ -853,8 +853,12 @@ function printOutput(output: PublishOutput, format: ProjectPublishArgv['format']
     return;
   }
 
-  if (output.error) {
+  if (!output.ok) {
     logger.error(`${output.error.message}\n`);
+    if (output.error.retryAfterSeconds) {
+      const minutes = Math.ceil(output.error.retryAfterSeconds / 60);
+      logger.error(`You can try again in ${minutes} ${pluralize('minute', minutes)}.\n`);
+    }
     if (output.organizations) {
       logger.error(`Organizations: ${output.organizations.map(({ slug }) => slug).join(', ')}\n`);
     }

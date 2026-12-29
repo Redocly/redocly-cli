@@ -164,10 +164,8 @@ export type ProjectStatusResponse = {
   repositoryUrl?: string;
   // A production publish from this caller would pass the role and source checks.
   canPublishProd: boolean;
-  // `temporary` replaces `published` for an unclaimed temporary project.
   publishState: 'unpublished' | 'building' | 'failed' | 'published' | 'temporary';
   siteUrl: string;
-  // Present for an unclaimed temporary project.
   expiresAt?: string;
   // Absent when `publishState` is `unpublished`.
   commitSha?: string;
@@ -179,10 +177,8 @@ export type ProjectStatusResponse = {
 export type TemporaryProjectResponse = {
   organizationId: string;
   projectId: string;
-  // A secret that only this answer has. Works only for this project, until `expiresAt`.
   apiKey: string;
   siteUrl: string;
-  // The page where a person claims the project. Only this answer has it.
   claimUrl: string;
   expiresAt: string;
 };

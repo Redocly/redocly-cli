@@ -1522,6 +1522,27 @@ describe('a publish with no account', () => {
     expect(sentRequests()).toEqual([`POST ${TEMPORARY_PROJECTS_PATH}`]);
   });
 
+  test('says once how to log in and when to try again after a refused create', async () => {
+    createTemporaryAnswer = { status: 429, body: { code: 'ANONYMOUS_BUDGET_EXCEEDED' } };
+    const budget = await runCli(['project', 'publish', 'docs'], LOGGED_OUT);
+    createTemporaryAnswer = {
+      status: 429,
+      body: {
+        title: 'This network cannot create more temporary projects now',
+        detail: 'Run `redocly login` and publish to a project of your organization.',
+        code: 'ANONYMOUS_CREATE_LIMIT',
+      },
+      headers: { 'retry-after': '2880' },
+    };
+    const createLimit = await runCli(['project', 'publish', 'docs'], LOGGED_OUT);
+
+    expect(budget).toMatchSnapshot();
+    expect(createLimit).toMatchSnapshot();
+    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
+      error: { code: 'LOGIN_REQUIRED', retryAfterSeconds: 2880 },
+    });
+  });
+
   test('keeps the code of a create that a rate limit with no code refuses', async () => {
     createTemporaryAnswer = {
       status: 429,
@@ -1554,6 +1575,9 @@ describe('a publish with no account', () => {
       expiresAt: EXPIRES_AT,
       exitCode: 1,
     });
+    expect(await runCli(['project', 'publish', 'docs'], LOGGED_OUT)).toContain(
+      'You can try again in 20 minutes.'
+    );
 
     createAnswer = {
       status: 413,
@@ -1822,6 +1846,9 @@ describe('a publish with no account', () => {
       publishState: 'unpublished',
       exitCode: 0,
     });
+    expect(await runCli(['project', 'status', 'docs'], LOGGED_OUT)).toContain(
+      'The temporary project of this input expired.'
+    );
     temporaryKeyAnswers[1] = CLAIMED;
     expect(await runJson(['project', 'status', 'docs'])).toMatchObject({
       ok: false,

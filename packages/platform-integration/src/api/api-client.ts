@@ -37,7 +37,6 @@ export type PlatformApiErrorDetails = {
   code?: string;
   // From the `Retry-After` header.
   retryAfterSeconds?: number;
-  // The permanent project, with the code `PROJECT_CLAIMED`.
   organizationId?: string;
   projectId?: string;
 };
