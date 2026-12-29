@@ -1421,6 +1421,51 @@ describe('a publish with no account', () => {
     expect(requests).toEqual([]);
   });
 
+  test('sends only content, and names the other files', async () => {
+    writeFiles(workspace, {
+      'docs/.env': 'TITLE=Cafe\n',
+      'docs/.github/readme.md': '# Hidden\n',
+      'docs/@theme/plugin.js': 'export default () => ({});\n',
+      'docs/@theme/data.json': '{}\n',
+      'docs/@theme/styles.css': 'a {}\n',
+      'docs/guides/LICENSE': 'MIT\n',
+      'docs/guides/index.page.tsx': 'export default () => null;\n',
+      'docs/guides/intro.html': '<p>Intro</p>\n',
+      'docs/guides/logo.PNG': 'png',
+      'docs/openapi.yaml': API_DESCRIPTION,
+      'docs/package.json': '{}\n',
+      'docs/redocly.yaml': 'rules: {}\n',
+    });
+
+    expect(await runCli(PUBLISH_DOCS, LOGGED_OUT)).toMatchSnapshot();
+    expect(Object.keys(await uploadedFiles()).sort()).toEqual([
+      '@theme/styles.css',
+      'guides/logo.PNG',
+      'index.md',
+      'openapi.yaml',
+      'redocly.yaml',
+    ]);
+  });
+
+  test('refuses a folder whose redocly.yaml is a symbolic link or is ignored by Git', async () => {
+    writeFiles(workspace, {
+      'shared.yaml': 'access:\n  requiresLogin: true\n',
+      'docs/guides/index.md': '# Guides\n',
+    });
+    symlinkSync(join(workspace, 'shared.yaml'), join(workspace, 'docs/redocly.yaml'));
+    const linked = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    rmSync(join(workspace, 'docs/redocly.yaml'));
+    writeFiles(workspace, {
+      'docs/.gitignore': 'redocly.yml\n',
+      'docs/guides/redocly.yml': 'access:\n  requiresLogin: true\n',
+    });
+    const ignored = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+
+    expect(linked).toMatchSnapshot();
+    expect(ignored).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
   test('asks for a login with a project link, --project, --new or --prod, and uploads nothing', async () => {
     writeFiles(workspace, {
       'linked/index.md': '# Cafe\n',
@@ -1677,6 +1722,15 @@ describe('a publish with no account', () => {
       expect(await runCli([...PUBLISH_DOCS, '--prod'], LOGGED_OUT)).toMatchSnapshot();
       expect(sentRequests().filter(isUpload)).toEqual([]);
     });
+  });
+
+  test('sends the code too when logged in', async () => {
+    writeFiles(workspace, { 'docs/@theme/plugin.js': 'export default () => ({});\n' });
+    await logIn();
+
+    await runCli([...PUBLISH_DOCS, '--project', 'acme/docs', '--prod'], LOGGED_OUT);
+
+    expect(Object.keys(await uploadedFiles()).sort()).toEqual(['@theme/plugin.js', 'index.md']);
   });
 
   test('publishes to production only with --prod when logged in', async () => {

@@ -69,7 +69,9 @@ import {
   type PublishInput,
 } from './publish-common.js';
 import {
+  configNotUploaded,
   createProjectOf,
+  isContent,
   isExpired,
   readLease,
   storagePathOf,
@@ -331,9 +333,13 @@ async function publishAnonymously(
     );
   }
   const { platformUrl } = options;
-  const upload = await readUpload(input, config);
+  const upload = await readUpload(input, config, { contentOnly: true });
   if ('ok' in upload) {
     return upload;
+  }
+  const configFailure = configNotUploaded(upload.skipped);
+  if (configFailure) {
+    return configFailure;
   }
   const publishTo = async (temporary: TemporaryProject) => {
     const { organizationId: organization, projectId: project, apiKey } = temporary;
@@ -363,8 +369,14 @@ async function publishAnonymously(
   };
 }
 
-async function readUpload(input: PublishInput, config: Config): Promise<Upload | Failure> {
-  const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);
+async function readUpload(
+  input: PublishInput,
+  config: Config,
+  { contentOnly = false } = {}
+): Promise<Upload | Failure> {
+  const upload = input.api
+    ? await bundleApi(input.api, config)
+    : await readFolder(input.folder, contentOnly);
   if ('files' in upload && upload.files.length === 0) {
     return failure(
       'NOTHING_TO_PUBLISH',
@@ -740,7 +752,7 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
 // Leaves out what the `.gitignore` files exclude, from the repository root down, what
 // `.git/info/exclude` excludes, and NEVER_PUBLISHED. `skipped` does not list the `.redocly` folders
 // of the project link.
-async function readFolder(folder: string): Promise<Upload> {
+async function readFolder(folder: string, contentOnly: boolean): Promise<Upload> {
   const repositoryRoot = findRepositoryRoot(folder);
   const root = repositoryRoot ?? folder;
   const rules = ignore().add(NEVER_PUBLISHED);
@@ -755,6 +767,7 @@ async function readFolder(folder: string): Promise<Upload> {
   }
   const files: string[] = [];
   const skipped: string[] = [];
+  let hasOtherFiles = false;
 
   const visit = (rootRelative: string, folderRelative: string) => {
     addIgnoreFile(rules, path.join(root, rootRelative, '.gitignore'), rootRelative);
@@ -762,10 +775,13 @@ async function readFolder(folder: string): Promise<Upload> {
       const filePath = path.posix.join(folderRelative, entry.name);
       const rulePath = path.posix.join(rootRelative, entry.name);
       const isIgnored = rules.ignores(entry.isDirectory() ? `${rulePath}/` : rulePath);
+      const isOther = !isIgnored && contentOnly && !isContent(filePath, entry.isDirectory());
+      const isSkipped = isIgnored || isOther;
+      hasOtherFiles ||= isOther;
 
-      if (entry.isDirectory() && !isIgnored) {
+      if (entry.isDirectory() && !isSkipped) {
         visit(rulePath, filePath);
-      } else if (entry.isFile() && !isIgnored) {
+      } else if (entry.isFile() && !isSkipped) {
         files.push(filePath);
       } else if (!(entry.isDirectory() && entry.name === '.redocly')) {
         skipped.push(entry.isDirectory() ? `${filePath}/` : filePath);
@@ -782,6 +798,11 @@ async function readFolder(folder: string): Promise<Upload> {
 
   if (skipped.length > 0) {
     logger.info(`Skipped ${skipped.length} files: ${skipped.slice(0, 10).join(', ')}\n`);
+  }
+  if (hasOtherFiles) {
+    logger.info(
+      'With no account, only content is published, such as Markdown, API descriptions and images. Custom code needs an account.\n'
+    );
   }
 
   return {

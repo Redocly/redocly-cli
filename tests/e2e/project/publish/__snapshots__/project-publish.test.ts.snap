@@ -388,6 +388,23 @@ exports[`a publish with no account > publishes to production only with --prod wh
 Exit code: 1"
 `;
 
+exports[`a publish with no account > refuses a folder whose redocly.yaml is a symbolic link or is ignored by Git 1`] = `
+"{"ok":false,"error":{"code":"CONFIG_NOT_UPLOADED","message":"redocly.yaml is a symbolic link or is ignored by Git, so it is not uploaded, and the site would not have its settings, such as the access rules. Make it a regular file that Git does not ignore, then run this command again."}}
+
+Skipped 1 files: redocly.yaml
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > refuses a folder whose redocly.yaml is a symbolic link or is ignored by Git 2`] = `
+"{"ok":false,"error":{"code":"CONFIG_NOT_UPLOADED","message":"guides/redocly.yml is a symbolic link or is ignored by Git, so it is not uploaded, and the site would not have its settings, such as the access rules. Make it a regular file that Git does not ignore, then run this command again."}}
+
+Skipped 2 files: .gitignore, guides/redocly.yml
+With no account, only content is published, such as Markdown, API descriptions and images. Custom code needs an account.
+
+Exit code: 1"
+`;
+
 exports[`a publish with no account > refuses to publish in CI 1`] = `
 "{"ok":false,"error":{"code":"ANONYMOUS_IN_CI","message":"A CI job cannot publish with no account. Set the REDOCLY_AUTHORIZATION environment variable to an API key, and name the project with \`--project <organization>/<project>\` and \`--prod\`."}}
 
@@ -494,6 +511,16 @@ This network created too many temporary projects. You are not logged in to http:
 You can publish with no account again in 48 minutes.
 
 Exit code: 1"
+`;
+
+exports[`a publish with no account > sends only content, and names the other files 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"building","siteUrl":"https://docs-k7x2m9qd4p81.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"projectCreated":true,"skipped":{"count":8,"files":[".env",".github/","@theme/data.json","@theme/plugin.js","guides/LICENSE","guides/index.page.tsx","guides/intro.html","package.json"]}}
+
+Skipped 8 files: .env, .github/, @theme/data.json, @theme/plugin.js, guides/LICENSE, guides/index.page.tsx, guides/intro.html, package.json
+With no account, only content is published, such as Markdown, API descriptions and images. Custom code needs an account.
+Publishing 5 files to docs-k7x2m9qd4p81.
+
+Exit code: 0"
 `;
 
 exports[`in a GitHub Actions job with \`id-token: write\` and no API key > asks for the project when no link and no flag names it 1`] = `
