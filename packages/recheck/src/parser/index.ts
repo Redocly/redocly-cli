@@ -7,11 +7,11 @@ import { frontmatter } from 'micromark-extension-frontmatter';
 import { gfmAutolinkLiteral } from 'micromark-extension-gfm-autolink-literal';
 import { gfmFootnote } from 'micromark-extension-gfm-footnote';
 import { gfmTable } from 'micromark-extension-gfm-table';
-import { math } from 'micromark-extension-math';
 import type { Event, Extension } from 'micromark-util-types';
 
 import { structureMarkdocTags } from './markdoc/structure.js';
 import { markdocSyntax } from './markdoc/syntax.js';
+import { math } from './math/syntax.js';
 import type { Token, TokenTree } from './types.js';
 
 export type { Token, TokenTree } from './types.js';
