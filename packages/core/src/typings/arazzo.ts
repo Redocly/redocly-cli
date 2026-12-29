@@ -237,6 +237,7 @@ export interface Workflow {
   dependsOn?: string[];
   inputs?: {
     type: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null';
+    format?: string;
     properties?: {
       [key: string]: any;
     };
@@ -244,6 +245,7 @@ export interface Workflow {
     items?: {
       [key: string]: any;
     };
+    [key: string]: unknown;
   };
   outputs?: {
     [key: string]:
@@ -269,6 +271,7 @@ export interface ArazzoDefinition {
         properties?: {
           [key: string]: any;
         };
+        [key: string]: unknown;
       };
     };
     parameters?: {
