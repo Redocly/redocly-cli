@@ -247,6 +247,7 @@ export function makeBundleVisitor({
         }
       },
     },
+    Schema: { leave: leaveSchema },
     Example: {
       leave(node: any, ctx: UserContext) {
         if (isExternalValue(node) && node.value === undefined) {
@@ -313,8 +314,6 @@ export function makeBundleVisitor({
       },
     },
   };
-
-  visitor.Schema = { leave: leaveSchema };
 
   if (version === 'oas3') {
     visitor.Discriminator = {
