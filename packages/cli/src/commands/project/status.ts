@@ -128,7 +128,7 @@ async function readStatus(
     if (lease.state === 'claimed') {
       return failure(
         'PROJECT_CLAIMED',
-        'Someone claimed the temporary project of this input. Run `redocly login`, then `redocly project publish --prod` links the input to the claimed project.'
+        `Someone claimed the temporary project of this input. ${credentials ? '' : 'Run `redocly login` first. '}Run \`redocly project publish --prod\` to link the input to the claimed project.`
       );
     }
     if (lease.state === 'live') {

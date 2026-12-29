@@ -37,6 +37,7 @@ import { homedir } from 'node:os';
 import * as path from 'node:path';
 
 import type { Entrypoint } from '../../types.js';
+import { REDOCLY_HOME_FOLDER } from '../../utils/constants.js';
 import {
   dumpBundle,
   formatPath,
@@ -201,6 +202,17 @@ async function publish(
     return failure(
       'NOT_A_DOCS_FOLDER',
       `${inputPath} is your home folder or the root of the file system, which is never published. Give the path of a docs folder.`
+    );
+  }
+  if (
+    input.kind === 'folder' &&
+    `${input.folder}${path.sep}`.startsWith(
+      path.join(realpathSync(homedir()), REDOCLY_HOME_FOLDER, path.sep)
+    )
+  ) {
+    return failure(
+      'NOT_A_DOCS_FOLDER',
+      `${inputPath} holds the private data of Redocly CLI, which is never published. Give the path of a docs folder.`
     );
   }
   const mode = await readMode(input.folder);

@@ -1428,6 +1428,21 @@ describe('a publish with no account', () => {
     ]);
   });
 
+  test.each(['.redocly', '.redocly/temporary-projects'])(
+    'refuses to publish the %s folder of the home folder',
+    async (folder) => {
+      await runJson(['project', 'publish', 'docs']);
+      requests = [];
+
+      expect(await runJson(['project', 'publish', join(home, folder)])).toMatchObject({
+        ok: false,
+        error: { code: 'NOT_A_DOCS_FOLDER' },
+        exitCode: 1,
+      });
+      expect(requests).toEqual([]);
+    }
+  );
+
   test('publishes when the home folder cannot store the project, and says so', async () => {
     writeFiles(home, { '.redocly': '' });
 
@@ -1866,8 +1881,12 @@ describe('a publish with no account', () => {
     temporaryKeyAnswers[1] = CLAIMED;
     expect(await runJson(['project', 'status', 'docs'])).toMatchObject({
       ok: false,
-      error: { code: 'PROJECT_CLAIMED' },
+      error: { code: 'PROJECT_CLAIMED', message: expect.stringContaining('redocly login') },
       exitCode: 1,
+    });
+    await logIn();
+    expect(await runJson(['project', 'status', 'docs'])).toMatchObject({
+      error: { code: 'PROJECT_CLAIMED', message: expect.not.stringContaining('redocly login') },
     });
   });
 });
