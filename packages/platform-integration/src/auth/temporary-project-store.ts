@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 
 import type { TemporaryProjectResponse } from '../api/types.js';
+import { REDOCLY_HOME_FOLDER } from '../utils/constants.js';
 
 export type TemporaryProject = Pick<
   TemporaryProjectResponse,
@@ -44,7 +45,7 @@ function storeFileOf(inputPath: string, platformUrl: string): string {
   const canonicalPath =
     isAbsoluteUrl(inputPath) || !existsSync(inputPath) ? inputPath : realpathSync.native(inputPath);
   const key = createHash('sha256').update(`${platformUrl}\n${canonicalPath}`).digest('hex');
-  return path.join(homedir(), '.redocly', 'temporary-projects', `${key}.json`);
+  return path.join(homedir(), REDOCLY_HOME_FOLDER, 'temporary-projects', `${key}.json`);
 }
 
 function isTemporaryProject(value: unknown): value is TemporaryProject {

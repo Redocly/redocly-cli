@@ -79,7 +79,7 @@ Exit code: 1"
 `;
 
 exports[`a publish with no account > and then a login > stops also with an API key 1`] = `
-"{"ok":false,"error":{"code":"CLAIM_REQUIRED","message":"This input is published to the temporary site https://docs-k7x2m9qd4p81.redocly.page until 2027-01-05T12:00:00.000Z. Claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`."},"humanAction":{"type":"open-url","message":"Ask the person to open the link and claim the site, then run this command again.","url":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim"}}
+"{"ok":false,"error":{"code":"CLAIM_REQUIRED","message":"This input is published to the temporary site https://docs-k7x2m9qd4p81.redocly.page until 2027-01-05T12:00:00.000Z. Claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`."},"humanAction":{"type":"open-url","message":"Ask the person to open the link and claim the site, then run this command again with \`--prod\`.","url":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim"}}
 
 
 Exit code: 1"
@@ -93,42 +93,42 @@ Exit code: 1"
 `;
 
 exports[`a publish with no account > and then a login > stops with the claim link of a live project, with the flags ["--prod"] 1`] = `
-"{"ok":false,"error":{"code":"CLAIM_REQUIRED","message":"This input is published to the temporary site https://docs-k7x2m9qd4p81.redocly.page until 2027-01-05T12:00:00.000Z. Claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`."},"humanAction":{"type":"open-url","message":"Ask the person to open the link and claim the site, then run this command again.","url":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim"}}
+"{"ok":false,"error":{"code":"CLAIM_REQUIRED","message":"This input is published to the temporary site https://docs-k7x2m9qd4p81.redocly.page until 2027-01-05T12:00:00.000Z. Claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`."},"humanAction":{"type":"open-url","message":"Ask the person to open the link and claim the site, then run this command again with \`--prod\`.","url":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim"}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > and then a login > stops with the claim link of a live project, with the flags [] 1`] = `
-"{"ok":false,"error":{"code":"CLAIM_REQUIRED","message":"This input is published to the temporary site https://docs-k7x2m9qd4p81.redocly.page until 2027-01-05T12:00:00.000Z. Claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`."},"humanAction":{"type":"open-url","message":"Ask the person to open the link and claim the site, then run this command again.","url":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim"}}
+"{"ok":false,"error":{"code":"CLAIM_REQUIRED","message":"This input is published to the temporary site https://docs-k7x2m9qd4p81.redocly.page until 2027-01-05T12:00:00.000Z. Claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`."},"humanAction":{"type":"open-url","message":"Ask the person to open the link and claim the site, then run this command again with \`--prod\`.","url":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim"}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login when someone claimed the project 1`] = `
-"{"ok":false,"error":{"code":"PROJECT_CLAIMED","message":"Someone claimed the temporary project of this input. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"PROJECT_CLAIMED","message":"Someone claimed the temporary project of this input. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login when the create answers ANONYMOUS_BUDGET_EXCEEDED 1`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login when the create answers ANONYMOUS_CREATE_LIMIT 1`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"This network created too many temporary projects. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable.","retryAfterSeconds":1800},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"This network created too many temporary projects. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`.","retryAfterSeconds":1800},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login when the create answers a region with no temporary projects 1`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
 
 
 Exit code: 1"
@@ -467,7 +467,7 @@ Exit code: 1"
 `;
 
 exports[`a publish with no account > reports a refused publish with the claim link of the project 4`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
 
 Publishing 1 files to docs-k7x2m9qd4p81.
 
@@ -483,14 +483,14 @@ Exit code: 1"
 
 exports[`a publish with no account > says once how to log in and when to try again after a refused create 1`] = `
 "
-Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable.
+Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`.
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > says once how to log in and when to try again after a refused create 2`] = `
 "
-This network created too many temporary projects. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable.
+This network created too many temporary projects. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`.
 You can try again in 48 minutes.
 
 Exit code: 1"

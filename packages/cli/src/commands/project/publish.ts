@@ -300,7 +300,7 @@ async function findClaimedProject(
         {
           type: 'open-url',
           message:
-            'Ask the person to open the link and claim the site, then run this command again.',
+            'Ask the person to open the link and claim the site, then run this command again with `--prod`.',
           url: temporary.claimUrl,
         }
       );
@@ -427,14 +427,12 @@ async function publishUpload(
     if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
       throw error;
     }
+    const output = apiFailure(error, options, platformUrl);
     return {
-      ...withLinkHint(
-        apiFailure(error, options, platformUrl),
-        'fromLink' in target ? target : undefined
-      ),
+      ...withLinkHint(output, 'fromLink' in target ? target : undefined),
       publishId: result?.id,
       commitSha: result?.commitSha,
-      ...claim,
+      ...(output.error.code !== 'PROJECT_CLAIMED' && claim),
       project,
       projectCreated,
     };

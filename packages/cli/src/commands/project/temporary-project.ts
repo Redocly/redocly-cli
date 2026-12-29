@@ -10,7 +10,8 @@ import {
 } from '@redocly/platform-integration';
 import * as path from 'node:path';
 
-import { apiFailure, loginRequired, type Failure, type PublishInput } from './publish-common.js';
+import { apiFailure, failure, type Failure, type PublishInput } from './publish-common.js';
+import { notLoggedInMessage } from './utils.js';
 
 type Lease =
   | { state: 'live'; status: ProjectStatusResponse }
@@ -48,7 +49,7 @@ export async function createProjectOf(
     }
     // A residency with no temporary projects.
     if (error instanceof PlatformApiError && error.status === 404) {
-      return loginRequired(platformUrl);
+      return loginWithProdRequired(platformUrl);
     }
     return toAnonymousOutput(apiFailure(error, {}, platformUrl), platformUrl);
   }
@@ -103,7 +104,7 @@ export function toAnonymousOutput<Output extends Failure>(
   output: Output,
   platformUrl: string
 ): Output {
-  const { error, humanAction } = loginRequired(platformUrl);
+  const { error, humanAction } = loginWithProdRequired(platformUrl);
   switch (output.error.code) {
     case 'ANONYMOUS_BUDGET_EXCEEDED':
       return {
@@ -145,6 +146,19 @@ export function toAnonymousOutput<Output extends Failure>(
     default:
       return output;
   }
+}
+
+// A run with no account never has `--prod`, and a run with a login needs it.
+function loginWithProdRequired(platformUrl: string): Failure {
+  return failure(
+    'LOGIN_REQUIRED',
+    `${notLoggedInMessage(platformUrl)} Then run this command again with \`--prod\`.`,
+    {
+      type: 'confirm',
+      message:
+        'Ask the person to run `redocly login` in a terminal, then run this command again with `--prod`.',
+    }
+  );
 }
 
 function nameOf(input: PublishInput): string {
