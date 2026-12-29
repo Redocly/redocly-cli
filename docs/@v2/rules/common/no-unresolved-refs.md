@@ -45,6 +45,14 @@ The rule also checks the values in a discriminator `mapping`:
 File paths in a `$ref` are [case-sensitive on every operating system](../../commands/index.md#case-sensitive-file-paths).
 For example, the rule reports `$ref: ./Pet.yaml` when the file is named `pet.yaml`, and the message displays the name to use.
 
+In a schema with an `$id`, a `$ref` resolves against that `$id`, as JSON Schema defines:
+
+- A pointer, such as `#/$defs/Price`, points into the schema with the `$id`.
+- A name, such as `#price`, points to the `$anchor` inside that schema.
+- A path, such as `menu-item`, points to the schema in the same file whose `$id` is that path relative to the `$id`.
+
+The rule reports a pointer to another part of the API description, such as `#/components/schemas/Customer`, because the schema with the `$id` does not hold it.
+
 ## Configuration
 
 | Option   | Type   | Description                                                                                |

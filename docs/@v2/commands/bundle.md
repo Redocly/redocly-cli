@@ -115,6 +115,11 @@ JSON output only works when there are no circular references.
 
 The schemas of a dereferenced bundle have no `$id` and no `$anchor`, because each copy of a schema would repeat them.
 
+### Bundle schemas with an `$id`
+
+A `$ref` in a schema with an `$id` resolves against that `$id`, so the `bundle` command keeps such a `$ref` unchanged.
+If the target of such a `$ref` is in another file, the command leaves the target out of the bundle and warns about it.
+
 ### Apply overlays
 
 An [Overlay](https://spec.openapis.org/overlay/latest.html) describes changes to an API description in a separate file, for example to hide internal operations or add details for a public version of an API.

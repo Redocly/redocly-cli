@@ -129,4 +129,14 @@ describe('lint', () => {
     const result = getCommandOutput(args, {});
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot_2.txt'));
   });
+
+  test('lint a description with $refs in schemas that have an $id', async () => {
+    const dirName = 'schema-id-refs';
+    const testPath = join(__dirname, `${dirName}`);
+
+    const args = getParams(indexEntryPoint, ['lint', 'openapi.yaml']);
+
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
 });

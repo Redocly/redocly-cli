@@ -32,6 +32,7 @@ function getSchemaIdKey(dialect: AjvDialect) {
 export class AjvValidator {
   private instances: Partial<Record<AjvDialect, AjvInstance>> = {};
   private sharedValidators = new Map<string, ValidateFunction>();
+  private schemasWithId = new Map<string, Oas3_1Schema>();
 
   validate(
     data: unknown,
@@ -109,15 +110,17 @@ export class AjvValidator {
 
       this.instances[dialect] = createAjv(dialect, {
         schemaId: schemaIdKey,
-        loadSchemaSync(base: string, $ref: string, $id: string) {
+        loadSchemaSync: (base: string, $ref: string, $id: string) => {
           const decodedBase = decodeURI(base.split('#')[0]);
           const resolvedRef = resolve({ $ref }, decodedBase);
           if (!resolvedRef || !resolvedRef.location) return false;
 
-          return {
-            [schemaIdKey]: encodeURI(resolvedRef.location.source.absoluteRef) + '#' + $id,
-            ...resolvedRef.node,
-          };
+          return this.identifySchema(
+            resolvedRef.node,
+            resolvedRef.location,
+            encodeURI(resolvedRef.location.source.absoluteRef) + '#' + $id,
+            schemaIdKey
+          );
         },
       });
     }
@@ -135,7 +138,7 @@ export class AjvValidator {
 
     // Every plain `$ref` to a schema shares the validator of its target.
     if (isRef(schema) && !isRefWithSiblings(schema)) {
-      const resolved = resolve<Oas3Schema | Oas3_1Schema>(schema, loc.source.absoluteRef);
+      const resolved = resolve<Oas3Schema | Oas3_1Schema>(schema, loc.refBase);
       if (resolved.location && isPlainObject(resolved.node)) {
         schema = resolved.node;
         loc = resolved.location;
@@ -160,16 +163,32 @@ export class AjvValidator {
 
     if (!ajv.getSchema($id)) {
       ajv.setDefaultUnevaluatedProperties(allowAdditionalProperties);
-      ajv.addSchema(
-        {
-          [schemaIdKey]: $id,
-          ...schema,
-        },
-        $id
-      );
+      ajv.addSchema(this.identifySchema(schema, loc, $id, schemaIdKey), $id);
     }
 
     return ajv.getSchema($id);
+  }
+
+  // Ajv accepts an `$id` only once, so it gets a schema with an `$id` as one object,
+  // under the URI by which the resolver knows the schema.
+  private identifySchema(
+    schema: Oas3Schema | Oas3_1Schema | undefined,
+    location: Location,
+    id: string,
+    schemaIdKey: string
+  ) {
+    if (
+      schemaIdKey !== '$id' ||
+      !isPlainObject(schema) ||
+      typeof schema.$id !== 'string' ||
+      location.schemaId === undefined
+    ) {
+      return { [schemaIdKey]: id, ...schema };
+    }
+    const schemaId = encodeURI(location.schemaId);
+    const schemaWithId = this.schemasWithId.get(schemaId) ?? { ...schema, $id: schemaId };
+    this.schemasWithId.set(schemaId, schemaWithId);
+    return schemaWithId;
   }
 }
 
@@ -179,7 +198,8 @@ function getSchemaShape(schema: Oas3Schema | Oas3_1Schema, dialect: AjvDialect) 
     delete keywords[keyword];
   }
   const shape = JSON.stringify(keywords);
-  if (shape.includes('"$ref"')) {
+  // A schema with a `$ref` or an `$id` is compiled under its own identifier.
+  if (shape.includes('"$ref"') || shape.includes('"$id"')) {
     return undefined;
   }
   return `${dialect}:${shape}`;

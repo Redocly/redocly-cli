@@ -684,7 +684,7 @@ describe('oas3 remove-unused-components', () => {
     `);
   });
 
-  it('should keep a component that a $ref uses by its $anchor', async () => {
+  it('should keep a component that a $ref uses by its $anchor or by its $id', async () => {
     const document = parseYamlToDocument(
       outdent`
         openapi: 3.2.0
@@ -699,10 +699,21 @@ describe('oas3 remove-unused-components', () => {
                       schema:
                         type: object
                         properties:
+                          order:
+                            $ref: '#/components/schemas/Order'
                           size:
                             $ref: '#size'
         components:
           schemas:
+            Order:
+              $id: https://cafe.example.com/schemas/order
+              type: object
+              properties:
+                item:
+                  $ref: menu-item
+            MenuItem:
+              $id: https://cafe.example.com/schemas/menu-item
+              type: object
             Size:
               $anchor: size
               type: string
@@ -721,7 +732,13 @@ describe('oas3 remove-unused-components', () => {
     });
 
     expect(results.bundle.parsed).toMatchObject({
-      components: { schemas: { Size: expect.anything() } },
+      components: {
+        schemas: {
+          Order: expect.anything(),
+          MenuItem: expect.anything(),
+          Size: expect.anything(),
+        },
+      },
     });
     expect(results.bundle.parsed).not.toHaveProperty('components.schemas.Unused');
   });

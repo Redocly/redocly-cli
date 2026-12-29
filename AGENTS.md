@@ -102,7 +102,6 @@ Redocly CLI deviates from the specifications in these cases on purpose, so do no
   Do not add an OpenAPI version check for these keys.
 - Redocly CLI resolves a `$ref` in every place, also when a scalar field such as `description` or `example` is itself a `$ref`.
   A `$ref` deeper inside the value of such a field stays as it is.
-- A `$ref` resolves against the file that contains it, not against `$id`.
 - Example validation does not allow additional properties by default.
   The `allowAdditionalProperties` rule option changes that.
 - Schema validation checks `format` as an assertion, also from OpenAPI 3.1, where JSON Schema treats it as an annotation.

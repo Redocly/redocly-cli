@@ -24,10 +24,16 @@ export function isExternalValue(node: unknown): node is Oas3Example & { external
 }
 
 export class Location {
+  // A private field, so that it stays out of the location of a problem.
+  #schemaId?: string;
+
   constructor(
     public source: Source,
-    public pointer: string
-  ) {}
+    public pointer: string,
+    schemaId?: string
+  ) {
+    this.#schemaId = schemaId;
+  }
 
   child(components: (string | number)[] | string | number) {
     return new Location(
@@ -35,13 +41,25 @@ export class Location {
       joinPointer(
         this.pointer,
         (Array.isArray(components) ? components : [components]).map(escapePointerFragment).join('/')
-      )
+      ),
+      this.#schemaId
     );
   }
 
+  // The `$id` of the schema around this place, resolved to a URI.
+  get schemaId() {
+    return this.#schemaId;
+  }
+
+  // A `$ref` at this place resolves against the `$id` of the schema around it, or against its file.
+  get refBase() {
+    return this.#schemaId ?? this.source.absoluteRef;
+  }
+
   key() {
-    // Preserving absolute pointer for getter
-    return Object.assign(Object.create(Location.prototype), this, { reportOnKey: true });
+    return Object.assign(new Location(this.source, this.pointer, this.#schemaId), {
+      reportOnKey: true,
+    });
   }
 
   get absolutePointer() {

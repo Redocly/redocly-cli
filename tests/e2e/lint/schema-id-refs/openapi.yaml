@@ -1,0 +1,73 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+              examples:
+                Valid:
+                  value:
+                    - id: ord_1
+                      total: 9.5
+                      item:
+                        name: Latte
+                        price: 4.5
+                        size: large
+                WrongTypes:
+                  value:
+                    - id: ord_2
+                      total: nine
+                      item:
+                        name: Latte
+                        price: cheap
+                        size: large
+components:
+  schemas:
+    Order:
+      $id: https://cafe.example.com/schemas/order
+      type: object
+      properties:
+        id:
+          type: string
+        total:
+          $ref: '#amount'
+        item:
+          $ref: menu-item
+        customer:
+          $ref: '#/components/schemas/Customer'
+      $defs:
+        Amount:
+          $anchor: amount
+          type: number
+    MenuItem:
+      $id: https://cafe.example.com/schemas/menu-item
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          $ref: '#/$defs/Price'
+        size:
+          $ref: '#amount'
+      $defs:
+        Price:
+          type: number
+        Size:
+          $anchor: amount
+          type: string
+    Customer:
+      type: object
+      properties:
+        name:
+          type: string
