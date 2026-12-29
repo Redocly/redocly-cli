@@ -33,13 +33,6 @@ import {
 } from './visitors.js';
 import { walkDocument, type ProblemSeverity, type UserContext, type WalkContext } from './walk.js';
 
-// FIXME: remove this once we remove `theme` from the schema
-const { theme: _, ...propertiesWithoutTheme } = rootRedoclyConfigSchema.properties;
-const redoclyConfigSchemaWithoutTheme = {
-  ...rootRedoclyConfigSchema,
-  properties: propertiesWithoutTheme,
-};
-
 export async function lint(opts: {
   ref: string;
   config: Config;
@@ -254,7 +247,7 @@ export async function lintConfig(opts: {
   };
 
   const types = normalizeTypes(
-    opts.externalConfigTypes || createConfigTypes(redoclyConfigSchemaWithoutTheme, config)
+    opts.externalConfigTypes || createConfigTypes(rootRedoclyConfigSchema, config)
   );
 
   const rules: (RuleInstanceConfig & {
