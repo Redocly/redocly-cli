@@ -354,54 +354,32 @@ export async function resolveDocument(opts: {
     return { ...resolvedRef, document: file, schemaId: source.absoluteRef };
   }
 
+  // The `$ref`s of a part are followed after the walk of the whole part, with the schemas with an `$id`
+  // inside it, so every `$anchor` and `$id` of the part is known, whatever the order of the schemas is.
   function resolveRefsInParallel(
     rootNode: unknown,
     rootNodeDocument: Document,
     rootNodePointer: string,
     type: NormalizedNodeType
   ) {
+    const refFollowers: Array<() => void> = [];
+    collectRefs(rootNode, rootNodeDocument, rootNodePointer, type, refFollowers);
+    for (const followCollectedRef of refFollowers) {
+      followCollectedRef();
+    }
+  }
+
+  function collectRefs(
+    rootNode: unknown,
+    rootNodeDocument: Document,
+    rootNodePointer: string,
+    type: NormalizedNodeType,
+    refFollowers: Array<() => void>
+  ) {
     const rootNodeDocAbsoluteRef = rootNodeDocument.source.absoluteRef;
     const anchorRefsMap: Map<string, { node: unknown; pointer: string }> = new Map();
-    const walkedSchemaResources: Array<[SchemaResource, NormalizedNodeType]> = [];
-    const walkedRefs: Array<[OasRef, NormalizedNodeType]> = [];
 
     walk(rootNode, type, rootNodeDocAbsoluteRef + rootNodePointer);
-
-    // The `$ref`s are followed after the walk, when every `$anchor` and `$id` of this part is known.
-    // The schemas with an `$id` come first, because they can hold schemas with an `$id` too.
-    for (const [schemaResource, schemaType] of walkedSchemaResources) {
-      resolveRefsInParallel(
-        schemaResource.parsed,
-        schemaResource,
-        schemaResource.pointer,
-        schemaType
-      );
-    }
-
-    for (const [ref, refType] of walkedRefs) {
-      const promise = followRef(rootNodeDocument, ref, { prev: null, node: ref }).then(
-        (resolvedRef) => {
-          if (resolvedRef.resolved) {
-            resolveRefsInParallel(
-              resolvedRef.node,
-              resolvedRef.document,
-              resolvedRef.nodePointer!,
-              refType
-            );
-            // chain hops carry sibling keys that can contain refs of their own
-            for (const chainHop of resolvedRef.chain ?? []) {
-              resolveRefsInParallel(
-                chainHop.node,
-                chainHop.document,
-                chainHop.location.pointer,
-                refType
-              );
-            }
-          }
-        }
-      );
-      resolvePromises.push(promise);
-    }
 
     // oxlint-disable-next-line sonarjs/cognitive-complexity
     function walk(node: unknown, type: NormalizedNodeType, nodeAbsoluteRef: string) {
@@ -458,7 +436,8 @@ export async function resolveDocument(opts: {
         hasSchemaId(node, type) &&
         !(isSchemaResource(rootNodeDocument) && rootNodeDocument.parsed === node)
       ) {
-        walkedSchemaResources.push([addSchemaResource(node, nodeAbsoluteRef), type]);
+        const schemaResource = addSchemaResource(node, nodeAbsoluteRef);
+        collectRefs(node, schemaResource, schemaResource.pointer, type, refFollowers);
         return;
       }
 
@@ -511,7 +490,31 @@ export async function resolveDocument(opts: {
       }
 
       if (isRef(node)) {
-        walkedRefs.push([node, type]);
+        refFollowers.push(() => {
+          const promise = followRef(rootNodeDocument, node, {
+            prev: null,
+            node,
+          }).then((resolvedRef) => {
+            if (resolvedRef.resolved) {
+              resolveRefsInParallel(
+                resolvedRef.node,
+                resolvedRef.document,
+                resolvedRef.nodePointer!,
+                type
+              );
+              // chain hops carry sibling keys that can contain refs of their own
+              for (const chainHop of resolvedRef.chain ?? []) {
+                resolveRefsInParallel(
+                  chainHop.node,
+                  chainHop.document,
+                  chainHop.location.pointer,
+                  type
+                );
+              }
+            }
+          });
+          resolvePromises.push(promise);
+        });
       }
 
       // handle example.externalValue as reference
@@ -563,26 +566,25 @@ export async function resolveDocument(opts: {
       return schemaResource;
     }
 
-    // In a schema with an `$id`, the URI of a `$ref` can be the `$id` of another schema of the file.
-    // Any other target there is loaded as a `$ref` of the file, so that an `$id` does not let
-    // a remote document read a local file.
+    // The URI of a `$ref` can be the `$id` of a schema of the same file. In a schema with an `$id`,
+    // any other target is loaded as a `$ref` of the file, so that an `$id` does not let a remote
+    // document read a local file.
     function loadDocument(
       document: Document,
       uri: string,
       targetUri: string,
       isDescription: boolean
     ) {
-      if (!isSchemaResource(document)) {
-        return externalRefResolver.resolveDocument(document.source.absoluteRef, uri, isDescription);
-      }
+      const file = isSchemaResource(document) ? document.file : document;
       const schemaResource = schemaResources.get(targetUri);
-      return schemaResource?.file === document.file
-        ? schemaResource
-        : externalRefResolver.resolveDocument(
-            document.file.source.absoluteRef,
-            targetUri,
-            isDescription
-          );
+      if (schemaResource?.file === file) {
+        return schemaResource;
+      }
+      return externalRefResolver.resolveDocument(
+        file.source.absoluteRef,
+        file === document ? uri : targetUri,
+        isDescription
+      );
     }
 
     async function followRef(

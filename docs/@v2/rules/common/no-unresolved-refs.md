@@ -51,6 +51,8 @@ In a schema with an `$id`, a `$ref` resolves against that `$id`, as JSON Schema 
 - A name, such as `#price`, points to the `$anchor` inside that schema.
 - A path, such as `menu-item`, points to the schema in the same file whose `$id` is that path relative to the `$id`.
 
+A `$ref` in any other place also points to a schema of the same file when the `$ref` is the `$id` of that schema, such as `https://cafe.example.com/schemas/menu-item`.
+
 The rule reports a pointer to another part of the API description, such as `#/components/schemas/Customer`, because the schema with the `$id` does not hold it.
 
 ## Configuration

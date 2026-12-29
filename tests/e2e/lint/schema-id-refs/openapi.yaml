@@ -47,6 +47,8 @@ paths:
                     $ref: '#/components/schemas/Special'
                   discount:
                     $ref: '#/components/schemas/Order/properties/discount'
+                  item:
+                    $ref: https://cafe.example.com/schemas/menu-item
               examples:
                 WrongTypes:
                   value:
@@ -74,6 +76,8 @@ components:
           properties:
             amount:
               $ref: '#/$defs/Amount'
+        tip:
+          $ref: tip
       $defs:
         Amount:
           $anchor: amount
@@ -88,6 +92,9 @@ components:
           $ref: '#/$defs/Price'
         size:
           $ref: '#amount'
+        tip:
+          $id: tip
+          type: number
       $defs:
         Price:
           type: number
