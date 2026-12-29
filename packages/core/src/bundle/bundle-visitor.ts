@@ -281,6 +281,19 @@ export function makeBundleVisitor({
     },
   };
 
+  if (dereference) {
+    // Each `$ref` gets a copy of its target, and the copies share the schemas inside the target,
+    // so every `$id` and `$anchor` would repeat, while no `$ref` is left to use them.
+    visitor.Schema = {
+      leave(schema: unknown) {
+        if (isPlainObject(schema)) {
+          delete schema.$id;
+          delete schema.$anchor;
+        }
+      },
+    };
+  }
+
   if (version === 'oas3') {
     visitor.Discriminator = {
       leave(discriminator: Oas3Discriminator, ctx: UserContext) {
