@@ -1612,6 +1612,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "downloadUrls": "DownloadUrlList",
       "feedback": "Feedback",
       "generatedSamplesMaxDepth": [Function],
+      "headers": "GrpcHeaderList",
       "hideDownloadButtons": {
         "type": "boolean",
       },
@@ -1638,7 +1639,21 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
       "onlyRequiredInSamples": {
         "type": "boolean",
       },
+      "protocols": {
+        "items": {
+          "enum": [
+            "connect",
+            "grpc",
+            "grpc-web",
+          ],
+          "type": "string",
+        },
+        "minItems": 1,
+        "type": "array",
+      },
       "schemasExpansionLevel": [Function],
+      "security": "GrpcSecurityRequirementList",
+      "securitySchemes": "GrpcSecuritySchemes",
       "servers": "GrpcServerList",
       "sortRequiredPropsFirst": {
         "type": "boolean",
@@ -1657,6 +1672,171 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
     },
     "required": undefined,
   },
+  "GrpcHeader": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "description": {
+        "type": "string",
+      },
+      "name": {
+        "type": "string",
+      },
+      "required": {
+        "type": "boolean",
+      },
+    },
+    "required": [
+      "name",
+    ],
+  },
+  "GrpcHeaderList": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "GrpcHeader",
+    "properties": {},
+    "required": undefined,
+  },
+  "GrpcOAuthFlow": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "authorizationUrl": {
+        "type": "string",
+      },
+      "deviceAuthorizationUrl": {
+        "type": "string",
+      },
+      "refreshUrl": {
+        "type": "string",
+      },
+      "scopes": "GrpcOAuthScopes",
+      "tokenUrl": {
+        "type": "string",
+      },
+    },
+    "required": [
+      "scopes",
+    ],
+  },
+  "GrpcOAuthFlows": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "authorizationCode": "GrpcOAuthFlow",
+      "clientCredentials": "GrpcOAuthFlow",
+      "deviceAuthorization": "GrpcOAuthFlow",
+      "implicit": "GrpcOAuthFlow",
+      "password": "GrpcOAuthFlow",
+    },
+    "required": undefined,
+  },
+  "GrpcOAuthScopes": {
+    "additionalProperties": {
+      "type": "string",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "GrpcSecurityRequirement": {
+    "additionalProperties": {
+      "items": {
+        "type": "string",
+      },
+      "type": "array",
+    },
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
+  "GrpcSecurityRequirementList": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": "GrpcSecurityRequirement",
+    "properties": {},
+    "required": undefined,
+  },
+  "GrpcSecurityScheme": {
+    "additionalProperties": undefined,
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {
+      "bearerFormat": {
+        "type": "string",
+      },
+      "deprecated": {
+        "type": "boolean",
+      },
+      "description": {
+        "type": "string",
+      },
+      "flows": "GrpcOAuthFlows",
+      "in": {
+        "enum": [
+          "header",
+          "query",
+          "cookie",
+        ],
+        "type": "string",
+      },
+      "name": {
+        "type": "string",
+      },
+      "oauth2MetadataUrl": {
+        "type": "string",
+      },
+      "openIdConnectUrl": {
+        "type": "string",
+      },
+      "scheme": {
+        "type": "string",
+      },
+      "type": {
+        "enum": [
+          "apiKey",
+          "http",
+          "oauth2",
+          "openIdConnect",
+          "mutualTLS",
+        ],
+        "type": "string",
+      },
+    },
+    "required": [
+      "type",
+    ],
+  },
+  "GrpcSecuritySchemes": {
+    "additionalProperties": "GrpcSecurityScheme",
+    "deprecatedProperties": undefined,
+    "description": undefined,
+    "documentationLink": undefined,
+    "items": undefined,
+    "properties": {},
+    "required": undefined,
+  },
   "GrpcServer": {
     "additionalProperties": undefined,
     "deprecatedProperties": undefined,
@@ -1668,7 +1848,7 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
         "type": "string",
       },
       "url": {
-        "pattern": "^(grpcs?://)?[^/\\s]+:\\d+$",
+        "pattern": "^(https?://[^/?#\\s]+(/[^?#\\s]*)?|(grpcs?://)?[^/\\s]+:\\d+)$",
         "type": "string",
       },
     },
