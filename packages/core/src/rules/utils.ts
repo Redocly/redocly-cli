@@ -40,7 +40,7 @@ export const resolveSchema = <T extends NonUndefined>(
   chain?: ResolvedRefChainHop[];
 } => {
   if (isRef(schemaOrRef)) {
-    const resolved = ctx.resolve<T>(schemaOrRef, location?.source.absoluteRef);
+    const resolved = ctx.resolve<T>(schemaOrRef, location?.refBase);
     return resolved
       ? { schema: resolved.node, location: resolved.location, chain: resolved.chain }
       : { schema: undefined, location };

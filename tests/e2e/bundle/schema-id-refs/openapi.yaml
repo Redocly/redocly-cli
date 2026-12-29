@@ -1,0 +1,63 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /menu:
+    get:
+      operationId: listMenuItems
+      responses:
+        '200':
+          description: The menu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: ./schemas/order.yaml
+  /receipts:
+    get:
+      operationId: listReceipts
+      responses:
+        '200':
+          description: The receipts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Receipt'
+components:
+  schemas:
+    Menu:
+      $id: https://cafe.example.com/schemas/menu
+      type: array
+      items:
+        $ref: menu-item
+    MenuItem:
+      $id: https://cafe.example.com/schemas/menu-item
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          $ref: '#/$defs/Price'
+      $defs:
+        Price:
+          type: number
+    Receipt:
+      $id: schemas/receipt
+      type: object
+      properties:
+        customer:
+          $ref: customer.yaml

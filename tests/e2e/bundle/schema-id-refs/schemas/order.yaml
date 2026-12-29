@@ -1,0 +1,11 @@
+$id: https://cafe.example.com/schemas/order
+type: object
+properties:
+  id:
+    type: string
+  total:
+    $ref: '#amount'
+$defs:
+  Amount:
+    $anchor: amount
+    type: number

@@ -154,6 +154,18 @@ export function walkDocument<T extends BaseVisitor>(opts: {
   const ignoredNodes = new Set<string>();
   const walkingNodeByType: Record<string, unknown> = {};
 
+  // The resolver saves a schema with an `$id` as the target of a `$ref` to that `$id`,
+  // so the map holds the URI that a `$ref` in the schema resolves against.
+  const enterSchemaWithId = (location: Location, node: unknown) => {
+    if (!isPlainObject(node) || typeof node.$id !== 'string') {
+      return location;
+    }
+    const schemaId = resolvedRefMap.get(makeRefId(location.refBase, node.$id))?.schemaId;
+    return schemaId === undefined
+      ? location
+      : new Location(location.source, location.pointer, schemaId);
+  };
+
   // Pre-compute combined enter/leave arrays per type to avoid per-node array allocations
   const anyEnter = normalizedVisitors.any.enter as VisitorNode<any>[];
   const anyLeave = normalizedVisitors.any.leave as VisitorNode<any>[];
@@ -175,7 +187,9 @@ export function walkDocument<T extends BaseVisitor>(opts: {
     parent: any,
     key: string | number
   ) {
-    const resolve: ResolveFn = (ref, from = currentLocation.source.absoluteRef) => {
+    location = enterSchemaWithId(location, node);
+
+    const resolve: ResolveFn = (ref, from = currentLocation.refBase) => {
       if (!isRef(ref)) return { location, node: ref };
       const refId = makeRefId(from, ref.$ref);
       const resolvedRef = resolvedRefMap.get(refId);
@@ -186,9 +200,9 @@ export function walkDocument<T extends BaseVisitor>(opts: {
         };
       }
 
-      const { resolved, node, document, nodePointer, error, chain } = resolvedRef;
+      const { resolved, node, document, nodePointer, error, chain, schemaId } = resolvedRef;
       const newLocation = resolved
-        ? new Location(document!.source, nodePointer!)
+        ? enterSchemaWithId(new Location(document!.source, nodePointer!, schemaId), node)
         : error instanceof YamlParseError
           ? new Location(error.source, nodePointer ?? '')
           : undefined;

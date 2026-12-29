@@ -183,6 +183,23 @@ export function makeBundleVisitor({
 
         const target = effectiveRefTarget(resolved);
 
+        // A `$ref` in a schema with an `$id` resolves against that `$id`, so a pointer to `components`
+        // does not work there, and the `$ref` stays as it is written.
+        if (ctx.location.schemaId !== undefined && !dereference) {
+          if (
+            target.location.source !== rootDocument.source &&
+            target.location.schemaId !== ctx.location.schemaId
+          ) {
+            ctx.report({
+              message:
+                'The $ref is not bundled, because it is inside a schema with an `$id`. To bundle its target, add the target with an `$id` to the root file, and reference it by that `$id`.',
+              location: ctx.location,
+              forceSeverity: 'warn',
+            });
+          }
+          return;
+        }
+
         if (
           target.location.source === rootDocument.source &&
           target.location.source === ctx.location.source &&
