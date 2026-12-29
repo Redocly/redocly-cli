@@ -12,6 +12,7 @@ import {
   type AjvDialect,
   type AjvInstance,
 } from '../utils/create-ajv.js';
+import { effectiveRefTarget } from '../utils/effective-ref-target.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
 import { SCHEMA_KEYWORDS, SCHEMA_MAP_KEYWORDS } from '../utils/to-ajv-schema.js';
 import type { ResolveFn, UserContext } from '../walk.js';
@@ -117,9 +118,10 @@ export class AjvValidator {
           const resolvedRef = resolve({ $ref }, file);
           if (!resolvedRef || !resolvedRef.location) return false;
 
+          const target = effectiveRefTarget(resolvedRef);
           return {
-            [schemaIdKey]: encodeURI(resolvedRef.location.source.absoluteRef) + '#' + $id,
-            ...this.replaceIdentifiers(resolvedRef.node, schemaIdKey, resolvedRef.location),
+            [schemaIdKey]: encodeURI(target.location.source.absoluteRef) + '#' + $id,
+            ...this.replaceIdentifiers(target.node, schemaIdKey, target.location),
           };
         },
       });
@@ -140,9 +142,12 @@ export class AjvValidator {
     // Every plain `$ref` to a schema shares the validator of its target.
     if (isRef(schema) && !isRefWithSiblings(schema)) {
       const resolved = resolve<Oas3Schema | Oas3_1Schema>(schema, loc.source.absoluteRef);
-      if (resolved.location && isPlainObject(resolved.node)) {
-        schema = resolved.node;
-        loc = resolved.location;
+      if (resolved.location) {
+        const target = effectiveRefTarget(resolved);
+        if (isPlainObject<Oas3Schema | Oas3_1Schema>(target.node)) {
+          schema = target.node;
+          loc = target.location;
+        }
       }
     }
 
