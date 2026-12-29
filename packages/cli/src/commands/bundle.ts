@@ -61,6 +61,7 @@ export async function handleBundle({
   config,
   version,
   collectSpecData,
+  collectResults,
 }: CommandArgs<BundleArgv>) {
   const apis = await getFallbackApisOrExit(argv.apis, config);
   const totals: Totals = { errors: 0, warnings: 0, ignored: 0 };
@@ -106,6 +107,8 @@ export async function handleBundle({
         overlays,
         collectSpecData,
       });
+
+      collectResults?.(problems);
 
       const fileTotals = getTotals(problems);
       const { outputFile, ext } = getOutputFileName({

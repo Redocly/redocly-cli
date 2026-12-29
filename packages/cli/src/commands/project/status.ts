@@ -13,12 +13,12 @@ import type { CommandArgs } from '../../wrapper.js';
 import { linkOf, resolveProject, withLinkHint } from './link.js';
 import {
   apiFailure,
+  credentialsFailure,
   failure,
   formatBuildError,
   projectField,
   readMode,
   resolveInput,
-  sessionCheckFailure,
   type OutputError,
   type ProjectField,
   type ProjectLink,
@@ -88,9 +88,17 @@ async function readStatus(
   if (source && 'ok' in source) {
     return { ok: false, error: source.error };
   }
-  const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
+  const credentials = await getPlatformCredentials(
+    platformUrl,
+    version,
+    source && {
+      organization: source.organization,
+      project: source.project,
+      command: 'project status',
+    }
+  ).catch(credentialsFailure);
   if (credentials && 'ok' in credentials) {
-    return credentials;
+    return withLinkHint(credentials, source);
   }
   const login: StatusOutput['login'] = credentials
     ? {

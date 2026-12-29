@@ -49,6 +49,12 @@ export interface Parameter {
   name: string;
   value: string | number | boolean;
   reference?: string;
+  'x-allowReserved'?: boolean;
+}
+
+export interface ReusableObject {
+  reference: string;
+  value?: string | number | boolean;
 }
 
 export type ExtendedSecurity =
@@ -125,13 +131,13 @@ export interface ExtendedOperation {
 
 export interface Replacement {
   target: string;
-  value: string | object | any[];
+  value: string | number | boolean | object | any[];
   targetSelectorType?: ExpressionType['type'] | ExpressionType; // added in Arazzo 1.1
 }
 
 export interface RequestBody {
   contentType?: string;
-  payload?: string | object | any[];
+  payload?: string | number | boolean | object | any[];
   encoding?: string;
   replacements?: Replacement[];
 }
@@ -231,6 +237,7 @@ export interface Workflow {
   dependsOn?: string[];
   inputs?: {
     type: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null';
+    format?: string;
     properties?: {
       [key: string]: any;
     };
@@ -238,6 +245,7 @@ export interface Workflow {
     items?: {
       [key: string]: any;
     };
+    [key: string]: unknown;
   };
   outputs?: {
     [key: string]:
@@ -263,6 +271,7 @@ export interface ArazzoDefinition {
         properties?: {
           [key: string]: any;
         };
+        [key: string]: unknown;
       };
     };
     parameters?: {
