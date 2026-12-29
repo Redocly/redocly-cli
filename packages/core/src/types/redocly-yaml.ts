@@ -894,14 +894,5 @@ const CoreConfigTypes: Record<string, NodeType> = {
   DiffRules,
 };
 
-// FIXME: remove this once we remove `theme` from the schema
-const { theme: _, ...propertiesWithoutTheme } = rootRedoclyConfigSchema.properties;
-const redoclyConfigSchemaWithoutTheme = {
-  ...rootRedoclyConfigSchema,
-  properties: propertiesWithoutTheme,
-};
-
-export const ConfigTypes: Record<string, NodeType> = createConfigTypes(
-  redoclyConfigSchemaWithoutTheme
-);
+export const ConfigTypes: Record<string, NodeType> = createConfigTypes(rootRedoclyConfigSchema);
 export const NormalizedConfigTypes = normalizeTypes(ConfigTypes);

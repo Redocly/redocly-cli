@@ -76,6 +76,10 @@ export function getMediaType(contentType: string): string {
   return contentType.split(';')[0].trim().toLowerCase();
 }
 
+export function isJsonContentType(contentType: string) {
+  return /^application\/([a-z0-9.-]+\+)?json$/.test(contentType);
+}
+
 export function isFormUrlencoded(mediaType: string): boolean {
   return getMediaType(mediaType) === 'application/x-www-form-urlencoded';
 }

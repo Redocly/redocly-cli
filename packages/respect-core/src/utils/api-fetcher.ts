@@ -31,6 +31,7 @@ import {
   encodeQuerystring,
   getMediaType,
   isFormUrlencoded,
+  isJsonContentType,
 } from './url-encoding.js';
 
 interface IFetcher {
@@ -56,10 +57,6 @@ export function normalizeHeaders(headers: Record<string, string> | undefined) {
   }
 
   return headersToReturn;
-}
-
-export function isJsonContentType(contentType: string) {
-  return /^application\/([a-z0-9.-]+\+)?json$/.test(contentType);
 }
 
 export function isXmlContentType(contentType: string) {
@@ -151,6 +148,7 @@ export class ApiFetcher implements IFetcher {
       method,
       parameters,
       requestBody,
+      requestBodyText,
       openapiOperation,
       querystringMediaType,
       digestCredentials,
@@ -232,7 +230,7 @@ export class ApiFetcher implements IFetcher {
         ? encodeFormFields(requestBody)
         : new URLSearchParams(requestBody).toString();
     } else if (isJsonContentType(getMediaType(contentType))) {
-      encodedBody = JSON.stringify(requestBody);
+      encodedBody = requestBodyText ?? JSON.stringify(requestBody);
     } else if (isXmlContentType(contentType)) {
       encodedBody = requestBody;
     } else if (contentType.includes('multipart/form-data')) {
@@ -326,7 +324,7 @@ export class ApiFetcher implements IFetcher {
     const fetchParams = {
       method: method.toUpperCase() as OperationMethod,
       headers,
-      ...(!isEmpty(requestBody) && {
+      ...(!isEmpty(requestBodyText ?? requestBody) && {
         body: encodedBody,
       }),
       redirect: 'follow' as const,
