@@ -13,6 +13,7 @@ import {
   type AjvInstance,
 } from '../utils/create-ajv.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
+import { SCHEMA_KEYWORDS, SCHEMA_MAP_KEYWORDS } from '../utils/to-ajv-schema.js';
 import type { ResolveFn, UserContext } from '../walk.js';
 
 // Ajv does not validate these keywords, so schemas that differ only in them share one compiled validator.
@@ -114,10 +115,12 @@ export class AjvValidator {
           const resolvedRef = resolve({ $ref }, decodedBase);
           if (!resolvedRef || !resolvedRef.location) return false;
 
-          return identifySchema(
-            resolvedRef.node,
-            encodeURI(resolvedRef.location.refBase) + '#' + uri,
-            schemaIdKey
+          return removeAnchors(
+            identifySchema(
+              resolvedRef.node,
+              encodeURI(resolvedRef.location.refBase) + '#' + uri,
+              schemaIdKey
+            )
           );
         },
       });
@@ -161,7 +164,7 @@ export class AjvValidator {
 
     if (!ajv.getSchema($id)) {
       ajv.setDefaultUnevaluatedProperties(allowAdditionalProperties);
-      ajv.addSchema(identifySchema(schema, $id, schemaIdKey), $id);
+      ajv.addSchema(removeAnchors(identifySchema(schema, $id, schemaIdKey)), $id);
     }
 
     return ajv.getSchema($id);
@@ -176,6 +179,32 @@ function identifySchema(
   schemaIdKey: string
 ) {
   return schemaIdKey === '$id' ? { ...schema, $id: id } : { id, ...schema };
+}
+
+// Ajv keeps an `$anchor` as a JSON pointer that is relative to the schema it got, and follows that pointer in every
+// other schema of the same base, where it finds nothing. So the `$anchor`s are left out, and Ajv asks the resolver
+// for the target. Only the keywords that hold schemas are followed, so a value such as an example stays as it is.
+function removeAnchors(schema: Record<string, unknown>): Record<string, unknown> {
+  const removeFrom = (value: unknown) => (isPlainObject(value) ? removeAnchors(value) : value);
+
+  return Object.fromEntries(
+    Object.entries(schema)
+      .filter(([keyword]) => keyword !== '$anchor')
+      .map(([keyword, value]) => {
+        if (SCHEMA_MAP_KEYWORDS.has(keyword) && isPlainObject(value)) {
+          return [
+            keyword,
+            Object.fromEntries(
+              Object.entries(value).map(([name, item]) => [name, removeFrom(item)])
+            ),
+          ];
+        }
+        if (SCHEMA_KEYWORDS.has(keyword)) {
+          return [keyword, Array.isArray(value) ? value.map(removeFrom) : removeFrom(value)];
+        }
+        return [keyword, value];
+      })
+  );
 }
 
 function getSchemaShape(schema: Oas3Schema | Oas3_1Schema, dialect: AjvDialect) {
