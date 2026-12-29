@@ -8,6 +8,10 @@ properties:
     $ref: ../openapi.yaml#/components/schemas/MenuItem
   replacedItem:
     $ref: ../openapi.yaml#/components/schemas/MenuItem
+  special:
+    $ref: ./special.yaml
+  previousSpecial:
+    $ref: ./special.yaml
 $defs:
   OrderId:
     $anchor: orderId

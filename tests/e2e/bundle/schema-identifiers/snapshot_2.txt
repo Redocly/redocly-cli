@@ -15,7 +15,7 @@ paths:
                 type: array
                 items:
                   type: object
-                  properties: &ref_2
+                  properties: &ref_5
                     id:
                       type: string
                     previousId:
@@ -28,19 +28,37 @@ paths:
                     replacedItem:
                       type: object
                       properties: *ref_0
-                  $defs: &ref_3
-                    OrderId: &ref_1
+                    special:
+                      $defs: &ref_2
+                        Item: &ref_4
+                          type: object
+                          properties: &ref_1
+                            name:
+                              type: string
+                      type: object
+                      properties: *ref_1
+                    previousSpecial:
+                      $defs: *ref_2
+                      type: object
+                      properties: *ref_1
+                  $defs: &ref_6
+                    OrderId: &ref_3
                       type: string
 components:
   schemas:
     MenuItem:
       type: object
       properties: *ref_0
-    OrderId: *ref_1
+    OrderId: *ref_3
+    Item: *ref_4
+    special:
+      $defs: *ref_2
+      type: object
+      properties: *ref_1
     order:
       type: object
-      properties: *ref_2
-      $defs: *ref_3
+      properties: *ref_5
+      $defs: *ref_6
 
 bundling openapi.yaml using configuration for api 'main'...
 📦 Created a bundle for openapi.yaml at stdout <test>ms.
