@@ -163,11 +163,25 @@ export function makeBundleVisitor({
   const circularRefs: Array<{ node: OasRef; target: ComponentTarget; ctx: UserContext }> = [];
   const rootSecuritySchemeNames = new Map<string, string>();
 
+  // Each `$ref` gets a copy of its target, and the copies share the schemas inside the target,
+  // so every `$id` and `$anchor` would repeat, while no `$ref` is left to use them.
+  const removeSchemaIdentifiers = (schema: unknown) => {
+    if (isPlainObject(schema)) {
+      delete schema.$id;
+      delete schema.$anchor;
+    }
+  };
+
   const schemaComponentType = mapTypeToComponent('Schema', version)!;
 
   const visitor: Oas3Visitor | Oas2Visitor = {
     ref: {
       leave(node, ctx, resolved) {
+        // The `Schema` visitor gets the target of a `$ref`, and not the schema that holds the `$ref`.
+        if (dereference && ctx.type.name === 'Schema') {
+          removeSchemaIdentifiers(node);
+        }
+
         if (!resolved.location || resolved.node === undefined) {
           reportUnresolvedRef(resolved, ctx.report, ctx.location);
           return;
@@ -281,16 +295,7 @@ export function makeBundleVisitor({
   };
 
   if (dereference) {
-    // Each `$ref` gets a copy of its target, and the copies share the schemas inside the target,
-    // so every `$id` and `$anchor` would repeat, while no `$ref` is left to use them.
-    visitor.Schema = {
-      leave(schema: unknown) {
-        if (isPlainObject(schema)) {
-          delete schema.$id;
-          delete schema.$anchor;
-        }
-      },
-    };
+    visitor.Schema = { leave: removeSchemaIdentifiers };
   }
 
   if (version === 'oas3') {

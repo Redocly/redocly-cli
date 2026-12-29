@@ -26,6 +26,21 @@ components:
     OrderId:
       $anchor: orderId
       type: string
+    Item:
+      type: object
+      properties:
+        name:
+          type: string
+    special:
+      $id: https://cafe.example.com/schemas/special
+      $anchor: special
+      $ref: '#/components/schemas/Item'
+      $defs:
+        Item:
+          type: object
+          properties:
+            name:
+              type: string
     order:
       type: object
       properties:
@@ -37,6 +52,10 @@ components:
           $ref: '#/components/schemas/MenuItem'
         replacedItem:
           $ref: '#/components/schemas/MenuItem'
+        special:
+          $ref: '#/components/schemas/special'
+        previousSpecial:
+          $ref: '#/components/schemas/special'
       $defs:
         OrderId:
           $anchor: orderId
