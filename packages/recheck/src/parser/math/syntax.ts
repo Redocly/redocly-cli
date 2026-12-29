@@ -1,9 +1,7 @@
 // Micromark extension that finds math: `$a$` inside a line and `$$` fenced blocks.
-// It emits the same tokens as `micromark-extension-math`, which the rules read.
 //
 // The tokenizers in this folder are adapted from the syntax part of
 // micromark-extension-math 3.1.0 (https://github.com/micromark/micromark-extension-math).
-// That package also has an HTML renderer, which needs `katex`; this copy leaves it out.
 //
 // (The MIT License)
 //
@@ -30,8 +28,8 @@
 import { codes } from 'micromark-util-symbol';
 import type { Extension } from 'micromark-util-types';
 
-import { mathFlow } from './math-flow.js';
-import { mathText } from './math-text.js';
+import { mathFlow } from './flow.js';
+import { mathText } from './text.js';
 
 // Micromark only accepts its built-in token types, so add ours here.
 declare module 'micromark-util-types' {

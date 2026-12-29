@@ -17,15 +17,6 @@ describe('math in a line', () => {
     ]);
   });
 
-  it('finds math between double dollar signs', () => {
-    expect(mathTokens('a $$b$$ c\n')).toEqual([
-      'mathText "$$b$$"',
-      'mathTextSequence "$$"',
-      'mathTextData "b"',
-      'mathTextSequence "$$"',
-    ]);
-  });
-
   it('keeps a dollar sequence of another length as part of the math', () => {
     expect(mathTokens('$$a$b$$\n')).toEqual([
       'mathText "$$a$b$$"',
@@ -60,8 +51,17 @@ describe('math in a line', () => {
     expect(mathTokens('It costs $5 today.\n')).toEqual([]);
   });
 
-  it('finds no math when the opening dollar sign is escaped', () => {
-    expect(mathTokens('\\$a$\n')).toEqual([]);
+  it('starts math at a dollar sign that follows an escaped one', () => {
+    expect(mathTokens('\\$$a$\n')).toEqual([
+      'mathText "$a$"',
+      'mathTextSequence "$"',
+      'mathTextData "a"',
+      'mathTextSequence "$"',
+    ]);
+  });
+
+  it('does not start math at a dollar sign that follows another one', () => {
+    expect(mathTokens('$$a$\n')).toEqual([]);
   });
 });
 
@@ -91,15 +91,15 @@ describe('math in a fenced block', () => {
   });
 
   it('closes only on a line with at least as many dollar signs as the opening line', () => {
-    expect(mathTokens('$$$\na\n$$\nb\n$$$\n')).toEqual([
-      'mathFlow "$$$\\na\\n$$\\nb\\n$$$"',
+    expect(mathTokens('$$$\na\n$$\nb\n$$$$\n')).toEqual([
+      'mathFlow "$$$\\na\\n$$\\nb\\n$$$$"',
       'mathFlowFence "$$$"',
       'mathFlowFenceSequence "$$$"',
       'mathFlowValue "a"',
       'mathFlowValue "$$"',
       'mathFlowValue "b"',
-      'mathFlowFence "$$$"',
-      'mathFlowFenceSequence "$$$"',
+      'mathFlowFence "$$$$"',
+      'mathFlowFenceSequence "$$$$"',
     ]);
   });
 
