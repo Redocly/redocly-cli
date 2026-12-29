@@ -1,4 +1,4 @@
-import { isRef, parseRef } from '../../ref-utils.js';
+import { isAnchor, isRef, parseRef } from '../../ref-utils.js';
 import type {
   Oas3Definition,
   Oas3_1Definition,
@@ -94,7 +94,7 @@ export const RemoveUnusedComponents: Oas3Decorator = () => {
           ].includes(type.name)
         ) {
           // A `$ref` to an `$anchor` does not name the component, so its target does.
-          const target = ref.$ref.startsWith('#/') ? ref.$ref : resolve(ref).location?.pointer;
+          const target = isAnchor(ref.$ref) ? resolve(ref).location?.pointer : ref.$ref;
           const targetPointer = target && getComponentKey(target);
           if (!targetPointer) return;
 
