@@ -32,7 +32,6 @@ function getSchemaIdKey(dialect: AjvDialect) {
 export class AjvValidator {
   private instances: Partial<Record<AjvDialect, AjvInstance>> = {};
   private sharedValidators = new Map<string, ValidateFunction>();
-  private schemasWithId = new Map<string, Oas3_1Schema>();
 
   validate(
     data: unknown,
@@ -110,15 +109,14 @@ export class AjvValidator {
 
       this.instances[dialect] = createAjv(dialect, {
         schemaId: schemaIdKey,
-        loadSchemaSync: (base: string, $ref: string, $id: string) => {
+        loadSchemaSync: (base: string, $ref: string, uri: string) => {
           const decodedBase = decodeURI(base.split('#')[0]);
           const resolvedRef = resolve({ $ref }, decodedBase);
           if (!resolvedRef || !resolvedRef.location) return false;
 
-          return this.identifySchema(
+          return identifySchema(
             resolvedRef.node,
-            resolvedRef.location,
-            encodeURI(resolvedRef.location.source.absoluteRef) + '#' + $id,
+            encodeURI(resolvedRef.location.refBase) + '#' + uri,
             schemaIdKey
           );
         },
@@ -158,38 +156,26 @@ export class AjvValidator {
       return validate;
     }
 
-    const $id = encodeURI(loc.absolutePointer);
+    const $id = encodeURI(loc.refBase + (loc.pointer === '#/' ? '' : loc.pointer));
     const schemaIdKey = getSchemaIdKey(dialect);
 
     if (!ajv.getSchema($id)) {
       ajv.setDefaultUnevaluatedProperties(allowAdditionalProperties);
-      ajv.addSchema(this.identifySchema(schema, loc, $id, schemaIdKey), $id);
+      ajv.addSchema(identifySchema(schema, $id, schemaIdKey), $id);
     }
 
     return ajv.getSchema($id);
   }
+}
 
-  // Ajv accepts an `$id` only once, so it gets a schema with an `$id` as one object,
-  // under the URI by which the resolver knows the schema.
-  private identifySchema(
-    schema: Oas3Schema | Oas3_1Schema | undefined,
-    location: Location,
-    id: string,
-    schemaIdKey: string
-  ) {
-    if (
-      schemaIdKey !== '$id' ||
-      !isPlainObject(schema) ||
-      typeof schema.$id !== 'string' ||
-      location.schemaId === undefined
-    ) {
-      return { [schemaIdKey]: id, ...schema };
-    }
-    const schemaId = encodeURI(location.schemaId);
-    const schemaWithId = this.schemasWithId.get(schemaId) ?? { ...schema, $id: schemaId };
-    this.schemasWithId.set(schemaId, schemaWithId);
-    return schemaWithId;
-  }
+// Ajv resolves the `$ref`s of a schema against the part of its identifier before `#`, which is the base
+// that the resolver uses. That part holds the `$id` of the schema, so the identifier replaces the `$id`.
+function identifySchema(
+  schema: Oas3Schema | Oas3_1Schema | undefined,
+  id: string,
+  schemaIdKey: string
+) {
+  return schemaIdKey === '$id' ? { ...schema, $id: id } : { id, ...schema };
 }
 
 function getSchemaShape(schema: Oas3Schema | Oas3_1Schema, dialect: AjvDialect) {
