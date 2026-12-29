@@ -27,6 +27,9 @@ export type ErrorCode =
   | 'GIT_FAILED'
   | 'BUNDLE_FAILED'
   | 'LOGIN_REQUIRED'
+  | 'ANONYMOUS_IN_CI'
+  | 'CLAIM_REQUIRED'
+  | 'PROJECT_CLAIMED'
   | 'INVALID_API_KEY'
   | 'NOT_ALLOWED'
   | 'PROJECT_NOT_FOUND'
@@ -46,7 +49,9 @@ type OutputErrorCode = ErrorCode | (string & {});
 
 export type OutputError = { code: OutputErrorCode; message: string; retryAfterSeconds?: number };
 
-type HumanAction = { type: 'confirm' | 'choose'; message: string };
+type HumanAction =
+  | { type: 'confirm' | 'choose'; message: string }
+  | { type: 'open-url'; message: string; url: string };
 
 // `project` is `<organization>/<project>`, as `--project` takes it.
 export type ProjectChoice = { project: string; name: string };
@@ -66,6 +71,7 @@ export type Failure = {
 export type ProjectLink =
   | { kind: 'project.json'; path: string; written: boolean }
   | { kind: 'redocly.yaml'; path: string }
+  | { kind: 'temporary' }
   | {
       kind: 'none';
       reason:
@@ -168,9 +174,10 @@ export function findRepositoryRoot(folder: string): string | undefined {
   }
 }
 
+// `credentials` is `{}` for a request that needs none.
 export function apiFailure(
   error: PlatformApiError | PlatformConnectionError,
-  credentials: PlatformCredentials,
+  credentials: PlatformCredentials | Record<string, never>,
   platformUrl: string
 ): Failure {
   if (!(error instanceof PlatformApiError)) {

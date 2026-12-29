@@ -38,6 +38,11 @@ export type { PlatformCredentialsOptions } from './auth/types.js';
 export { createAuthHeaders, type PlatformCredentials } from './api/auth-headers.js';
 export { FileCredentialsStore, type CredentialsStore } from './auth/credentials-store.js';
 export {
+  readTemporaryProject,
+  saveTemporaryProject,
+  type TemporaryProject,
+} from './auth/temporary-project-store.js';
+export {
   buildProjectGitUrl,
   createPullRequest,
   getPullRequestStatus,
@@ -66,6 +71,7 @@ export {
 export {
   createEmptyProject,
   createPublish,
+  createTemporaryProject,
   getProjectStatus,
   listOrganizations,
   listProjects,

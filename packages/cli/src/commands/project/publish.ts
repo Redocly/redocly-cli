@@ -22,6 +22,8 @@ import {
   listProjects,
   PlatformApiError,
   PlatformConnectionError,
+  readTemporaryProject,
+  RedoclyOAuthClient,
   waitForPublish,
   type OrganizationResponse,
   type ProjectResponse,
@@ -29,6 +31,7 @@ import {
   type ProjectStatusResponse,
   type PublishFile,
   type PublishResponse,
+  type TemporaryProject,
 } from '@redocly/platform-integration';
 import ignore, { type Ignore } from 'ignore';
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
@@ -36,6 +39,7 @@ import { homedir } from 'node:os';
 import * as path from 'node:path';
 
 import type { Entrypoint } from '../../types.js';
+import { REDOCLY_HOME_FOLDER } from '../../utils/constants.js';
 import {
   dumpBundle,
   formatPath,
@@ -64,6 +68,13 @@ import {
   type ProjectLink,
   type PublishInput,
 } from './publish-common.js';
+import {
+  createProjectOf,
+  isExpired,
+  readLease,
+  storagePathOf,
+  toAnonymousOutput,
+} from './temporary-project.js';
 import { runGit } from './utils.js';
 
 export type ProjectPublishArgv = {
@@ -134,16 +145,18 @@ type Upload = { files: PublishFile[]; skipped: string[]; apiTitle?: string };
 // `created` is the project field of the new project, before its status is read.
 type CreatedProject = { organization: string; project: string; created: ProjectField };
 
-type PublishOutput = Partial<ReturnType<typeof publishFields>> & {
-  ok: boolean;
-  error?: OutputError;
-  humanAction?: Failure['humanAction'];
-  organizations?: Failure['organizations'];
-  projects?: ProjectChoice[];
-  project?: ProjectField;
+type TemporaryTarget = { organization: string; project: string; temporary: TemporaryProject };
+
+type PublishDetails = ReturnType<typeof publishFields> & {
+  project: ProjectField;
   projectCreated?: boolean;
-  skipped?: { count: number; files: string[] };
+  replacedExpiredProject?: boolean;
+  claimUrl?: string;
+  expiresAt?: string;
+  skipped: { count: number; files: string[] };
 };
+
+type PublishOutput = ({ ok: true } & PublishDetails) | (Failure & Partial<PublishDetails>);
 
 // Exits 0 for `ok: true` and 1 otherwise.
 export async function handleProjectPublish({
@@ -165,13 +178,6 @@ async function publish(
   config: Config,
   version: string
 ): Promise<PublishOutput> {
-  if (!argv.prod) {
-    return failure(
-      'PREVIEW_NOT_AVAILABLE',
-      'Previews are not available yet. Run the command with `--prod` to publish to production.'
-    );
-  }
-
   if (argv.new && argv.project) {
     return failure(
       'INVALID_ARGUMENTS',
@@ -197,6 +203,17 @@ async function publish(
     return failure(
       'NOT_A_DOCS_FOLDER',
       `${inputPath} is your home folder or the root of the file system, which is never published. Give the path of a docs folder.`
+    );
+  }
+  if (
+    input.kind === 'folder' &&
+    `${input.folder}${path.sep}`.startsWith(
+      path.join(realpathSync(homedir()), REDOCLY_HOME_FOLDER, path.sep)
+    )
+  ) {
+    return failure(
+      'NOT_A_DOCS_FOLDER',
+      `${inputPath} holds the private data of Redocly CLI, which is never published. Give the path of a docs folder.`
     );
   }
   const mode = await readMode(input.folder);
@@ -225,30 +242,150 @@ async function publish(
     }
   ).catch(credentialsFailure);
   if (!credentials) {
-    return noCredentials(argv, source, platformUrl);
+    const isAnonymous =
+      !source &&
+      !argv.new &&
+      !argv.prod &&
+      !canRequestGitHubIdToken() &&
+      (await new RedoclyOAuthClient(version).getAuthState(platformUrl)).status === 'signed-out';
+    return isAnonymous
+      ? publishAnonymously(argv, input, config, { platformUrl, version })
+      : noCredentials(argv, source, platformUrl);
   }
   if ('ok' in credentials) {
     return withLinkHint(credentials, source);
   }
+  const options = { platformUrl, version, ...credentials };
+  const claimed = source || argv.new ? undefined : await findClaimedProject(input, options);
+  if (claimed && 'ok' in claimed) {
+    return claimed;
+  }
+  if (!argv.prod) {
+    return failure(
+      'PREVIEW_NOT_AVAILABLE',
+      'Previews are not available yet. Run the command with `--prod` to publish to production.'
+    );
+  }
 
-  const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);
-  if (!('files' in upload)) {
+  const upload = await readUpload(input, config);
+  if ('ok' in upload) {
     return upload;
   }
-  if (upload.files.length === 0) {
+  const target = source ?? claimed ?? (await chooseProject(argv, input, upload.apiTitle, options));
+  if ('ok' in target) {
+    return target;
+  }
+  return publishUpload(argv, input, upload, target, options);
+}
+
+// The project that the temporary project of the input became after a claim. `CLAIM_REQUIRED` while a
+// person can still claim it; undefined when it expired or the input has none.
+async function findClaimedProject(
+  input: PublishInput,
+  { platformUrl, version }: { platformUrl: string; version: string }
+): Promise<ProjectSource | Failure | undefined> {
+  const temporary = readTemporaryProject(storagePathOf(input), platformUrl);
+  if (!temporary) {
+    return undefined;
+  }
+  const lease = await readLease(temporary, { platformUrl, version, command: 'project publish' });
+  if ('ok' in lease) {
+    return lease;
+  }
+  switch (lease.state) {
+    case 'live':
+      return failure(
+        'CLAIM_REQUIRED',
+        `This input is published to the temporary site ${lease.status.siteUrl} until ${temporary.expiresAt}. Claim it at ${temporary.claimUrl} to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`.`,
+        {
+          type: 'open-url',
+          message:
+            'Ask the person to open the link and claim the site, then run this command again with `--prod`.',
+          url: temporary.claimUrl,
+        }
+      );
+    case 'claimed':
+      return {
+        organization: lease.organizationId,
+        project: lease.projectId,
+        fromLink: false,
+        link: undefined,
+      };
+    case 'expired':
+      return undefined;
+  }
+}
+
+// Publishes to the temporary project of the input. Creates one when the input has none or when it
+// expired.
+async function publishAnonymously(
+  argv: ProjectPublishArgv,
+  input: PublishInput,
+  config: Config,
+  options: { platformUrl: string; version: string }
+): Promise<PublishOutput> {
+  if (process.env.CI) {
+    return failure(
+      'ANONYMOUS_IN_CI',
+      'A CI job cannot publish with no account. Set the REDOCLY_AUTHORIZATION environment variable to an API key, and name the project with `--project <organization>/<project>` and `--prod`.'
+    );
+  }
+  const { platformUrl } = options;
+  const upload = await readUpload(input, config);
+  if ('ok' in upload) {
+    return upload;
+  }
+  const publishTo = async (temporary: TemporaryProject) => {
+    const { organizationId: organization, projectId: project, apiKey } = temporary;
+    const target = { organization, project, temporary };
+    return publishUpload(argv, input, upload, target, { ...options, apiKey });
+  };
+
+  const stored = readTemporaryProject(storagePathOf(input), platformUrl);
+  if (stored) {
+    const output = await publishTo(stored);
+    if (output.ok) {
+      return output;
+    }
+    if (!isExpired(output)) {
+      return toAnonymousOutput(output, platformUrl);
+    }
+  }
+  const temporary = await createProjectOf(input, options);
+  if ('ok' in temporary) {
+    return temporary;
+  }
+  const output = await publishTo(temporary);
+  return {
+    ...(output.ok ? output : toAnonymousOutput(output, platformUrl)),
+    projectCreated: true,
+    replacedExpiredProject: stored && true,
+  };
+}
+
+async function readUpload(input: PublishInput, config: Config): Promise<Upload | Failure> {
+  const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);
+  if ('files' in upload && upload.files.length === 0) {
     return failure(
       'NOTHING_TO_PUBLISH',
       'The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them.'
     );
   }
+  return upload;
+}
 
-  const options = { platformUrl, version, ...credentials };
-  const target = source ?? (await chooseProject(argv, input, upload.apiTitle, options));
-  if ('ok' in target) {
-    return target;
-  }
-  const created = 'created' in target ? target.created : undefined;
-  const projectCreated = created ? true : undefined;
+async function publishUpload(
+  argv: ProjectPublishArgv,
+  input: PublishInput,
+  upload: Upload,
+  target: ProjectSource | CreatedProject | TemporaryTarget,
+  options: PublishClientOptions
+): Promise<PublishOutput> {
+  const { platformUrl } = options;
+  const temporary = 'temporary' in target ? target.temporary : undefined;
+  const claim = temporary && { claimUrl: temporary.claimUrl, expiresAt: temporary.expiresAt };
+  const projectCreated = 'created' in target ? true : undefined;
+  let project = 'created' in target ? target.created : undefined;
   let result: PublishResponse | undefined;
   try {
     const status = await getProjectStatus({
@@ -258,6 +395,9 @@ async function publish(
       command: 'project publish',
     });
     const ids = { organization: status.organizationId, project: status.projectId };
+    if (temporary) {
+      project = projectField(status, platformUrl, { kind: 'temporary' });
+    }
 
     logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
     result = await createPublish({ ...options, ...ids, files: upload.files });
@@ -269,12 +409,12 @@ async function publish(
     const projectFlag =
       link.kind === 'none' ? ` --project ${status.organizationSlug}/${status.projectSlug}` : '';
     const statusCommand = `redocly project status${argv.path ? ` ${argv.path}` : ''}${projectFlag}`;
-    const error = argv.wait ? outcomeError(result, statusCommand) : undefined;
+    const error =
+      argv.wait || result.status !== 'building' ? outcomeError(result, statusCommand) : undefined;
 
-    return {
-      ok: !error,
-      error,
-      ...publishFields(result, input.api),
+    const details: PublishDetails = {
+      ...publishFields(result, input.api, temporary !== undefined),
+      ...claim,
       project: projectField(status, platformUrl, link),
       projectCreated,
       skipped: {
@@ -282,15 +422,18 @@ async function publish(
         files: upload.skipped.slice(0, MAX_LISTED_FILES),
       },
     };
+    return error ? { ok: false, error, ...details } : { ok: true, ...details };
   } catch (error) {
     if (!(error instanceof PlatformApiError || error instanceof PlatformConnectionError)) {
       throw error;
     }
+    const output = apiFailure(error, options, platformUrl);
     return {
-      ...withLinkHint(apiFailure(error, credentials, platformUrl), source),
+      ...withLinkHint(output, 'fromLink' in target ? target : undefined),
       publishId: result?.id,
       commitSha: result?.commitSha,
-      project: created,
+      ...(output.error.code !== 'PROJECT_CLAIMED' && claim),
+      project,
       projectCreated,
     };
   }
@@ -313,14 +456,17 @@ function noCredentials(
     : loginRequired(platformUrl);
 }
 
-// The link that the create wrote, else the link that a publish to a named or picked project writes for
-// an input with no link, else the link of the input.
+// `temporary` for a temporary project, else the link that the create wrote, else the link that a publish
+// to a named, picked or claimed project writes for an input with no link, else the link of the input.
 function linkOfRun(
-  target: ProjectSource | CreatedProject,
+  target: ProjectSource | CreatedProject | TemporaryTarget,
   input: PublishInput,
   status: ProjectStatusResponse,
   platformUrl: string
 ): ProjectLink {
+  if ('temporary' in target) {
+    return { kind: 'temporary' };
+  }
   if ('created' in target) {
     return target.created.link;
   }
@@ -672,11 +818,16 @@ function scopePatterns(content: string, base: string): string[] {
 
 // The build reports `index.yaml`, the bundle. A line of the bundle is not a line of the input, because
 // bundling reorders the keys, drops the comments and writes the YAML again.
-function publishFields(publish: PublishResponse, api: Entrypoint | undefined) {
+function publishFields(
+  publish: PublishResponse,
+  api: Entrypoint | undefined,
+  isTemporary: boolean
+) {
   return {
     publishId: publish.id,
-    target: publish.target,
-    publishState: PUBLISH_STATES[publish.status],
+    target: isTemporary ? undefined : publish.target,
+    publishState:
+      isTemporary && publish.status === 'succeeded' ? 'temporary' : PUBLISH_STATES[publish.status],
     siteUrl: publish.siteUrl,
     commitSha: publish.commitSha,
     hasChanges: publish.hasChanges,
@@ -700,7 +851,7 @@ function outcomeError(publish: PublishResponse, statusCommand: string): OutputEr
   if (publish.status === 'superseded') {
     return {
       code: 'PUBLISH_SUPERSEDED',
-      message: `A newer commit replaced this one before it went live. Run \`${statusCommand}\`.`,
+      message: `The build was canceled, or a newer publish replaced it. Run \`${statusCommand}\`, then publish again if you still need this version.`,
     };
   }
   if (publish.status === 'failed') {
@@ -718,8 +869,14 @@ function printOutput(output: PublishOutput, format: ProjectPublishArgv['format']
     return;
   }
 
-  if (output.error) {
+  if (!output.ok) {
     logger.error(`${output.error.message}\n`);
+    if (output.error.retryAfterSeconds) {
+      const minutes = Math.ceil(output.error.retryAfterSeconds / 60);
+      const action =
+        output.error.code === 'LOGIN_REQUIRED' ? 'publish with no account again' : 'try again';
+      logger.error(`You can ${action} in ${minutes} ${pluralize('minute', minutes)}.\n`);
+    }
     if (output.organizations) {
       logger.error(`Organizations: ${output.organizations.map(({ slug }) => slug).join(', ')}\n`);
     }
@@ -733,8 +890,16 @@ function printOutput(output: PublishOutput, format: ProjectPublishArgv['format']
   }
 
   logger.output(
-    output.publishState === 'published'
-      ? `Published to ${output.siteUrl}\n`
-      : `Publish started. The site at ${output.siteUrl} updates when the build ends.\n`
+    output.publishState === 'building'
+      ? `Publish started. The site at ${output.siteUrl} updates when the build ends.\n`
+      : `Published to ${output.siteUrl}\n`
   );
+  if (output.replacedExpiredProject) {
+    logger.output('The earlier temporary project expired, so this site has a new address.\n');
+  }
+  if (output.claimUrl) {
+    logger.output(
+      `The site is temporary. To keep it after ${output.expiresAt}, claim it at ${output.claimUrl}\n`
+    );
+  }
 }

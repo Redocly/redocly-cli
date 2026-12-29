@@ -1,5 +1,501 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`a publish with no account > and then a login > does not check the project with --project or --new 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":"docs/.redocly/project.json","written":true},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to docs.
+Linked to acme/docs in docs/.redocly/project.json.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > and then a login > does not check the project with --project or --new 2`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":"docs/.redocly/project.json","written":true},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Created the project acme/docs.
+Linked to acme/docs in docs/.redocly/project.json.
+Publishing 1 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > and then a login > gives the 403 of a login that cannot publish to the claimed project 1`] = `
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"Failed to publish. Refused."}}
+
+Publishing 1 files to cafe-api.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > and then a login > gives the 404 of a login that cannot publish to the claimed project 1`] = `
+"{"ok":false,"error":{"code":"PROJECT_NOT_FOUND","message":"Failed to publish. Refused."}}
+
+Publishing 1 files to cafe-api.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > and then a login > links the folder to the claimed project and publishes to it 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":"docs/.redocly/project.json","written":true},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to cafe-api.
+Linked to acme/cafe-api in docs/.redocly/project.json.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > and then a login > prints the claim link 1`] = `
+"
+This input is published to the temporary site https://docs-k7x2m9qd4p81.redocly.page until 2027-01-05T12:00:00.000Z. Claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > and then a login > publishes as usual when the stored key answers 401 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":"docs/.redocly/project.json","written":true},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Created the project acme/docs.
+Linked to acme/docs in docs/.redocly/project.json.
+Publishing 1 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > and then a login > publishes as usual when the stored key answers 410 PROJECT_EXPIRED 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":"docs/.redocly/project.json","written":true},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Created the project acme/docs.
+Linked to acme/docs in docs/.redocly/project.json.
+Publishing 1 files to docs.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > and then a login > publishes to the claimed project only with --prod 1`] = `
+"{"ok":false,"error":{"code":"PREVIEW_NOT_AVAILABLE","message":"Previews are not available yet. Run the command with \`--prod\` to publish to production."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > and then a login > stops also with an API key 1`] = `
+"{"ok":false,"error":{"code":"CLAIM_REQUIRED","message":"This input is published to the temporary site https://docs-k7x2m9qd4p81.redocly.page until 2027-01-05T12:00:00.000Z. Claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`."},"humanAction":{"type":"open-url","message":"Ask the person to open the link and claim the site, then run this command again with \`--prod\`.","url":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim"}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > and then a login > stops when the stored project cannot be checked 1`] = `
+"{"ok":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"Failed to get the project status. Service Unavailable."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > and then a login > stops with the claim link of a live project, with the flags ["--prod"] 1`] = `
+"{"ok":false,"error":{"code":"CLAIM_REQUIRED","message":"This input is published to the temporary site https://docs-k7x2m9qd4p81.redocly.page until 2027-01-05T12:00:00.000Z. Claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`."},"humanAction":{"type":"open-url","message":"Ask the person to open the link and claim the site, then run this command again with \`--prod\`.","url":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim"}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > and then a login > stops with the claim link of a live project, with the flags [] 1`] = `
+"{"ok":false,"error":{"code":"CLAIM_REQUIRED","message":"This input is published to the temporary site https://docs-k7x2m9qd4p81.redocly.page until 2027-01-05T12:00:00.000Z. Claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim to publish to it with your account, or run again with \`--prod\` and either \`--new\` or \`--project <organization>/<project>\`."},"humanAction":{"type":"open-url","message":"Ask the person to open the link and claim the site, then run this command again with \`--prod\`.","url":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim"}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > asks for a login when someone claimed the project 1`] = `
+"{"ok":false,"error":{"code":"PROJECT_CLAIMED","message":"Someone claimed the temporary project of this input. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > asks for a login when the create answers ANONYMOUS_BUDGET_EXCEEDED 1`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > asks for a login when the create answers ANONYMOUS_CREATE_LIMIT 1`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"This network created too many temporary projects. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`.","retryAfterSeconds":1800},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > asks for a login when the create answers a region with no temporary projects 1`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > asks for a login when the stored login expired or is for another residency 1`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > asks for a login when the stored login expired or is for another residency 2`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://localhost:1. Run \`redocly login --residency http://localhost:1\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > asks for a login with a project link, --project, --new or --prod, and uploads nothing 1`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > asks for a login with a project link, --project, --new or --prod, and uploads nothing 2`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > asks for a login with a project link, --project, --new or --prod, and uploads nothing 3`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > asks for a login with a project link, --project, --new or --prod, and uploads nothing 4`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > asks for a login with a project link, --project, --new or --prod, and uploads nothing 5`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > creates a new project when the stored key answers 401 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"building","siteUrl":"https://docs-k7x2m9qd4p82.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj2?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj2","slug":"docs-k7x2m9qd4p82","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]},"replacedExpiredProject":true}
+
+Publishing 1 files to docs-k7x2m9qd4p82.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > creates a new project when the stored key answers 401 2`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"building","siteUrl":"https://docs-k7x2m9qd4p82.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj2?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj2","slug":"docs-k7x2m9qd4p82","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to docs-k7x2m9qd4p82.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > creates a new project when the stored key answers 410 PROJECT_EXPIRED 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"building","siteUrl":"https://docs-k7x2m9qd4p82.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj2?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj2","slug":"docs-k7x2m9qd4p82","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]},"replacedExpiredProject":true}
+
+Publishing 1 files to docs-k7x2m9qd4p82.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > creates a new project when the stored key answers 410 PROJECT_EXPIRED 2`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"building","siteUrl":"https://docs-k7x2m9qd4p82.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj2?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj2","slug":"docs-k7x2m9qd4p82","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to docs-k7x2m9qd4p82.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > creates a new project when the stored one expires before the upload 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"building","siteUrl":"https://docs-k7x2m9qd4p82.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj2?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj2","slug":"docs-k7x2m9qd4p82","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]},"replacedExpiredProject":true}
+
+Publishing 1 files to docs-k7x2m9qd4p81.
+Publishing 1 files to docs-k7x2m9qd4p82.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > creates a temporary project for a folder and publishes to it with its key 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"temporary","siteUrl":"https://docs-k7x2m9qd4p81.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1","claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to docs-k7x2m9qd4p81.
+Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > creates no project for a folder with no file to publish 1`] = `
+"{"ok":false,"error":{"code":"NOTHING_TO_PUBLISH","message":"The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them."}}
+
+Skipped 1 files: .env
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > does not publish when the stored login cannot be checked 1`] = `
+"{"ok":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"http://127.0.0.1:<port> cannot be reached to check your login. Run this command again."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > gives the build errors of a failed build 1`] = `
+"{"ok":false,"error":{"code":"BUILD_FAILED","message":"The build failed with 1 error."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"failed","siteUrl":"https://docs-k7x2m9qd4p81.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"buildErrors":[{"file":"index.md","line":1,"message":"Broken.","code":"BROKEN_LINK"}],"buildErrorCount":1,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to docs-k7x2m9qd4p81.
+Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > keeps the code of a create that a rate limit with no code refuses 1`] = `
+"{"ok":false,"error":{"code":"RATE_LIMITED","message":"Failed to create a temporary project. Too Many Requests.","retryAfterSeconds":60}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > prints the address, the claim link and the time of the expiry 1`] = `
+"Publish started. The site at https://docs-k7x2m9qd4p81.redocly.page updates when the build ends.
+The site is temporary. To keep it after 2027-01-05T12:00:00.000Z, claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim
+
+Publishing 1 files to docs-k7x2m9qd4p81.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > prints the address, the claim link and the time of the expiry 2`] = `
+"Published to https://docs-k7x2m9qd4p81.redocly.page
+The site is temporary. To keep it after 2027-01-05T12:00:00.000Z, claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim
+
+Publishing 1 files to docs-k7x2m9qd4p81.
+Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > prints the address, the claim link and the time of the expiry 3`] = `
+"Publish started. The site at https://docs-k7x2m9qd4p82.redocly.page updates when the build ends.
+The earlier temporary project expired, so this site has a new address.
+The site is temporary. To keep it after 2027-01-05T12:00:00.000Z, claim it at https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj2?secret=claim
+
+Publishing 1 files to docs-k7x2m9qd4p82.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > project status reports no project after the expiry, and a claimed project as an error 1`] = `
+"{"ok":true,"login":{"loggedIn":false},"mode":"folder","input":{"path":"docs","kind":"folder"},"project":null,"canPublishProd":false,"publishState":"unpublished"}
+
+The temporary project of this input expired.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > project status reports no project after the expiry, and a claimed project as an error 2`] = `
+"{"ok":false,"error":{"code":"PROJECT_CLAIMED","message":"Someone claimed the temporary project of this input. Run \`redocly login\` first. Run \`redocly project publish docs --prod\` to link the input to the claimed project."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > project status reports no project after the expiry, and a claimed project as an error 3`] = `
+"{"ok":false,"error":{"code":"PROJECT_CLAIMED","message":"Someone claimed the temporary project of this input. Run \`redocly project publish docs --prod\` to link the input to the claimed project."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > project status reports the temporary project, logged out and logged in 1`] = `
+"{"ok":true,"login":{"loggedIn":false},"mode":"folder","input":{"path":"docs","kind":"folder"},"project":null,"canPublishProd":false,"publishState":"unpublished"}
+
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > project status reports the temporary project, logged out and logged in 2`] = `
+"{"ok":true,"login":{"loggedIn":false},"mode":"folder","input":{"path":"docs","kind":"folder"},"project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"canPublishProd":false,"publishState":"temporary","siteUrl":"https://docs-k7x2m9qd4p81.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1","claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z"}
+
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > project status reports the temporary project, logged out and logged in 3`] = `
+"Logged in: no
+Project: docs-k7x2m9qd4p81
+Link: temporary project
+State: temporary
+Site: https://docs-k7x2m9qd4p81.redocly.page
+Expires: 2027-01-05T12:00:00.000Z
+Claim: https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim
+
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > project status reports the temporary project, logged out and logged in 4`] = `
+"{"ok":true,"login":{"loggedIn":true,"method":"session","residency":"http://127.0.0.1:<port>"},"mode":"folder","input":{"path":"docs","kind":"folder"},"project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"canPublishProd":false,"publishState":"temporary","siteUrl":"https://docs-k7x2m9qd4p81.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1","claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z"}
+
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > publishes again to the project of the same path, and creates one for a renamed folder 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"building","siteUrl":"https://docs-k7x2m9qd4p81.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to docs-k7x2m9qd4p81.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > publishes again to the project of the same path, and creates one for a renamed folder 2`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"building","siteUrl":"https://docs-k7x2m9qd4p82.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj2?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj2","slug":"docs-k7x2m9qd4p82","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to docs-k7x2m9qd4p82.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > publishes an API file, named after the file, to its own temporary project 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"building","siteUrl":"https://docs-k7x2m9qd4p81.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Publishing 2 files to docs-k7x2m9qd4p81.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > publishes an API file, named after the file, to its own temporary project 2`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"building","siteUrl":"https://docs-k7x2m9qd4p82.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj2?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj2","slug":"docs-k7x2m9qd4p82","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to docs-k7x2m9qd4p82.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > publishes to production only with --prod when logged in 1`] = `
+"{"ok":false,"error":{"code":"PREVIEW_NOT_AVAILABLE","message":"Previews are not available yet. Run the command with \`--prod\` to publish to production."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > refuses to publish in CI 1`] = `
+"{"ok":false,"error":{"code":"ANONYMOUS_IN_CI","message":"A CI job cannot publish with no account. Set the REDOCLY_AUTHORIZATION environment variable to an API key, and name the project with \`--project <organization>/<project>\` and \`--prod\`."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > refuses to publish the .redocly folder of the home folder 1`] = `
+"{"ok":false,"error":{"code":"NOT_A_DOCS_FOLDER","message":"<home>/.redocly holds the private data of Redocly CLI, which is never published. Give the path of a docs folder."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > refuses to publish the .redocly/temporary-projects folder of the home folder 1`] = `
+"{"ok":false,"error":{"code":"NOT_A_DOCS_FOLDER","message":"<home>/.redocly/temporary-projects holds the private data of Redocly CLI, which is never published. Give the path of a docs folder."}}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > reports a publish that is already failed as an error without --wait 1`] = `
+"
+Publishing 1 files to docs-k7x2m9qd4p81.
+The publish failed.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > reports a publish that is already failed as an error without --wait 2`] = `
+"{"ok":false,"error":{"code":"BUILD_FAILED","message":"The publish failed."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"failed","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to docs-k7x2m9qd4p81.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > reports a publish that is already superseded as an error without --wait 1`] = `
+"
+Publishing 1 files to docs-k7x2m9qd4p81.
+The build was canceled, or a newer publish replaced it. Run \`redocly project status docs\`, then publish again if you still need this version.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > reports a publish that is already superseded as an error without --wait 2`] = `
+"{"ok":false,"error":{"code":"PUBLISH_SUPERSEDED","message":"The build was canceled, or a newer publish replaced it. Run \`redocly project status docs\`, then publish again if you still need this version."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to docs-k7x2m9qd4p81.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > reports a refused publish with the claim link of the project 1`] = `
+"{"ok":false,"error":{"code":"PUBLISH_LIMIT","message":"Failed to publish. Too Many Requests.","retryAfterSeconds":1200},"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"projectCreated":true}
+
+Publishing 1 files to docs-k7x2m9qd4p81.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > reports a refused publish with the claim link of the project 2`] = `
+"
+Publishing 1 files to docs-k7x2m9qd4p81.
+Failed to publish. Too Many Requests.
+You can try again in 20 minutes.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > reports a refused publish with the claim link of the project 3`] = `
+"{"ok":false,"error":{"code":"UPLOAD_TOO_LARGE","message":"Failed to publish. Content Too Large."},"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false}}
+
+Publishing 1 files to docs-k7x2m9qd4p81.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > reports a refused publish with the claim link of the project 4`] = `
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
+
+Publishing 1 files to docs-k7x2m9qd4p81.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > reports an error when the key of a new project is refused 1`] = `
+"{"ok":false,"error":{"code":"SERVER_ERROR","message":"The key of the new temporary project was refused. Run this command again."},"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","projectCreated":true}
+
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > says once how to log in and when to try again after a refused create 1`] = `
+"
+Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`.
+
+Exit code: 1"
+`;
+
+exports[`a publish with no account > says once how to log in and when to try again after a refused create 2`] = `
+"
+This network created too many temporary projects. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`.
+You can publish with no account again in 48 minutes.
+
+Exit code: 1"
+`;
+
 exports[`in a GitHub Actions job with \`id-token: write\` and no API key > asks for the project when no link and no flag names it 1`] = `
 "{"ok":false,"error":{"code":"PROJECT_REQUIRED","message":"Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag."}}
 
@@ -574,7 +1070,7 @@ Exit code: 0"
 `;
 
 exports[`the first publish > with --new, creates a project named after the API title and replaces only the link of the same input or an invalid link, not the target of a symlink 2`] = `
-"{"ok":false,"error":{"code":"PUBLISH_SUPERSEDED","message":"A newer commit replaced this one before it went live. Run \`redocly project status orders.yaml --project acme/docs\`."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"file-links-another-input","path":".redocly/project.json"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
+"{"ok":false,"error":{"code":"PUBLISH_SUPERSEDED","message":"The build was canceled, or a newer publish replaced it. Run \`redocly project status orders.yaml --project acme/docs\`, then publish again if you still need this version."},"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"file-links-another-input","path":".redocly/project.json"},"gitConnected":false},"projectCreated":true,"skipped":{"count":0,"files":[]}}
 
 Created the project acme/docs.
 .redocly/project.json links another input, so the link to acme/docs was not saved. The next run needs \`--project\`.
@@ -598,7 +1094,7 @@ exports[`the project link > links an API file, and names the input and the link 
 "
 Publishing 1 files to docs.
 Waiting for the build of commit f64ae8ea9dd7cf28822c471ea56b6d6765971305.
-A newer commit replaced this one before it went live. Run \`redocly project status apis/openapi.yaml\`.
+The build was canceled, or a newer publish replaced it. Run \`redocly project status apis/openapi.yaml\`, then publish again if you still need this version.
 
 Exit code: 1"
 `;
