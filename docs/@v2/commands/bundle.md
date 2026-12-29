@@ -117,8 +117,9 @@ The schemas of a dereferenced bundle have no `$id` and no `$anchor`, because eac
 
 ### Bundle schemas with an `$id`
 
-A `$ref` in a schema with an `$id` resolves against that `$id`, so the `bundle` command keeps such a `$ref` unchanged.
-If the target of such a `$ref` is in another file, the command leaves the target out of the bundle and warns about it.
+A `$ref` in a schema with an `$id` resolves against that `$id`, and a tool that does not support `$id` resolves it against the file.
+The `bundle` command writes each such `$ref` as a JSON pointer and leaves the `$id` out of the bundle, so every tool finds the same targets.
+The `$anchor`s inside such a schema are left out too.
 
 ### Apply overlays
 

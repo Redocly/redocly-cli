@@ -164,10 +164,18 @@ export function makeBundleVisitor({
   const componentRefByNode = new Map<unknown, string>();
   const circularRefs: Array<{ node: OasRef; target: ComponentTarget; ctx: UserContext }> = [];
   const rootSecuritySchemeNames = new Map<string, string>();
+  // The schemas of a plain bundle that have an `$id`, and the schemas inside them.
+  const schemasWithId = new Set<Record<string, unknown>>();
 
-  const collectIdentifiedSchema = (schema: unknown) => {
-    if (dereference && isPlainObject(schema) && ('$id' in schema || '$anchor' in schema)) {
-      identifiedSchemas.add(schema);
+  // A dereferenced bundle loses every `$id` and `$anchor`, and a plain one loses those of a schema with an `$id`.
+  const leaveSchema = (schema: unknown, ctx: UserContext) => {
+    if (!isPlainObject(schema)) return;
+    if (dereference) {
+      if ('$id' in schema || '$anchor' in schema) {
+        identifiedSchemas.add(schema);
+      }
+    } else if (ctx.location.schemaId !== undefined) {
+      schemasWithId.add(schema);
     }
   };
 
@@ -176,29 +184,17 @@ export function makeBundleVisitor({
   const visitor: Oas3Visitor | Oas2Visitor = {
     ref: {
       leave(node, ctx, resolved) {
+        // The `Schema` visitor gets the target of a `$ref`, and not the schema that holds the `$ref`.
+        if (ctx.type.name === 'Schema') {
+          leaveSchema(node, ctx);
+        }
+
         if (!resolved.location || resolved.node === undefined) {
           reportUnresolvedRef(resolved, ctx.report, ctx.location);
           return;
         }
 
         const target = effectiveRefTarget(resolved);
-
-        // A `$ref` in a schema with an `$id` resolves against that `$id`, so a pointer to `components`
-        // does not work there, and the `$ref` stays as it is written.
-        if (ctx.location.schemaId !== undefined && !dereference) {
-          if (
-            target.location.source !== rootDocument.source &&
-            target.location.schemaId !== ctx.location.schemaId
-          ) {
-            ctx.report({
-              message:
-                'The $ref is not bundled, because it is inside a schema with an `$id`. To bundle its target, add the target with an `$id` to the root file, and reference it by that `$id`.',
-              location: ctx.location,
-              forceSeverity: 'warn',
-            });
-          }
-          return;
-        }
 
         if (
           target.location.source === rootDocument.source &&
@@ -210,8 +206,10 @@ export function makeBundleVisitor({
           // Normalize explicit self-file refs (api.yaml#/x -> #/x). Already-internal refs
           // stay as authored: rewriting them would collapse $ref chains, and AsyncAPI 3
           // operation messages must point to channel messages, not to components.
-          if (!node.$ref.startsWith('#')) {
+          // A `$ref` in a schema with an `$id` gets the pointer of its target, because the bundle has no `$id`.
+          if (!node.$ref.startsWith('#') || ctx.location.schemaId !== undefined) {
             node.$ref = target.location.pointer;
+            resolveBundledComponent(node, resolved, ctx);
           }
 
           return;
@@ -243,13 +241,12 @@ export function makeBundleVisitor({
           }
         }
 
-        // The `Schema` visitor gets the target of a `$ref`, and not the copy that replaces the `$ref`.
-        if (ctx.type.name === 'Schema') {
-          collectIdentifiedSchema(node);
+        // The copy that replaces the `$ref` has the identifiers of its target.
+        if (dereference && ctx.type.name === 'Schema') {
+          leaveSchema(node, ctx);
         }
       },
     },
-    Schema: { leave: collectIdentifiedSchema },
     Example: {
       leave(node: any, ctx: UserContext) {
         if (isExternalValue(node) && node.value === undefined) {
@@ -307,9 +304,17 @@ export function makeBundleVisitor({
             replaceRef(node, target, ctx);
           }
         }
+        // Every `$ref` in these schemas is a pointer now, so a reader that does not support `$id`
+        // finds the same targets. The `$id` stays until here, because the `$ref`s resolve against it.
+        for (const schema of schemasWithId) {
+          delete schema.$id;
+          delete schema.$anchor;
+        }
       },
     },
   };
+
+  visitor.Schema = { leave: leaveSchema };
 
   if (version === 'oas3') {
     visitor.Discriminator = {
@@ -403,7 +408,7 @@ export function makeBundleVisitor({
       document: rootDocument,
       nodePointer: node.$ref,
     };
-    resolvedRefMap.set(makeRefId(ctx.location.source.absoluteRef, node.$ref), resolvedRef);
+    resolvedRefMap.set(makeRefId(ctx.location.refBase, node.$ref), resolvedRef);
     // saved components are walked again as part of the bundled document
     resolvedRefMap.set(makeRefId(rootDocument.source.absoluteRef, node.$ref), resolvedRef);
   }

@@ -26,7 +26,6 @@ import { getOwn } from './utils/get-own.js';
 import { isPlainObject } from './utils/is-plain-object.js';
 import { isSupportedExtension } from './utils/is-supported-extension.js';
 import { makeRefId } from './utils/make-ref-id.js';
-import { nextTick } from './utils/next-tick.js';
 import { checkPathCasing } from './utils/path-casing.js';
 import { readFileFromUrl } from './utils/read-file-from-url.js';
 
@@ -335,6 +334,17 @@ export async function resolveDocument(opts: {
       : new Location(document.source, pointer);
   }
 
+  // A JSON pointer can lead into a schema with an `$id`, and a `$ref` there resolves against that `$id`.
+  function enterSchemaResource(document: Document, node: unknown): Document {
+    if (!isPlainObject(node) || typeof node.$id !== 'string') {
+      return document;
+    }
+    const schemaResource = schemaResources.get(
+      externalRefResolver.resolveExternalRef(document.source.absoluteRef, node.$id)
+    );
+    return schemaResource?.parsed === node ? schemaResource : document;
+  }
+
   // The walker gets the file of a target, with the `$id` of the schema that holds the target.
   function toFileRef(resolvedRef: ResolvedRef): ResolvedRef {
     if (!resolvedRef.resolved || !isSchemaResource(resolvedRef.document)) {
@@ -353,10 +363,12 @@ export async function resolveDocument(opts: {
     const rootNodeDocAbsoluteRef = rootNodeDocument.source.absoluteRef;
     const anchorRefsMap: Map<string, { node: unknown; pointer: string }> = new Map();
     const walkedSchemaResources: Array<[SchemaResource, NormalizedNodeType]> = [];
+    const walkedRefs: Array<[OasRef, NormalizedNodeType]> = [];
 
     walk(rootNode, type, rootNodeDocAbsoluteRef + rootNodePointer);
 
-    // The `$ref`s of a schema with an `$id` are followed after the walk, when it has found every `$id`.
+    // The `$ref`s are followed after the walk, when every `$anchor` and `$id` of this part is known.
+    // The schemas with an `$id` come first, because they can hold schemas with an `$id` too.
     for (const [schemaResource, schemaType] of walkedSchemaResources) {
       resolveRefsInParallel(
         schemaResource.parsed,
@@ -364,6 +376,31 @@ export async function resolveDocument(opts: {
         schemaResource.pointer,
         schemaType
       );
+    }
+
+    for (const [ref, refType] of walkedRefs) {
+      const promise = followRef(rootNodeDocument, ref, { prev: null, node: ref }).then(
+        (resolvedRef) => {
+          if (resolvedRef.resolved) {
+            resolveRefsInParallel(
+              resolvedRef.node,
+              resolvedRef.document,
+              resolvedRef.nodePointer!,
+              refType
+            );
+            // chain hops carry sibling keys that can contain refs of their own
+            for (const chainHop of resolvedRef.chain ?? []) {
+              resolveRefsInParallel(
+                chainHop.node,
+                chainHop.document,
+                chainHop.location.pointer,
+                refType
+              );
+            }
+          }
+        }
+      );
+      resolvePromises.push(promise);
     }
 
     // oxlint-disable-next-line sonarjs/cognitive-complexity
@@ -474,29 +511,7 @@ export async function resolveDocument(opts: {
       }
 
       if (isRef(node)) {
-        const promise = followRef(rootNodeDocument, node, {
-          prev: null,
-          node,
-        }).then((resolvedRef) => {
-          if (resolvedRef.resolved) {
-            resolveRefsInParallel(
-              resolvedRef.node,
-              resolvedRef.document,
-              resolvedRef.nodePointer!,
-              type
-            );
-            // chain hops carry sibling keys that can contain refs of their own
-            for (const chainHop of resolvedRef.chain ?? []) {
-              resolveRefsInParallel(
-                chainHop.node,
-                chainHop.document,
-                chainHop.location.pointer,
-                type
-              );
-            }
-          }
-        });
-        resolvePromises.push(promise);
+        walkedRefs.push([node, type]);
       }
 
       // handle example.externalValue as reference
@@ -581,8 +596,6 @@ export async function resolveDocument(opts: {
       }
 
       if (isAnchor(ref.$ref)) {
-        // Wait for all anchors in the document to be collected firstly.
-        await nextTick();
         const anchor = anchorRefsMap.get(ref.$ref);
         const resolvedRef: ResolvedRef = {
           resolved: true,
@@ -644,6 +657,7 @@ export async function resolveDocument(opts: {
       for (const segment of segments) {
         if (isPlainObject(target) && target[segment] !== undefined) {
           target = target[segment];
+          targetDoc = enterSchemaResource(targetDoc, target);
           resolvedRef.nodePointer = joinPointer(
             resolvedRef.nodePointer!,
             escapePointerFragment(segment)

@@ -55,6 +55,9 @@ components:
       $defs:
         Price:
           type: number
+    Special:
+      $id: https://cafe.example.com/schemas/special
+      $ref: menu-item
     Receipt:
       $id: schemas/receipt
       type: object

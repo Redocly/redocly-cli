@@ -32,6 +32,29 @@ paths:
                         name: Latte
                         price: cheap
                         size: large
+  /specials:
+    get:
+      operationId: listSpecials
+      responses:
+        '200':
+          description: The special and its discount.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  special:
+                    $ref: '#/components/schemas/Special'
+                  discount:
+                    $ref: '#/components/schemas/Order/properties/discount'
+              examples:
+                WrongTypes:
+                  value:
+                    special:
+                      name: Latte
+                      price: cheap
+                    discount:
+                      amount: free
 components:
   schemas:
     Order:
@@ -46,6 +69,11 @@ components:
           $ref: menu-item
         customer:
           $ref: '#/components/schemas/Customer'
+        discount:
+          type: object
+          properties:
+            amount:
+              $ref: '#/$defs/Amount'
       $defs:
         Amount:
           $anchor: amount
@@ -66,6 +94,9 @@ components:
         Size:
           $anchor: amount
           type: string
+    Special:
+      $id: https://cafe.example.com/schemas/special
+      $ref: menu-item
     Customer:
       type: object
       properties:
