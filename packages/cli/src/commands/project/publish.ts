@@ -396,7 +396,8 @@ async function publishUpload(
     const projectFlag =
       link.kind === 'none' ? ` --project ${status.organizationSlug}/${status.projectSlug}` : '';
     const statusCommand = `redocly project status${argv.path ? ` ${argv.path}` : ''}${projectFlag}`;
-    const error = argv.wait ? outcomeError(result, statusCommand) : undefined;
+    const error =
+      argv.wait || result.status !== 'building' ? outcomeError(result, statusCommand) : undefined;
 
     const details: PublishDetails = {
       ...publishFields(result, input.api),

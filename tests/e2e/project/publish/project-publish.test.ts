@@ -1618,6 +1618,20 @@ describe('a publish with no account', () => {
   });
 
   test.each([
+    ['failed', 'BUILD_FAILED'],
+    ['superseded', 'PUBLISH_SUPERSEDED'],
+  ])('reports a publish that is already %s as an error without --wait', async (status, code) => {
+    createAnswer = { status: 200, body: publish({ status }) };
+
+    expect(await runCli(['project', 'publish', 'docs'], LOGGED_OUT)).not.toContain('Published to');
+    expect(await runJson(['project', 'publish', 'docs'])).toMatchObject({
+      ok: false,
+      error: { code },
+      exitCode: 1,
+    });
+  });
+
+  test.each([
     ['410 PROJECT_EXPIRED', { status: 410, body: { title: 'Gone', code: 'PROJECT_EXPIRED' } }],
     ['401', { status: 401, body: { title: 'Unauthorized' } }],
   ])('creates a new project when the stored key answers %s', async (_name, refusal) => {
