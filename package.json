@@ -34,6 +34,9 @@
   "workspaces": [
     "packages/*"
   ],
+  "overrides": {
+    "katex@<0.18.2": "^0.18.2"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Redocly/redocly-cli.git"
