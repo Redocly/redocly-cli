@@ -1237,28 +1237,28 @@ Exit code: 0"
 `;
 
 exports[`the project link > refuses a link of another residency before it sends the credentials 1`] = `
-"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":".redocly/project.json links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml. To use another project, run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency https://app.cloud.eu.redocly.com\` in a terminal, then run this command again with \`--residency https://app.cloud.eu.redocly.com\`."}}
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":".redocly/project.json links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency https://app.cloud.eu.redocly.com\` in a terminal, then run this command again with \`--residency https://app.cloud.eu.redocly.com\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`the project link > refuses a link of another residency before it sends the credentials 2`] = `
-"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":".redocly/project.json links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml. To use another project, run again with \`--project <organization>/<project>\`."}}
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":".redocly/project.json links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`the project link > refuses a link of another residency before it sends the credentials 3`] = `
-"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"eu/redocly.yaml links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml. To use another project, run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency https://app.cloud.eu.redocly.com\` in a terminal, then run this command again with \`--residency https://app.cloud.eu.redocly.com\`."}}
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"eu/redocly.yaml links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency https://app.cloud.eu.redocly.com\` in a terminal, then run this command again with \`--residency https://app.cloud.eu.redocly.com\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`the project link > refuses a link of another residency before it sends the credentials 4`] = `
-"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"eu/redocly.yaml links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml. To use another project, run again with \`--project <organization>/<project>\`."}}
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"eu/redocly.yaml links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`."}}
 
 
 Exit code: 1"
@@ -1347,20 +1347,20 @@ Exit code: 0"
 
 exports[`with --residency and --config > names the valid values when the residency is wrong 1`] = `
 "
-The residency is not valid. Set \`--residency\`, or \`residency\` in redocly.yaml, to \`us\`, \`eu\` or the full URL of the platform.
+The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full URL of the platform.
 
 Exit code: 1"
 `;
 
 exports[`with --residency and --config > names the valid values when the residency is wrong 2`] = `
 "
-The residency is not valid. Set \`--residency\`, or \`residency\` in redocly.yaml, to \`us\`, \`eu\` or the full URL of the platform.
+The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full URL of the platform.
 
 Exit code: 1"
 `;
 
 exports[`with --residency and --config > names the valid values when the residency is wrong 3`] = `
-"{"ok":false,"error":{"code":"INVALID_ARGUMENTS","message":"The residency is not valid. Set \`--residency\`, or \`residency\` in redocly.yaml, to \`us\`, \`eu\` or the full URL of the platform."}}
+"{"ok":false,"error":{"code":"INVALID_ARGUMENTS","message":"The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full URL of the platform."}}
 
 
 Exit code: 1"
@@ -1387,7 +1387,7 @@ Exit code: 0"
 `;
 
 exports[`with --residency and --config > publishes and reads the status with no residency in redocly.yaml 3`] = `
-"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"docs/.redocly/project.json links to a project in http://127.0.0.1:<port>, but this command uses https://app.cloud.redocly.com. Run again with \`--residency http://127.0.0.1:<port>\`, or set \`residency: http://127.0.0.1:<port>\` in redocly.yaml. To use another project, run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again with \`--residency http://127.0.0.1:<port>\`."}}
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"docs/.redocly/project.json links to a project in http://127.0.0.1:<port>, but this command uses https://app.cloud.redocly.com. Run again with \`--residency http://127.0.0.1:<port>\`, or set \`residency: http://127.0.0.1:<port>\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again with \`--residency http://127.0.0.1:<port>\`."}}
 
 
 Exit code: 1"

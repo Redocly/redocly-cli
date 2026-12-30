@@ -240,7 +240,7 @@ function invalidLink(file: string, message: string): BrokenLink {
 function wrongOrganization(file: string, residency: string, platformUrl: string): BrokenLink {
   const wrongOrganizationFailure = failure(
     'WRONG_ORGANIZATION',
-    `${formatPath(file)} links to a project in ${residency}, but this command uses ${platformUrl}. Run again with \`--residency ${residency}\`, or set \`residency: ${residency}\` in redocly.yaml. To use another project, run again with \`--project <organization>/<project>\`.`,
+    `${formatPath(file)} links to a project in ${residency}, but this command uses ${platformUrl}. Run again with \`--residency ${residency}\`, or set \`residency: ${residency}\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`.`,
     {
       type: 'confirm',
       message: `Ask the person to run \`redocly login --residency ${residency}\` in a terminal, then run this command again with \`--residency ${residency}\`.`,
