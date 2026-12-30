@@ -1282,7 +1282,9 @@ describe('a publish with no account', () => {
       title: 'Gone',
       code: 'PROJECT_CLAIMED',
       organizationId: ORGANIZATION_ID,
+      organizationSlug: 'acme',
       projectId: API_PROJECT_ID,
+      projectSlug: 'cafe-api',
     },
   };
   const EXPIRED = { status: 410, body: { title: 'Gone', code: 'PROJECT_EXPIRED' } };
@@ -1700,19 +1702,21 @@ describe('a publish with no account', () => {
     expect(loggedIn).toMatchSnapshot();
   });
 
-  test('project status reports no project after the expiry, and a claimed project as an error', async () => {
+  test.each([
+    ['a claimed', CLAIMED],
+    ['an expired', EXPIRED],
+  ])('project status reports %s project, logged out and logged in', async (_state, ended) => {
     await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    temporaryKeyAnswers[1] = ended;
 
-    temporaryKeyAnswers[1] = EXPIRED;
-    const expired = await runCli(STATUS_DOCS, LOGGED_OUT);
-    temporaryKeyAnswers[1] = CLAIMED;
-    const claimed = await runCli(STATUS_DOCS, LOGGED_OUT);
+    const loggedOut = await runCli(STATUS_DOCS, LOGGED_OUT);
+    const stylish = await runCli(['project', 'status', 'docs'], LOGGED_OUT);
     await logIn();
-    const claimedWithLogin = await runCli(STATUS_DOCS, LOGGED_OUT);
+    const loggedIn = await runCli(STATUS_DOCS, LOGGED_OUT);
 
-    expect(expired).toMatchSnapshot();
-    expect(claimed).toMatchSnapshot();
-    expect(claimedWithLogin).toMatchSnapshot();
+    expect(loggedOut).toMatchSnapshot();
+    expect(stylish).toMatchSnapshot();
+    expect(loggedIn).toMatchSnapshot();
   });
 });
 

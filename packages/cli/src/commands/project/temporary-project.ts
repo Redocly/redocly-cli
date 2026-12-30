@@ -15,7 +15,13 @@ import { notLoggedInMessage } from './utils.js';
 
 type Lease =
   | { state: 'live'; status: ProjectStatusResponse }
-  | { state: 'claimed'; organizationId: string; projectId: string }
+  | {
+      state: 'claimed';
+      organizationId: string;
+      organizationSlug: string;
+      projectId: string;
+      projectSlug: string;
+    }
   | { state: 'expired' };
 
 type RequestOptions = { platformUrl: string; version: string };
@@ -83,9 +89,9 @@ export async function readLease(
       throw error;
     }
     if (error instanceof PlatformApiError && error.details.code === 'PROJECT_CLAIMED') {
-      const { organizationId, projectId } = error.details;
-      if (organizationId && projectId) {
-        return { state: 'claimed', organizationId, projectId };
+      const { organizationId, organizationSlug, projectId, projectSlug } = error.details;
+      if (organizationId && organizationSlug && projectId && projectSlug) {
+        return { state: 'claimed', organizationId, organizationSlug, projectId, projectSlug };
       }
     }
     const output = apiFailure(error, project, platformUrl);
