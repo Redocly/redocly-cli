@@ -115,13 +115,19 @@ redocly generate-arazzo openapi.yaml --with-ai
 redocly respect auto-generated.arazzo.yaml
 ```
 
-### Bundle, split, and join
+### Bundle, split, join, and merge
 
 Keep a large description in many files, and [`bundle`](https://redocly.com/docs/cli/commands/bundle) it into one file for tools that need it.
 Use [decorators](https://redocly.com/docs/cli/decorators) to remove internal endpoints or change server URLs as you bundle.
 
 ```sh
 redocly bundle openapi.yaml -o dist/openapi.yaml
+```
+
+If your application and tests generate separate OpenAPI descriptions of the same API, use `merge` to add examples and error responses from the tests.
+
+```sh
+redocly merge application.json tests.yaml -o dist/openapi.yaml
 ```
 
 ### Generate typed clients (experimental)
@@ -159,6 +165,7 @@ For all generators and options, see [`generate-client`](https://redocly.com/docs
 - [`bundle`](https://redocly.com/docs/cli/commands/bundle): Bundle a multi-file API description into a single file.
 - [`split`](https://redocly.com/docs/cli/commands/split): Split an API description into a multi-file structure.
 - [`join`](https://redocly.com/docs/cli/commands/join): Join multiple API descriptions into one (experimental).
+- [`merge`](docs/@v2/commands/merge.md) combines two OpenAPI descriptions of the same API (experimental).
 
 **Test**
 

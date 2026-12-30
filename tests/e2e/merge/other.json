@@ -1,0 +1,28 @@
+{
+  "openapi": "3.0.2",
+  "info": { "title": "Orders", "version": "1.0.0" },
+  "paths": {
+    "/orders": {
+      "delete": {
+        "operationId": "cancelOrders",
+        "responses": { "204": { "description": "Canceled" } }
+      }
+    },
+    "/menu": {
+      "get": {
+        "operationId": "listItems",
+        "responses": {
+          "200": {
+            "description": "Menu",
+            "content": {
+              "application/json": {
+                "schema": { "type": "string" },
+                "example": "{\"title\":\"Coffee\"}"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

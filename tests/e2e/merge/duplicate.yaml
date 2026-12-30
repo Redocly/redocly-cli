@@ -1,0 +1,11 @@
+openapi: 3.0.3
+info:
+  title: Cafe
+  version: 1.0.0
+paths:
+  /menu:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          description: Menu

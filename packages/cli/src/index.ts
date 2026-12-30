@@ -328,6 +328,41 @@ cli
     }
   )
   .command(
+    'merge <base> <supplement>',
+    'Merge two OpenAPI descriptions of the same API [experimental].',
+    (yargs) =>
+      yargs
+        .env('REDOCLY_CLI_MERGE')
+        .positional('base', {
+          description: 'API description with the schemas and operation IDs to keep.',
+          type: 'string',
+          demandOption: true,
+        })
+        .positional('supplement', {
+          description: 'API description with additional documentation and responses.',
+          type: 'string',
+          demandOption: true,
+        })
+        .option({
+          output: {
+            description: 'Write the merged description to a YAML or JSON file.',
+            type: 'string',
+            requiresArg: true,
+            alias: 'o',
+          },
+          config: { description: 'Path to the config file.', type: 'string', requiresArg: true },
+          'lint-config': {
+            description: 'Severity level for config file linting.',
+            choices: ['warn', 'error', 'off'] as ReadonlyArray<RuleSeverity>,
+            default: 'warn' as RuleSeverity,
+          },
+        }),
+    async (argv) => {
+      const { handleMerge } = await import('./commands/merge/index.js');
+      commandWrapper(handleMerge)(argv);
+    }
+  )
+  .command(
     'push-status [pushId]',
     false,
     (yargs) =>

@@ -55,6 +55,16 @@ redocly join api1.yaml api2.yaml -o apis-combined.yaml
 
 Supply as many API descriptions as you need to; the first one is used for the `info` and other metadata, endpoints from the following files are then added to the OpenAPI description.
 
+## Merge two descriptions of the same API
+
+Use [`merge`](./commands/merge.md) to add examples and error responses from tests to the description your application generates.
+The descriptions can cover different sets of operations.
+The command matches operations by path and HTTP method.
+
+```sh
+redocly merge application.json tests.yaml -o openapi.yaml
+```
+
 ## Quantify an OpenAPI description
 
 It's sometimes nice to get an overall view of complex API descriptions. Redocly CLI has a [`stats`](./commands/stats.md) command that gives a simple overview of what's in a file.

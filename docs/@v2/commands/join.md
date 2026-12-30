@@ -19,6 +19,8 @@ Maintainers of multiple API descriptions can benefit from storing each endpoint 
 However, this approach is not supported by the majority of OpenAPI tools, as they require a single API description file.
 With Redocly CLI, you can solve this problem by using the `join` command to combine two or more API description files into a single one.
 
+If two descriptions document the same operations, use [`merge`](./merge.md) to combine their descriptions, examples, and responses.
+
 The `join` command differs from the [`bundle`](./bundle.md) command.
 The `bundle` command takes a root OpenAPI file as input and follows the `$ref` mentions to include all the referenced components into a single output file.
 The `join` command can combine multiple OpenAPI files into a single unified API description file.
