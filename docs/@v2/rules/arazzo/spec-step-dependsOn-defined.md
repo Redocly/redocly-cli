@@ -1,3 +1,8 @@
+---
+seo:
+  description: Verify that each value in the dependsOn list of an Arazzo 1.1 step references a defined step with the spec-step-dependsOn-defined rule.
+---
+
 # spec-step-dependsOn-defined
 
 Each value in the `dependsOn` list of a step must reference a defined step.

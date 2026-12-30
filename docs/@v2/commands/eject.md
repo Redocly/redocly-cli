@@ -1,3 +1,9 @@
+---
+seo:
+  title: eject command in Redocly CLI v2
+  description: Eject Redocly project components to your local @theme folder to customize styles, structure, or behavior with the Redocly CLI v2 eject command.
+---
+
 # `eject`
 
 ## Introduction

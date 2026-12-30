@@ -1,3 +1,8 @@
+---
+seo:
+  description: Verify that the operationId of an Arazzo step resolves to an operation in an OpenAPI or AsyncAPI source description with spec-step-operationId-resolved.
+---
+
 # spec-step-operationId-resolved
 
 The `operationId` of a step must resolve to an operation in a source description.
