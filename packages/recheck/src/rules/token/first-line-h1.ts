@@ -9,6 +9,7 @@ import {
   getHtmlTagInfo,
   isHtmlFlowComment,
   nonContentTokens,
+  validateFrontMatterTitle,
 } from './helpers.js';
 
 const headingTagNameRe = /^h[1-6]$/;
@@ -48,6 +49,7 @@ export const firstLineH1: TokenRule = {
     frontMatterTitle: '^"?title"?\\s*[:=]',
     level: 1,
   },
+  validateOptions: validateFrontMatterTitle,
   check(ctx) {
     const allowPreamble = !!ctx.config.allowPreamble;
     const level = Number(ctx.config.level ?? 1);

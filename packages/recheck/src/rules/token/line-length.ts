@@ -23,6 +23,16 @@ export const lineLength: TokenRule = {
     tables: true,
     headings: true,
   },
+  optionSchemas: {
+    headingLineLength: {
+      type: 'number',
+      errorMessage: 'Option "headingLineLength" for assertion "line-length" must be a number',
+    },
+    codeBlockLineLength: {
+      type: 'number',
+      errorMessage: 'Option "codeBlockLineLength" for assertion "line-length" must be a number',
+    },
+  },
   check(ctx) {
     const lineLengthOption = Number(ctx.config.lineLength || 80);
     const headingLineLength = Number(ctx.config.headingLineLength || lineLengthOption);

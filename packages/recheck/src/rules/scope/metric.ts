@@ -2,11 +2,13 @@ import { extractProse } from '../../core/prose-extract.js';
 import {
   computeTextStatistics,
   computeReadability,
+  type ReadabilityFormula,
   type TextStatistics,
 } from '../../metrics/index.js';
 import type { NormalizedRule, Problem, MetricAssertion, SizeFormula } from '../../types/index.js';
+import { checkMinNotAboveMax, checkMinOrMaxIsSet } from '../option-checks.js';
 import { formatTemplate } from '../token/messages.js';
-import type { ScopeRule, ScopeRuleContext } from '../types.js';
+import type { OptionSchema, ScopeRule, ScopeRuleContext, ValidateOptions } from '../types.js';
 
 const FALLBACK_MESSAGE = 'Readability (%s) is %s; expected between %s and %s.';
 const SIZE_FALLBACK_MESSAGE = 'Document %s is %s; expected between %s and %s.';
@@ -85,4 +87,52 @@ const execute = async (
   ];
 };
 
-export const metric: ScopeRule = { id: 'metric', fixable: false, execute };
+const READABILITY_FORMULAS: ReadabilityFormula[] = [
+  'flesch-reading-ease',
+  'flesch-kincaid-grade',
+  'gunning-fog',
+  'smog',
+  'coleman-liau',
+  'automated-readability',
+];
+const METRIC_FORMULAS = [...READABILITY_FORMULAS, ...Object.keys(SIZE_FORMULAS)];
+
+const optionSchemas: Record<string, OptionSchema> = {
+  formula: {
+    enum: METRIC_FORMULAS,
+    errorMessage: `Metric requires "formula" to be one of ${METRIC_FORMULAS.join(', ')}`,
+  },
+  wordsPerMinute: {
+    type: 'number',
+    exclusiveMinimum: 0,
+    errorMessage: 'Metric option "wordsPerMinute" must be a positive number',
+  },
+  min: { type: 'number', errorMessage: 'Metric option "min" must be a number' },
+  max: { type: 'number', errorMessage: 'Metric option "max" must be a number' },
+};
+
+const validateOptions: ValidateOptions = (options, path) => {
+  const errors = [
+    ...checkMinOrMaxIsSet('metric', options, path),
+    ...checkMinNotAboveMax('metric', options, path),
+  ];
+  const { wordsPerMinute, formula } = options;
+  // A value that is not a positive number already has the schema error.
+  const isPositiveNumber = typeof wordsPerMinute === 'number' && wordsPerMinute > 0;
+  if (isPositiveNumber && formula !== 'reading-time') {
+    errors.push({
+      message: 'Metric option "wordsPerMinute" only applies to formula "reading-time"',
+      path: `${path}.wordsPerMinute`,
+    });
+  }
+  return errors;
+};
+
+export const metric: ScopeRule = {
+  id: 'metric',
+  fixable: false,
+  requiredOptions: ['formula'],
+  optionSchemas,
+  validateOptions,
+  execute,
+};

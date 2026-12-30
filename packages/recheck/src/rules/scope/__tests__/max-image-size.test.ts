@@ -5,7 +5,7 @@ import { extractScopes } from '../../../scopes/extractor.js';
 import type { NormalizedRule } from '../../../types/index.js';
 import type { ScopeRuleContext } from '../../types.js';
 import { maxImageSize } from '../max-image-size.js';
-import { wholeFileSegment } from './helpers.js';
+import { expectInvalidOptions, expectValidOptions, wholeFileSegment } from './helpers.js';
 
 describe('max-image-size', () => {
   const createRule = (maxSizeKB: number = 100, extensions?: string[]): NormalizedRule => ({
@@ -429,6 +429,21 @@ This is just text with [regular links](./page.html) but no images.
       );
 
       expect(problems).toHaveLength(0);
+    });
+  });
+
+  describe('validation', () => {
+    it('accepts no options and every option', async () => {
+      await expectValidOptions('max-image-size', {});
+      await expectValidOptions('max-image-size', { maxSizeKB: 200, extensions: ['png'] });
+    });
+
+    it.each<[string, unknown, string]>([
+      ['a non-number maxSizeKB', { maxSizeKB: '200' }, 'maxSizeKB'],
+      ['an extensions value that is not a list', { extensions: 'png' }, 'extensions'],
+      ['an unknown option', { maxSize: 200 }, 'maxSize'],
+    ])('rejects %s', async (_label, options, mention) => {
+      await expectInvalidOptions('max-image-size', options, mention);
     });
   });
 });

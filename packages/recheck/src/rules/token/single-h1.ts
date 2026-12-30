@@ -10,6 +10,7 @@ import {
   isDocfxTab,
   isHtmlFlowComment,
   nonContentTokens,
+  validateFrontMatterTitle,
 } from './helpers.js';
 
 export const singleH1: TokenRule = {
@@ -22,6 +23,7 @@ export const singleH1: TokenRule = {
     frontMatterTitle: '^"?title"?\\s*[:=]',
     level: 1,
   },
+  validateOptions: validateFrontMatterTitle,
   check(ctx) {
     const level = Number(ctx.config.level ?? 1);
     const matchingHeadings = filterByTypes(ctx.tree, ['atxHeading', 'setextHeading']).filter(

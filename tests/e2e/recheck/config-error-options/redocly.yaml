@@ -1,0 +1,27 @@
+extends:
+  - recheck/markdown
+recheck:
+  rules:
+    recheck/no-weasel-words:
+      severity: warn
+      message: 'Do not use "%s".'
+      assertions:
+        pattern:
+          tokens:
+            - '(very|really'
+    recheck/line-length:
+      assertions:
+        line-length:
+          lineLength: '100'
+    recheck/link-fragments:
+      assertions:
+        link-fragments:
+          ignoredTargets:
+            - ''
+    recheck/front-matter:
+      severity: error
+      assertions:
+        front-matter:
+          schemas:
+            - files: ['']
+              schema: realm

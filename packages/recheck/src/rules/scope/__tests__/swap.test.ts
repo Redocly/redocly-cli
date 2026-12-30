@@ -381,6 +381,12 @@ describe('swap assertion', () => {
         'unknownOption',
       ],
       ['an empty options object (no pairs at all)', {}, 'Swap requires a "pairs"'],
+      [
+        'a key that is not a regex, with keysAreRegex',
+        { keysAreRegex: true, pairs: { '(colour': 'color' } },
+        '"(colour"',
+        'not a valid regular expression',
+      ],
       // The old direct shape (`swap: { he: they }`) is ignored by the engine, which only reads `options.pairs`.
       ['the direct top-level pairs shape', { he: 'they', his: 'their' }, '"he"'],
       [

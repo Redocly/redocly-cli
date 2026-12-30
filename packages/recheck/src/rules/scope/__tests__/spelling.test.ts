@@ -303,6 +303,7 @@ describe('spelling assertion', () => {
       ['a non-array ignore', { ignore: 'not-an-array' }, 'ignore'],
       ['an ignore array with a non-string entry', { ignore: [123] }, 'ignore'],
       ['a non-boolean builtinVocabulary', { builtinVocabulary: 'yes' }, 'builtinVocabulary'],
+      ['an ignore entry that is not a regex', { ignore: ['(a'] }, 'not a valid regular expression'],
     ])('rejects %s', async (_label, options, mention) => {
       await expectInvalidOptions('spelling', options, mention);
     });
