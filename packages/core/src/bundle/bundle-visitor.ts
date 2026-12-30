@@ -164,16 +164,14 @@ export function makeBundleVisitor({
   const componentRefByNode = new Map<unknown, string>();
   const circularRefs: Array<{ node: OasRef; target: ComponentTarget; ctx: UserContext }> = [];
   const rootSecuritySchemeNames = new Map<string, string>();
-  // The schemas of a plain bundle that have an `$id`, and the schemas inside them.
+  // The schemas of a plain bundle that have an `$id`, and the ones with an `$anchor` inside them.
   const schemasWithId = new Set<Record<string, unknown>>();
 
   // A dereferenced bundle loses every `$id` and `$anchor`, and a plain one loses those of a schema with an `$id`.
   const leaveSchema = (schema: unknown, ctx: UserContext) => {
-    if (!isPlainObject(schema)) return;
+    if (!isPlainObject(schema) || !('$id' in schema || '$anchor' in schema)) return;
     if (dereference) {
-      if ('$id' in schema || '$anchor' in schema) {
-        identifiedSchemas.add(schema);
-      }
+      identifiedSchemas.add(schema);
     } else if (ctx.location.schemaId !== undefined) {
       schemasWithId.add(schema);
     }
