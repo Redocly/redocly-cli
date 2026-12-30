@@ -27,6 +27,8 @@ export type FetchRemoteScorecardAndPluginsParams = {
   projectUrl: string;
   auth: string;
   isApiKey?: boolean;
+  // Tells the platform which client sends the project request, for example `redocly-cli/2.0.0`.
+  client?: string;
   // Receives a line for each step of the fetch, for step-by-step debugging.
   onDebug?: (message: string) => void;
   // Sends both requests instead of the global `fetch`, for example to apply the caller's proxy settings.
@@ -37,6 +39,7 @@ export async function fetchRemoteScorecardAndPlugins({
   projectUrl,
   auth,
   isApiKey = false,
+  client,
   onDebug,
   fetch = globalThis.fetch,
 }: FetchRemoteScorecardAndPluginsParams): Promise<RemoteScorecardAndPlugins> {
@@ -51,16 +54,17 @@ export async function fetchRemoteScorecardAndPlugins({
       ...parsedProjectUrl,
       auth,
       isApiKey,
+      client,
       onDebug,
       fetch,
     });
-    const scorecard = project.config.scorecardClassic || project.config.scorecard;
+    const scorecard = project.config?.scorecardClassic || project.config?.scorecard;
 
     if (!scorecard) {
       throw new RemoteScorecardError('No scorecard configuration found.', 'not-configured');
     }
 
-    const pluginsUrl = project.config.pluginsUrl;
+    const pluginsUrl = project.pluginsUrl ?? undefined;
     const plugins = pluginsUrl ? await fetchPlugins(pluginsUrl, fetch, onDebug) : undefined;
 
     return { scorecard, plugins, pluginsUrl };
@@ -101,6 +105,7 @@ async function fetchProjectConfigBySlugs({
   projectSlug,
   auth,
   isApiKey,
+  client,
   onDebug,
   fetch,
 }: {
@@ -109,12 +114,18 @@ async function fetchProjectConfigBySlugs({
   projectSlug: string;
   auth: string;
   isApiKey: boolean;
+  client?: string;
   onDebug?: (message: string) => void;
   fetch: typeof globalThis.fetch;
 }): Promise<Project> {
-  const projectUrl = new URL(`${residency}/api/orgs/${orgSlug}/projects/${projectSlug}`);
+  const projectUrl = new URL(
+    `${residency}/api/orgs/${orgSlug}/projects/${projectSlug}?include=config&include=pluginsUrl`
+  );
   const projectResponse = await fetch(projectUrl, {
-    headers: createAuthHeaders(isApiKey ? { apiKey: auth } : { accessToken: auth }),
+    headers: {
+      ...createAuthHeaders(isApiKey ? { apiKey: auth } : { accessToken: auth }),
+      ...(client && { 'x-redocly-client': client }),
+    },
     signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT),
   });
 

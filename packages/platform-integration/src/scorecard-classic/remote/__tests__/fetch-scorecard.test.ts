@@ -21,7 +21,8 @@ describe('fetchRemoteScorecardAndPlugins', () => {
         json: async () => ({
           id: 'project-123',
           slug: 'test-project',
-          config: { scorecard: { levels: [] }, pluginsUrl: 'https://example.com/plugins.js' },
+          config: { scorecard: { levels: [] } },
+          pluginsUrl: 'https://example.com/plugins.js',
         }),
       })
       .mockResolvedValueOnce({ status: 404, text: async () => '' });
@@ -112,7 +113,7 @@ describe('fetchRemoteScorecardAndPlugins', () => {
     ).rejects.toThrow('No scorecard configuration found');
   });
 
-  it('should return scorecard config without plugins when pluginsUrl is not set', async () => {
+  it('should return scorecard config without plugins when pluginsUrl is null', async () => {
     const mockScorecard = {
       levels: [{ name: 'Gold', rules: {} }],
     };
@@ -125,6 +126,7 @@ describe('fetchRemoteScorecardAndPlugins', () => {
         config: {
           scorecard: mockScorecard,
         },
+        pluginsUrl: null,
       }),
     });
 
@@ -152,10 +154,8 @@ describe('fetchRemoteScorecardAndPlugins', () => {
         json: async () => ({
           id: 'project-123',
           slug: 'test-project',
-          config: {
-            scorecard: mockScorecard,
-            pluginsUrl: 'https://example.com/plugins.js',
-          },
+          config: { scorecard: mockScorecard },
+          pluginsUrl: 'https://example.com/plugins.js',
         }),
       })
       .mockResolvedValueOnce({
@@ -187,10 +187,8 @@ describe('fetchRemoteScorecardAndPlugins', () => {
         json: async () => ({
           id: 'project-123',
           slug: 'test-project',
-          config: {
-            scorecard: mockScorecard,
-            pluginsUrl: 'https://example.com/plugins.js',
-          },
+          config: { scorecard: mockScorecard },
+          pluginsUrl: 'https://example.com/plugins.js',
         }),
       })
       .mockResolvedValueOnce({
@@ -207,6 +205,42 @@ describe('fetchRemoteScorecardAndPlugins', () => {
       plugins: undefined,
       pluginsUrl: 'https://example.com/plugins.js',
     });
+  });
+
+  it('should ask the project request for the config and the plugins URL', async () => {
+    mockFetch.mockResolvedValueOnce({
+      status: 200,
+      json: async () => ({ config: { scorecard: { levels: [] } }, pluginsUrl: null }),
+    });
+
+    await fetchRemoteScorecardAndPlugins({ projectUrl: validProjectUrl, auth: testToken });
+
+    expect(mockFetch.mock.calls.map(([url]) => String(url))).toEqual([
+      'https://app.valid-url.com/api/orgs/test-org/projects/test-project?include=config&include=pluginsUrl',
+    ]);
+  });
+
+  it('should send the client name with the project request only', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        status: 200,
+        json: async () => ({
+          config: { scorecard: { levels: [] } },
+          pluginsUrl: 'https://example.com/plugins.js',
+        }),
+      })
+      .mockResolvedValueOnce({ status: 200, text: async () => '' });
+
+    await fetchRemoteScorecardAndPlugins({
+      projectUrl: validProjectUrl,
+      auth: testToken,
+      client: 'redocly-cli/2.0.0',
+    });
+
+    expect(mockFetch.mock.calls.map(([, init]) => init.headers)).toEqual([
+      { Cookie: `accessToken=${testToken}`, 'x-redocly-client': 'redocly-cli/2.0.0' },
+      undefined,
+    ]);
   });
 
   it('should use correct auth headers with access token', async () => {
@@ -262,6 +296,7 @@ describe('fetchRemoteScorecardAndPlugins', () => {
     ['not-found', { status: 404 }],
     ['unreachable', { status: 503 }],
     ['not-configured', { status: 200, json: async () => ({ id: 'project-123', config: {} }) }],
+    ['not-configured', { status: 200, json: async () => ({ id: 'project-123', config: null }) }],
   ])('should report the %s reason', async (reason, response) => {
     mockFetch.mockResolvedValueOnce(response);
 
@@ -283,7 +318,8 @@ describe('fetchRemoteScorecardAndPlugins', () => {
       .mockResolvedValueOnce({
         status: 200,
         json: async () => ({
-          config: { scorecard: { levels: [] }, pluginsUrl: 'https://example.com/plugins.js' },
+          config: { scorecard: { levels: [] } },
+          pluginsUrl: 'https://example.com/plugins.js',
         }),
       })
       .mockResolvedValueOnce({ status: 200, text: async () => '' });
@@ -300,7 +336,8 @@ describe('fetchRemoteScorecardAndPlugins', () => {
     const projectResponse = {
       status: 200,
       json: async () => ({
-        config: { scorecard: { levels: [] }, pluginsUrl: 'https://example.com/plugins.js' },
+        config: { scorecard: { levels: [] } },
+        pluginsUrl: 'https://example.com/plugins.js',
       }),
     };
     const timeoutError = new DOMException(
@@ -346,7 +383,8 @@ describe('fetchRemoteScorecardAndPlugins', () => {
       .mockResolvedValueOnce({
         status: 200,
         json: async () => ({
-          config: { scorecard: { levels: [] }, pluginsUrl: 'https://example.com/plugins.js' },
+          config: { scorecard: { levels: [] } },
+          pluginsUrl: 'https://example.com/plugins.js',
         }),
       })
       .mockResolvedValueOnce({ status: 200, text: async () => 'plugins' });

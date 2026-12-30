@@ -87,6 +87,7 @@ export async function handleScorecardClassic({
     projectUrl,
     auth,
     isApiKey: !!apiKey,
+    client: `redocly-cli/${version}`,
     verbose,
   });
 

@@ -76,6 +76,9 @@ describe('handleScorecardClassic()', () => {
 
     await handleScorecardClassic({ argv, config, version });
 
+    expect(fetchRemoteScorecardAndPlugins).toHaveBeenCalledWith(
+      expect.objectContaining({ client: 'redocly-cli/1.2.3' })
+    );
     expect(validateScorecard).toHaveBeenCalledWith(
       expect.objectContaining({
         apiPath: 'openapi.yaml',
