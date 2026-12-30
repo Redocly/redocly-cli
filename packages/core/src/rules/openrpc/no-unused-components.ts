@@ -1,7 +1,9 @@
 import type { Location } from '../../ref-utils.js';
 import type { OpenRpc1Rule } from '../../visitors.js';
+import { createExceptionMatcher } from '../utils.js';
 
-export const NoUnusedComponents: OpenRpc1Rule = () => {
+export const NoUnusedComponents: OpenRpc1Rule = ({ exceptions }) => {
+  const isException = createExceptionMatcher(exceptions);
   const components = new Map<string, { used: boolean; location: Location; name: string }>();
 
   function registerComponent(location: Location, name: string): void {
@@ -37,7 +39,7 @@ export const NoUnusedComponents: OpenRpc1Rule = () => {
     Root: {
       leave(_, { report }) {
         components.forEach((usageInfo) => {
-          if (!usageInfo.used) {
+          if (!usageInfo.used && !isException(usageInfo.name)) {
             report({
               message: `Component: "${usageInfo.name}" is never used.`,
               location: usageInfo.location.key(),

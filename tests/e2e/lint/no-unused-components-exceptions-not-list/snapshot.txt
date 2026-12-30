@@ -1,0 +1,8 @@
+
+validating openapi.yaml using lint rules for api 'main'...
+Something went wrong when processing ./tests/e2e/lint/no-unused-components-exceptions-not-list/openapi.yaml:
+
+  - no-unused-components `exceptions` option must be an array
+
+
+Exit code: 1

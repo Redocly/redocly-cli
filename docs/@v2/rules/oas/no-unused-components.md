@@ -31,19 +31,42 @@ style Components fill:#codaf9,stroke:#0044d4,stroke-width:5px
 This rule is intended to help security-focused enterprises prevent data leaks. Components can leak schemas, parameters, and other properties that may be unused in the exposed APIs, but used internally elsewhere.
 
 However, your API document may contain common components used in other APIs.
-If that describes your use-case, turn this rule off.
+If that describes your use-case, list those components in the `exceptions` option, or turn this rule off.
 
 ## Configuration
 
-| Option   | Type   | Description                                                                               |
-| -------- | ------ | ----------------------------------------------------------------------------------------- |
-| severity | string | Possible values: `off`, `warn`, `error`. Default `warn` (in `recommended` configuration). |
+| Option     | Type     | Description                                                                                                                                                                          |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| severity   | string   | Possible values: `off`, `warn`, `error`. Default `warn` (in `recommended` configuration).                                                                                            |
+| exceptions | [string] | List of components that can be unused. Each item is an exact component name, or a regular expression between slashes, for example, `/^Shared/`. Applies to components of every type. |
 
 An example configuration:
 
 ```yaml
 rules:
   no-unused-components: error
+```
+
+To allow some components to be unused, for example, because other APIs use them, list them in `exceptions`:
+
+```yaml
+rules:
+  no-unused-components:
+    severity: error
+    exceptions:
+      - ErrorResponse
+      - /^Shared/
+```
+
+To check only some components, use a regular expression that matches all the others.
+For example, this configuration reports only the unused components with names that start with `Internal`:
+
+```yaml
+rules:
+  no-unused-components:
+    severity: error
+    exceptions:
+      - /^(?!Internal)/
 ```
 
 ## Examples

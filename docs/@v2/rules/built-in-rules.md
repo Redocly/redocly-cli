@@ -37,7 +37,7 @@ The rules list is split into sections.
 
 - [no-unresolved-refs](./common/no-unresolved-refs.md): Every `$ref` must exist
 - [no-unsafe-markdown](./common/no-unsafe-markdown.md): No potentially executable content in `description` fields
-- [no-unused-components](./oas/no-unused-components.md): All components must be used
+- [no-unused-components](./oas/no-unused-components.md): All components must be used (exceptions can be configured)
 - [nullable-type-sibling](./oas/nullable-type-sibling.md): `nullable` must be used with a `type`
 - [security-defined](./oas/security-defined.md): Security rules must be defined, either globally or per-operation
 - [security-scopes-defined](./common/security-scopes-defined.md): Scopes used in security requirements must be defined in the corresponding OAuth2 security scheme
@@ -205,7 +205,7 @@ Use the rules in this section for Open-RPC specific linting.
 
 - [struct](./common/struct.md): Conform to the declared Open-RPC specification version
 - [no-unresolved-refs](./common/no-unresolved-refs.md): Every `$ref` must exist
-- [no-unused-components](./oas/no-unused-components.md): All components must be used
+- [no-unused-components](./oas/no-unused-components.md): All components must be used (exceptions can be configured)
 - [spec-no-duplicated-method-params](./openrpc/spec-no-duplicated-method-params.md): The list of parameters must not include duplicated parameters
 - [spec-no-required-params-after-optional](./openrpc/spec-no-required-params-after-optional.md): Required parameters must be positioned before optional parameters
 - [spec-ref-siblings](./oas/spec-ref-siblings.md): Allows only specification-permitted properties next to a `$ref`
