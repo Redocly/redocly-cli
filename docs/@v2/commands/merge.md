@@ -42,6 +42,36 @@ If you use springdoc with a test generator that emits OpenAPI 3.0, set `springdo
 | --lint-config      | string  | Severity for configuration problems. One of `warn` (default), `error`, or `off`.                       |
 | --output, -o       | string  | Write to a `.yaml`, `.yml`, or `.json` file. Omit this option to print YAML to stdout.                 |
 
+## Gradually move API documentation to Spring REST Docs
+
+A Spring Boot service can use springdoc to describe every endpoint while the team adds Spring REST Docs tests one operation at a time.
+Write descriptions and examples alongside the assertions that exercise the public API.
+For example, explain how a customer finds an order number on their receipt.
+That information stays useful when a developer renames a controller method or reorganizes the Java classes.
+
+In this café example, springdoc exposes the full API at `/v3/api-docs`.
+Three MockMvc tests cover two of four operations.
+They use [REST Docs API Spec](https://github.com/ePages-de/restdocs-api-spec) to generate resource snippets from the requests and responses.
+The Gradle plugin's `openapi3` task combines those snippets into the supplement.
+
+With the application running locally on port 8080 and both generators targeting OpenAPI 3.0, run the following commands from the Spring project.
+
+```sh
+./gradlew clean openapi3
+redocly merge http://localhost:8080/v3/api-docs build/api-spec/openapi3.yaml -o build/merged.yaml
+redocly lint build/merged.yaml --extends=spec
+```
+
+- Two tests for `GET /orders/{id}` check a successful lookup and a missing order.
+  The merged operation keeps the integer path parameter and the application's response model.
+  It gains the parameter description, recorded examples for both outcomes, and the `404` response schema.
+- A test for `POST /orders` adds a request example and the recorded `201` response.
+- The application still supplies `GET /orders` and `GET /menu` in full.
+
+As each test takes over a description or example, you can remove the duplicate documentation annotation from the application.
+Keep constraints and stable operation IDs that clients rely on.
+Run the tests and merge both descriptions in CI so reviewers can compare the published examples with the behavior the tests verify.
+
 ## How operations match
 
 The command matches the **exact path and HTTP method**, even if one description omits the `operationId`.
