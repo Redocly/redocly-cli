@@ -1,34 +1,7 @@
 import type { AnySchema } from '@redocly/ajv/dist/2020.js';
 
 import { isPlainObject } from './is-plain-object.js';
-
-// The keywords of a Schema Object that hold a schema or a list of schemas.
-const SCHEMA_KEYWORDS = new Set([
-  'items',
-  'prefixItems',
-  'contains',
-  'additionalProperties',
-  'unevaluatedItems',
-  'unevaluatedProperties',
-  'propertyNames',
-  'allOf',
-  'anyOf',
-  'oneOf',
-  'not',
-  'if',
-  'then',
-  'else',
-  'contentSchema',
-]);
-
-// The keywords of a Schema Object that hold a map of schemas.
-const SCHEMA_MAP_KEYWORDS = new Set([
-  'properties',
-  'patternProperties',
-  'dependentSchemas',
-  '$defs',
-  'definitions',
-]);
+import { mapSubschemas } from './map-subschemas.js';
 
 // Ajv reports the undeclared properties of a schema under these keywords only when the schema is referenced.
 const COMPOSITE_KEYWORDS = new Set(['anyOf', 'oneOf', 'not', 'if', 'contains', 'propertyNames']);
@@ -129,37 +102,6 @@ export function toAjvSchema(
 
   const ownDefinitions = isPlainObject(converted.$defs) ? converted.$defs : {};
   return { ...converted, $defs: { ...ownDefinitions, ...definitions } };
-}
-
-/**
- * Returns a copy of the schema in which `convert` replaced each schema that a keyword holds.
- * The value of any other keyword, such as an example, stays as it is.
- */
-export function mapSubschemas(
-  schema: Record<string, unknown>,
-  convert: (subschema: unknown, keyword: string) => unknown
-): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(schema).map(([keyword, value]) => {
-      if (SCHEMA_MAP_KEYWORDS.has(keyword) && isPlainObject(value)) {
-        return [
-          keyword,
-          Object.fromEntries(
-            Object.entries(value).map(([key, item]) => [key, convert(item, keyword)])
-          ),
-        ];
-      }
-      if (SCHEMA_KEYWORDS.has(keyword)) {
-        return [
-          keyword,
-          Array.isArray(value)
-            ? value.map((item) => convert(item, keyword))
-            : convert(value, keyword),
-        ];
-      }
-      return [keyword, value];
-    })
-  );
 }
 
 /**

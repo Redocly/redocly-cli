@@ -13,7 +13,7 @@ import {
   type AjvInstance,
 } from '../utils/create-ajv.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
-import { mapSubschemas } from '../utils/to-ajv-schema.js';
+import { mapSubschemas } from '../utils/map-subschemas.js';
 import type { ResolveFn, UserContext } from '../walk.js';
 
 // Ajv does not validate these keywords, so schemas that differ only in them share one compiled validator.
