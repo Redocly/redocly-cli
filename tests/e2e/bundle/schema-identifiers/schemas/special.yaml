@@ -1,0 +1,9 @@
+$id: https://cafe.example.com/schemas/special
+$anchor: special
+$ref: '#/$defs/Item'
+$defs:
+  Item:
+    type: object
+    properties:
+      name:
+        type: string

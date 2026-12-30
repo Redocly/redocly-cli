@@ -1,0 +1,8 @@
+type: object
+properties:
+  id:
+    $ref: '#orderId'
+$defs:
+  OrderId:
+    $anchor: orderId
+    type: string

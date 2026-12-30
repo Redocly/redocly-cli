@@ -384,6 +384,30 @@ describe('bundle', () => {
     expect(problems).toHaveLength(0);
   });
 
+  it('should dereference a second description that shares a file with an $anchor', async () => {
+    const config = await createConfig({});
+    const externalRefResolver = new BaseResolver();
+
+    await bundle({
+      config,
+      externalRefResolver,
+      dereference: true,
+      ref: path.join(__dirname, 'fixtures/shared-anchor/orders.yaml'),
+    });
+    const { bundle: receipts, problems } = await bundle({
+      config,
+      externalRefResolver,
+      dereference: true,
+      ref: path.join(__dirname, 'fixtures/shared-anchor/receipts.yaml'),
+    });
+
+    expect(problems).toHaveLength(0);
+    expect(receipts.parsed).toHaveProperty(
+      'paths./receipts.get.responses.200.content.application/json.schema.items.properties.id',
+      { type: 'string' }
+    );
+  });
+
   it('should pull hosted schema', async () => {
     const { bundle: res, problems } = await bundle({
       config: await createConfig({}),
