@@ -5,7 +5,7 @@ line-length               ./tests/e2e/recheck/apis-discovery/openapi.yaml:6:85 L
 
    1 error(s)
 
-🏃 Running recheck on: ., 1 API description(s)
+🏃 Running recheck on: ., 1 description(s) in 1 API description(s)
 
 🔧 Running 53 rule(s)...
    Found 0 markdown file(s)

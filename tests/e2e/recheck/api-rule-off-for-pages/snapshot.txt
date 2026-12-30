@@ -5,7 +5,7 @@ line-length               ./tests/e2e/recheck/api-rule-off-for-pages/openapi.yam
 
    1 error(s)
 
-🏃 Running recheck on: ., 1 API description(s)
+🏃 Running recheck on: ., 1 description(s) in 1 API description(s)
    Disabled 1 rule(s) (severity: off)
 
 🔧 Running 0 rule(s)...

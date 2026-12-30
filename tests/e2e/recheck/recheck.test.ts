@@ -16,6 +16,11 @@ const recheckCases: [dirName: string, args: string[]][] = [
   ['api-description-beside-ref', ['recheck']],
   ['api-missing-pointer', ['recheck']],
   ['api-rule-off-for-pages', ['recheck', '--rule', 'recheck/line-length']],
+  ['api-override-unknown-assertion', ['recheck', 'openapi.yaml']],
+  ['api-rule-alias', ['recheck', 'openapi.yaml']],
+  ['api-override-markdoc-warning', ['recheck', 'openapi.yaml']],
+  ['api-override-excludes', ['recheck', 'openapi.yaml', 'internal.yaml']],
+  ['markdoc-invalid-schema', ['recheck', 'docs']],
 ];
 
 describe('recheck', () => {

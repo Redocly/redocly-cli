@@ -1,4 +1,9 @@
-import { AbortFlowError, createConfig, type Config } from '@redocly/openapi-core';
+import {
+  AbortFlowError,
+  ConfigValidationError,
+  createConfig,
+  type Config,
+} from '@redocly/openapi-core';
 import type { RecheckBlock } from '@redocly/recheck';
 import { recheckPresetsPlugin } from '@redocly/recheck/presets';
 import { cyan } from 'colorette';
@@ -110,7 +115,7 @@ describe('handleRecheck', () => {
 
   it('reports a block that is not an object', async () => {
     const block = 5 as unknown as RecheckBlock;
-    await expect(run(block, path.join(dir, 'redocly.yaml'))).rejects.toThrow(AbortFlowError);
+    await expect(run(block, path.join(dir, 'redocly.yaml'))).rejects.toThrow(ConfigValidationError);
     expect(output.stderr).toEqual([
       'The recheck configuration is not valid:\n',
       '  recheck: `recheck` must be an object\n',
@@ -191,7 +196,9 @@ describe('handleRecheck', () => {
       expect(output.stderr).toContain(
         'Skipped 1 description(s) in remote $ref files; only local files are linted.\n'
       );
-      expect(output.stderr).toContain(`${cyan('🏃 Running recheck on: 1 API description(s)')}\n`);
+      expect(output.stderr).toContain(
+        `${cyan('🏃 Running recheck on: 1 description(s) in 1 API description(s)')}\n`
+      );
     });
 
     // The description is longer than the 80 characters that `line-length` allows.
@@ -216,7 +223,9 @@ describe('handleRecheck', () => {
         AbortFlowError
       );
 
-      expect(output.stderr).toContain(`${cyan('🏃 Running recheck on: 1 API description(s)')}\n`);
+      expect(output.stderr).toContain(
+        `${cyan('🏃 Running recheck on: 1 description(s) in 1 API description(s)')}\n`
+      );
       expect(output.stdout.join('')).toContain('line-length');
       expect(output.stdout.join('')).toContain('openapi.yaml:5:');
     });

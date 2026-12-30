@@ -236,7 +236,7 @@ export async function runLint(
       if (!noRulesLeftForDescriptions) {
         for (const rule of descriptionRules) executedDescriptionRules.add(rule.name);
         const embedded = await lintEmbeddedInputs(embeddedInputs, descriptionRules, runnerOptions);
-        problems.push(...embedded.problems);
+        for (const problem of embedded.problems) problems.push(problem);
         report.descriptionFixesSkipped = options.fix ? embedded.fixableCount : 0;
         report.executedDescriptionRuleCount = descriptionRules.length;
       }

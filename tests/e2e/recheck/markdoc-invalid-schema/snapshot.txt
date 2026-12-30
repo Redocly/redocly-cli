@@ -1,0 +1,6 @@
+
+The recheck configuration is not valid:
+  recheck.markdoc.schema: must be equal to one of the allowed values
+  recheck.markdoc: must match "then" schema
+
+Exit code: 2

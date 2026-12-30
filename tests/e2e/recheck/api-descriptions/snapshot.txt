@@ -5,7 +5,7 @@ line-length               ./tests/e2e/recheck/api-descriptions/openapi.yaml:7:85
 
    1 error(s)
 
-🏃 Running recheck on: ., 5 API description(s)
+🏃 Running recheck on: ., 5 description(s) in 1 API description(s)
 
 🔧 Running 53 rule(s)...
    Found 0 markdown file(s)

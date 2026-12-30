@@ -1,6 +1,7 @@
 import {
   AbortFlowError,
   BaseResolver,
+  ConfigValidationError,
   isAbsoluteUrl,
   isPlainObject,
   isString,
@@ -140,7 +141,7 @@ export async function handleRecheck({ argv, config }: CommandArgs<RecheckArgv>):
     for (const error of resolved.errors) {
       logger.error(`  ${error.path ? `${error.path}: ` : ''}${error.message}\n`);
     }
-    throw new AbortFlowError('Recheck failed.');
+    throw new ConfigValidationError('The recheck configuration is not valid.');
   }
 
   const exitCode = await runAction(selected.action, argv, resolved.config, config);
@@ -200,10 +201,15 @@ async function runAction(
 
   const {
     inputs: embeddedInputs,
+    walkedApiCount,
     failureCount,
     apiFiles,
     unreadableFiles,
   } = await collectEmbeddedInputs(apiPaths, config, resolver);
+  const descriptionCounts = {
+    descriptionFieldCount: embeddedInputs.length,
+    apiDescriptionCount: walkedApiCount,
+  };
   const isIgnored = ignoredBy(config, resolved.rules);
 
   if (action === 'baseline') {
@@ -214,12 +220,12 @@ async function runAction(
       );
       return 1;
     }
-    printBaselineStart(roots, embeddedInputs.length);
+    printBaselineStart(roots, descriptionCounts);
     return printBaselineRun(await generateBaseline(roots, resolved, { embeddedInputs, isIgnored }));
   }
 
   const startedAt = performance.now();
-  printLintStart(roots, embeddedInputs.length);
+  printLintStart(roots, descriptionCounts);
   const result = await runLint(roots, resolved, {
     ...toLintOptions(argv),
     embeddedInputs,

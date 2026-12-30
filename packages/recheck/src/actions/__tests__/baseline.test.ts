@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { registerManyFindingsRule } from '../../__tests__/many-findings-rule.js';
 import { presetBlock } from '../../__tests__/preset-block.js';
 import {
   DEFAULT_BASELINE_FILE,
@@ -10,10 +11,13 @@ import {
   type ResolvedRecheckConfig,
 } from '../../config/resolve.js';
 import { baselineKeyMapper, parseBaseline } from '../../core/baseline.js';
+import { scopeRules } from '../../rules/registry.js';
 import type { Problem } from '../../types/index.js';
 import { generateBaseline } from '../baseline.js';
 import type { EmbeddedInput } from '../embedded.js';
 import { runLint } from '../lint.js';
+
+registerManyFindingsRule();
 
 // A prose line longer than the `recheck/line-length` limit of 80 characters.
 const LONG_LINE = 'word '.repeat(30).trim();
@@ -166,6 +170,50 @@ describe('generateBaseline', () => {
     expect(result.baselinedFileCount).toBe(1);
     const written = await readWrittenBaseline(result.outPath);
     expect(written.files[baselineKeyMapper(dir)(apiFile)]).toEqual({ 'recheck/line-length': 1 });
+  });
+
+  it('counts every finding of an API description with 130,000 findings', async () => {
+    const dir = await makeTempDir();
+    const config = await resolveConfig(dir, {
+      rules: {
+        'local/many': {
+          severity: 'error',
+          message: 'Many.',
+          assertions: { 'test-many-findings': {} },
+        },
+      },
+    });
+    const result = await generateBaseline([], config, {
+      embeddedInputs: [descriptionInput(path.join(dir, 'openapi.yaml'))],
+    });
+    expect(result.errorCount).toBe(130_000);
+  });
+
+  it('leaves out a rule crash, so each later run reports it', async () => {
+    scopeRules['test-crash'] = {
+      id: 'test-crash',
+      fixable: false,
+      async execute() {
+        throw new Error('boom');
+      },
+    };
+    const dir = await makeTempDir();
+    await fs.writeFile(path.join(dir, 'page.md'), '# Page\n');
+    const block = {
+      rules: {
+        'local/crash': { severity: 'error', message: 'Crash.', assertions: { 'test-crash': {} } },
+      },
+    };
+    const result = await generateBaseline(dir, await resolveConfig(dir, block));
+
+    expect(result.errorCount).toBe(0);
+    expect((await readWrittenBaseline(result.outPath)).files).toEqual({});
+    // The config is resolved again, so the run reads the baseline file.
+    const lint = await runLint(dir, await resolveConfig(dir, block), {});
+    expect(lint).toMatchObject({
+      status: 'completed',
+      problems: [{ message: 'Rule local/crash failed: boom' }],
+    });
   });
 
   it('leaves out findings the ignore predicate accepts, so no run reports them stale', async () => {
