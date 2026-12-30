@@ -58,7 +58,15 @@ export async function fetchRemoteScorecardAndPlugins({
       onDebug,
       fetch,
     });
-    const scorecard = project.config?.scorecardClassic || project.config?.scorecard;
+
+    if (!project.config) {
+      throw new RemoteScorecardError(
+        'The project has no production build yet. Publish the project and try again.',
+        'not-configured'
+      );
+    }
+
+    const scorecard = project.config.scorecardClassic || project.config.scorecard;
 
     if (!scorecard) {
       throw new RemoteScorecardError('No scorecard configuration found.', 'not-configured');

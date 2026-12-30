@@ -240,7 +240,7 @@ async function fetchScorecard({
     } else if (pluginsUrl) {
       logger.info(`No plugins were loaded from ${pluginsUrl}\n`);
     } else {
-      logger.info(`No custom plugins configured for this scorecard.\n`);
+      logger.info(`No custom plugins to load for this scorecard.\n`);
     }
   }
 

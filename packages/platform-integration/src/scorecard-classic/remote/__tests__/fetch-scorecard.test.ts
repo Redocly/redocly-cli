@@ -296,13 +296,26 @@ describe('fetchRemoteScorecardAndPlugins', () => {
     ['not-found', { status: 404 }],
     ['unreachable', { status: 503 }],
     ['not-configured', { status: 200, json: async () => ({ id: 'project-123', config: {} }) }],
-    ['not-configured', { status: 200, json: async () => ({ id: 'project-123', config: null }) }],
   ])('should report the %s reason', async (reason, response) => {
     mockFetch.mockResolvedValueOnce(response);
 
     await expect(
       fetchRemoteScorecardAndPlugins({ projectUrl: validProjectUrl, auth: testToken })
     ).rejects.toMatchObject({ reason });
+  });
+
+  it('should ask to publish a project without a production build', async () => {
+    mockFetch.mockResolvedValueOnce({
+      status: 200,
+      json: async () => ({ id: 'project-123', config: null, pluginsUrl: null }),
+    });
+
+    await expect(
+      fetchRemoteScorecardAndPlugins({ projectUrl: validProjectUrl, auth: testToken })
+    ).rejects.toMatchObject({
+      reason: 'not-configured',
+      message: 'The project has no production build yet. Publish the project and try again.',
+    });
   });
 
   it('should report a network error as unreachable', async () => {
