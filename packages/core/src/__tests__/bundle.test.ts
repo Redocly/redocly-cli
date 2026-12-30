@@ -823,6 +823,104 @@ describe('refTypes of a bundle', () => {
   });
 });
 
+describe.each(['preprocessors', 'decorators'] as const)('nested visitors in %s', (kind) => {
+  const bundleWith = async (visitor: Oas3Decorator) => {
+    const { bundle: result } = await bundleFromString({
+      source: outdent`
+        openapi: 3.1.0
+        paths:
+          /orders:
+            get:
+              operationId: getOrders
+              requestBody:
+                content:
+                  application/json:
+                    schema:
+                      $ref: '#/components/schemas/Order'
+            post:
+              operationId: createOrder
+              requestBody:
+                content:
+                  application/json:
+                    schema:
+                      $ref: '#/components/schemas/Order'
+              responses:
+                '200':
+                  description: The created order
+                  content:
+                    application/json:
+                      schema:
+                        $ref: '#/components/schemas/Order'
+        components:
+          schemas:
+            Order:
+              description: Used by
+      `,
+      config: await createConfig({
+        plugins: [{ id: 'test', [kind]: { oas3: { nested: visitor } } }],
+        [kind]: { 'test/nested': 'on' },
+      }),
+    });
+    return result.parsed as any;
+  };
+
+  it('should run again on a shared schema for each reference from an operation', async () => {
+    const parsed = await bundleWith(() => ({
+      Operation: {
+        Schema: {
+          enter(schema, _ctx, parents) {
+            schema.description += ` ${parents.Operation.operationId}`;
+          },
+        },
+      },
+    }));
+
+    expect(parsed.components.schemas.Order.description).toBe(
+      'Used by getOrders createOrder createOrder'
+    );
+  });
+
+  it('should run on a child that the parent visitor sets on its own node', async () => {
+    const parsed = await bundleWith(() => ({
+      Operation: {
+        enter(operation) {
+          operation.requestBody = { description: 'New', content: {} };
+        },
+        RequestBody: {
+          enter(requestBody) {
+            requestBody.description += ' changed';
+          },
+        },
+      },
+    }));
+
+    expect(parsed.paths['/orders'].get.requestBody.description).toBe('New changed');
+    expect(parsed.paths['/orders'].post.requestBody.description).toBe('New changed');
+  });
+
+  it('should run only on the children that a replaced parent keeps', async () => {
+    const parsed = await bundleWith(() => ({
+      Operation: {
+        enter(operation, { parent, key }) {
+          parent[key] =
+            operation.operationId === 'getOrders'
+              ? { ...operation, requestBody: { description: 'New', content: {} } }
+              : { ...operation, summary: 'New' };
+        },
+        RequestBody: {
+          enter(requestBody) {
+            requestBody.description = 'Changed';
+          },
+        },
+      },
+    }));
+
+    expect(parsed.paths['/orders'].get.requestBody.description).toBe('New');
+    expect(parsed.paths['/orders'].post.summary).toBe('New');
+    expect(parsed.paths['/orders'].post.requestBody.description).toBe('Changed');
+  });
+});
+
 describe('bundleFromString', () => {
   it('should bundle from string using bundleFromString', async () => {
     const {

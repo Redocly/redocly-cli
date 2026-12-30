@@ -13,7 +13,8 @@ Each plugin is a JavaScript module which can export custom rules, configurations
 For many users, our highly [configurable rules](../rules/configurable-rules.md) cover their needs without needing a custom plugin.
 {% /admonition %}
 
-Custom plugins use the [visitor pattern](./visitor.md) to traverse the document structure and apply the rules and decorators (and preprocessors if you have them) to each element. Rules defined in custom plugins may need additional context available, and this can be achieved using the [nested visitor approach](./visitor.md#nested-visitors) (please note that nested visitors are not available for decorators or preprocessors).
+Custom plugins use the [visitor pattern](./visitor.md) to traverse the document structure and apply the rules and decorators (and preprocessors if you have them) to each element. Rules defined in custom plugins may need additional context available, and this can be achieved using the [nested visitor approach](./visitor.md#nested-visitors).
+Decorators and preprocessors can use nested visitors too, but [changing nodes in a nested visitor](./visitor.md#nested-visitors-in-decorators-and-preprocessors) can have unexpected results.
 
 ## Extend Redocly with custom plugins
 
