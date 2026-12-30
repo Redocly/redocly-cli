@@ -234,9 +234,10 @@ Exit code: 0"
 `;
 
 exports[`a publish with no account > creates no project for a folder with no file to publish 1`] = `
-"{"ok":false,"error":{"code":"NOTHING_TO_PUBLISH","message":"The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them."}}
+"{"ok":false,"error":{"code":"NOTHING_TO_PUBLISH","message":"The folder has no content to publish. With no account, only content that Git does not ignore is published, such as Markdown, API descriptions and images."}}
 
-Skipped 1 files: .env
+Skipped 2 files: .env, index.page.tsx
+With no account, only content is published, such as Markdown, API descriptions and images. Other files need an account.
 
 Exit code: 1"
 `;
@@ -400,7 +401,7 @@ exports[`a publish with no account > refuses a folder whose redocly.yaml is a sy
 "{"ok":false,"error":{"code":"CONFIG_NOT_UPLOADED","message":"guides/redocly.yml is a symbolic link or is ignored by Git, so it is not uploaded, and the site would not have its settings, such as the access rules. Make it a regular file that Git does not ignore, then run this command again."}}
 
 Skipped 2 files: .gitignore, guides/redocly.yml
-With no account, only content is published, such as Markdown, API descriptions and images. Custom code needs an account.
+With no account, only content is published, such as Markdown, API descriptions and images. Other files need an account.
 
 Exit code: 1"
 `;
@@ -517,7 +518,7 @@ exports[`a publish with no account > sends only content, and names the other fil
 "{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","publishState":"building","siteUrl":"https://docs-k7x2m9qd4p81.redocly.page","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"projectCreated":true,"skipped":{"count":8,"files":[".env",".github/","@theme/data.json","@theme/plugin.js","guides/LICENSE","guides/index.page.tsx","guides/intro.html","package.json"]}}
 
 Skipped 8 files: .env, .github/, @theme/data.json, @theme/plugin.js, guides/LICENSE, guides/index.page.tsx, guides/intro.html, package.json
-With no account, only content is published, such as Markdown, API descriptions and images. Custom code needs an account.
+With no account, only content is published, such as Markdown, API descriptions and images. Other files need an account.
 Publishing 5 files to docs-k7x2m9qd4p81.
 
 Exit code: 0"

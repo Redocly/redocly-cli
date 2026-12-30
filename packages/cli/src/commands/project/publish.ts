@@ -380,7 +380,9 @@ async function readUpload(
   if ('files' in upload && upload.files.length === 0) {
     return failure(
       'NOTHING_TO_PUBLISH',
-      'The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them.'
+      contentOnly
+        ? 'The folder has no content to publish. With no account, only content that Git does not ignore is published, such as Markdown, API descriptions and images.'
+        : 'The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them.'
     );
   }
   return upload;
@@ -801,7 +803,7 @@ async function readFolder(folder: string, contentOnly: boolean): Promise<Upload>
   }
   if (hasOtherFiles) {
     logger.info(
-      'With no account, only content is published, such as Markdown, API descriptions and images. Custom code needs an account.\n'
+      'With no account, only content is published, such as Markdown, API descriptions and images. Other files need an account.\n'
     );
   }
 

@@ -1413,7 +1413,10 @@ describe('a publish with no account', () => {
   });
 
   test('creates no project for a folder with no file to publish', async () => {
-    writeFiles(workspace, { 'empty/.env': 'TOKEN=secret\n' });
+    writeFiles(workspace, {
+      'empty/.env': 'TOKEN=secret\n',
+      'empty/index.page.tsx': 'export default () => null;\n',
+    });
 
     expect(
       await runCli(['project', 'publish', 'empty', '--format', 'json'], LOGGED_OUT)
