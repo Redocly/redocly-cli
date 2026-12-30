@@ -291,11 +291,17 @@ function isSchemaResource(document: Document): document is SchemaResource {
 }
 
 // The node type says where `$id` is a keyword: the Schema type has it since OpenAPI 3.1.
+// An empty `$id` and a fragment, such as `#order`, leave the base of the `$ref`s as it is.
 function hasSchemaId(
   node: Record<string, unknown>,
   type: NormalizedNodeType
 ): node is Record<string, unknown> & { $id: string } {
-  return type.properties.$id !== undefined && typeof node.$id === 'string';
+  return (
+    type.properties.$id !== undefined &&
+    typeof node.$id === 'string' &&
+    node.$id !== '' &&
+    !node.$id.startsWith('#')
+  );
 }
 
 // A schema with an `$id` is a part of its file, so its pointer is the start of the pointers inside it.
