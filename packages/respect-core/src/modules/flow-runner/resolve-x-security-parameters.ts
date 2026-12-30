@@ -26,10 +26,7 @@ export async function resolveXSecurityParameters({
   serverUrl?: string;
   workflowLevelXSecurityParameters?: ExtendedSecurity[];
 }): Promise<{ parameters: ParameterWithIn[]; digestCredentials?: DigestCredentials }> {
-  const stepXSecurity = step['x-security'] as ExtendedSecurity[] | undefined;
-  const workflowLevelXSecurity = workflowLevelXSecurityParameters as ExtendedSecurity[] | undefined;
-
-  const securities = [...(workflowLevelXSecurity || []), ...(stepXSecurity || [])];
+  const securities = [...(workflowLevelXSecurityParameters || []), ...(step['x-security'] || [])];
   const parameters: ParameterWithIn[] = [];
   let digestCredentials: DigestCredentials | undefined;
 

@@ -6,7 +6,6 @@ import {
   replaceRef,
   isExternalValue,
   isRef,
-  parseRef,
   pointerBaseName,
   refBaseName,
   type Location,
@@ -145,6 +144,7 @@ export function makeBundleVisitor({
   rootDocument,
   resolvedRefMap,
   keepUrlRefs,
+  identifiedSchemas,
   componentRenamingConflicts = 'warn',
   componentNamesStrategy = 'basename',
 }: {
@@ -153,6 +153,7 @@ export function makeBundleVisitor({
   rootDocument: Document;
   resolvedRefMap: ResolvedRefMap;
   keepUrlRefs: boolean;
+  identifiedSchemas: Set<Record<string, unknown>>;
   componentRenamingConflicts?: RuleSeverity;
   componentNamesStrategy?: ComponentNamesStrategy;
 }) {
@@ -163,6 +164,12 @@ export function makeBundleVisitor({
   const componentRefByNode = new Map<unknown, string>();
   const circularRefs: Array<{ node: OasRef; target: ComponentTarget; ctx: UserContext }> = [];
   const rootSecuritySchemeNames = new Map<string, string>();
+
+  const collectIdentifiedSchema = (schema: unknown) => {
+    if (dereference && isPlainObject(schema) && ('$id' in schema || '$anchor' in schema)) {
+      identifiedSchemas.add(schema);
+    }
+  };
 
   const schemaComponentType = mapTypeToComponent('Schema', version)!;
 
@@ -186,7 +193,7 @@ export function makeBundleVisitor({
           // Normalize explicit self-file refs (api.yaml#/x -> #/x). Already-internal refs
           // stay as authored: rewriting them would collapse $ref chains, and AsyncAPI 3
           // operation messages must point to channel messages, not to components.
-          if (parseRef(node.$ref).uri !== null && node.$ref !== target.location.pointer) {
+          if (!node.$ref.startsWith('#')) {
             node.$ref = target.location.pointer;
           }
 
@@ -218,8 +225,14 @@ export function makeBundleVisitor({
             resolveBundledComponent(node, resolved, ctx);
           }
         }
+
+        // The `Schema` visitor gets the target of a `$ref`, and not the copy that replaces the `$ref`.
+        if (ctx.type.name === 'Schema') {
+          collectIdentifiedSchema(node);
+        }
       },
     },
+    Schema: { leave: collectIdentifiedSchema },
     Example: {
       leave(node: any, ctx: UserContext) {
         if (isExternalValue(node) && node.value === undefined) {

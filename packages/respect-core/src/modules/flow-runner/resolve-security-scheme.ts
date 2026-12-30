@@ -12,15 +12,15 @@ export function resolveSecurityScheme({
   security: ExtendedSecurity;
   operation?: OperationDetails & { securitySchemes?: Record<string, Oas3SecurityScheme> };
 }): Oas3SecurityScheme | undefined {
-  const { scheme, schemeName } = security;
-
-  if (scheme) {
-    return security.scheme as Oas3SecurityScheme;
+  if ('scheme' in security && security.scheme) {
+    return security.scheme;
   }
 
-  if (!schemeName) {
+  if (!('schemeName' in security) || !security.schemeName) {
     return undefined;
   }
+
+  const { schemeName } = security;
 
   if (typeof schemeName === 'string' && schemeName.startsWith('$sourceDescriptions.')) {
     const [_, sourceName, schemeKey] = schemeName.split('.');

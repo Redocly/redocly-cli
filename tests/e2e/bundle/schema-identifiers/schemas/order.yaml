@@ -1,0 +1,20 @@
+type: object
+properties:
+  id:
+    $ref: '#orderId'
+  previousId:
+    $ref: '#orderId'
+  item:
+    $ref: ../openapi.yaml#/components/schemas/MenuItem
+  replacedItem:
+    $ref: ../openapi.yaml#/components/schemas/MenuItem
+  special:
+    $ref: ./special.yaml
+  previousSpecial:
+    $ref: ./special.yaml
+  category:
+    $ref: ./category.yaml
+$defs:
+  OrderId:
+    $anchor: orderId
+    type: string
