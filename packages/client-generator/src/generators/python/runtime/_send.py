@@ -17,6 +17,7 @@ from typing import Any, Dict, Generic, List, Optional, Tuple, TypeVar
 import httpx
 
 from ._errors import ApiTimeoutError
+from ._url import with_query
 
 # Not `T`: the runtime modules share one generated file, where `_errors.py` defines `T`.
 TData = TypeVar("TData")
@@ -174,9 +175,8 @@ def send(
             try:
                 response = client.request(
                     context["method"],
-                    context["url"],
+                    with_query(context["url"], params),
                     headers=context["headers"],
-                    params=params,
                     json=context["body"] if content is None and files is None and data is None else None,
                     content=content,
                     data=data,
@@ -280,9 +280,8 @@ async def send_async(
             try:
                 response = await client.request(
                     context["method"],
-                    context["url"],
+                    with_query(context["url"], params),
                     headers=context["headers"],
-                    params=params,
                     json=context["body"] if content is None and files is None and data is None else None,
                     content=content,
                     data=data,

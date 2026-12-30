@@ -1,0 +1,59 @@
+openapi: 3.0.3
+info:
+  title: Redocly Cafe Orders
+  version: 1.0.0
+servers:
+  - url: https://api.cafe.redocly.com
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      summary: List the orders in the given statuses, one cursor page at a time.
+      x-redoclyPagination:
+        style: cursor
+        cursorParam: cursor
+        nextCursor: /nextCursor
+        items: /orders
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/OrderStatus'
+        - name: tag
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: One page of order IDs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - orders
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      type: string
+                  nextCursor:
+                    type: string
+components:
+  schemas:
+    OrderStatus:
+      type: string
+      enum:
+        - placed
+        - preparing
+        - completed

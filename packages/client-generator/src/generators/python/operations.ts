@@ -9,6 +9,7 @@ import {
   isUntypedMultipartBody,
   jsonSuccessSchema,
   type OperationModel,
+  type ParamModel,
   sseResponse,
 } from '@redocly/client-generator';
 import type { PythonPrinter } from '@redocly/client-generator/printers/python';
@@ -16,6 +17,16 @@ import type { PythonPrinter } from '@redocly/client-generator/printers/python';
 import { envelopeHeaderSpecs } from './descriptor.ts';
 import { methodArguments, naming } from './naming.ts';
 import { pythonType } from './types.ts';
+
+/** The encoded value of a query argument. */
+export function queryValue(param: ParamModel, python: string): string {
+  // httpx repeats the key for a list, which is `explode: true`. In OpenAPI, `explode`
+  // defaults to true only for the `form` style.
+  const style = param.style ?? 'form';
+  return (param.explode ?? style === 'form')
+    ? `encode(${python})`
+    : `unexploded(encode(${python}), ${naming.string(style)})`;
+}
 
 export function writeMethod(
   printer: PythonPrinter,
@@ -81,7 +92,7 @@ export function writeMethod(
     printer.line('_params: Dict[str, Any] = dict(_auth_query)');
     for (const { param, python } of queryArgs) {
       printer.block(`if ${python} is not None:`, () => {
-        printer.line(`_params[${naming.string(param.name)}] = encode(${python})`);
+        printer.line(`_params[${naming.string(param.name)}] = ${queryValue(param, python)}`);
       });
     }
     const pathDict = pathArgs
@@ -92,8 +103,8 @@ export function writeMethod(
       const dataKind = sse.schema !== undefined && sse.schema.kind !== 'unknown' ? 'json' : 'text';
       printer.block('def _open(_extra_headers: Dict[str, str]) -> Any:', () => {
         printer.line(
-          'return self._http.stream(_op["method"], _url, ' +
-            'headers={**_auth_headers, **(headers or {}), **_extra_headers}, params=_params, timeout=timeout)'
+          'return self._http.stream(_op["method"], with_query(_url, _params), ' +
+            'headers={**_auth_headers, **(headers or {}), **_extra_headers}, timeout=timeout)'
         );
       });
       printer.line(`return ${isAsync ? 'aiter_sse' : 'iter_sse'}(_open, data_kind="${dataKind}")`);
