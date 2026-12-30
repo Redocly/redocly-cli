@@ -149,20 +149,52 @@ function createResolvingError(expression: string, error: unknown): Error {
   );
 }
 
-// Helper function to evaluate expressions within a string
+// How far a JSON text is read, and whether that place is inside a JSON string. The read only moves forward.
+type JsonTextScan = { text: string; position: number; insideString: boolean };
+
+// Evaluates the expressions in the text of a JSON object or array.
+// A value inside a JSON string is inserted with JSON escapes, so the text stays valid JSON.
+export function evaluateJsonText(
+  text: string,
+  context: RuntimeExpressionContext,
+  logger: LoggerInterface
+): string {
+  return evaluateExpressionsInString(text, context, logger, false, {
+    scan: { text, position: 0, insideString: false },
+    start: 0,
+  });
+}
+
+function isInsideJsonString(scan: JsonTextScan, offset: number): boolean {
+  for (; scan.position < offset; scan.position++) {
+    const char = scan.text[scan.position];
+    if (char === '"') {
+      scan.insideString = !scan.insideString;
+    } else if (scan.insideString && char === '\\') {
+      scan.position++;
+    }
+  }
+
+  return scan.insideString;
+}
+
+// Helper function to evaluate expressions within a string.
+// `json` is the scan of the JSON text that the string is a part of, and where the string starts in that text.
 function evaluateExpressionsInString(
   expression: string,
   context: RuntimeExpressionContext,
   logger: LoggerInterface,
-  insideBraces = false
+  insideBraces = false,
+  json?: { scan: JsonTextScan; start: number }
 ): string {
-  // Inside braces that are not an expression, such as a JSON object, only an {expression}
-  // and a $faker call are evaluated.
-  const regex = insideBraces
-    ? /\{(?:[^{}]|\{[^{}]*\})*\}|\$faker\.[a-zA-Z0-9._-]+(?:\([^()]*\))?/g
-    : /\{(?:[^{}]|\{[^{}]*\})*\}|\$[^\s{}]+(?:\([^()]*\))*/g;
+  // Inside braces that are not an expression, such as a JSON object, and in a JSON text,
+  // only an {expression} and a $faker call are evaluated.
+  const regex =
+    insideBraces || json
+      ? /\{(?:[^{}]|\{[^{}]*\})*\}|\$faker\.[a-zA-Z0-9._-]+(?:\([^()]*\))?/g
+      : /\{(?:[^{}]|\{[^{}]*\})*\}|\$[^\s{}]+(?:\([^()]*\))*/g;
 
-  return expression.replace(regex, (match) => {
+  return expression.replace(regex, (match, offset: number) => {
     const exprToEvaluate = match.trim();
 
     // `{"id": "$faker.string.uuid()"}` only holds a $faker call, `{$faker.string.uuid()}` is one
@@ -173,8 +205,20 @@ function evaluateExpressionsInString(
 
     if (!isValidRuntimeExpression(exprToEvaluate) && !isFakerExpression && !isEmbeddedExpression) {
       return match.startsWith('{')
-        ? `{${evaluateExpressionsInString(match.slice(1, -1), context, logger, true)}}`
+        ? `{${evaluateExpressionsInString(
+            match.slice(1, -1),
+            context,
+            logger,
+            true,
+            json && { scan: json.scan, start: json.start + offset + 1 }
+          )}}`
         : match;
+    }
+
+    const insideJsonString = json && isInsideJsonString(json.scan, json.start + offset);
+    if (json) {
+      // The text of an expression is not JSON, so a quote in it does not start or end a JSON string.
+      json.scan.position = json.start + offset + match.length;
     }
 
     // For dollar expressions, include the leading $ when passing to evaluateSingleRuntimeExpression
@@ -188,7 +232,7 @@ function evaluateExpressionsInString(
       );
     }
 
-    return evaluatedValue;
+    return insideJsonString ? JSON.stringify(String(evaluatedValue)).slice(1, -1) : evaluatedValue;
   });
 }
 

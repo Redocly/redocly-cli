@@ -231,7 +231,7 @@ export function formatProblems(
 
   if (totalProblems - ignoredProblems > maxProblems) {
     logger.info(
-      `< ... ${totalProblems - maxProblems} more problems hidden > ${colorize.gray(
+      `< ... ${totalProblems - ignoredProblems - maxProblems} more problems hidden > ${colorize.gray(
         'increase with `--max-problems N`'
       )}\n`
     );

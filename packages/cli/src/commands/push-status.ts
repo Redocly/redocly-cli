@@ -21,7 +21,7 @@ import * as colors from 'colorette';
 import { printExecutionTime } from '../utils/miscellaneous.js';
 import { Spinner } from '../utils/spinner.js';
 import type { CommandArgs } from '../wrapper.js';
-import { notLoggedInMessage } from './project/utils.js';
+import { GITHUB_ACTIONS_LOGIN_HINT, notLoggedInMessage } from './project/utils.js';
 
 export type PushStatusArgv = {
   organization: string;
@@ -142,9 +142,7 @@ export function requireCredentials(
     return credentials;
   }
 
-  throw new Error(
-    `${notLoggedInMessage(domain)} In a GitHub Actions workflow, you can also grant the job \`permissions: id-token: write\` and trust the repository on the CI/CD access tab of Remote content in the project.`
-  );
+  throw new Error(`${notLoggedInMessage(domain)} ${GITHUB_ACTIONS_LOGIN_HINT}`);
 }
 
 // `push` and `push-status` report a session that cannot be checked as no session.

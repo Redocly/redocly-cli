@@ -20,7 +20,7 @@ When a command is run, the following data is collected:
 - whether the `redocly.yaml` configuration file exists
 - how many APIs the configuration file declares, whether a file path passed to the command is the `root` of one of them, and which options the APIs of the command set
 - API specification type and version
-- names of lint rules that reported errors, warnings, or ignored problems
+- names of the rules, decorators, and preprocessors that reported errors, warnings, or ignored problems in `lint` or `bundle`
 - Arazzo x-security authentication types
 - for `generate-client` and `eject-generator`:
   - built-in generators and toolkit helpers used, never custom generator names
