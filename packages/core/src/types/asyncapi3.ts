@@ -584,6 +584,7 @@ export const AsyncApi3Types: Record<string, NodeType> = {
   Discriminator,
   DiscriminatorMapping,
   SchemaProperties,
+  PatternProperties: SchemaProperties,
   ServerMap,
   ExternalDocs,
   Root,

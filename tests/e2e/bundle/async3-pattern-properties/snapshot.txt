@@ -1,0 +1,29 @@
+asyncapi: 3.0.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+channels:
+  orderNotification:
+    address: order-notification
+    messages:
+      OrderNotification:
+        payload:
+          type: object
+          patternProperties:
+            Status$:
+              $ref: '#/components/schemas/OrderStatus'
+components:
+  schemas:
+    OrderStatus:
+      type: string
+      description: Order status.
+      enum:
+        - placed
+        - preparing
+        - completed
+        - canceled
+
+bundling asyncapi.yaml using configuration for api 'main'...
+📦 Created a bundle for asyncapi.yaml at stdout <test>ms.
+
+Exit code: 0

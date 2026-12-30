@@ -402,6 +402,7 @@ export const OpenRpcTypes = {
   ExternalDocs,
   Schema,
   SchemaProperties,
+  PatternProperties: SchemaProperties,
   Dependencies,
   DiscriminatorMapping,
   Discriminator,
