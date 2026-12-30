@@ -71,7 +71,6 @@ import {
 import {
   configNotUploaded,
   createProjectOf,
-  isContent,
   isExpired,
   readLease,
   storagePathOf,
@@ -333,7 +332,7 @@ async function publishAnonymously(
     );
   }
   const { platformUrl } = options;
-  const upload = await readUpload(input, config, { contentOnly: true });
+  const upload = await readUpload(input, config);
   if ('ok' in upload) {
     return upload;
   }
@@ -365,20 +364,12 @@ async function publishAnonymously(
   };
 }
 
-async function readUpload(
-  input: PublishInput,
-  config: Config,
-  { contentOnly = false } = {}
-): Promise<Upload | Failure> {
-  const upload = input.api
-    ? await bundleApi(input.api, config)
-    : await readFolder(input.folder, contentOnly);
+async function readUpload(input: PublishInput, config: Config): Promise<Upload | Failure> {
+  const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);
   if ('files' in upload && upload.files.length === 0) {
     return failure(
       'NOTHING_TO_PUBLISH',
-      contentOnly
-        ? 'The folder has no content to publish. With no account, only content that Git does not ignore is published, such as Markdown, API descriptions and images.'
-        : 'The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them.'
+      'The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them.'
     );
   }
   return 'files' in upload ? (configNotUploaded(upload.skipped) ?? upload) : upload;
@@ -409,8 +400,31 @@ async function publishUpload(
       project = projectField(status, platformUrl, { kind: 'temporary' });
     }
 
-    logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
-    result = await createPublish({ ...options, ...ids, files: upload.files });
+    const rules = ignore().add(status.contentRules ?? []);
+    const files = upload.files.filter((file) => !rules.ignores(file.path));
+    const notContent = upload.files.map((file) => file.path).filter((file) => rules.ignores(file));
+    logNotContent(notContent);
+    if (files.length === 0) {
+      return {
+        ...failure(
+          'NOTHING_TO_PUBLISH',
+          'The folder has no content to publish. With no account, only content that Git does not ignore is published, such as Markdown, API descriptions and images.'
+        ),
+        ...claim,
+        project,
+        projectCreated,
+        skipped: skippedField([...upload.skipped, ...notContent]),
+      };
+    }
+
+    logger.info(`Publishing ${files.length} files to ${status.projectSlug}.\n`);
+    result = await createPublish({ ...options, ...ids, files });
+    const { skippedFiles = [], skippedFileCount = skippedFiles.length } = result;
+    logNotContent(skippedFiles, skippedFileCount);
+    const skipped = skippedField(
+      [...upload.skipped, ...notContent, ...skippedFiles],
+      skippedFileCount - skippedFiles.length
+    );
     const link = linkOfRun(target, input, status, platformUrl);
     if (argv.wait) {
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
@@ -427,10 +441,7 @@ async function publishUpload(
       ...claim,
       project: projectField(status, platformUrl, link),
       projectCreated,
-      skipped: {
-        count: upload.skipped.length,
-        files: upload.skipped.slice(0, MAX_LISTED_FILES),
-      },
+      skipped,
     };
     return error ? { ok: false, error, ...details } : { ok: true, ...details };
   } catch (error) {
@@ -750,7 +761,7 @@ async function bundleApi(api: Entrypoint, config: Config): Promise<Upload | Fail
 // Leaves out what the `.gitignore` files exclude, from the repository root down, what
 // `.git/info/exclude` excludes, and NEVER_PUBLISHED. `skipped` does not list the `.redocly` folders
 // of the project link.
-async function readFolder(folder: string, contentOnly: boolean): Promise<Upload> {
+async function readFolder(folder: string): Promise<Upload> {
   const repositoryRoot = findRepositoryRoot(folder);
   const root = repositoryRoot ?? folder;
   const rules = ignore().add(NEVER_PUBLISHED);
@@ -765,7 +776,6 @@ async function readFolder(folder: string, contentOnly: boolean): Promise<Upload>
   }
   const files: string[] = [];
   const skipped: string[] = [];
-  let hasOtherFiles = false;
 
   const visit = (rootRelative: string, folderRelative: string) => {
     addIgnoreFile(rules, path.join(root, rootRelative, '.gitignore'), rootRelative);
@@ -773,13 +783,10 @@ async function readFolder(folder: string, contentOnly: boolean): Promise<Upload>
       const filePath = path.posix.join(folderRelative, entry.name);
       const rulePath = path.posix.join(rootRelative, entry.name);
       const isIgnored = rules.ignores(entry.isDirectory() ? `${rulePath}/` : rulePath);
-      const isOther = !isIgnored && contentOnly && !isContent(filePath, entry.isDirectory());
-      const isSkipped = isIgnored || isOther;
-      hasOtherFiles ||= isOther;
 
-      if (entry.isDirectory() && !isSkipped) {
+      if (entry.isDirectory() && !isIgnored) {
         visit(rulePath, filePath);
-      } else if (entry.isFile() && !isSkipped) {
+      } else if (entry.isFile() && !isIgnored) {
         files.push(filePath);
       } else if (!(entry.isDirectory() && entry.name === '.redocly')) {
         skipped.push(entry.isDirectory() ? `${filePath}/` : filePath);
@@ -797,15 +804,26 @@ async function readFolder(folder: string, contentOnly: boolean): Promise<Upload>
   if (skipped.length > 0) {
     logger.info(`Skipped ${skipped.length} files: ${skipped.slice(0, 10).join(', ')}\n`);
   }
-  if (hasOtherFiles) {
-    logger.info(
-      'With no account, only content is published, such as Markdown, API descriptions and images. Other files need an account.\n'
-    );
-  }
 
   return {
     files: files.map((file) => ({ path: file, read: () => readFileSync(path.join(folder, file)) })),
     skipped,
+  };
+}
+
+function logNotContent(files: string[], count = files.length) {
+  if (count > 0) {
+    logger.info(
+      `Skipped ${count} files: ${files.slice(0, 10).join(', ')}\nWith no account, only content is published, such as Markdown, API descriptions and images. Other files need an account.\n`
+    );
+  }
+}
+
+function skippedField(files: string[], unlistedCount = 0) {
+  const uniqueFiles = [...new Set(files)];
+  return {
+    count: uniqueFiles.length + unlistedCount,
+    files: uniqueFiles.slice(0, MAX_LISTED_FILES),
   };
 }
 

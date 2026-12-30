@@ -22,31 +22,6 @@ type RequestOptions = { platformUrl: string; version: string };
 
 const MAX_NAME_LENGTH = 40;
 
-const STYLING_EXTENSIONS = [
-  '.css',
-  ...['.apng', '.avif', '.bmp', '.gif', '.ico', '.jpeg', '.jpg', '.png', '.svg'],
-  ...['.tif', '.tiff', '.webp'],
-  ...['.woff2', '.woff', '.ttf', '.otf', '.eot'],
-];
-
-const CONTENT_EXTENSIONS = [
-  ...STYLING_EXTENSIONS,
-  ...['.md', '.txt', '.pdf', '.csv'],
-  ...['.yaml', '.yml', '.json', '.graphql', '.gql', '.proto'],
-  ...['.mermaid', '.puml', '.excalidraw'],
-  ...['.mp4', '.webm', '.mov'],
-];
-
-const TOOL_FILES = [
-  'package.json',
-  'package-lock.json',
-  'npm-shrinkwrap.json',
-  'pnpm-lock.yaml',
-  'pnpm-workspace.yaml',
-  'tsconfig.json',
-  'jsconfig.json',
-];
-
 // The path that a temporary project is stored by.
 export function storagePathOf(input: PublishInput): string {
   return input.api ? input.api.path : input.folder;
@@ -184,18 +159,6 @@ function loginWithProdRequired(platformUrl: string): Failure {
         'Ask the person to run `redocly login` in a terminal, then run this command again with `--prod`.',
     }
   );
-}
-
-export function isContent(filePath: string, isFolder: boolean): boolean {
-  const { dir, base, ext } = path.posix.parse(filePath.toLowerCase());
-  if (base.startsWith('.')) {
-    return false;
-  }
-  if (isFolder) {
-    return true;
-  }
-  const extensions = dir.split('/').includes('@theme') ? STYLING_EXTENSIONS : CONTENT_EXTENSIONS;
-  return !TOOL_FILES.includes(base) && extensions.includes(ext);
 }
 
 export function configNotUploaded(skippedFiles: string[]): Failure | undefined {
