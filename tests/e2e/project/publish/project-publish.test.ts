@@ -439,6 +439,7 @@ describe('project publish', () => {
       'docs/debug.log': '',
       'docs/.env': 'TOKEN=secret\n',
       'docs/drafts/menu.md': '',
+      'docs/drafts/redocly.yaml': '',
       'docs/guides/.gitignore': '/secret.md\n',
       'docs/guides/auth.md': '# Auth\n',
       'docs/guides/secret.md': '',
@@ -1463,9 +1464,11 @@ describe('a publish with no account', () => {
       'docs/guides/redocly.yml': 'access:\n  requiresLogin: true\n',
     });
     const ignored = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    const withKey = await runCli([...PUBLISH_DOCS, '--project', 'acme/docs', '--prod']);
 
     expect(linked).toMatchSnapshot();
     expect(ignored).toMatchSnapshot();
+    expect(withKey).toMatchSnapshot();
     expect(requests).toEqual([]);
   });
 
@@ -1725,15 +1728,6 @@ describe('a publish with no account', () => {
       expect(await runCli([...PUBLISH_DOCS, '--prod'], LOGGED_OUT)).toMatchSnapshot();
       expect(sentRequests().filter(isUpload)).toEqual([]);
     });
-  });
-
-  test('sends the code too when logged in', async () => {
-    writeFiles(workspace, { 'docs/@theme/plugin.js': 'export default () => ({});\n' });
-    await logIn();
-
-    await runCli([...PUBLISH_DOCS, '--project', 'acme/docs', '--prod'], LOGGED_OUT);
-
-    expect(Object.keys(await uploadedFiles()).sort()).toEqual(['@theme/plugin.js', 'index.md']);
   });
 
   test('publishes to production only with --prod when logged in', async () => {

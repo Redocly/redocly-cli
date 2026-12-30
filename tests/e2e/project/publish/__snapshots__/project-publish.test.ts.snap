@@ -406,6 +406,14 @@ With no account, only content is published, such as Markdown, API descriptions a
 Exit code: 1"
 `;
 
+exports[`a publish with no account > refuses a folder whose redocly.yaml is a symbolic link or is ignored by Git 3`] = `
+"{"ok":false,"error":{"code":"CONFIG_NOT_UPLOADED","message":"guides/redocly.yml is a symbolic link or is ignored by Git, so it is not uploaded, and the site would not have its settings, such as the access rules. Make it a regular file that Git does not ignore, then run this command again."}}
+
+Skipped 1 files: guides/redocly.yml
+
+Exit code: 1"
+`;
+
 exports[`a publish with no account > refuses to publish in CI 1`] = `
 "{"ok":false,"error":{"code":"ANONYMOUS_IN_CI","message":"A CI job cannot publish with no account. Set the REDOCLY_AUTHORIZATION environment variable to an API key, and name the project with \`--project <organization>/<project>\` and \`--prod\`."}}
 

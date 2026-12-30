@@ -337,10 +337,6 @@ async function publishAnonymously(
   if ('ok' in upload) {
     return upload;
   }
-  const configFailure = configNotUploaded(upload.skipped);
-  if (configFailure) {
-    return configFailure;
-  }
   const publishTo = async (temporary: TemporaryProject) => {
     const { organizationId: organization, projectId: project, apiKey } = temporary;
     const target = { organization, project, temporary };
@@ -385,7 +381,7 @@ async function readUpload(
         : 'The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them.'
     );
   }
-  return upload;
+  return 'files' in upload ? (configNotUploaded(upload.skipped) ?? upload) : upload;
 }
 
 async function publishUpload(
