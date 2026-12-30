@@ -154,13 +154,13 @@ export function walkDocument<T extends BaseVisitor>(opts: {
   const ignoredNodes = new Set<string>();
   const walkingNodeByType: Record<string, unknown> = {};
 
-  // The resolver saves a schema with an `$id` as the target of a `$ref` to that `$id`,
+  // The resolver saves the URI of a schema with an `$id` under the place of the schema,
   // so the map holds the URI that a `$ref` in the schema resolves against.
   const enterSchemaWithId = (location: Location, node: unknown) => {
     if (!isPlainObject(node) || typeof node.$id !== 'string') {
       return location;
     }
-    const schemaId = resolvedRefMap.get(makeRefId(location.refBase, node.$id))?.schemaId;
+    const schemaId = resolvedRefMap.get(makeRefId(location.absolutePointer, '$id'))?.schemaId;
     return schemaId === undefined
       ? location
       : new Location(location.source, location.pointer, schemaId);

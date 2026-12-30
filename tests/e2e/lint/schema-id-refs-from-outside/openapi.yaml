@@ -1,0 +1,70 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /order-total:
+    get:
+      operationId: getOrderTotal
+      responses:
+        '200':
+          description: The total of the order.
+          content:
+            application/json:
+              schema:
+                # A pointer to a `$ref` to an `$anchor` of a schema with an `$id`.
+                $ref: '#/components/schemas/Order/properties/total'
+              example: nine
+  /beverage-size:
+    get:
+      operationId: getBeverageSize
+      responses:
+        '200':
+          description: The size of the beverage.
+          content:
+            application/json:
+              schema:
+                # A pointer through a list item that has an `$id`.
+                $ref: '#/components/schemas/Beverage/oneOf/0/properties/size'
+              example: 2
+components:
+  schemas:
+    Order:
+      $id: https://cafe.example.com/schemas/order
+      type: object
+      properties:
+        total:
+          $ref: '#amount'
+      $defs:
+        Amount:
+          $anchor: amount
+          type: number
+    Beverage:
+      oneOf:
+        - $id: https://cafe.example.com/schemas/coffee
+          type: object
+          properties:
+            size:
+              $ref: '#/$defs/Size'
+          $defs:
+            Size:
+              type: string
+    MenuItem:
+      $id: https://cafe.example.com/schemas/menu-item
+      type: object
+      properties:
+        name:
+          type: string
+    # A schema with an `$id` that is a `$ref`, and that no path leads to.
+    Special:
+      $id: https://cafe.example.com/schemas/special
+      $ref: menu-item
+    Promotion:
+      type: object
+      properties:
+        item:
+          # A `$ref` to that schema by its `$id`.
+          $ref: https://cafe.example.com/schemas/special
+      examples:
+        - item:
+            name: 5

@@ -317,6 +317,8 @@ export async function resolveDocument(opts: {
   // circular object, and the pointer of such a node is different on every lap.
   const seenNodes = new Map<string, Set<unknown>>(); // key format "${type}::${absoluteRef}"
   const schemaResources = new Map<string, SchemaResource>(); // by the `$id`, resolved to a URI
+  // The schemas with an `$anchor`, by the URI of their document, `#`, and the name.
+  const anchoredSchemas = new Map<string, { node: unknown; pointer: string }>();
 
   const resolvePromises: Array<Promise<unknown>> = [];
   resolveRefsInParallel(rootDocument.parsed, rootDocument, '#/', rootType);
@@ -377,7 +379,6 @@ export async function resolveDocument(opts: {
     refFollowers: Array<() => void>
   ) {
     const rootNodeDocAbsoluteRef = rootNodeDocument.source.absoluteRef;
-    const anchorRefsMap: Map<string, { node: unknown; pointer: string }> = new Map();
 
     walk(rootNode, type, rootNodeDocAbsoluteRef + rootNodePointer);
 
@@ -443,7 +444,7 @@ export async function resolveDocument(opts: {
 
       const anchor = node.$anchor;
       if (anchor) {
-        anchorRefsMap.set(`#${anchor}`, {
+        anchoredSchemas.set(`${rootNodeDocAbsoluteRef}#${anchor}`, {
           node,
           pointer: nodeAbsoluteRef.slice(rootNodeDocAbsoluteRef.length),
         });
@@ -554,8 +555,9 @@ export async function resolveDocument(opts: {
       if (!schemaResources.has(schemaId)) {
         schemaResources.set(schemaId, schemaResource);
       }
-      // The walker finds the URI of the schema as the target of a `$ref` to its `$id`.
-      resolvedRefMap.set(makeRefId(rootNodeDocAbsoluteRef, node.$id), {
+      // The walker finds the URI of the schema under its place, which is the id of no `$ref`.
+      const { absolutePointer } = toFileLocation(schemaResource, schemaResource.pointer);
+      resolvedRefMap.set(makeRefId(absolutePointer, '$id'), {
         resolved: true,
         isRemote: false,
         node,
@@ -598,7 +600,7 @@ export async function resolveDocument(opts: {
       }
 
       if (isAnchor(ref.$ref)) {
-        const anchor = anchorRefsMap.get(ref.$ref);
+        const anchor = anchoredSchemas.get(document.source.absoluteRef + ref.$ref);
         const resolvedRef: ResolvedRef = {
           resolved: true,
           isRemote: false,
@@ -659,7 +661,6 @@ export async function resolveDocument(opts: {
       for (const segment of segments) {
         if (isPlainObject(target) && target[segment] !== undefined) {
           target = target[segment];
-          targetDoc = enterSchemaResource(targetDoc, target);
           resolvedRef.nodePointer = joinPointer(
             resolvedRef.nodePointer!,
             escapePointerFragment(segment)
@@ -707,6 +708,7 @@ export async function resolveDocument(opts: {
           );
           break;
         }
+        targetDoc = enterSchemaResource(targetDoc, target);
       }
 
       resolvedRef.node = target;
