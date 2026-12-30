@@ -1,0 +1,8 @@
+type: object
+properties:
+  total:
+    $ref: https://cafe.example.com/schemas/money
+$defs:
+  Money:
+    $id: https://cafe.example.com/schemas/money
+    type: number

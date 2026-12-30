@@ -1,0 +1,33 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: ./schemas/order.yaml
+              example:
+                - total: nine
+  /invoices:
+    get:
+      operationId: listInvoices
+      responses:
+        '200':
+          description: The invoices.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: ./schemas/invoice.yaml
+              example:
+                - sum: nine

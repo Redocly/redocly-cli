@@ -304,6 +304,10 @@ function hasSchemaId(
   );
 }
 
+function getFile(document: Document) {
+  return isSchemaResource(document) ? document.file : document;
+}
+
 // A schema with an `$id` is a part of its file, so its pointer is the start of the pointers inside it.
 function getRootPointer(document: Document) {
   return isSchemaResource(document) ? document.pointer : '#/';
@@ -322,7 +326,7 @@ export async function resolveDocument(opts: {
   // Nodes are compared by identity, not by pointer: dereferencing turns a recursive schema into a
   // circular object, and the pointer of such a node is different on every lap.
   const seenNodes = new Map<string, Set<unknown>>(); // key format "${type}::${absoluteRef}"
-  const schemaResources = new Map<string, SchemaResource>(); // by the `$id`, resolved to a URI
+  const schemaResources = new Map<string, SchemaResource>(); // by the file and the `$id`, resolved to a URI
   // The schemas with an `$anchor`, by the URI of their document, `#`, and the name.
   const anchoredSchemas = new Map<string, { node: unknown; pointer: string }>();
 
@@ -347,8 +351,9 @@ export async function resolveDocument(opts: {
     if (!isPlainObject(node) || typeof node.$id !== 'string') {
       return document;
     }
+    const schemaId = externalRefResolver.resolveExternalRef(document.source.absoluteRef, node.$id);
     const schemaResource = schemaResources.get(
-      externalRefResolver.resolveExternalRef(document.source.absoluteRef, node.$id)
+      makeRefId(getFile(document).source.absoluteRef, schemaId)
     );
     return schemaResource?.parsed === node ? schemaResource : document;
   }
@@ -550,16 +555,17 @@ export async function resolveDocument(opts: {
       nodeAbsoluteRef: string
     ): SchemaResource {
       const schemaId = externalRefResolver.resolveExternalRef(rootNodeDocAbsoluteRef, node.$id);
-      const file = isSchemaResource(rootNodeDocument) ? rootNodeDocument.file : rootNodeDocument;
+      const file = getFile(rootNodeDocument);
       const schemaResource = {
         source: new Source(schemaId, file.source.body, file.source.mimeType),
         parsed: node,
         file,
         pointer: nodeAbsoluteRef.slice(rootNodeDocAbsoluteRef.length),
       };
-      // A URI can identify one schema only, so the first schema with an `$id` keeps it.
-      if (!schemaResources.has(schemaId)) {
-        schemaResources.set(schemaId, schemaResource);
+      // A URI can identify one schema of a file only, so the first schema with an `$id` keeps it.
+      const fileSchemaId = makeRefId(file.source.absoluteRef, schemaId);
+      if (!schemaResources.has(fileSchemaId)) {
+        schemaResources.set(fileSchemaId, schemaResource);
       }
       // The walker finds the URI of the schema under its place, which is the id of no `$ref`.
       const { absolutePointer } = toFileLocation(schemaResource, schemaResource.pointer);
@@ -583,9 +589,9 @@ export async function resolveDocument(opts: {
       targetUri: string,
       isDescription: boolean
     ) {
-      const file = isSchemaResource(document) ? document.file : document;
-      const schemaResource = schemaResources.get(targetUri);
-      if (schemaResource?.file === file) {
+      const file = getFile(document);
+      const schemaResource = schemaResources.get(makeRefId(file.source.absoluteRef, targetUri));
+      if (schemaResource) {
         return schemaResource;
       }
       return externalRefResolver.resolveDocument(
