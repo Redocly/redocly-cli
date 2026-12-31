@@ -1,6 +1,6 @@
 ---
 name: redocly-cli
-description: Redocly CLI for OpenAPI, AsyncAPI, Arazzo, and Overlay descriptions, and for Markdown docs. Use when the user wants to lint, bundle, split, or join an API description, apply decorators or overlays, build or preview API docs, lint Markdown or prose with recheck, test a live API with respect or Arazzo, capture traffic or check drift, diff API descriptions for breaking changes, get stats or a score, generate a TypeScript client, document an MCP server in an OpenAPI description, push to the Redocly platform, clone a Redocly-hosted project and open its pull requests, or find the node type a rule or plugin should target. Not for designing, writing, or debugging a configurable or plugin lint rule (use redocly-lint-rules).
+description: Redocly CLI for OpenAPI, AsyncAPI, Arazzo, and Overlay descriptions, and for Markdown docs. Use when the user wants to lint, bundle, split, join, or merge API descriptions, apply decorators or overlays, build or preview API docs, lint Markdown or prose with recheck, test a live API with respect or Arazzo, capture traffic or check drift, diff API descriptions for breaking changes, get stats or a score, generate a TypeScript client, document an MCP server in an OpenAPI description, push to the Redocly platform, clone a Redocly-hosted project and open its pull requests, or find the node type a rule or plugin should target. Not for designing, writing, or debugging a configurable or plugin lint rule (use redocly-lint-rules).
 ---
 
 # Redocly CLI usage
@@ -43,7 +43,8 @@ Standalone binaries that need no Node.js, with a `SHA256SUMS` file, are attached
 | `eject`              | Copy a built-in component into a Redocly project to customize it                                                  | Docs rendering        |
 | `recheck`            | Lint Markdown structure, prose style, and Markdoc tags; `--fix` repairs most structural findings                  | Docs linting          |
 | `bundle`             | Resolve all `$ref`s into one self-contained file; apply decorators and overlays                                   | CI and delivery       |
-| `join`               | Merge several API descriptions into one [experimental]                                                            | CI and delivery       |
+| `join`               | Combine separate APIs with distinct operations [experimental]                                                     | CI and delivery       |
+| `merge`              | Combine two OpenAPI descriptions of the same API by path and HTTP method [experimental]                           | CI and delivery       |
 | `diff`               | Compare two API descriptions and rate changes by required semver bump [experimental]                              | CI and delivery       |
 | `respect`            | Run API tests described in an Arazzo description against a live API                                               | API testing and drift |
 | `generate-arazzo`    | Scaffold an Arazzo description from an OpenAPI description                                                        | API testing and drift |
@@ -140,7 +141,8 @@ The `recheck-lint` skill covers running it on touched files, and `recheck-config
 
 Decorators rewrite the description at bundle time — `lint` checks the source as written; `bundle`, `build-docs`, `diff`, `push`, and `score` see the decorated output.
 Built-ins include `remove-x-internal`, `filter-in` / `filter-out`, `info-override`, `remove-unused-components`, and the `*-description-override` family.
-`join` skips every decorator, so a transformation that a join needs runs in a `bundle` of each API first.
+`join` and `merge` skip configured decorators and preprocessors.
+Run `bundle` on each input first if it needs a transformation.
 
 When no built-in does the transformation, write a custom plugin decorator the way the `redocly-lint-rules` skill writes a plugin rule:
 
@@ -299,7 +301,9 @@ Pair `--format=next-version` with `--fail-on=none` in scripts so a `major` chang
 ## Gotchas
 
 - v2 is ESM-only: Node.js v22.13.0+.
-- `bundle` and `join` differ: `bundle` collapses one multi-file API into one file; `join` merges separate APIs into one description.
+- Use `bundle` for one multi-file API and `join` for separate APIs.
+  For two descriptions of the same API, `redocly merge application.json tests.yaml -o openapi.yaml` keeps the first file's schemas and operation IDs and adds documentation, examples, and responses from the second.
+  The OpenAPI major and minor versions must match.
 - `respect` currently covers only synchronous HTTP flow.
 - A `respect` step that lists any `parameters` takes no parameters from the API description; list every required one.
 - An `in: querystring` parameter of a `respect` step needs `arazzo: 1.1.0` and sets the whole query string; it cannot be combined with `in: query` parameters.

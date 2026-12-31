@@ -38,6 +38,8 @@
           page: commands/login.md
         - label: logout
           page: commands/logout.md
+        - label: merge
+          page: commands/merge.md
         - label: inspect-node-types
           page: commands/inspect-node-types.md
         - label: introspect-mcp

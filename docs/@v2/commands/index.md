@@ -22,6 +22,7 @@ seo:
 - [`bundle`](bundle.md): Bundle a multi-file API description into a single file.
 - [`split`](split.md): Split an API description into a multi-file structure.
 - [`join`](join.md): Join multiple API descriptions into one (experimental).
+- [`merge`](merge.md) combines two OpenAPI descriptions of the same API (experimental).
 
 **Test**
 

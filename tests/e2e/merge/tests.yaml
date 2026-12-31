@@ -1,0 +1,67 @@
+openapi: 3.0.1
+info:
+  title: Orders from tests
+  version: 1.0.0
+paths:
+  /orders:
+    post:
+      operationId: createOrder
+      requestBody:
+        content:
+          application/json;charset=UTF-8:
+            schema:
+              $ref: '#/components/schemas/OrderExample'
+            examples:
+              oneCup:
+                value: '{"cups":1}'
+      responses:
+        '201':
+          description: '201'
+  /orders/{id}:
+    get:
+      operationId: order-found
+      summary: Find an order
+      description: Look up an order by the number on the receipt.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Order number
+          schema:
+            type: string
+        - name: id
+          in: query
+          schema:
+            type: string
+          example: filter
+      responses:
+        '200':
+          description: Ready for pickup
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderExample'
+              example:
+                cups: 2
+        '404':
+          description: No such order
+          links:
+            lookup:
+              operationId: order-found
+              parameters:
+                id: '$request.path.id'
+          content:
+            application/json:
+              schema:
+                $ref: './Problem.json'
+              examples:
+                missing:
+                  value: '{"message":"Order not found"}'
+components:
+  schemas:
+    OrderExample:
+      type: object
+      properties:
+        cups:
+          type: number
+          description: Number of cups.

@@ -12,6 +12,7 @@ import type { IntrospectMcpCommandArgv } from './commands/introspect-mcp/index.j
 import type { JoinArgv } from './commands/join/types.js';
 import type { LintArgv } from './commands/lint.js';
 import type { LoginArgv } from './commands/login.js';
+import type { MergeArgv } from './commands/merge/index.js';
 import type { PreviewProjectArgv } from './commands/preview-project/types.js';
 import type { ProjectCloneArgv } from './commands/project/index.js';
 import type { ProjectPrCreateArgv } from './commands/project/pr.js';
@@ -44,6 +45,7 @@ export type CommandArgv = (
   | StatsArgv
   | SplitArgv
   | JoinArgv
+  | MergeArgv
   | LintArgv
   | InspectNodeTypesArgv
   | BundleArgv
