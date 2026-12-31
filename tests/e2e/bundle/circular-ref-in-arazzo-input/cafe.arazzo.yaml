@@ -1,0 +1,20 @@
+arazzo: 1.0.1
+info:
+  title: Redocly Cafe workflows
+  version: 1.0.0
+sourceDescriptions:
+  - name: cafe
+    type: openapi
+    url: cafe.yaml
+workflows:
+  - workflowId: list-menu-of-category
+    inputs:
+      type: object
+      properties:
+        category:
+          $ref: category.yaml
+    steps:
+      - stepId: list-menu
+        operationId: listMenuItems
+        successCriteria:
+          - condition: $statusCode == 200

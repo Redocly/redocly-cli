@@ -99,6 +99,8 @@ export function mapTypeToComponent(typeName: string, version: SpecMajorVersion) 
         case 'Root.workflows_items.parameters_items':
         case 'Root.workflows_items.steps_items.parameters_items':
           return 'parameters';
+        case 'Schema':
+          return 'inputs';
         default:
           return null;
       }
