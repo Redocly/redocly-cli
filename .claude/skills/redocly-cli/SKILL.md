@@ -67,6 +67,8 @@ Standalone binaries that need no Node.js, with a `SHA256SUMS` file, are attached
 | `skills`             | Install the Redocly agent skills into `.agents/skills/` and detected agent folders                                | Agent setup           |
 | `completion`         | Generate shell autocomplete commands                                                                              | Shell setup           |
 
+For Rovo CLI, run `redocly skills --global --agent rovo` to install skills in `~/.rovo/skills/`.
+
 Exit codes: `0` success, `1` problems found or execution failed, `2` configuration error.
 
 ## Configure with redocly.yaml

@@ -77,9 +77,13 @@ const OWN_FOLDER_AGENTS: OwnFolderAgent[] = [
 export const SKILLS_AGENTS: string[] = [
   ...SHARED_FOLDER_AGENTS,
   ...OWN_FOLDER_AGENTS.map((agent) => agent.name),
+  'rovo',
 ];
 
 export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
+  if (!argv.list && !argv.global && argv.agent?.includes('rovo')) {
+    throw new HandledError('Use --global to install skills for Rovo CLI.');
+  }
   const skills = await getSkills(argv['cli-only']);
   if (argv.list) {
     listSkills(skills);
@@ -98,6 +102,11 @@ export async function handleSkills({ argv }: CommandArgs<SkillsArgv>) {
     } else {
       targetDirs.push(join(cwd, agent.projectDir, 'skills'));
     }
+  }
+
+  const rovoHome = join(home, '.rovo');
+  if (argv.global && (argv.agent ? argv.agent.includes('rovo') : existsSync(rovoHome))) {
+    targetDirs.push(join(rovoHome, 'skills'));
   }
 
   let changed = 0;

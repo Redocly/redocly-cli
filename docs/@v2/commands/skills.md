@@ -36,6 +36,7 @@ redocly skills
 redocly skills --agent claude
 redocly skills --agent claude codex
 redocly skills --global
+redocly skills --global --agent rovo
 redocly skills --cli-only
 redocly skills --list
 ```
@@ -61,6 +62,8 @@ It detects an agent when the agent folder exists in the project or in your home 
 For example, if `~/.claude` exists, the command writes the skills to `.claude/skills/`.
 
 With `--global`, the command writes to the home folder.
+For Rovo CLI, run `redocly skills --global --agent rovo` to install skills in `~/.rovo/skills/` and `~/.agents/skills/`.
+If `~/.rovo` exists, `redocly skills --global` detects Rovo CLI automatically.
 
 ## Update the skills
 
