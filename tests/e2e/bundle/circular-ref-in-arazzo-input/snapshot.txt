@@ -1,0 +1,34 @@
+info:
+  title: Redocly Cafe workflows
+  version: 1.0.0
+components:
+  inputs:
+    category:
+      type: object
+      properties:
+        name:
+          type: string
+        parent:
+          $ref: '#/components/inputs/category'
+arazzo: 1.0.1
+sourceDescriptions:
+  - name: cafe
+    type: openapi
+    url: cafe.yaml
+workflows:
+  - workflowId: list-menu-of-category
+    inputs:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/inputs/category'
+    steps:
+      - stepId: list-menu
+        operationId: listMenuItems
+        successCriteria:
+          - condition: $statusCode == 200
+
+bundling cafe.arazzo.yaml using configuration for api 'main'...
+📦 Created a bundle for cafe.arazzo.yaml at stdout <test>ms.
+
+Exit code: 0
