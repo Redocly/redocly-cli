@@ -71,7 +71,6 @@ import {
   type PublishInput,
 } from './publish-common.js';
 import {
-  configNotUploaded,
   createProjectOf,
   isExpired,
   readLease,
@@ -370,13 +369,25 @@ async function publishAnonymously(
 
 async function readUpload(input: PublishInput, config: Config): Promise<Upload | Failure> {
   const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);
-  if ('files' in upload && upload.files.length === 0) {
+  if (!('files' in upload)) {
+    return upload;
+  }
+  if (upload.files.length === 0) {
     return failure(
       'NOTHING_TO_PUBLISH',
       'The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them.'
     );
   }
-  return 'files' in upload ? (configNotUploaded(upload.skipped) ?? upload) : upload;
+  const configFile = upload.skipped.find((file) =>
+    ['redocly.yaml', 'redocly.yml'].includes(path.basename(file).toLowerCase())
+  );
+  if (configFile) {
+    return failure(
+      'CONFIG_NOT_UPLOADED',
+      `${configFile} is a symbolic link or is ignored by Git, so it is not uploaded, and the site would not have its settings, such as the access rules. Make it a regular file that Git does not ignore, then run this command again.`
+    );
+  }
+  return upload;
 }
 
 async function publishUpload(
@@ -823,11 +834,7 @@ function logNotContent(files: string[], count = files.length) {
 }
 
 function skippedField(files: string[], unlistedCount = 0) {
-  const uniqueFiles = [...new Set(files)];
-  return {
-    count: uniqueFiles.length + unlistedCount,
-    files: uniqueFiles.slice(0, MAX_LISTED_FILES),
-  };
+  return { count: files.length + unlistedCount, files: files.slice(0, MAX_LISTED_FILES) };
 }
 
 // `base` is the folder that the patterns of `file` are relative to, from the root of the rules.

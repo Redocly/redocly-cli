@@ -1473,7 +1473,7 @@ describe('a publish with no account', () => {
     contentRules = ['a.js'];
     createAnswer = {
       status: 201,
-      body: publish({ skippedFiles: ['a.js', 'b.js'], skippedFileCount: 5 }),
+      body: publish({ skippedFiles: ['b.js'], skippedFileCount: 5 }),
     };
 
     const started = await runCli(PUBLISH_DOCS, LOGGED_OUT);

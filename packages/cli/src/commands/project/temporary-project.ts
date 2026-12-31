@@ -160,19 +160,6 @@ function loginWithProdRequired(platformUrl: string): Failure {
   );
 }
 
-export function configNotUploaded(skippedFiles: string[]): Failure | undefined {
-  const configFile = skippedFiles.find((file) =>
-    ['redocly.yaml', 'redocly.yml'].includes(path.basename(file).toLowerCase())
-  );
-  if (!configFile) {
-    return undefined;
-  }
-  return failure(
-    'CONFIG_NOT_UPLOADED',
-    `${configFile} is a symbolic link or is ignored by Git, so it is not uploaded, and the site would not have its settings, such as the access rules. Make it a regular file that Git does not ignore, then run this command again.`
-  );
-}
-
 function nameOf(input: PublishInput): string {
   const name = input.api ? path.parse(input.api.path).name : path.basename(input.folder);
   return name.slice(0, MAX_NAME_LENGTH);
