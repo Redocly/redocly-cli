@@ -221,7 +221,15 @@ async function findLink(
       `${formatPath(configFile)} needs both \`platform.organizationId\` (\`org_\` and 26 characters) and \`platform.projectId\` (\`prj_\` and 26 characters) to link the folder to a project.`
     );
   }
-  const residency = getPlatformUrl(config);
+  let residency: string;
+  try {
+    residency = getPlatformUrl(config);
+  } catch {
+    return invalidLink(
+      configFile,
+      `The residency in ${formatPath(configFile)} is not valid. Set it to \`us\`, \`eu\` or the full \`https://\` URL of the platform.`
+    );
+  }
   if (residency !== platformUrl) {
     return wrongOrganization(configFile, residency, platformUrl);
   }
@@ -240,10 +248,10 @@ function invalidLink(file: string, message: string): BrokenLink {
 function wrongOrganization(file: string, residency: string, platformUrl: string): BrokenLink {
   const wrongOrganizationFailure = failure(
     'WRONG_ORGANIZATION',
-    `${formatPath(file)} links to a project in ${residency}, but this command uses ${platformUrl}. Set \`residency: ${residency}\` in redocly.yaml, or run again with \`--project <organization>/<project>\`.`,
+    `${formatPath(file)} links to a project in ${residency}, but this command uses ${platformUrl}. Run again with \`--residency ${residency}\`, or set \`residency: ${residency}\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`.`,
     {
       type: 'confirm',
-      message: `Ask the person to set \`residency: ${residency}\` in redocly.yaml and run \`redocly login --residency ${residency}\`, then run this command again.`,
+      message: `Ask the person to run \`redocly login --residency ${residency}\` in a terminal, then run this command again with \`--residency ${residency}\`.`,
     }
   );
   return {
