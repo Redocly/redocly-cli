@@ -45,4 +45,5 @@ This also turns off Redoc telemetry in pages that you build with [`build-docs`](
 ## Requests to the Redocly platform
 
 The `login`, `push`, and `push-status` commands send the CLI version, the command name, and the value of the `REDOCLY_ENVIRONMENT` environment variable in the `user-agent` header of their requests to Redocly.
-The `REDOCLY_TELEMETRY` setting does not apply to this header.
+The `scorecard-classic` command sends the CLI version in the `x-redocly-client` header of its request for the scorecard configuration.
+The `REDOCLY_TELEMETRY` setting does not apply to these headers.

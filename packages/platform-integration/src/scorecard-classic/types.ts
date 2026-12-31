@@ -12,5 +12,7 @@ export type RemoteScorecardAndPlugins = {
 export type Project = {
   id: `prj_${string}`;
   slug: string;
-  config: ResolvedConfig & { pluginsUrl?: string; scorecardClassic?: ScorecardConfig };
+  // `null` when the project has no production build yet.
+  config: (ResolvedConfig & { scorecardClassic?: ScorecardConfig }) | null;
+  pluginsUrl: string | null;
 };
