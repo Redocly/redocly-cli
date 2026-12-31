@@ -1,0 +1,55 @@
+openapi: 3.0.3
+info:
+  title: Redocly Cafe Orders
+  version: 1.0.0
+servers:
+  - url: https://api.cafe.redocly.com
+paths:
+  /orders/{orderId}:
+    patch:
+      operationId: updateOrder
+      summary: Update an order with JSON Merge Patch, where null removes a field.
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderUpdate'
+      responses:
+        '200':
+          description: The updated order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+components:
+  schemas:
+    Order:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        note:
+          type: string
+          nullable: true
+    OrderUpdate:
+      type: object
+      required:
+        - note
+      properties:
+        note:
+          type: string
+          nullable: true
+        pickupTime:
+          type: string
+          nullable: true
+        tableNumber:
+          type: integer

@@ -24,11 +24,18 @@ One self-contained `<stem>.py`: typed dataclass models, a sync `Client` and an a
   `rebilly_core_client.py` and `import rebilly_core_client` just works.
 
 - **Models are dataclasses by default**, required fields first (a dataclass constraint),
-  optionals `Optional[T] = None`. Wire names live in a `_field_map: ClassVar[Dict[str, str]]`;
+  optionals `Optional[T] = None` (`UNSET` when nullable, below). Wire names live in a `_field_map: ClassVar[Dict[str, str]]`;
   decode/encode is reflective (`_decode.py`, `get_type_hints`) — no per-model codecs.
 - **The file passes `mypy --strict`.** It lands in the user's own package, so their
   strictest checker reads it: every function is annotated, the operation table is typed,
   and a decoded body is `cast` to the declared return type (`decode` returns `Any`).
+- **`null` is sent only where the description allows it.** A required field is always sent,
+  so `None` on a required nullable field goes out as `null`. An optional nullable field is
+  `Union[T, None, Unset] = UNSET`: `UNSET` leaves it out of the request and `None` sends
+  `null`, the convention of openapi-python-client. Every other optional field keeps
+  `Optional[T] = None`, and `None` leaves it out. A field absent from a response stays
+  `UNSET`, which is falsy. `Unset` lives in `_decode.py`, so the runtime comes before the
+  models in the file: a class evaluates its `UNSET` default when it is defined.
 - **A `writeOnly` property is optional** even when required: requests and responses share
   one model, and a response never carries it. It is `Optional[T] = None`, so a response
   decodes without it and a request still sends it.
@@ -36,7 +43,7 @@ One self-contained `<stem>.py`: typed dataclass models, a sync `Client` and an a
   the ecosystem that expects them. A wire name becomes `Field(alias=…)` with
   `populate_by_name=True`, so `_field_map` is not emitted in this mode — the alias is the
   mapping. Everything else is unchanged: the same class names, the same field names, the
-  same `Optional[T] = None`, the same enums and union aliases, the same client and runtime.
+  same optional defaults, the same enums and union aliases, the same client and runtime.
   Switching modes must not change a call site.
 - **A discriminated union carries its discriminator into the pydantic annotation.** The
   decoder hands a whole object tree to `model_validate`, so a union nested in a model is
@@ -50,7 +57,9 @@ One self-contained `<stem>.py`: typed dataclass models, a sync `Client` and an a
   way — the description is what has to change there.
 - **One runtime serves both model modes.** `_decode.py` dispatches on the target: a class
   with `model_validate` is validated by pydantic, a dataclass is hydrated reflectively, and
-  `encode` mirrors that with `model_dump(by_alias=True, exclude_none=True, mode="json")`.
+  `encode` walks the fields of either (`model_fields` or `dataclasses.fields`) with the same
+  rule for which fields are sent. `Unset` declares a pydantic core schema, imported only when
+  pydantic asks for it, so pydantic accepts `UNSET` without the dataclass client needing it.
   A second runtime variant per mode would double the surface that has to stay in step, and
   pydantic's `ValidationError` already subclasses `ValueError`, so union member probing
   needs no new except clause.
