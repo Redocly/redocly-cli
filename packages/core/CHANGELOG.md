@@ -1,5 +1,41 @@
 # @redocly/openapi-core
 
+## 2.100.0
+
+### Minor Changes
+
+- Added the `no-dependsOn-cycles` rule for Arazzo descriptions.
+  The rule reports workflows and steps that depend on each other and can never run.
+  Existing descriptions with such cycles fail `lint`, and Respect doesn't run them.
+- Added the `no-endless-workflow-calls` rule for Arazzo descriptions.
+  The rule reports workflows whose first steps call each other, because no step can ever complete.
+  Respect doesn't run a description with such workflows.
+- Removed support for the deprecated `theme` option in the `apis` and `env` sections of `redocly.yaml`.
+
+  **Warning:** `check-config` now fails when one of these sections contains `theme`.
+  Move the options under `theme` one level up.
+
+### Patch Changes
+
+- Fixed an issue where `bundle` gave an invalid name, such as `#orderId`, to a component that a `$ref` referenced by its `$anchor`.
+  Fixed an issue where the `no-unused-components` rule reported, and `bundle --remove-unused-components` removed, a component that a `$ref` used by its `$anchor`.
+- Fixed an issue where the `spec-step-dependsOn-defined` rule reported a step behind a `$ref` as not defined.
+  The rule names the workflow in the message about a step that is not defined in it.
+- Fixed an issue where the count of problems hidden by `--max-problems` included ignored problems.
+- Reverted the fix of 2.99.0 for a schema with a `$dynamicAnchor` in Respect and the `drift` command.
+
+  **Warning:** A run of Respect or `drift` fails with `resolves to more than one schema` when several `$ref`s point to a schema with a `$dynamicAnchor`, or when two schemas hold a `$dynamicAnchor` with the same name.
+  To keep the run working, replace the `$dynamicRef` with a `$ref`, and remove the `$dynamicAnchor`.
+
+- Fixed an issue where the TypeScript types of `@redocly/respect-core` relied on the `json-schema-to-ts` package without listing it as a dependency.
+  The Arazzo types of `@redocly/respect-core` and `@redocly/openapi-core` follow the Arazzo Specification more closely, for example a `Replacement` requires its `target` and `value`.
+- Fixed an issue where `bundle --dereferenced` repeated the `$id` and the `$anchor` of a schema in every copy of the schema.
+
+  **Warning:** `bundle --dereferenced` no longer writes the `$id` and the `$anchor` of schemas.
+
+- Fixed an issue where the `lint` command didn't check the references to an Arazzo source description without a `type`.
+- Updated @redocly/config to v0.97.0.
+
 ## 2.99.0
 
 ### Patch Changes
