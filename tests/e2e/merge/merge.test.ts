@@ -37,6 +37,72 @@ describe('merge', () => {
     );
   });
 
+  test('adds schema documentation through references with siblings and keeps inherited values', () => {
+    const base = join(directory, 'base.yaml');
+    const supplement = join(directory, 'tests.yaml');
+    const output = join(directory, 'merged.json');
+    writeFileSync(
+      base,
+      outdent`
+      openapi: 3.1.0
+      info: { title: Cafe, version: 1.0.0 }
+      paths:
+        /orders:
+          get:
+            responses:
+              '200':
+                description: OK
+                content:
+                  application/json:
+                    schema:
+                      type: object
+                      properties:
+                        cups: { $ref: '#/components/schemas/Count', minimum: 1 }
+                        total: { $ref: '#/components/schemas/Total' }
+      components:
+        schemas:
+          Count: { type: integer }
+          Total: { $ref: '#/components/schemas/Count', description: Total cups }
+    `
+    );
+    writeFileSync(
+      supplement,
+      outdent`
+      openapi: 3.1.0
+      info: { title: Cafe, version: 1.0.0 }
+      paths:
+        /orders:
+          get:
+            responses:
+              '200':
+                description: OK
+                content:
+                  application/json:
+                    schema:
+                      type: object
+                      properties:
+                        cups: { description: Cups per drink, example: 1 }
+                        total: { description: Recorded total, examples: [2, 4] }
+    `
+    );
+
+    const result = runCommandResult('node', [cli, 'merge', base, supplement, '-o', output], {
+      testPath,
+    });
+    expect(result.status).toBe(0);
+    const { paths, components } = JSON.parse(readFileSync(output, 'utf8'));
+    const { properties } = paths['/orders'].get.responses['200'].content['application/json'].schema;
+    expect(properties.cups).toEqual({
+      $ref: '#/components/schemas/Count',
+      minimum: 1,
+      description: 'Cups per drink',
+      example: 1,
+    });
+    expect(properties.total).toEqual({ $ref: '#/components/schemas/Total', examples: [2, 4] });
+    expect(components.schemas.Count).toEqual({ type: 'integer' });
+    expect(components.schemas.Total.description).toBe('Total cups');
+  });
+
   test('keeps anchors and discriminator mappings pointing to the imported schema on a name clash', () => {
     const base = join(directory, 'base.yaml');
     const supplement = join(directory, 'tests.yaml');

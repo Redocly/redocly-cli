@@ -65,6 +65,7 @@ export async function handleMerge({ argv, config, collectSpecData }: CommandArgs
     },
   });
   const targets = new WeakMap<OasRef, object>();
+  const composedRefs = new WeakSet<OasRef>();
   const links: Oas3Link[] = [];
 
   async function load(api: string, supplement: boolean) {
@@ -102,6 +103,7 @@ export async function handleMerge({ argv, config, collectSpecData }: CommandArgs
               if (chain || isRefWithSiblings(ref)) {
                 const { $ref: _ref, ...value } = { ...target, ...ref };
                 target = value;
+                if (!supplement) composedRefs.add(ref);
               }
               targets.set(ref, target);
             }
@@ -164,7 +166,8 @@ export async function handleMerge({ argv, config, collectSpecData }: CommandArgs
     base.document.parsed,
     supplement.document.parsed,
     targets,
-    links
+    links,
+    composedRefs
   );
   const document: Document = {
     source: new Source(resolve(output || '<stdout>'), ''),

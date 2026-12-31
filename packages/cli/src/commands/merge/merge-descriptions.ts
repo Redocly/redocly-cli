@@ -44,7 +44,8 @@ export function mergeDescriptions(
   base: AnyOas3Definition,
   supplement: AnyOas3Definition,
   targets: WeakMap<OasRef, object>,
-  links: Oas3Link[] = []
+  links: Oas3Link[] = [],
+  composedRefs = new WeakSet<OasRef>()
 ) {
   const renamedIds = new Map<string, string>();
 
@@ -77,9 +78,13 @@ export function mergeDescriptions(
     seen.add(docs);
     visited.set(schema, seen);
 
-    if (docs.description) schema.description ??= docs.description;
-    if (schema.example === undefined && docs.example !== undefined) schema.example = docs.example;
-    if (docs.examples) schema.examples ??= docs.examples;
+    // A composed target is a flattened copy. Write its missing annotations at the use site.
+    const destination: Schema = isRef(primary) && composedRefs.has(primary) ? primary : schema;
+    if (schema.description == null && docs.description)
+      destination.description ??= docs.description;
+    if (schema.example === undefined && docs.example !== undefined)
+      destination.example = docs.example;
+    if (!schema.examples && docs.examples) destination.examples ??= docs.examples;
     if (schema.properties && docs.properties) {
       // A shared model can appear opposite many small, operation-specific schemas.
       const baseNames = namesOf(schema.properties);
