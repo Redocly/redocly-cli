@@ -369,10 +369,22 @@ async function publishAnonymously(
 
 async function readUpload(input: PublishInput, config: Config): Promise<Upload | Failure> {
   const upload = input.api ? await bundleApi(input.api, config) : await readFolder(input.folder);
-  if ('files' in upload && upload.files.length === 0) {
+  if (!('files' in upload)) {
+    return upload;
+  }
+  if (upload.files.length === 0) {
     return failure(
       'NOTHING_TO_PUBLISH',
       'The folder has no file to publish: its .gitignore files and the files that are never published exclude all of them.'
+    );
+  }
+  const configFile = upload.skipped.find((file) =>
+    ['redocly.yaml', 'redocly.yml'].includes(path.basename(file).toLowerCase())
+  );
+  if (configFile) {
+    return failure(
+      'CONFIG_NOT_UPLOADED',
+      `${configFile} is a symbolic link or is ignored by Git, so it is not uploaded, and the site would not have its settings, such as the access rules. Make it a regular file that Git does not ignore, then run this command again.`
     );
   }
   return upload;
@@ -403,8 +415,31 @@ async function publishUpload(
       project = projectField(status, platformUrl, { kind: 'temporary' });
     }
 
-    logger.info(`Publishing ${upload.files.length} files to ${status.projectSlug}.\n`);
-    result = await createPublish({ ...options, ...ids, files: upload.files });
+    const rules = ignore().add(status.contentRules ?? []);
+    const files = upload.files.filter((file) => !rules.ignores(file.path));
+    const notContent = upload.files.map((file) => file.path).filter((file) => rules.ignores(file));
+    logNotContent(notContent);
+    if (files.length === 0) {
+      return {
+        ...failure(
+          'NOTHING_TO_PUBLISH',
+          'The folder has no content to publish. With no account, only content that Git does not ignore is published, such as Markdown, API descriptions and images.'
+        ),
+        ...claim,
+        project,
+        projectCreated,
+        skipped: skippedField([...upload.skipped, ...notContent]),
+      };
+    }
+
+    logger.info(`Publishing ${files.length} files to ${status.projectSlug}.\n`);
+    result = await createPublish({ ...options, ...ids, files });
+    const { skippedFiles = [], skippedFileCount = skippedFiles.length } = result;
+    logNotContent(skippedFiles, skippedFileCount);
+    const skipped = skippedField(
+      [...upload.skipped, ...notContent, ...skippedFiles],
+      skippedFileCount - skippedFiles.length
+    );
     const link = linkOfRun(target, input, status, platformUrl);
     if (argv.wait) {
       logger.info(`Waiting for the build of commit ${result.commitSha}.\n`);
@@ -421,10 +456,7 @@ async function publishUpload(
       ...claim,
       project: projectField(status, platformUrl, link),
       projectCreated,
-      skipped: {
-        count: upload.skipped.length,
-        files: upload.skipped.slice(0, MAX_LISTED_FILES),
-      },
+      skipped,
     };
     return error ? { ok: false, error, ...details } : { ok: true, ...details };
   } catch (error) {
@@ -791,6 +823,18 @@ async function readFolder(folder: string): Promise<Upload> {
     files: files.map((file) => ({ path: file, read: () => readFileSync(path.join(folder, file)) })),
     skipped,
   };
+}
+
+function logNotContent(files: string[], count = files.length) {
+  if (count > 0) {
+    logger.info(
+      `Skipped ${count} files: ${files.slice(0, 10).join(', ')}\nWith no account, only content is published, such as Markdown, API descriptions and images. Other files need an account.\n`
+    );
+  }
+}
+
+function skippedField(files: string[], unlistedCount = 0) {
+  return { count: files.length + unlistedCount, files: files.slice(0, MAX_LISTED_FILES) };
 }
 
 // `base` is the folder that the patterns of `file` are relative to, from the root of the rules.

@@ -108,6 +108,8 @@ let temporaryProjectCount: number;
 let temporaryKeyAnswers: Record<number, Answer>;
 // The answers to the create call of a publish to a temporary project, by the number of the project.
 let temporaryPublishAnswers: Record<number, Answer>;
+// The `contentRules` in the status of a temporary project.
+let contentRules: string[] | undefined;
 
 // The temporary project that the test server creates as the `number`th one.
 function temporaryProject(number: number) {
@@ -141,6 +143,7 @@ function answerTemporaryProject(method: string, path: string, number: number): A
         commitSha: COMMIT_SHA,
         buildUrl: BUILD_URL,
         expiresAt: EXPIRES_AT,
+        contentRules,
       },
     };
   }
@@ -332,6 +335,7 @@ beforeEach(() => {
   temporaryProjectCount = 0;
   temporaryKeyAnswers = {};
   temporaryPublishAnswers = {};
+  contentRules = undefined;
   polledPublish = publish({ status: 'succeeded', buildUrl: BUILD_URL });
   home = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-home-')));
   workspace = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-')));
@@ -439,6 +443,7 @@ describe('project publish', () => {
       'docs/debug.log': '',
       'docs/.env': 'TOKEN=secret\n',
       'docs/drafts/menu.md': '',
+      'docs/drafts/redocly.yaml': '',
       'docs/guides/.gitignore': '/secret.md\n',
       'docs/guides/auth.md': '# Auth\n',
       'docs/guides/secret.md': '',
@@ -1430,6 +1435,85 @@ describe('a publish with no account', () => {
     expect(
       await runCli(['project', 'publish', 'empty', '--format', 'json'], LOGGED_OUT)
     ).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
+  test('sends only the files that the content rules of the platform allow, and names the other files', async () => {
+    contentRules = ['*', '!*/', '!*.newtype', '!.env', '!*.log', '/drafts/', '**/@theme/**', '.*'];
+    execFileSync('git', ['init', '-q', workspace]);
+    writeFiles(workspace, {
+      '.gitignore': '*.log\n',
+      'docs/.env': 'TITLE=Cafe\n',
+      'docs/debug.log': '',
+      'docs/menu.newtype': 'menu\n',
+      'docs/@theme/menu.newtype': '',
+      'docs/drafts/menu.newtype': '',
+      'docs/guides/.hidden/menu.newtype': '',
+      'docs/guides/drafts/MENU.NEWTYPE': 'draft\n',
+      'docs/guides/index.md': '# Guides\n',
+    });
+
+    expect(await runCli(PUBLISH_DOCS, LOGGED_OUT)).toMatchSnapshot();
+    expect(await uploadedFiles()).toEqual({
+      'guides/drafts/MENU.NEWTYPE': 'draft\n',
+      'menu.newtype': 'menu\n',
+    });
+  });
+
+  test('sends all files when the platform gives no content rules', async () => {
+    writeFiles(workspace, { 'docs/@theme/plugin.js': 'export default () => ({});\n' });
+
+    await runCli(PUBLISH_DOCS, LOGGED_OUT);
+
+    expect(Object.keys(await uploadedFiles()).sort()).toEqual(['@theme/plugin.js', 'index.md']);
+  });
+
+  test('names also the files that the platform left out, with --wait too', async () => {
+    writeFiles(workspace, { 'docs/.env': 'TITLE=Cafe\n', 'docs/a.js': '', 'docs/b.js': '' });
+    contentRules = ['a.js'];
+    createAnswer = {
+      status: 201,
+      body: publish({ skippedFiles: ['b.js'], skippedFileCount: 5 }),
+    };
+
+    const started = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    const finished = await runCli([...PUBLISH_DOCS, '--wait'], LOGGED_OUT);
+
+    expect(started).toMatchSnapshot();
+    expect(finished).toMatchSnapshot();
+  });
+
+  test('uploads nothing when the content rules allow no file, and uses the project again', async () => {
+    contentRules = ['*'];
+    const refused = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    const uploads = sentRequests().filter((request) => request.includes('/publishes?'));
+    contentRules = ['*', '!*.md'];
+    const published = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+
+    expect(refused).toMatchSnapshot();
+    expect(uploads).toEqual([]);
+    expect(published).toMatchSnapshot();
+    expect(createdNames()).toHaveLength(1);
+  });
+
+  test('refuses a folder whose redocly.yaml is a symbolic link or is ignored by Git', async () => {
+    writeFiles(workspace, {
+      'shared.yaml': 'access:\n  requiresLogin: true\n',
+      'docs/guides/index.md': '# Guides\n',
+    });
+    symlinkSync(join(workspace, 'shared.yaml'), join(workspace, 'docs/redocly.yaml'));
+    const linked = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    rmSync(join(workspace, 'docs/redocly.yaml'));
+    writeFiles(workspace, {
+      'docs/.gitignore': 'redocly.yml\n',
+      'docs/guides/redocly.yml': 'access:\n  requiresLogin: true\n',
+    });
+    const ignored = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    const withKey = await runCli([...PUBLISH_DOCS, '--project', 'acme/docs', '--prod']);
+
+    expect(linked).toMatchSnapshot();
+    expect(ignored).toMatchSnapshot();
+    expect(withKey).toMatchSnapshot();
     expect(requests).toEqual([]);
   });
 
