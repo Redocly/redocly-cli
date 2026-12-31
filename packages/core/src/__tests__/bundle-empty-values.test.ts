@@ -48,4 +48,28 @@ describe('bundle with empty values', () => {
 
     expect(bundle).toBeDefined();
   });
+
+  it.each([
+    ['list', '[ext/dish.yaml]'],
+    ['string', 'ext/dish.yaml'],
+  ])(
+    'should report an unresolved $ref for a discriminator mapping that is a %s',
+    async (_name, mapping) => {
+      const { problems } = await bundleFromString({
+        source: outdent`
+        openapi: 3.1.0
+        components:
+          schemas:
+            Dish:
+              discriminator:
+                propertyName: type
+                mapping: ${mapping}
+      `,
+        config: await createConfig({}),
+        removeUnusedComponents: true,
+      });
+
+      expect(problems.map((problem) => problem.message)).toContain("Can't resolve $ref");
+    }
+  );
 });

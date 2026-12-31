@@ -305,9 +305,7 @@ export function makeBundleVisitor({
       },
       DiscriminatorMapping: {
         leave(mapping, ctx) {
-          if (!isPlainObject(mapping)) return;
-
-          for (const name of Object.keys(mapping)) {
+          for (const name of Object.keys(mapping ?? {})) {
             const $ref = mapping[name];
             if (!isMappingRef($ref)) {
               continue;
