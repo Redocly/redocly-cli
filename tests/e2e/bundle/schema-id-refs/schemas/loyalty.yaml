@@ -1,0 +1,15 @@
+# Only `Card` is referenced, and its `$ref`s point to the schemas next to it.
+$defs:
+  Card:
+    type: object
+    properties:
+      level:
+        $ref: '#level'
+      balance:
+        $ref: points
+  Level:
+    $anchor: level
+    type: string
+  Points:
+    $id: points
+    type: number

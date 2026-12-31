@@ -55,9 +55,9 @@ A `$ref` in any other place also points to a schema of the same file when the `$
 
 The rule reports a pointer to another part of the API description, such as `#/components/schemas/Customer`, because the schema with the `$id` does not hold it.
 
-In a referenced file, an `$id` or an `$anchor` has an effect only inside the part that a `$ref` points to.
-For example, with `$ref: ./schemas.yaml#/$defs/Order`, a `$ref` in `Order` finds a schema inside `Order` by its `$id`.
-The rule reports a `$ref` to the `$id` of a schema next to `Order`.
+A `$ref` to a part of a file also finds a schema of another part of that file by its `$id` or its `$anchor` when the file is a schema or an API description.
+For example, with `$ref: ./schemas.yaml#/$defs/Order` or `$ref: ./components.yaml#/components/schemas/Order`, a `$ref` in `Order` finds a schema next to `Order`.
+The rule can report such a `$ref` when the root of the file has an `$id`, when the part is inside a schema with an `$id` or is itself a `$ref`, and in a file of another structure, such as with `$ref: ./schemas.yaml#/Order`.
 
 ## Configuration
 

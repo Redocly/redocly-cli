@@ -316,6 +316,43 @@ function getRootPointer(document: Document) {
 const unknownType = { name: 'unknown', properties: {} };
 const resolvableScalarType = { name: 'scalar', properties: {} };
 
+function getPropertyType(type: NormalizedNodeType, propName: string, propValue: unknown) {
+  let propType = getOwn(type.properties, propName);
+  const isExtensionKey =
+    type.extensionsPrefix !== undefined && propName.startsWith(type.extensionsPrefix);
+
+  // extensions are not additional properties — only regular undeclared keys take the catch-all type
+  if (propType === undefined && !isExtensionKey) {
+    propType = type.additionalProperties;
+  }
+  // a function type picks the concrete type from the value; runs after the fallback because additionalProperties can be a function too
+  if (typeof propType === 'function') propType = propType(propValue, propName);
+  // an undeclared extension key resolves as SpecExtension so $refs inside it are followed
+  if (isExtensionKey && propType === undefined) propType = SpecExtension;
+  return propType === undefined ? unknownType : propType;
+}
+
+// Follows a pointer from the root of a file through the node types to the type of the node, if they lead to it.
+function getTypeAtPointer(file: Document, fileType: NormalizedNodeType, pointer: string[]) {
+  let node = file.parsed;
+  let type = fileType;
+  for (const segment of pointer) {
+    let childType;
+    if (Array.isArray(node)) {
+      node = node[Number(segment)];
+      childType = typeof type.items === 'function' ? type.items(node, segment) : type.items;
+    } else if (isPlainObject(node)) {
+      node = node[segment];
+      childType = getPropertyType(type, segment, node);
+    }
+    if (!isNamedType(childType)) {
+      return undefined;
+    }
+    type = childType;
+  }
+  return type;
+}
+
 export async function resolveDocument(opts: {
   rootDocument: Document;
   externalRefResolver: BaseResolver;
@@ -326,6 +363,7 @@ export async function resolveDocument(opts: {
   // Nodes are compared by identity, not by pointer: dereferencing turns a recursive schema into a
   // circular object, and the pointer of such a node is different on every lap.
   const seenNodes = new Map<string, Set<unknown>>(); // key format "${type}::${absoluteRef}"
+  const identifiedFiles = new Set<Document>(); // the files that are walked from the root for every `$id` and `$anchor`
   const schemaResources = new Map<string, SchemaResource>(); // by the file and the `$id`, resolved to a URI
   // The schemas with an `$anchor`, by the URI of their document, `#`, and the name.
   const anchoredSchemas = new Map<string, { node: unknown; pointer: string }>();
@@ -376,7 +414,24 @@ export async function resolveDocument(opts: {
     type: NormalizedNodeType
   ) {
     const refFollowers: Array<() => void> = [];
-    collectRefs(rootNode, rootNodeDocument, rootNodePointer, type, refFollowers);
+    collectRefs(rootNode, rootNodeDocument, rootNodePointer, type, refFollowers, seenNodes);
+    // A `$ref` of this part can point to an `$id` or an `$anchor` in another part of the file, so the file
+    // is walked from its root too. The root has a known type when the pointer of the part leads from that
+    // type to the type of the part: the file is a schema, as with `#/$defs/Order`, or a description, as
+    // with `#/components/schemas/Order`.
+    const file = getFile(rootNodeDocument);
+    const isPartOfUnidentifiedFile = rootNode !== file.parsed && !identifiedFiles.has(file);
+    if (refFollowers.length > 0 && isPartOfUnidentifiedFile && type !== unknownType) {
+      const { pointer } = parseRef(rootNodePointer);
+      const fileType = [type, rootType].find(
+        (candidateType) => getTypeAtPointer(file, candidateType, pointer)?.name === type.name
+      );
+      if (fileType) {
+        identifiedFiles.add(file);
+        // The `$ref`s of the other parts are not followed here: a `$ref` that leads to a part follows them.
+        collectRefs(file.parsed, file, '#/', fileType, [], new Map());
+      }
+    }
     for (const followCollectedRef of refFollowers) {
       followCollectedRef();
     }
@@ -387,7 +442,8 @@ export async function resolveDocument(opts: {
     rootNodeDocument: Document,
     rootNodePointer: string,
     type: NormalizedNodeType,
-    refFollowers: Array<() => void>
+    refFollowers: Array<() => void>,
+    walkedNodes: Map<string, Set<unknown>>
   ) {
     const rootNodeDocAbsoluteRef = rootNodeDocument.source.absoluteRef;
 
@@ -404,10 +460,10 @@ export async function resolveDocument(opts: {
       }
 
       const seenNodesKey = `${type.name}::${rootNodeDocAbsoluteRef}`;
-      let seenNodesOfType = seenNodes.get(seenNodesKey);
+      let seenNodesOfType = walkedNodes.get(seenNodesKey);
       if (!seenNodesOfType) {
         seenNodesOfType = new Set();
-        seenNodes.set(seenNodesKey, seenNodesOfType);
+        walkedNodes.set(seenNodesKey, seenNodesOfType);
       }
       if (seenNodesOfType.has(node)) {
         return;
@@ -449,12 +505,13 @@ export async function resolveDocument(opts: {
         !(isSchemaResource(rootNodeDocument) && rootNodeDocument.parsed === node)
       ) {
         const schemaResource = addSchemaResource(node, nodeAbsoluteRef);
-        collectRefs(node, schemaResource, schemaResource.pointer, type, refFollowers);
+        collectRefs(node, schemaResource, schemaResource.pointer, type, refFollowers, walkedNodes);
         return;
       }
 
       const anchor = node.$anchor;
-      if (anchor) {
+      // A name can identify one schema of a document only, so the first schema with an `$anchor` keeps it.
+      if (anchor && !anchoredSchemas.has(`${rootNodeDocAbsoluteRef}#${anchor}`)) {
         anchoredSchemas.set(`${rootNodeDocAbsoluteRef}#${anchor}`, {
           node,
           pointer: nodeAbsoluteRef.slice(rootNodeDocAbsoluteRef.length),
@@ -463,19 +520,7 @@ export async function resolveDocument(opts: {
 
       for (const propName of Object.keys(node)) {
         let propValue = node[propName];
-        let propType = getOwn(type.properties, propName);
-        const isExtensionKey =
-          type.extensionsPrefix !== undefined && propName.startsWith(type.extensionsPrefix);
-
-        // extensions are not additional properties — only regular undeclared keys take the catch-all type
-        if (propType === undefined && !isExtensionKey) {
-          propType = type.additionalProperties;
-        }
-        // a function type picks the concrete type from the value; runs after the fallback because additionalProperties can be a function too
-        if (typeof propType === 'function') propType = propType(propValue, propName);
-        // an undeclared extension key resolves as SpecExtension so $refs inside it are followed
-        if (isExtensionKey && propType === undefined) propType = SpecExtension;
-        if (propType === undefined) propType = unknownType;
+        let propType = getPropertyType(type, propName, propValue);
 
         if (!isNamedType(propType) && propType?.directResolveKeyAs) {
           walk(
@@ -531,9 +576,11 @@ export async function resolveDocument(opts: {
 
       // handle example.externalValue as reference
       if (isExternalValue(node)) {
-        resolvePromises.push(
-          followRef(rootNodeDocument, { $ref: node.externalValue }, { prev: null, node })
-        );
+        refFollowers.push(() => {
+          resolvePromises.push(
+            followRef(rootNodeDocument, { $ref: node.externalValue }, { prev: null, node })
+          );
+        });
       }
 
       // An Arazzo source description without a `type`, which is walked as `OpenAPISourceDescription`,
@@ -544,9 +591,12 @@ export async function resolveDocument(opts: {
         node.type === undefined &&
         typeof node.url === 'string'
       ) {
-        resolvePromises.push(
-          followRef(rootNodeDocument, { $ref: node.url }, { prev: null, node }, true)
-        );
+        const sourceDescriptionRef = { $ref: node.url };
+        refFollowers.push(() => {
+          resolvePromises.push(
+            followRef(rootNodeDocument, sourceDescriptionRef, { prev: null, node }, true)
+          );
+        });
       }
     }
 

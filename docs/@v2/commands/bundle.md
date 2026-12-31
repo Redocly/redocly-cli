@@ -154,6 +154,7 @@ When you create a dereferenced bundle, the overlays are applied before the refer
 A `$ref` in an overlay value that points to a file is relative to the overlay file, or to the overlay's `$self` URI in Overlay 1.2.
 The command bundles the referenced files like the rest of the API description.
 A `$ref` that starts with `#`, such as `$ref: '#/components/schemas/Ticket'`, points into the API description.
+The bundle has no `$id` that a `$ref` resolves against, so point to a schema with an `$id` by its JSON pointer too.
 
 If an action can't be applied, for example because its `target` isn't a valid JSONPath expression, the command reports an error and doesn't create the bundle unless you use `--force`.
 An action whose `target` matches nothing changes nothing and isn't reported.
