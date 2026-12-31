@@ -4,12 +4,14 @@
 // their types); the engine re-exports them, and the prepare-time snapshot splices the
 // definitions back into the embedded module so generated CLIs stay self-contained.
 
-/** One flag derived from a query parameter. */
+/** One flag derived from a query, header, or cookie parameter. */
 export type CliFlag = {
   /** Kebab-cased flag name (`--page-size`). */
   name: string;
   /** Original wire parameter name. */
   param: string;
+  /** Where the parameter goes when it is not a query parameter. */
+  in?: 'header' | 'cookie';
   type: 'string' | 'number' | 'boolean' | 'array';
   required: boolean;
   enum?: string[];

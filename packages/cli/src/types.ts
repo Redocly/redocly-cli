@@ -21,6 +21,7 @@ import type { ProxyArgv } from './commands/proxy/index.js';
 import type { PushStatusArgv } from './commands/push-status.js';
 import type { PushArgv } from './commands/push.js';
 import type { RecheckArgv } from './commands/recheck/types.js';
+import type { RequestArgv } from './commands/request/index.js';
 import type { RespectArgv } from './commands/respect/index.js';
 import type { ScorecardClassicArgv } from './commands/scorecard-classic/types.js';
 import type { SkillsArgv } from './commands/skills.js';
@@ -54,6 +55,7 @@ export type CommandArgv = (
   | PreviewProjectArgv
   | TranslationsArgv
   | EjectArgv
+  | RequestArgv
   | RespectArgv
   | DriftArgv
   | ProxyArgv

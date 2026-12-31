@@ -486,6 +486,7 @@ export function cleanArgs(
   aliases: Record<string, string[]>
 ) {
   const KEYS_TO_CLEAN = [
+    'operationArgs',
     'organization',
     'org',
     'input',

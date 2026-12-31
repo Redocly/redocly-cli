@@ -49,7 +49,7 @@ For sample output, see the [`zod`](https://github.com/Redocly/redocly-cli/tree/m
 The `cli` generator emits `<output>.cli.ts`, the CLI module next to the client (`client.cli.ts` for `client.ts`).
 This file is a zero-dependency command-line interface for the generated client, ready to use as a bin.
 Path parameters are positional.
-Query parameters become typed `--kebab-name` flags.
+Query, header, and cookie parameters become typed `--kebab-name` flags.
 Enum flags list their choices in `--help`, and array parameters repeat the flag.
 Supply a JSON request body with `--json '<json>'`, `--json @file.json`, or `--json @-` (stdin).
 The CLI validates each request before it sends it.

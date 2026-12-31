@@ -31,6 +31,7 @@ import type { IntrospectMcpCommandArgv } from './commands/introspect-mcp/index.j
 import { PRODUCT_PACKAGES, PRODUCT_PLANS } from './commands/preview-project/constants.js';
 import { type ProxyArgv } from './commands/proxy/index.js';
 import { type RecheckFormat } from './commands/recheck/types.js';
+import type { RequestArgv } from './commands/request/index.js';
 import type { RespectArgv } from './commands/respect/index.js';
 import { validateMtlsCommandOption } from './commands/respect/mtls/validate-mtls-command-option.js';
 import type { ScoreFormat } from './commands/score/types.js';
@@ -1633,6 +1634,61 @@ cli
     async (argv) => {
       const { handleIntrospectMcp } = await import('./commands/introspect-mcp/index.js');
       commandWrapper(handleIntrospectMcp)(argv as Arguments<IntrospectMcpCommandArgv>);
+    }
+  )
+  .command(
+    'request <api> [operation]',
+    'Send a request to one operation of an API description [experimental].',
+    (yargs) =>
+      yargs
+        // The options of an operation come from the description, so yargs cannot know them.
+        .strict(false)
+        .positional('api', {
+          describe: 'API description file, URL, or an alias from the config file.',
+          type: 'string',
+          demandOption: true,
+        })
+        .positional('operation', { describe: 'operationId of the operation.', type: 'string' })
+        .option({
+          list: { describe: 'List the operations, one JSON object per line.', type: 'boolean' },
+          describe: {
+            describe: 'Print the usage and the description of the operation.',
+            type: 'boolean',
+          },
+          header: {
+            alias: 'H',
+            describe:
+              'Header of the request, in "Name: value" format. Repeat the option for multiple headers.',
+            array: true,
+            type: 'string',
+          },
+          'allow-write': {
+            describe: 'Send requests other than GET, HEAD, and OPTIONS.',
+            type: 'boolean',
+          },
+          'dry-run': { describe: 'Print the request without sending it.', type: 'boolean' },
+          json: {
+            describe: 'JSON request body: the text, @file, or @- for stdin.',
+            type: 'string',
+          },
+          'server-url': { describe: 'Replace the server URL of the description.', type: 'string' },
+          config: {
+            describe: 'Path to the config file.',
+            type: 'string',
+          },
+        }),
+    async (argv) => {
+      const { getOperationArgs, handleRequest } = await import('./commands/request/index.js');
+      // Only these go on: telemetry must not get the values of the operation.
+      const requestArgv: Arguments<RequestArgv> = {
+        _: argv._.slice(0, 1),
+        $0: argv.$0,
+        api: argv.api,
+        config: argv.config,
+        ...(argv.header && { header: argv.header }),
+        operationArgs: getOperationArgs(hideBin(process.argv), argv.api),
+      };
+      commandWrapper(handleRequest)(requestArgv);
     }
   )
   .command(

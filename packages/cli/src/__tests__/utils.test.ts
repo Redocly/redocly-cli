@@ -862,6 +862,18 @@ describe('cleanArgs', () => {
     );
   });
 
+  it('should hide the operation arguments of the `request` command', () => {
+    const operationArgs = ['createCustomer', '--name', 'Ann', '--full-name', 'Annabel'];
+    const result = cleanArgs(
+      { api: 'https://example.com/openapi.yaml', operationArgs },
+      ['request', 'https://example.com/openapi.yaml', ...operationArgs],
+      {}
+    );
+
+    expect(result.raw_input).toEqual('request https://url *** *** *** *** ***');
+    expect(JSON.parse(result.arguments)).toEqual({ api: 'https://url', operationArgs: '***' });
+  });
+
   it('should remove the organization of a new project from parsed args and raw CLI input', () => {
     const result = cleanArgs(
       { new: true, org: 'my-org', format: 'stylish' },

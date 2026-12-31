@@ -52,6 +52,8 @@
           page: commands/push-status.md
         - label: recheck
           page: commands/recheck.md
+        - label: request
+          page: commands/request.md
         - label: respect
           page: commands/respect.md
         - label: score

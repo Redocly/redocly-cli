@@ -32,6 +32,9 @@ function kebab(name: string): string {
   return casing.snake(name).replace(/_/g, '-');
 }
 
+// OpenAPI ignores header parameters with these names: the client sets them itself.
+const IGNORED_HEADERS = ['accept', 'content-type', 'authorization'];
+
 function flagFor(param: ParamModel): CliFlag {
   const schema = param.schema;
   const type: CliFlag['type'] =
@@ -45,6 +48,7 @@ function flagFor(param: ParamModel): CliFlag {
   return {
     name: kebab(param.name),
     param: param.name,
+    ...(param.in === 'header' || param.in === 'cookie' ? { in: param.in } : {}),
     type,
     required: param.required,
     ...(schema.kind === 'enum' ? { enum: schema.values.map(String) } : {}),
@@ -117,7 +121,11 @@ export function commandData(
           type: flagFor(param).type,
           ...(param.description !== undefined ? { description: param.description } : {}),
         })),
-        flags: op.queryParams.map(flagFor),
+        flags: [
+          ...op.queryParams,
+          ...op.headerParams.filter(({ name }) => !IGNORED_HEADERS.includes(name.toLowerCase())),
+          ...op.cookieParams,
+        ].map(flagFor),
         ...(jsonBody
           ? { body: { required: jsonBody.required, ...mergedBodyFlag(op, model, emit.argsStyle) } }
           : {}),

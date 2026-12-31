@@ -40,6 +40,7 @@ seo:
 - [`generate-client`](generate-client.md): Generate typed SDKs and a CLI from an OpenAPI description (experimental).
 - [`eject-generator`](eject-generator.md): Copy a built-in client generator into your repository as an editable file (experimental).
 - [`generate-spec`](generate-spec.md): Infer an OpenAPI description from recorded HTTP traffic (experimental).
+- [`request`](request.md): Send a request to one operation of an API description (experimental).
 - [`introspect-mcp`](introspect-mcp.md): Record the capabilities of an MCP server in an OpenAPI description (experimental).
 
 **Compare**

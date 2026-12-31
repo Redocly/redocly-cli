@@ -10,6 +10,7 @@ import { blue, gray, yellow } from 'colorette';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { createParentDirectory } from '../../utils/miscellaneous.js';
+import { parseHeaders } from '../../utils/parse-headers.js';
 import { type CommandArgs } from '../../wrapper.js';
 import { describeXMcpChanges } from './check.js';
 import { introspectMcpServer, type McpTarget } from './introspect.js';
@@ -24,23 +25,6 @@ export type IntrospectMcpCommandArgv = {
   check: boolean;
   config?: string;
 };
-
-function parseHeaders(rawHeaders: string[] = []): Record<string, string> {
-  const headers: Record<string, string> = {};
-  for (const rawHeader of rawHeaders) {
-    const separatorIndex = rawHeader.indexOf(':');
-    if (separatorIndex === -1) {
-      throw new HandledError(`Invalid header "${rawHeader}". Use the "Name: value" format.`);
-    }
-    const name = rawHeader.slice(0, separatorIndex).trim();
-    const value = rawHeader.slice(separatorIndex + 1).trim();
-    if (!name || !value) {
-      throw new HandledError(`Invalid header "${rawHeader}". Use the "Name: value" format.`);
-    }
-    headers[name] = value;
-  }
-  return headers;
-}
 
 // Split a command line on whitespace, keeping segments in single or double quotes together,
 // so paths and arguments with spaces survive. The command is spawned directly - no shell.
