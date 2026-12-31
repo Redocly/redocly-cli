@@ -92,7 +92,7 @@ export function writeClientClass(
     );
     printer.blank();
     for (const { op, ident } of operationIdents(model)) {
-      writeMethod(printer, op, ident, errorMode, isAsync, dateType);
+      writeMethod(printer, op, ident, errorMode, isAsync, dateType, model);
       if (sseResponse(op) === undefined && (op.successResponseHeaders?.length ?? 0) > 0) {
         writeMethod(printer, op, ident, errorMode, isAsync, dateType, model, true);
       }
@@ -109,8 +109,9 @@ export function writeClientClass(
           op,
           ident,
           isAsync,
-          element === undefined ? 'Any' : pythonType(element, dateType),
-          dateType
+          element === undefined ? 'Any' : pythonType(element, dateType, model),
+          dateType,
+          model
         );
       }
     }
