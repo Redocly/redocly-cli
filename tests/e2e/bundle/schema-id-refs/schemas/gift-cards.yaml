@@ -1,0 +1,11 @@
+# Only `GiftCard` is referenced, and its `$ref` points to the schema next to it.
+components:
+  schemas:
+    GiftCard:
+      type: object
+      properties:
+        balance:
+          $ref: '#balance'
+    Balance:
+      $anchor: balance
+      type: number

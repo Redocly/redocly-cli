@@ -47,6 +47,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MenuItem'
+  /loyalty-cards:
+    get:
+      operationId: listLoyaltyCards
+      responses:
+        '200':
+          description: The loyalty cards.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Card'
+  /gift-cards:
+    get:
+      operationId: listGiftCards
+      responses:
+        '200':
+          description: The gift cards.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GiftCard'
 components:
   schemas:
     Menu:
@@ -87,6 +111,26 @@ components:
       properties:
         name:
           type: string
+    Level:
+      $anchor: level
+      type: string
+    Points:
+      type: number
+    Card:
+      type: object
+      properties:
+        level:
+          $ref: '#/components/schemas/Level'
+        balance:
+          $ref: '#/components/schemas/Points'
+    Balance:
+      $anchor: balance
+      type: number
+    GiftCard:
+      type: object
+      properties:
+        balance:
+          $ref: '#/components/schemas/Balance'
 
 bundling openapi.yaml using configuration for api 'main'...
 📦 Created a bundle for openapi.yaml at stdout <test>ms.
