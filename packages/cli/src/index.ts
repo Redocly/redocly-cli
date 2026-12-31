@@ -844,6 +844,7 @@ cli
               residency: {
                 description: 'Residency of the application. Defaults to `us`.',
                 alias: ['r'],
+                requiresArg: true,
                 type: 'string',
               },
               config: {
@@ -880,6 +881,7 @@ cli
               residency: {
                 description: 'Residency of the application. Defaults to `us`.',
                 alias: ['r'],
+                requiresArg: true,
                 type: 'string',
               },
               config: {

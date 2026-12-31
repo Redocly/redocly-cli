@@ -221,7 +221,15 @@ async function findLink(
       `${formatPath(configFile)} needs both \`platform.organizationId\` (\`org_\` and 26 characters) and \`platform.projectId\` (\`prj_\` and 26 characters) to link the folder to a project.`
     );
   }
-  const residency = getPlatformUrl(config);
+  let residency: string;
+  try {
+    residency = getPlatformUrl(config);
+  } catch {
+    return invalidLink(
+      configFile,
+      `The residency in ${formatPath(configFile)} is not valid. Set it to \`us\`, \`eu\` or the full \`https://\` URL of the platform.`
+    );
+  }
   if (residency !== platformUrl) {
     return wrongOrganization(configFile, residency, platformUrl);
   }

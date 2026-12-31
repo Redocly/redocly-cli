@@ -831,6 +831,18 @@ describe('the project link', () => {
     ).toMatchSnapshot();
   });
 
+  test('names the redocly.yaml of the input when its residency is wrong, and accepts --project', async () => {
+    writeFiles(workspace, {
+      'docs/redocly.yaml': `residency: uss\n${CONFIG_LINK}\n`,
+      'docs/index.md': '# Cafe\n',
+    });
+    const statusOfDocs = ['project', 'status', 'docs', '--format', 'json'];
+
+    expect(await runCli(statusOfDocs)).toMatchSnapshot();
+    expect(requests).toEqual([]);
+    expect(await runCli([...statusOfDocs, '--project', 'acme/docs'])).toMatchSnapshot();
+  });
+
   test('reads the redocly.yaml link of the input folder, also from another folder', async () => {
     writeFiles(workspace, {
       'docs/redocly.yaml': `residency: ${platformUrl}\n${CONFIG_LINK}\n`,
@@ -1796,13 +1808,9 @@ describe('with --residency and --config', () => {
       ...residencyOption(),
     ]);
     const status = await runCli(['project', 'status', 'docs', '-r', platformUrl]);
-    requests = [];
-    const withoutResidency = await runCli(publishDocs);
 
     expect(published).toMatchSnapshot();
     expect(status).toMatchSnapshot();
-    expect(withoutResidency).toMatchSnapshot();
-    expect(requests).toEqual([]);
   });
 
   test('takes the residency and the API aliases from the file of --config', async () => {
@@ -1836,6 +1844,13 @@ describe('with --residency and --config', () => {
     expect(published).toMatchSnapshot();
     expect(status).toMatchSnapshot();
     expect(fromConfig).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
+  test.each(['publish', 'status'])('refuses --residency without a value in %s', async (command) => {
+    const output = await runCli(['project', command, 'docs', '--residency']);
+
+    expect(output).toContain('Not enough arguments following: residency');
     expect(requests).toEqual([]);
   });
 

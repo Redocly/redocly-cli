@@ -227,7 +227,7 @@ export function residencyFailure(error: unknown): Failure {
   if (error instanceof InvalidPlatformUrlError) {
     return failure(
       'INVALID_ARGUMENTS',
-      'The residency is not valid. Set `--residency`, or `residency` in the configuration file that this command uses, to `us`, `eu` or the full URL of the platform.'
+      'The residency is not valid. Set `--residency`, or `residency` in the configuration file that this command uses, to `us`, `eu` or the full `https://` URL of the platform.'
     );
   }
   throw error;

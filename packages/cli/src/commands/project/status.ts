@@ -69,7 +69,7 @@ export async function handleProjectStatus({
 }: CommandArgs<ProjectStatusArgv>) {
   const output = await readStatus(argv, config, version).catch(residencyFailure);
 
-  printOutput(output, argv);
+  printOutput(output, argv, config);
 
   if (!output.ok) {
     throw new AbortFlowError();
@@ -202,7 +202,7 @@ function stateFields(status: ProjectStatusResponse) {
   };
 }
 
-function printOutput(output: StatusOutput, argv: ProjectStatusArgv) {
+function printOutput(output: StatusOutput, argv: ProjectStatusArgv, config: Config) {
   if (argv.format === 'json') {
     logger.output(`${JSON.stringify(output)}\n`);
     return;
@@ -220,7 +220,7 @@ function printOutput(output: StatusOutput, argv: ProjectStatusArgv) {
     logger.output(`Link: ${describeLink(project.link)}\n`);
   }
   logger.output(
-    `State: ${publishState ?? `unknown. Run \`redocly login${runOptions(argv)}\` to read it.`}\n`
+    `State: ${publishState ?? `unknown. Run \`redocly login --residency ${getPlatformUrl(config, argv.residency)}\` to read it.`}\n`
   );
   if (siteUrl) {
     logger.output(`Site: ${siteUrl}\n`);

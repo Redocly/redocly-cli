@@ -1155,6 +1155,20 @@ Publishing 3 files to docs.
 Exit code: 0"
 `;
 
+exports[`the project link > names the redocly.yaml of the input when its residency is wrong, and accepts --project 1`] = `
+"{"ok":false,"error":{"code":"INVALID_LINK","message":"The residency in docs/redocly.yaml is not valid. Set it to \`us\`, \`eu\` or the full \`https://\` URL of the platform."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the project link > names the redocly.yaml of the input when its residency is wrong, and accepts --project 2`] = `
+"{"ok":true,"login":{"loggedIn":true,"method":"api-key","residency":"http://127.0.0.1:<port>","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme"},"mode":"folder","input":{"path":"docs","kind":"folder"},"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"invalid-link","path":"docs/redocly.yaml"},"gitConnected":false},"canPublishProd":true,"publishState":"published","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1"}
+
+
+Exit code: 0"
+`;
+
 exports[`the project link > publishes to the project of .redocly/project.json before the one of redocly.yaml 1`] = `
 "{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":false},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
@@ -1339,7 +1353,7 @@ Exit code: 1"
 exports[`with --residency and --config > keeps both options in the commands that it suggests 3`] = `
 "Logged in: no
 Project: none
-State: unknown. Run \`redocly login --residency http://127.0.0.1:<port> --config cafe.yaml\` to read it.
+State: unknown. Run \`redocly login --residency http://127.0.0.1:<port>\` to read it.
 
 
 Exit code: 0"
@@ -1347,20 +1361,20 @@ Exit code: 0"
 
 exports[`with --residency and --config > names the valid values when the residency is wrong 1`] = `
 "
-The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full URL of the platform.
+The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full \`https://\` URL of the platform.
 
 Exit code: 1"
 `;
 
 exports[`with --residency and --config > names the valid values when the residency is wrong 2`] = `
 "
-The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full URL of the platform.
+The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full \`https://\` URL of the platform.
 
 Exit code: 1"
 `;
 
 exports[`with --residency and --config > names the valid values when the residency is wrong 3`] = `
-"{"ok":false,"error":{"code":"INVALID_ARGUMENTS","message":"The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full URL of the platform."}}
+"{"ok":false,"error":{"code":"INVALID_ARGUMENTS","message":"The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full \`https://\` URL of the platform."}}
 
 
 Exit code: 1"
@@ -1384,13 +1398,6 @@ Site: https://acme-docs.redocly.app
 
 
 Exit code: 0"
-`;
-
-exports[`with --residency and --config > publishes and reads the status with no residency in redocly.yaml 3`] = `
-"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"docs/.redocly/project.json links to a project in http://127.0.0.1:<port>, but this command uses https://app.cloud.redocly.com. Run again with \`--residency http://127.0.0.1:<port>\`, or set \`residency: http://127.0.0.1:<port>\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again with \`--residency http://127.0.0.1:<port>\`."}}
-
-
-Exit code: 1"
 `;
 
 exports[`with --residency and --config > takes the residency and the API aliases from the file of --config 1`] = `
