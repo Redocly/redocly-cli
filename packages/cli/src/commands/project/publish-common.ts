@@ -1,5 +1,6 @@
 import { isAbsoluteUrl, type Config } from '@redocly/openapi-core';
 import {
+  InvalidPlatformUrlError,
   parseProjectGitUrl,
   PlatformApiError,
   PlatformConnectionError,
@@ -223,6 +224,20 @@ export function credentialsFailure(error: unknown): Failure {
   throw error;
 }
 
+export function residencyFailure(error: unknown): Failure {
+  if (error instanceof InvalidPlatformUrlError) {
+    return failure(
+      'INVALID_ARGUMENTS',
+      'The residency is not valid. Set `--residency`, or `residency` in the configuration file that this command uses, to `us`, `eu` or the full `https://` URL of the platform.'
+    );
+  }
+  throw error;
+}
+
+export function runOptions({ residency, config }: { residency?: string; config?: string }): string {
+  return `${residency ? ` --residency ${residency}` : ''}${config ? ` --config ${config}` : ''}`;
+}
+
 export function loginRequired(platformUrl: string): Failure {
   if (process.env.GITHUB_ACTIONS === 'true') {
     return failure(
@@ -237,7 +252,7 @@ export function loginRequired(platformUrl: string): Failure {
   }
   return failure('LOGIN_REQUIRED', notLoggedInMessage(platformUrl), {
     type: 'confirm',
-    message: 'Ask the person to run `redocly login` in a terminal, then run this command again.',
+    message: `Ask the person to run \`redocly login --residency ${platformUrl}\` in a terminal, then run this command again.`,
   });
 }
 

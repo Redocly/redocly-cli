@@ -1,0 +1,7 @@
+$id: https://cafe.example.com/schemas/category
+type: object
+properties:
+  name:
+    type: string
+  parent:
+    $ref: '#'

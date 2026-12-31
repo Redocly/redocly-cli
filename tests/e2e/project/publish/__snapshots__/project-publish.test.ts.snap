@@ -107,77 +107,77 @@ Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login when someone claimed the project 1`] = `
-"{"ok":false,"error":{"code":"PROJECT_CLAIMED","message":"Someone claimed the temporary project of this input. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
+"{"ok":false,"error":{"code":"PROJECT_CLAIMED","message":"Someone claimed the temporary project of this input. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again with \`--prod\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login when the create answers ANONYMOUS_BUDGET_EXCEEDED 1`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again with \`--prod\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login when the create answers ANONYMOUS_CREATE_LIMIT 1`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"This network created too many temporary projects. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`.","retryAfterSeconds":1800},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"This network created too many temporary projects. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`.","retryAfterSeconds":1800},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again with \`--prod\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login when the create answers a region with no temporary projects 1`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again with \`--prod\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login when the stored login expired or is for another residency 1`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login when the stored login expired or is for another residency 2`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://localhost:1. Run \`redocly login --residency http://localhost:1\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://localhost:1. Run \`redocly login --residency http://localhost:1\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://localhost:1\` in a terminal, then run this command again."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login with a project link, --project, --new or --prod, and uploads nothing 1`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login with a project link, --project, --new or --prod, and uploads nothing 2`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login with a project link, --project, --new or --prod, and uploads nothing 3`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login with a project link, --project, --new or --prod, and uploads nothing 4`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again."}}
 
 
 Exit code: 1"
 `;
 
 exports[`a publish with no account > asks for a login with a project link, --project, --new or --prod, and uploads nothing 5`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again."}}
 
 
 Exit code: 1"
@@ -329,7 +329,7 @@ Exit code: 0"
 `;
 
 exports[`a publish with no account > project status reports no project after the expiry, and a claimed project as an error 2`] = `
-"{"ok":false,"error":{"code":"PROJECT_CLAIMED","message":"Someone claimed the temporary project of this input. Run \`redocly login\` first. Run \`redocly project publish docs --prod\` to link the input to the claimed project."}}
+"{"ok":false,"error":{"code":"PROJECT_CLAIMED","message":"Someone claimed the temporary project of this input. Run \`redocly login --residency http://127.0.0.1:<port>\` first. Run \`redocly project publish docs --prod\` to link the input to the claimed project."}}
 
 
 Exit code: 1"
@@ -518,7 +518,7 @@ Exit code: 1"
 `;
 
 exports[`a publish with no account > reports a refused publish with the claim link of the project 4`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again with \`--prod\`."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"Publishing with no account is not available now. You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable. Then run this command again with \`--prod\`."},"claimUrl":"https://app.cloud.redocly.com/claim/tmp_01jf2captefvs9bpg3v6twqqj1?secret=claim","expiresAt":"2027-01-05T12:00:00.000Z","project":{"id":"prj_01jf2captefvs9bpg3v6twqqj1","slug":"docs-k7x2m9qd4p81","organizationId":"org_01jf2captefvs9bpg3v6twqqj9","organizationSlug":"tmp-k7x2m9qd4p8z","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"},"gitConnected":false},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again with \`--prod\`."}}
 
 Publishing 1 files to docs-k7x2m9qd4p81.
 
@@ -576,7 +576,7 @@ Exit code: 0"
 `;
 
 exports[`in a GitHub Actions job with \`id-token: write\` and no API key > asks for the project when no link and no flag names it 1`] = `
-"{"ok":false,"error":{"code":"PROJECT_REQUIRED","message":"Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag."}}
+"{"ok":false,"error":{"code":"PROJECT_REQUIRED","message":"Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no \`--project\`."}}
 
 
 Exit code: 1"
@@ -685,14 +685,14 @@ Exit code: 1"
 `;
 
 exports[`project publish > asks a person to log in when the session expired 1`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again."}}
 
 
 Exit code: 1"
 `;
 
 exports[`project publish > asks a person to log in when there are no credentials 1`] = `
-"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"LOGIN_REQUIRED","message":"You are not logged in to http://127.0.0.1:<port>. Run \`redocly login --residency http://127.0.0.1:<port>\` or set the REDOCLY_AUTHORIZATION environment variable."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again."}}
 
 
 Exit code: 1"
@@ -1028,7 +1028,7 @@ Exit code: 1"
 
 exports[`the choice of a project > says that a login has no organization 1`] = `
 "
-Your login has no organization to create a project in. Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag.
+Your login has no organization to create a project in. Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no \`--project\`.
 
 Exit code: 1"
 `;
@@ -1118,7 +1118,7 @@ Exit code: 1"
 `;
 
 exports[`the first publish > refuses --new with --project, and with an API key 2`] = `
-"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with \`redocly login\`."},"humanAction":{"type":"confirm","message":"Ask the person to unset REDOCLY_AUTHORIZATION and run \`redocly login\` in a terminal, then run this command again."}}
+"{"ok":false,"error":{"code":"NOT_ALLOWED","message":"An API key cannot create a project. Unset REDOCLY_AUTHORIZATION and create the project with \`redocly login --residency http://127.0.0.1:<port>\`."},"humanAction":{"type":"confirm","message":"Ask the person to unset REDOCLY_AUTHORIZATION and run \`redocly login --residency http://127.0.0.1:<port>\` in a terminal, then run this command again."}}
 
 
 Exit code: 1"
@@ -1234,6 +1234,20 @@ Publishing 3 files to docs.
 Exit code: 0"
 `;
 
+exports[`the project link > names the redocly.yaml of the input when its residency is wrong, and accepts --project 1`] = `
+"{"ok":false,"error":{"code":"INVALID_LINK","message":"The residency in docs/redocly.yaml is not valid. Set it to \`us\`, \`eu\` or the full \`https://\` URL of the platform."}}
+
+
+Exit code: 1"
+`;
+
+exports[`the project link > names the redocly.yaml of the input when its residency is wrong, and accepts --project 2`] = `
+"{"ok":true,"login":{"loggedIn":true,"method":"api-key","residency":"http://127.0.0.1:<port>","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme"},"mode":"folder","input":{"path":"docs","kind":"folder"},"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"none","reason":"invalid-link","path":"docs/redocly.yaml"},"gitConnected":false},"canPublishProd":true,"publishState":"published","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","buildUrl":"https://app.cloud.redocly.com/org/acme/project/docs/deployments/pb_1"}
+
+
+Exit code: 0"
+`;
+
 exports[`the project link > publishes to the project of .redocly/project.json before the one of redocly.yaml 1`] = `
 "{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":".redocly/project.json","written":false},"gitConnected":false},"skipped":{"count":0,"files":[]}}
 
@@ -1316,28 +1330,28 @@ Exit code: 0"
 `;
 
 exports[`the project link > refuses a link of another residency before it sends the credentials 1`] = `
-"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":".redocly/project.json links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml, or run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml and run \`redocly login --residency https://app.cloud.eu.redocly.com\`, then run this command again."}}
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":".redocly/project.json links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency https://app.cloud.eu.redocly.com\` in a terminal, then run this command again with \`--residency https://app.cloud.eu.redocly.com\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`the project link > refuses a link of another residency before it sends the credentials 2`] = `
-"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":".redocly/project.json links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml, or run again with \`--project <organization>/<project>\`."}}
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":".redocly/project.json links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`the project link > refuses a link of another residency before it sends the credentials 3`] = `
-"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"eu/redocly.yaml links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml, or run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml and run \`redocly login --residency https://app.cloud.eu.redocly.com\`, then run this command again."}}
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"eu/redocly.yaml links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`."},"humanAction":{"type":"confirm","message":"Ask the person to run \`redocly login --residency https://app.cloud.eu.redocly.com\` in a terminal, then run this command again with \`--residency https://app.cloud.eu.redocly.com\`."}}
 
 
 Exit code: 1"
 `;
 
 exports[`the project link > refuses a link of another residency before it sends the credentials 4`] = `
-"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"eu/redocly.yaml links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Set \`residency: https://app.cloud.eu.redocly.com\` in redocly.yaml, or run again with \`--project <organization>/<project>\`."}}
+"{"ok":false,"error":{"code":"WRONG_ORGANIZATION","message":"eu/redocly.yaml links to a project in https://app.cloud.eu.redocly.com, but this command uses http://127.0.0.1:<port>. Run again with \`--residency https://app.cloud.eu.redocly.com\`, or set \`residency: https://app.cloud.eu.redocly.com\` in the configuration file that this command uses. To use another project, run again with \`--project <organization>/<project>\`."}}
 
 
 Exit code: 1"
@@ -1394,8 +1408,93 @@ Exit code: 0"
 `;
 
 exports[`the project link > uses a link only for its own input 3`] = `
-"{"ok":false,"error":{"code":"PROJECT_REQUIRED","message":"Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no flag."}}
+"{"ok":false,"error":{"code":"PROJECT_REQUIRED","message":"Name the project to publish to with \`--project <organization>/<project>\`. That publish saves the link in \`.redocly/project.json\`, so the next run needs no \`--project\`."}}
 
 
 Exit code: 1"
+`;
+
+exports[`with --residency and --config > keeps both options in the commands that it suggests 1`] = `
+"
+Publishing 1 files to docs-k7x2m9qd4p81.
+The build was canceled, or a newer publish replaced it. Run \`redocly project status docs --residency http://127.0.0.1:<port> --config cafe.yaml\`, then publish again if you still need this version.
+
+Exit code: 1"
+`;
+
+exports[`with --residency and --config > keeps both options in the commands that it suggests 2`] = `
+"
+Someone claimed the temporary project of this input. Run \`redocly login --residency http://127.0.0.1:<port>\` first. Run \`redocly project publish docs --prod --residency http://127.0.0.1:<port> --config cafe.yaml\` to link the input to the claimed project.
+
+Exit code: 1"
+`;
+
+exports[`with --residency and --config > keeps both options in the commands that it suggests 3`] = `
+"Logged in: no
+Project: none
+State: unknown. Run \`redocly login --residency http://127.0.0.1:<port>\` to read it.
+
+
+Exit code: 0"
+`;
+
+exports[`with --residency and --config > names the valid values when the residency is wrong 1`] = `
+"
+The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full \`https://\` URL of the platform.
+
+Exit code: 1"
+`;
+
+exports[`with --residency and --config > names the valid values when the residency is wrong 2`] = `
+"
+The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full \`https://\` URL of the platform.
+
+Exit code: 1"
+`;
+
+exports[`with --residency and --config > names the valid values when the residency is wrong 3`] = `
+"{"ok":false,"error":{"code":"INVALID_ARGUMENTS","message":"The residency is not valid. Set \`--residency\`, or \`residency\` in the configuration file that this command uses, to \`us\`, \`eu\` or the full \`https://\` URL of the platform."}}
+
+
+Exit code: 1"
+`;
+
+exports[`with --residency and --config > publishes and reads the status with no residency in redocly.yaml 1`] = `
+"{"ok":true,"publishId":"pub_01jf2captefvs9bpg3v6twqqj9","target":"production","publishState":"building","siteUrl":"https://acme-docs.redocly.app","commitSha":"f64ae8ea9dd7cf28822c471ea56b6d6765971305","hasChanges":true,"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehm","slug":"docs","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"project.json","path":"docs/.redocly/project.json","written":true},"gitConnected":false},"skipped":{"count":0,"files":[]}}
+
+Publishing 1 files to docs.
+Linked to acme/docs in docs/.redocly/project.json.
+
+Exit code: 0"
+`;
+
+exports[`with --residency and --config > publishes and reads the status with no residency in redocly.yaml 2`] = `
+"Logged in: yes, with api-key
+Project: docs
+Link: docs/.redocly/project.json
+State: published
+Site: https://acme-docs.redocly.app
+
+
+Exit code: 0"
+`;
+
+exports[`with --residency and --config > takes the residency and the API aliases from the file of --config 1`] = `
+"Publish started. The site at https://acme-docs.redocly.app updates when the build ends.
+
+Publishing 1 files to docs.
+Linked to acme/docs in config/.redocly/project.json.
+
+Exit code: 0"
+`;
+
+exports[`with --residency and --config > takes the residency and the API aliases from the file of --config 2`] = `
+"Logged in: yes, with api-key
+Project: docs
+Link: config/.redocly/project.json
+State: published
+Site: https://acme-docs.redocly.app
+
+
+Exit code: 0"
 `;

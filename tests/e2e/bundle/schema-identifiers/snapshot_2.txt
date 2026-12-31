@@ -1,0 +1,77 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties: &ref_6
+                    id:
+                      type: string
+                    previousId:
+                      type: string
+                    item:
+                      type: object
+                      properties: &ref_0
+                        name:
+                          type: string
+                    replacedItem:
+                      type: object
+                      properties: *ref_0
+                    special:
+                      $defs: &ref_2
+                        Item: &ref_5
+                          type: object
+                          properties: &ref_1
+                            name:
+                              type: string
+                      type: object
+                      properties: *ref_1
+                    previousSpecial:
+                      $defs: *ref_2
+                      type: object
+                      properties: *ref_1
+                    category:
+                      type: object
+                      properties: &ref_3
+                        name:
+                          type: string
+                        parent:
+                          type: object
+                          properties: *ref_3
+                  $defs: &ref_7
+                    OrderId: &ref_4
+                      type: string
+components:
+  schemas:
+    MenuItem:
+      type: object
+      properties: *ref_0
+    OrderId: *ref_4
+    Item: *ref_5
+    special:
+      $defs: *ref_2
+      type: object
+      properties: *ref_1
+    category:
+      type: object
+      properties: *ref_3
+    order:
+      type: object
+      properties: *ref_6
+      $defs: *ref_7
+
+bundling openapi.yaml using configuration for api 'main'...
+📦 Created a bundle for openapi.yaml at stdout <test>ms.
+
+Exit code: 0

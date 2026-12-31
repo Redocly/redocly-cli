@@ -155,8 +155,7 @@ function loginWithProdRequired(platformUrl: string): Failure {
     `${notLoggedInMessage(platformUrl)} Then run this command again with \`--prod\`.`,
     {
       type: 'confirm',
-      message:
-        'Ask the person to run `redocly login` in a terminal, then run this command again with `--prod`.',
+      message: `Ask the person to run \`redocly login --residency ${platformUrl}\` in a terminal, then run this command again with \`--prod\`.`,
     }
   );
 }
