@@ -16,8 +16,8 @@ import {
   type OasRef,
   type Referenced,
 } from '@redocly/openapi-core';
+import { MIMEType } from 'node:util';
 
-import { toComparableContentType } from '../drift/utils/http.js';
 import type { AnyOas3Definition } from '../join/types.js';
 import { OPENAPI3_METHOD_NAMES } from '../split/oas/constants.js';
 
@@ -36,8 +36,16 @@ function addExample(examples: NonNullable<Oas3MediaType['examples']>, key: strin
 }
 
 function mediaKey(type: string) {
-  const [mime, ...params] = toComparableContentType(type).split(';');
-  return params.every((param) => param.startsWith('charset=')) ? mime : type;
+  if (!type.includes(';')) return type.trim().toLowerCase();
+  try {
+    const { essence, params } = new MIMEType(type);
+    params.delete('charset');
+    // MIMEType normalizes parameter names but preserves case-sensitive values.
+    const entries = [...params].sort(([a], [b]) => a.localeCompare(b));
+    return entries.length ? essence + ';' + JSON.stringify(entries) : essence;
+  } catch {
+    return type;
+  }
 }
 
 export function mergeDescriptions(

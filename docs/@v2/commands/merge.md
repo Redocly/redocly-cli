@@ -101,7 +101,8 @@ The command stops before writing the file if the result would repeat an operatio
   A new status such as `404` brings its schema and examples with it.
 - Request and response bodies match by media type.
   For example, `application/json;charset=UTF-8` can add examples to `application/json`.
-  Parameters such as `version` keep media types separate.
+  The command ignores charset, parameter order, and capitalization of media types and parameter names.
+  It preserves the case of other parameter values, so different versions or profiles stay separate.
   The base schema keeps its constraints and references.
   The supplement can fill in missing descriptions and examples on corresponding schema properties and array items.
   All uses of a shared schema see those additions.

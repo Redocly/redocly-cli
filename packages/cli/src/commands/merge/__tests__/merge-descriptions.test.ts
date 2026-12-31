@@ -80,6 +80,26 @@ describe('mergeDescriptions', () => {
     );
   });
 
+  it('matches reordered media parameters and preserves case-sensitive profile values', () => {
+    const schema: Oas3Schema = { type: 'integer' };
+    const base = orders({
+      'application/json; profile="Cafe;Orders"; version=2': { schema, example: 1 },
+    });
+    const docs = orders({
+      'Application/JSON;VERSION=2; PROFILE="Cafe;Orders"': { example: 2 },
+      'application/json;profile="cafe;orders";version=2': { example: 3 },
+    });
+
+    const { paths } = mergeDescriptions(base, docs, new WeakMap());
+
+    expect(paths).toEqual(
+      orders({
+        'application/json; profile="Cafe;Orders"; version=2': { schema, example: 2 },
+        'application/json;profile="cafe;orders";version=2': { example: 3 },
+      }).paths
+    );
+  });
+
   it('applies inherited parameters only to covered methods and compares header names without case', () => {
     const base: Oas3Definition = {
       openapi: '3.0.3',
