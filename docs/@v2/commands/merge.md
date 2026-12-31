@@ -89,6 +89,7 @@ The command stops before writing the file if the result would repeat an operatio
   The command combines operations under `paths` and keeps any webhooks from the base.
   Operations that appear in only one input stay in the result.
   A new operation carries over its security requirements and any schemes they reference.
+  If the base requires authentication and the supplement leaves a new operation public, `merge` sets `security: []` on that operation.
   If a scheme name has conflicting definitions, rename one before merging.
 - For matching operations, the supplement supplies nonempty summaries and descriptions.
   The base keeps its security requirements and tags.

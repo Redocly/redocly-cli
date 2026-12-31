@@ -130,6 +130,30 @@ describe('mergeDescriptions', () => {
     });
   });
 
+  it('keeps public operations public when the base requires authentication', () => {
+    const base: Oas3Definition = {
+      openapi: '3.0.3',
+      security: [{ apiKey: [] }],
+      components: { securitySchemes: { apiKey: { type: 'apiKey', name: 'Key', in: 'header' } } },
+      paths: { '/orders': { get: { responses: {} } } },
+    };
+    const docs: Oas3Definition = {
+      openapi: '3.0.3',
+      paths: {
+        '/orders': { get: { responses: {} }, post: { responses: {} } },
+        '/menu': { get: { responses: {} } },
+      },
+    };
+
+    const merged = mergeDescriptions(base, docs, new WeakMap());
+
+    expect(merged.security).toEqual(base.security);
+    expect(merged.paths).toEqual({
+      '/orders': { get: { responses: {} }, post: { responses: {}, security: [] } },
+      '/menu': { get: { responses: {}, security: [] } },
+    });
+  });
+
   it('preserves the security requirements of an imported method and refuses a scheme conflict', () => {
     const base: Oas3Definition = {
       openapi: '3.2.0',
@@ -141,7 +165,12 @@ describe('mergeDescriptions', () => {
       openapi: '3.2.0',
       security: [{ login: [] }],
       components: { securitySchemes: { login: { type: 'http', scheme: 'basic' } } },
-      paths: { '/orders': { additionalOperations: { FIND: { responses: {} } } } },
+      paths: {
+        '/orders': {
+          post: { responses: {}, security: [] },
+          additionalOperations: { FIND: { responses: {} } },
+        },
+      },
     };
 
     const merged = mergeDescriptions(base, docs, new WeakMap());
@@ -149,6 +178,7 @@ describe('mergeDescriptions', () => {
     expect(merged.security).toEqual(base.security);
     expect(merged.paths['/orders']).toEqual({
       get: { responses: {} },
+      post: { responses: {}, security: [] },
       additionalOperations: { FIND: { responses: {}, security: docs.security } },
     });
     expect(merged.components?.securitySchemes).toEqual({

@@ -194,7 +194,10 @@ export function mergeDescriptions(
 
   function importOperation(operation: Oas3Operation) {
     const security = operation.security ?? supplement.security;
-    if (!security) return { ...operation };
+    if (!security) {
+      // An omitted operation security field inherits the merged document's root requirements.
+      return base.security?.length ? { ...operation, security: [] } : { ...operation };
+    }
     for (const requirement of security) {
       for (const name of Object.keys(requirement)) {
         const scheme = supplement.components?.securitySchemes?.[name];
