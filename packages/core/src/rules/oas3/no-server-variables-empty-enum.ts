@@ -44,21 +44,20 @@ export const NoServerVariablesEmptyEnum: Oas3Rule = () => {
 };
 
 function checkEnumVariables(server: Oas3Server): EnumError[] | undefined {
+  if (!server) return;
   if (server.variables && Object.keys(server.variables).length === 0) return;
 
   const errors: EnumError[] = [];
   for (const variable in server.variables) {
     const serverVariable = server.variables[variable];
-    if (!serverVariable.enum) continue;
+    if (!Array.isArray(serverVariable?.enum)) continue;
 
-    if (Array.isArray(serverVariable.enum) && serverVariable.enum?.length === 0)
-      errors.push('empty');
+    if (serverVariable.enum.length === 0) errors.push('empty');
 
     if (!serverVariable.default) continue;
 
     const defaultValue = server.variables[variable].default;
-    if (serverVariable.enum && !serverVariable.enum.includes(defaultValue))
-      errors.push('invalidDefaultValue');
+    if (!serverVariable.enum.includes(defaultValue)) errors.push('invalidDefaultValue');
   }
   if (errors.length) return errors;
   return;

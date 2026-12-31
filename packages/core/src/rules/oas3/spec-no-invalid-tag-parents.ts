@@ -16,7 +16,7 @@ export const SpecNoInvalidTagParents: Oas3Rule = () => {
           return;
         }
 
-        if (!tags.find((t) => t.name === tag.parent)) {
+        if (!tags.find((t) => t?.name === tag.parent)) {
           report({
             message: `Tag parent '${tag.parent}' is not defined in the API description.`,
             location: location.child('parent'),
@@ -36,7 +36,7 @@ export const SpecNoInvalidTagParents: Oas3Rule = () => {
             return;
           }
           visited.add(currentParent);
-          currentParent = tags.find((t) => t.name === currentParent)?.parent;
+          currentParent = tags.find((t) => t?.name === currentParent)?.parent;
         }
       },
     },
