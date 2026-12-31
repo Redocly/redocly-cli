@@ -631,6 +631,7 @@ export const AsyncApi2Types: Record<string, NodeType> = {
   Schema,
   MessageExample,
   SchemaProperties,
+  PatternProperties: SchemaProperties,
   DiscriminatorMapping,
   Discriminator,
   Components,

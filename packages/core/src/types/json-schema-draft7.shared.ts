@@ -43,7 +43,7 @@ export const Schema: NodeType = {
     then: 'Schema',
     else: 'Schema',
     contains: 'Schema',
-    patternProperties: { type: 'object' },
+    patternProperties: 'PatternProperties',
     propertyNames: 'Schema',
     properties: 'SchemaProperties',
     items: (value: unknown) => {
