@@ -1,10 +1,10 @@
 import { isAbsoluteUrl, type Config } from '@redocly/openapi-core';
 import {
+  InvalidPlatformUrlError,
   parseProjectGitUrl,
   PlatformApiError,
-  SessionCheckError,
+  PlatformConnectionError,
   type BuildErrorResponse,
-  type PlatformConnectionError,
   type PlatformCredentials,
   type ProjectStatusResponse,
 } from '@redocly/platform-integration';
@@ -13,7 +13,7 @@ import * as path from 'node:path';
 
 import type { Entrypoint } from '../../types.js';
 import { getAliasOrPath } from '../../utils/miscellaneous.js';
-import { notLoggedInMessage, runGit } from './utils.js';
+import { GITHUB_ACTIONS_LOGIN_HINT, notLoggedInMessage, runGit } from './utils.js';
 
 export type ErrorCode =
   | 'PREVIEW_NOT_AVAILABLE'
@@ -24,10 +24,14 @@ export type ErrorCode =
   | 'INVALID_ARGUMENTS'
   | 'NOT_A_DOCS_FOLDER'
   | 'NOTHING_TO_PUBLISH'
+  | 'CONFIG_NOT_UPLOADED'
   | 'GIT_CHECKOUT'
   | 'GIT_FAILED'
   | 'BUNDLE_FAILED'
   | 'LOGIN_REQUIRED'
+  | 'ANONYMOUS_IN_CI'
+  | 'CLAIM_REQUIRED'
+  | 'PROJECT_CLAIMED'
   | 'INVALID_API_KEY'
   | 'NOT_ALLOWED'
   | 'PROJECT_NOT_FOUND'
@@ -47,7 +51,9 @@ type OutputErrorCode = ErrorCode | (string & {});
 
 export type OutputError = { code: OutputErrorCode; message: string; retryAfterSeconds?: number };
 
-type HumanAction = { type: 'confirm' | 'choose'; message: string };
+type HumanAction =
+  | { type: 'confirm' | 'choose'; message: string }
+  | { type: 'open-url'; message: string; url: string };
 
 // `project` is `<organization>/<project>`, as `--project` takes it.
 export type ProjectChoice = { project: string; name: string };
@@ -67,6 +73,7 @@ export type Failure = {
 export type ProjectLink =
   | { kind: 'project.json'; path: string; written: boolean }
   | { kind: 'redocly.yaml'; path: string }
+  | { kind: 'temporary' }
   | {
       kind: 'none';
       reason:
@@ -97,6 +104,7 @@ export type PublishInput =
 
 const CODES_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   400: 'INVALID_ARGUMENTS',
+  401: 'NOT_ALLOWED',
   403: 'NOT_ALLOWED',
   404: 'PROJECT_NOT_FOUND',
   413: 'UPLOAD_TOO_LARGE',
@@ -168,20 +176,31 @@ export function findRepositoryRoot(folder: string): string | undefined {
   }
 }
 
+// `credentials` is `{}` for a request that needs none.
 export function apiFailure(
   error: PlatformApiError | PlatformConnectionError,
-  credentials: PlatformCredentials,
+  credentials: PlatformCredentials | Record<string, never>,
   platformUrl: string
 ): Failure {
   if (!(error instanceof PlatformApiError)) {
     return failure('SERVICE_UNAVAILABLE', error.message);
   }
   if (error.status === 401) {
-    return 'apiKey' in credentials
-      ? failure('INVALID_API_KEY', 'The API key in REDOCLY_AUTHORIZATION was refused.')
-      : loginRequired(platformUrl);
+    if (!('apiKey' in credentials)) {
+      return loginRequired(platformUrl);
+    }
+    return failure(
+      'INVALID_API_KEY',
+      process.env.REDOCLY_AUTHORIZATION
+        ? 'The API key in REDOCLY_AUTHORIZATION was refused.'
+        : 'The short-lived API key of this GitHub Actions job was refused. Run the job again.'
+    );
   }
 
+  return problemFailure(error);
+}
+
+function problemFailure(error: PlatformApiError): Failure {
   const { code, retryAfterSeconds } = error.details;
   return {
     ok: false,
@@ -193,18 +212,47 @@ export function apiFailure(
   };
 }
 
-// `SERVICE_UNAVAILABLE` for a `SessionCheckError` of `getPlatformCredentials`; throws other errors.
-export function sessionCheckFailure(error: unknown): Failure {
-  if (error instanceof SessionCheckError) {
+// For an error of `getPlatformCredentials`: `SERVICE_UNAVAILABLE` when a request got no response, or
+// the problem of a refused GitHub OIDC token; throws other errors.
+export function credentialsFailure(error: unknown): Failure {
+  if (error instanceof PlatformConnectionError) {
     return failure('SERVICE_UNAVAILABLE', error.message);
+  }
+  if (error instanceof PlatformApiError) {
+    return problemFailure(error);
   }
   throw error;
 }
 
+export function residencyFailure(error: unknown): Failure {
+  if (error instanceof InvalidPlatformUrlError) {
+    return failure(
+      'INVALID_ARGUMENTS',
+      'The residency is not valid. Set `--residency`, or `residency` in the configuration file that this command uses, to `us`, `eu` or the full `https://` URL of the platform.'
+    );
+  }
+  throw error;
+}
+
+export function runOptions({ residency, config }: { residency?: string; config?: string }): string {
+  return `${residency ? ` --residency ${residency}` : ''}${config ? ` --config ${config}` : ''}`;
+}
+
 export function loginRequired(platformUrl: string): Failure {
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    return failure(
+      'LOGIN_REQUIRED',
+      `${notLoggedInMessage(platformUrl)} ${GITHUB_ACTIONS_LOGIN_HINT}`,
+      {
+        type: 'confirm',
+        message:
+          'Ask the person to set up one of these ways to sign in for the job, then run the job again.',
+      }
+    );
+  }
   return failure('LOGIN_REQUIRED', notLoggedInMessage(platformUrl), {
     type: 'confirm',
-    message: 'Ask the person to run `redocly login` in a terminal, then run this command again.',
+    message: `Ask the person to run \`redocly login --residency ${platformUrl}\` in a terminal, then run this command again.`,
   });
 }
 

@@ -1,0 +1,17 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /receipts:
+    get:
+      operationId: listReceipts
+      responses:
+        '200':
+          description: The orders of the receipts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: ./schemas/order.yaml

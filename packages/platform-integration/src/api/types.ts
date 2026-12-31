@@ -151,6 +151,8 @@ export type PublishResponse = {
   buildErrors?: BuildErrorResponse[];
   // The number of errors before `buildErrors` was cut to 100.
   buildErrorCount?: number;
+  skippedFiles?: string[];
+  skippedFileCount?: number;
 };
 
 export type ProjectStatusResponse = {
@@ -164,11 +166,21 @@ export type ProjectStatusResponse = {
   repositoryUrl?: string;
   // A production publish from this caller would pass the role and source checks.
   canPublishProd: boolean;
-  publishState: 'unpublished' | 'building' | 'failed' | 'published';
+  publishState: 'unpublished' | 'building' | 'failed' | 'published' | 'temporary';
   siteUrl: string;
   // Absent when `publishState` is `unpublished`.
   commitSha?: string;
   buildUrl?: string;
   buildErrors?: BuildErrorResponse[];
   buildErrorCount?: number;
+  contentRules?: string[];
+};
+
+export type TemporaryProjectResponse = {
+  organizationId: string;
+  projectId: string;
+  apiKey: string;
+  siteUrl: string;
+  claimUrl: string;
+  expiresAt: string;
 };

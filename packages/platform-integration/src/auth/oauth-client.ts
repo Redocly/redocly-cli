@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import { PlatformApiError } from '../api/api-client.js';
 import { isValidPlatformUrl } from '../api/domains.js';
+import { REDOCLY_HOME_FOLDER } from '../utils/constants.js';
 import { type CredentialsStore, FileCredentialsStore } from './credentials-store.js';
 import {
   type Credentials,
@@ -45,7 +46,7 @@ export class RedoclyOAuthClient {
   ) {
     const homeDirPath = homedir();
 
-    this.credentialsFolderPath = path.join(homeDirPath, '.redocly');
+    this.credentialsFolderPath = path.join(homeDirPath, REDOCLY_HOME_FOLDER);
     this.credentialsFileName = 'credentials';
     this.credentialsFilePath = path.join(this.credentialsFolderPath, this.credentialsFileName);
     this.credentialsStore = credentialsStore ?? new FileCredentialsStore(this.credentialsFilePath);

@@ -5,6 +5,7 @@ import {
   getProjectStatus,
   PlatformApiError,
   PlatformConnectionError,
+  readTemporaryProject,
   type BuildErrorResponse,
   type ProjectStatusResponse,
 } from '@redocly/platform-integration';
@@ -13,21 +14,26 @@ import type { CommandArgs } from '../../wrapper.js';
 import { linkOf, resolveProject, withLinkHint } from './link.js';
 import {
   apiFailure,
+  credentialsFailure,
   failure,
   formatBuildError,
   projectField,
   readMode,
+  residencyFailure,
   resolveInput,
-  sessionCheckFailure,
+  runOptions,
   type OutputError,
   type ProjectField,
   type ProjectLink,
   type PublishInput,
 } from './publish-common.js';
+import { readLease, storagePathOf } from './temporary-project.js';
 
 export type ProjectStatusArgv = {
   path?: string;
   project?: string;
+  residency?: string;
+  config?: string;
   format: 'stylish' | 'json';
 };
 
@@ -47,6 +53,8 @@ type StatusOutput = {
   canPublishProd?: boolean;
   publishState?: ProjectStatusResponse['publishState'];
   siteUrl?: string;
+  claimUrl?: string;
+  expiresAt?: string;
   commitSha?: string;
   buildUrl?: string;
   buildErrors?: BuildErrorResponse[];
@@ -59,9 +67,9 @@ export async function handleProjectStatus({
   config,
   version,
 }: CommandArgs<ProjectStatusArgv>) {
-  const output = await readStatus(argv, config, version);
+  const output = await readStatus(argv, config, version).catch(residencyFailure);
 
-  printOutput(output, argv.format);
+  printOutput(output, argv, config);
 
   if (!output.ok) {
     throw new AbortFlowError();
@@ -83,14 +91,22 @@ async function readStatus(
     return mode;
   }
 
-  const platformUrl = getPlatformUrl(config);
+  const platformUrl = getPlatformUrl(config, argv.residency);
   const source = await resolveProject(argv.project, input, platformUrl);
   if (source && 'ok' in source) {
     return { ok: false, error: source.error };
   }
-  const credentials = await getPlatformCredentials(platformUrl, version).catch(sessionCheckFailure);
+  const credentials = await getPlatformCredentials(
+    platformUrl,
+    version,
+    source && {
+      organization: source.organization,
+      project: source.project,
+      command: 'project status',
+    }
+  ).catch(credentialsFailure);
   if (credentials && 'ok' in credentials) {
-    return credentials;
+    return withLinkHint(credentials, source);
   }
   const login: StatusOutput['login'] = credentials
     ? {
@@ -108,6 +124,33 @@ async function readStatus(
     canPublishProd: false,
   };
 
+  const temporary = source ? undefined : readTemporaryProject(storagePathOf(input), platformUrl);
+  if (temporary) {
+    const lease = await readLease(temporary, { platformUrl, version, command: 'project status' });
+    if ('ok' in lease) {
+      return lease;
+    }
+    if (lease.state === 'claimed') {
+      const publishCommand = ['redocly project publish', argv.path, '--prod']
+        .filter(Boolean)
+        .join(' ');
+      return failure(
+        'PROJECT_CLAIMED',
+        `Someone claimed the temporary project of this input. ${credentials ? '' : `Run \`redocly login --residency ${platformUrl}\` first. `}Run \`${publishCommand}${runOptions(argv)}\` to link the input to the claimed project.`
+      );
+    }
+    if (lease.state === 'live') {
+      const { status } = lease;
+      return {
+        ...localStatus,
+        project: projectField(status, platformUrl, { kind: 'temporary' }),
+        ...stateFields(status),
+        claimUrl: temporary.claimUrl,
+        expiresAt: temporary.expiresAt,
+      };
+    }
+    logger.info('The temporary project of this input expired.\n');
+  }
   if (!source) {
     return { ...localStatus, publishState: 'unpublished' };
   }
@@ -134,12 +177,7 @@ async function readStatus(
       },
       project: projectField(status, platformUrl, linkOf(source, status, input)),
       canPublishProd: status.canPublishProd,
-      publishState: status.publishState,
-      siteUrl: status.siteUrl,
-      commitSha: status.commitSha,
-      buildUrl: status.buildUrl,
-      buildErrors: status.buildErrors,
-      buildErrorCount: status.buildErrorCount,
+      ...stateFields(status),
     };
   } catch (error) {
     // An expired session is a state, not an error.
@@ -153,8 +191,19 @@ async function readStatus(
   }
 }
 
-function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) {
-  if (format === 'json') {
+function stateFields(status: ProjectStatusResponse) {
+  return {
+    publishState: status.publishState,
+    siteUrl: status.siteUrl,
+    commitSha: status.commitSha,
+    buildUrl: status.buildUrl,
+    buildErrors: status.buildErrors,
+    buildErrorCount: status.buildErrorCount,
+  };
+}
+
+function printOutput(output: StatusOutput, argv: ProjectStatusArgv, config: Config) {
+  if (argv.format === 'json') {
     logger.output(`${JSON.stringify(output)}\n`);
     return;
   }
@@ -170,9 +219,14 @@ function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) 
   if (project) {
     logger.output(`Link: ${describeLink(project.link)}\n`);
   }
-  logger.output(`State: ${publishState ?? 'unknown. Run `redocly login` to read it.'}\n`);
+  logger.output(
+    `State: ${publishState ?? `unknown. Run \`redocly login --residency ${getPlatformUrl(config, argv.residency)}\` to read it.`}\n`
+  );
   if (siteUrl) {
     logger.output(`Site: ${siteUrl}\n`);
+  }
+  if (output.claimUrl) {
+    logger.output(`Expires: ${output.expiresAt}\nClaim: ${output.claimUrl}\n`);
   }
   for (const buildError of output.buildErrors ?? []) {
     logger.output(formatBuildError(buildError));
@@ -180,6 +234,9 @@ function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) 
 }
 
 function describeLink(link: ProjectLink): string {
+  if (link.kind === 'temporary') {
+    return 'temporary project';
+  }
   if (link.kind !== 'none') {
     return link.path;
   }

@@ -1884,6 +1884,162 @@ describe('prepareRequest', () => {
     });
   });
 
+  describe('JSON request body written as text', () => {
+    function createOrderCtx(step: Record<string, unknown>) {
+      return {
+        ...ctx,
+        $inputs: { name: 'a"b', note: '[1, 2]' },
+        secretsSet: new Set<string>(),
+        $sourceDescriptions: {
+          cafe: {
+            paths: {
+              '/orders': {
+                post: {
+                  operationId: 'createOrder',
+                  requestBody: {
+                    content: {
+                      'application/json': {
+                        schema: {
+                          type: 'object',
+                          properties: {
+                            customerName: { type: 'string' },
+                            pickupCode: { type: 'string', format: 'password' },
+                          },
+                        },
+                      },
+                    },
+                  },
+                  responses: { '201': { description: 'created' } },
+                },
+              },
+            },
+            servers: [{ url: 'https://api.cafe.redocly.com/' }],
+          },
+        },
+        workflows: [
+          {
+            workflowId: 'order-workflow',
+            steps: [
+              {
+                stepId: 'create-order',
+                operationId: 'cafe.createOrder',
+                checks: [],
+                response: {},
+                ...step,
+              },
+            ],
+          },
+        ],
+        $workflows: { 'order-workflow': { steps: { 'create-order': { request: {} } } } },
+        $steps: { 'create-order': { request: {} } },
+      } as unknown as TestContext;
+    }
+
+    function prepareOrderRequest(orderCtx: TestContext) {
+      return prepareRequest(orderCtx, orderCtx.workflows[0].steps[0], 'order-workflow');
+    }
+
+    it('should send the text as it is written and keep its value in the step context', async () => {
+      const orderCtx = createOrderCtx({
+        requestBody: {
+          contentType: 'application/json',
+          payload: '{"orderId": 12345678901234567890, "customerName": "{$inputs.name}"}',
+        },
+      });
+
+      const { requestBody, requestBodyText } = await prepareOrderRequest(orderCtx);
+
+      expect(requestBodyText).toEqual('{"orderId": 12345678901234567890, "customerName": "a\\"b"}');
+      expect(requestBody).toEqual({
+        orderId: Number('12345678901234567890'),
+        customerName: 'a"b',
+      });
+      expect(orderCtx.$workflows['order-workflow'].steps['create-order'].request?.body).toEqual(
+        requestBody
+      );
+    });
+
+    it('should escape the values when a header parameter sets the JSON content type', async () => {
+      const orderCtx = createOrderCtx({
+        operationId: undefined,
+        'x-operation': { url: 'https://api.cafe.redocly.com/orders', method: 'post' },
+        parameters: [{ in: 'header', name: 'Content-Type', value: 'application/json' }],
+        requestBody: { payload: '{"customerName": "{$inputs.name}"}' },
+      });
+
+      const { requestBody } = await prepareOrderRequest(orderCtx);
+
+      expect(requestBody).toEqual({ customerName: 'a"b' });
+    });
+
+    it('should escape the values of a JSON Lines payload and keep it as text', async () => {
+      const orderCtx = createOrderCtx({
+        requestBody: {
+          contentType: 'application/jsonl',
+          payload: '{"customerName": "{$inputs.name}"}\n{"customerName": "Mary Ann"}',
+        },
+      });
+
+      const { requestBody, requestBodyText } = await prepareOrderRequest(orderCtx);
+
+      expect(requestBody).toEqual('{"customerName": "a\\"b"}\n{"customerName": "Mary Ann"}');
+      expect(requestBodyText).toBeUndefined();
+    });
+
+    it('should not escape the values of text that is not a JSON object or array', async () => {
+      const orderCtx = createOrderCtx({
+        requestBody: {
+          contentType: 'application/json',
+          payload: 'The guest said "{$inputs.name}"',
+        },
+      });
+
+      const { requestBody, requestBodyText } = await prepareOrderRequest(orderCtx);
+
+      expect(requestBody).toEqual('The guest said "a"b"');
+      expect(requestBodyText).toBeUndefined();
+    });
+
+    it('should keep the type of a string value that holds JSON', async () => {
+      const orderCtx = createOrderCtx({
+        requestBody: { contentType: 'application/json', payload: '$inputs.note' },
+      });
+
+      const { requestBody, requestBodyText } = await prepareOrderRequest(orderCtx);
+
+      expect(requestBody).toEqual('[1, 2]');
+      expect(requestBodyText).toBeUndefined();
+    });
+
+    it('should send the value with the replacements and not the text', async () => {
+      const orderCtx = createOrderCtx({
+        requestBody: {
+          contentType: 'application/json',
+          payload: '{"customerName": "Mary Ann"}',
+          replacements: [{ target: '/customerName', value: '{$inputs.name}' }],
+        },
+      });
+
+      const { requestBody, requestBodyText } = await prepareOrderRequest(orderCtx);
+
+      expect(requestBody).toEqual({ customerName: 'a"b' });
+      expect(requestBodyText).toBeUndefined();
+    });
+
+    it('should collect the password values', async () => {
+      const orderCtx = createOrderCtx({
+        requestBody: {
+          contentType: 'application/json',
+          payload: '{"customerName": "Mary Ann", "pickupCode": "cafe-pickup-1234"}',
+        },
+      });
+
+      await prepareOrderRequest(orderCtx);
+
+      expect([...orderCtx.secretsSet]).toEqual(['cafe-pickup-1234']);
+    });
+  });
+
   it('should handle null request body', async () => {
     const workflowName = 'create-item-workflow';
     const step = {
