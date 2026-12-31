@@ -18,7 +18,6 @@ paths:
 components:
   schemas:
     MenuItem:
-      $id: https://cafe.example.com/schemas/menu-item
       type: object
       properties:
         name:
@@ -32,8 +31,6 @@ components:
         name:
           type: string
     special:
-      $id: https://cafe.example.com/schemas/special
-      $anchor: special
       $ref: '#/components/schemas/Item'
       $defs:
         Item:
@@ -42,7 +39,6 @@ components:
             name:
               type: string
     category:
-      $id: https://cafe.example.com/schemas/category
       type: object
       properties:
         name:

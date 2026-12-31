@@ -1,0 +1,8 @@
+apis:
+  main:
+    root: ./openapi.yaml
+extends: []
+rules:
+  struct: error
+  no-unresolved-refs: error
+  no-invalid-media-type-examples: error

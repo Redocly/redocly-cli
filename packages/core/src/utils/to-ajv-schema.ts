@@ -1,34 +1,7 @@
 import type { AnySchema } from '@redocly/ajv/dist/2020.js';
 
 import { isPlainObject } from './is-plain-object.js';
-
-// The keywords of a Schema Object that hold a schema or a list of schemas.
-const SCHEMA_KEYWORDS = new Set([
-  'items',
-  'prefixItems',
-  'contains',
-  'additionalProperties',
-  'unevaluatedItems',
-  'unevaluatedProperties',
-  'propertyNames',
-  'allOf',
-  'anyOf',
-  'oneOf',
-  'not',
-  'if',
-  'then',
-  'else',
-  'contentSchema',
-]);
-
-// The keywords of a Schema Object that hold a map of schemas.
-const SCHEMA_MAP_KEYWORDS = new Set([
-  'properties',
-  'patternProperties',
-  'dependentSchemas',
-  '$defs',
-  'definitions',
-]);
+import { mapSubschemas } from './map-subschemas.js';
 
 // Ajv reports the undeclared properties of a schema under these keywords only when the schema is referenced.
 const COMPOSITE_KEYWORDS = new Set(['anyOf', 'oneOf', 'not', 'if', 'contains', 'propertyNames']);
@@ -82,38 +55,23 @@ export function toAjvSchema(
     const hadName = names.has(node);
 
     ancestors.push(node);
-    const converted = Object.fromEntries(
-      Object.entries(node)
-        .filter(
-          ([keyword]) =>
-            !keyword.startsWith('x-') &&
-            (keyword !== 'discriminator' || variantsKeyword !== undefined)
-        )
-        .map(([keyword, value]) => {
-          // The variants of a discriminator are not compiled as a composite keyword.
-          const isVariants = tagName !== undefined && keyword === variantsKeyword;
-          const isComposite = isUnderComposite || (COMPOSITE_KEYWORDS.has(keyword) && !isVariants);
-          const convertItem = (item: unknown) =>
-            convert(
-              item,
-              isComposite,
-              isVariants && !isComposite && hasSeveralValues(item, tagName)
-            );
-
-          if (SCHEMA_MAP_KEYWORDS.has(keyword) && isPlainObject(value)) {
-            return [
-              keyword,
-              Object.fromEntries(
-                Object.entries(value).map(([key, item]) => [key, convertItem(item)])
-              ),
-            ];
-          }
-          if (SCHEMA_KEYWORDS.has(keyword)) {
-            return [keyword, Array.isArray(value) ? value.map(convertItem) : convertItem(value)];
-          }
-          return [keyword, value];
-        })
+    const keywords = Object.fromEntries(
+      Object.entries(node).filter(
+        ([keyword]) =>
+          !keyword.startsWith('x-') &&
+          (keyword !== 'discriminator' || variantsKeyword !== undefined)
+      )
     );
+    const converted = mapSubschemas(keywords, (item, keyword) => {
+      // The variants of a discriminator are not compiled as a composite keyword.
+      const isVariants = tagName !== undefined && keyword === variantsKeyword;
+      const isComposite = isUnderComposite || (COMPOSITE_KEYWORDS.has(keyword) && !isVariants);
+      return convert(
+        item,
+        isComposite,
+        isVariants && !isComposite && hasSeveralValues(item, tagName)
+      );
+    });
     ancestors.pop();
 
     // The flags are read from the dereferenced schema: a recursive property is only a `$ref` here.

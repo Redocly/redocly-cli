@@ -496,7 +496,7 @@ function resolveSchema(
 ): SourcedSchema | undefined {
   if (isRef(member)) {
     const { node, location } = resolve(member, from);
-    return isPlainObject(node) ? { schema: node, source: location?.source.absoluteRef } : undefined;
+    return isPlainObject(node) ? { schema: node, source: location?.refBase } : undefined;
   }
   // JSON Schema allows `true` and `false` as schemas; these checks only read object schemas.
   return isPlainObject(member) ? { schema: member, source: from } : undefined;

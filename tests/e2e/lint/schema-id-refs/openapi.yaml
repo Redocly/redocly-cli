@@ -1,0 +1,114 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+              examples:
+                Valid:
+                  value:
+                    - id: ord_1
+                      total: 9.5
+                      item:
+                        name: Latte
+                        price: 4.5
+                        size: large
+                WrongTypes:
+                  value:
+                    - id: ord_2
+                      total: nine
+                      item:
+                        name: Latte
+                        price: cheap
+                        size: large
+  /specials:
+    get:
+      operationId: listSpecials
+      responses:
+        '200':
+          description: The special and its discount.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  special:
+                    $ref: '#/components/schemas/Special'
+                  discount:
+                    $ref: '#/components/schemas/Order/properties/discount'
+                  item:
+                    $ref: https://cafe.example.com/schemas/menu-item
+              examples:
+                WrongTypes:
+                  value:
+                    special:
+                      name: Latte
+                      price: cheap
+                    discount:
+                      amount: free
+components:
+  schemas:
+    Order:
+      $id: https://cafe.example.com/schemas/order
+      type: object
+      properties:
+        id:
+          type: string
+        total:
+          $ref: '#amount'
+        item:
+          $ref: menu-item
+        customer:
+          $ref: '#/components/schemas/Customer'
+        discount:
+          type: object
+          properties:
+            amount:
+              $ref: '#/$defs/Amount'
+        tip:
+          $ref: tip
+      $defs:
+        Amount:
+          $anchor: amount
+          type: number
+    MenuItem:
+      $id: https://cafe.example.com/schemas/menu-item
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          $ref: '#/$defs/Price'
+        size:
+          $ref: '#amount'
+        tip:
+          $id: tip
+          type: number
+      $defs:
+        Price:
+          type: number
+        Size:
+          $anchor: amount
+          type: string
+    Special:
+      $id: https://cafe.example.com/schemas/special
+      $ref: menu-item
+    Featured:
+      $id: https://cafe.example.com/schemas/featured
+      $ref: '#/components/schemas/MenuItem'
+    Customer:
+      type: object
+      properties:
+        name:
+          type: string

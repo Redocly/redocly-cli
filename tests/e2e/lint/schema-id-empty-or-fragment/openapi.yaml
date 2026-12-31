@@ -1,0 +1,51 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+              example:
+                - total: nine
+  /receipts:
+    get:
+      operationId: listReceipts
+      responses:
+        '200':
+          description: The receipts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Receipt'
+              example:
+                - total: nine
+components:
+  schemas:
+    Order:
+      # An empty `$id` leaves the base of the `$ref`s as it is.
+      $id: ''
+      type: object
+      properties:
+        total:
+          $ref: '#/components/schemas/Amount'
+    Receipt:
+      # So does a fragment, which names a schema in JSON Schema draft 7.
+      $id: '#receipt'
+      type: object
+      properties:
+        total:
+          $ref: '#/components/schemas/Amount'
+    Amount:
+      type: number

@@ -13,6 +13,7 @@ import {
   type AjvInstance,
 } from '../utils/create-ajv.js';
 import { isPlainObject } from '../utils/is-plain-object.js';
+import { mapSubschemas } from '../utils/map-subschemas.js';
 import type { ResolveFn, UserContext } from '../walk.js';
 
 // Ajv does not validate these keywords, so schemas that differ only in them share one compiled validator.
@@ -109,15 +110,18 @@ export class AjvValidator {
 
       this.instances[dialect] = createAjv(dialect, {
         schemaId: schemaIdKey,
-        loadSchemaSync(base: string, $ref: string, $id: string) {
+        loadSchemaSync: (base: string, $ref: string, uri: string) => {
           const decodedBase = decodeURI(base.split('#')[0]);
           const resolvedRef = resolve({ $ref }, decodedBase);
           if (!resolvedRef || !resolvedRef.location) return false;
 
-          return {
-            [schemaIdKey]: encodeURI(resolvedRef.location.source.absoluteRef) + '#' + $id,
-            ...resolvedRef.node,
-          };
+          return removeAnchors(
+            identifySchema(
+              resolvedRef.node,
+              encodeURI(resolvedRef.location.refBase) + '#' + uri,
+              schemaIdKey
+            )
+          );
         },
       });
     }
@@ -135,7 +139,7 @@ export class AjvValidator {
 
     // Every plain `$ref` to a schema shares the validator of its target.
     if (isRef(schema) && !isRefWithSiblings(schema)) {
-      const resolved = resolve<Oas3Schema | Oas3_1Schema>(schema, loc.source.absoluteRef);
+      const resolved = resolve<Oas3Schema | Oas3_1Schema>(schema, loc.refBase);
       if (resolved.location && isPlainObject(resolved.node)) {
         schema = resolved.node;
         loc = resolved.location;
@@ -155,22 +159,38 @@ export class AjvValidator {
       return validate;
     }
 
-    const $id = encodeURI(loc.absolutePointer);
+    const $id = encodeURI(loc.refBase + (loc.pointer === '#/' ? '' : loc.pointer));
     const schemaIdKey = getSchemaIdKey(dialect);
 
     if (!ajv.getSchema($id)) {
       ajv.setDefaultUnevaluatedProperties(allowAdditionalProperties);
-      ajv.addSchema(
-        {
-          [schemaIdKey]: $id,
-          ...schema,
-        },
-        $id
-      );
+      ajv.addSchema(removeAnchors(identifySchema(schema, $id, schemaIdKey)), $id);
     }
 
     return ajv.getSchema($id);
   }
+}
+
+// Ajv resolves the `$ref`s of a schema against the part of its identifier before `#`, which is the base
+// that the resolver uses. That part holds the `$id` of the schema, so the identifier replaces the `$id`.
+function identifySchema(
+  schema: Oas3Schema | Oas3_1Schema | undefined,
+  id: string,
+  schemaIdKey: string
+) {
+  return schemaIdKey === '$id' ? { ...schema, $id: id } : { id, ...schema };
+}
+
+// Ajv keeps an `$anchor` as a JSON pointer that is relative to the schema it got, and follows that pointer in every
+// other schema of the same base, where it finds nothing. So the `$anchor`s are left out, and Ajv asks the resolver
+// for the target.
+function removeAnchors({
+  $anchor: _anchor,
+  ...schema
+}: Record<string, unknown>): Record<string, unknown> {
+  return mapSubschemas(schema, (subschema) =>
+    isPlainObject(subschema) ? removeAnchors(subschema) : subschema
+  );
 }
 
 function getSchemaShape(schema: Oas3Schema | Oas3_1Schema, dialect: AjvDialect) {
@@ -179,7 +199,8 @@ function getSchemaShape(schema: Oas3Schema | Oas3_1Schema, dialect: AjvDialect) 
     delete keywords[keyword];
   }
   const shape = JSON.stringify(keywords);
-  if (shape.includes('"$ref"')) {
+  // A schema with a `$ref` or an `$id` is compiled under its own identifier.
+  if (shape.includes('"$ref"') || shape.includes('"$id"')) {
     return undefined;
   }
   return `${dialect}:${shape}`;

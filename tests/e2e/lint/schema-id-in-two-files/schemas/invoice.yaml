@@ -1,0 +1,9 @@
+# This file holds its own copy of the schema with the `$id` that `order.yaml` has.
+type: object
+properties:
+  sum:
+    $ref: https://cafe.example.com/schemas/money
+$defs:
+  Money:
+    $id: https://cafe.example.com/schemas/money
+    type: number

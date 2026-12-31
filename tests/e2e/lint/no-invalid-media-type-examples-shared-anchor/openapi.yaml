@@ -1,0 +1,84 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders/{orderId}:
+    get:
+      operationId: getOrderById
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              example:
+                totalPrice: nine
+                orderItems:
+                  - quantity: 1
+                    discount: free
+  /menu:
+    get:
+      operationId: listMenuItems
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  beverage:
+                    $ref: '#/components/schemas/Beverage'
+                  dessert:
+                    $ref: '#/components/schemas/Dessert'
+              example:
+                beverage:
+                  size: 2
+                dessert:
+                  size: large
+components:
+  schemas:
+    Order:
+      type: object
+      properties:
+        totalPrice:
+          $ref: '#cents'
+        orderItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+      $defs:
+        Cents:
+          $anchor: cents
+          type: integer
+          minimum: 0
+    OrderItem:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+        discount:
+          $ref: '#cents'
+    Beverage:
+      $id: https://cafe.example.com/schemas/beverage
+      type: object
+      properties:
+        size:
+          $ref: '#size'
+      $defs:
+        Size:
+          $anchor: size
+          type: string
+    Dessert:
+      $id: https://cafe.example.com/schemas/dessert
+      type: object
+      properties:
+        size:
+          $ref: '#size'
+      $defs:
+        Size:
+          $anchor: size
+          type: integer

@@ -26,7 +26,6 @@ import { getOwn } from './utils/get-own.js';
 import { isPlainObject } from './utils/is-plain-object.js';
 import { isSupportedExtension } from './utils/is-supported-extension.js';
 import { makeRefId } from './utils/make-ref-id.js';
-import { nextTick } from './utils/next-tick.js';
 import { checkPathCasing } from './utils/path-casing.js';
 import { readFileFromUrl } from './utils/read-file-from-url.js';
 
@@ -245,6 +244,7 @@ export type ResolvedRef =
       error?: ResolveError | YamlParseError;
       node?: any;
       chain?: undefined;
+      schemaId?: undefined;
     }
   | {
       resolved: true;
@@ -254,6 +254,8 @@ export type ResolvedRef =
       isRemote: boolean;
       error?: undefined;
       chain?: ResolvedRefChainHop[];
+      // The `$id` of the schema that holds the target, resolved to a URI.
+      schemaId?: string;
     };
 
 export type ResolvedRefMap = Map<string, ResolvedRef>;
@@ -280,6 +282,37 @@ function hasRef(head: RefFrame | null, node: unknown): boolean {
   return false;
 }
 
+// A schema with an `$id` is a document of its own for the resolver, because a `$ref` in it resolves
+// against the `$id`. `file` and `pointer` give the place of the schema, so the pointers stay the ones of the file.
+type SchemaResource = Document & { file: Document; pointer: string };
+
+function isSchemaResource(document: Document): document is SchemaResource {
+  return 'file' in document;
+}
+
+// The node type says where `$id` is a keyword: the Schema type has it since OpenAPI 3.1.
+// An empty `$id` and a fragment, such as `#order`, leave the base of the `$ref`s as it is.
+function hasSchemaId(
+  node: Record<string, unknown>,
+  type: NormalizedNodeType
+): node is Record<string, unknown> & { $id: string } {
+  return (
+    type.properties.$id !== undefined &&
+    typeof node.$id === 'string' &&
+    node.$id !== '' &&
+    !node.$id.startsWith('#')
+  );
+}
+
+function getFile(document: Document) {
+  return isSchemaResource(document) ? document.file : document;
+}
+
+// A schema with an `$id` is a part of its file, so its pointer is the start of the pointers inside it.
+function getRootPointer(document: Document) {
+  return isSchemaResource(document) ? document.pointer : '#/';
+}
+
 const unknownType = { name: 'unknown', properties: {} };
 const resolvableScalarType = { name: 'scalar', properties: {} };
 
@@ -293,6 +326,9 @@ export async function resolveDocument(opts: {
   // Nodes are compared by identity, not by pointer: dereferencing turns a recursive schema into a
   // circular object, and the pointer of such a node is different on every lap.
   const seenNodes = new Map<string, Set<unknown>>(); // key format "${type}::${absoluteRef}"
+  const schemaResources = new Map<string, SchemaResource>(); // by the file and the `$id`, resolved to a URI
+  // The schemas with an `$anchor`, by the URI of their document, `#`, and the name.
+  const anchoredSchemas = new Map<string, { node: unknown; pointer: string }>();
 
   const resolvePromises: Array<Promise<unknown>> = [];
   resolveRefsInParallel(rootDocument.parsed, rootDocument, '#/', rootType);
@@ -304,14 +340,56 @@ export async function resolveDocument(opts: {
 
   return resolvedRefMap;
 
+  function toFileLocation(document: Document, pointer: string) {
+    return isSchemaResource(document)
+      ? new Location(document.file.source, pointer, document.source.absoluteRef)
+      : new Location(document.source, pointer);
+  }
+
+  // A JSON pointer can lead into a schema with an `$id`, and a `$ref` there resolves against that `$id`.
+  function enterSchemaResource(document: Document, node: unknown): Document {
+    if (!isPlainObject(node) || typeof node.$id !== 'string') {
+      return document;
+    }
+    const schemaId = externalRefResolver.resolveExternalRef(document.source.absoluteRef, node.$id);
+    const schemaResource = schemaResources.get(
+      makeRefId(getFile(document).source.absoluteRef, schemaId)
+    );
+    return schemaResource?.parsed === node ? schemaResource : document;
+  }
+
+  // The walker gets the file of a target, with the `$id` of the schema that holds the target.
+  function toFileRef(resolvedRef: ResolvedRef): ResolvedRef {
+    if (!resolvedRef.resolved || !isSchemaResource(resolvedRef.document)) {
+      return resolvedRef;
+    }
+    const { file, source } = resolvedRef.document;
+    return { ...resolvedRef, document: file, schemaId: source.absoluteRef };
+  }
+
+  // The `$ref`s of a part are followed after the walk of the whole part, with the schemas with an `$id`
+  // inside it, so every `$anchor` and `$id` of the part is known, whatever the order of the schemas is.
   function resolveRefsInParallel(
     rootNode: unknown,
     rootNodeDocument: Document,
     rootNodePointer: string,
     type: NormalizedNodeType
   ) {
+    const refFollowers: Array<() => void> = [];
+    collectRefs(rootNode, rootNodeDocument, rootNodePointer, type, refFollowers);
+    for (const followCollectedRef of refFollowers) {
+      followCollectedRef();
+    }
+  }
+
+  function collectRefs(
+    rootNode: unknown,
+    rootNodeDocument: Document,
+    rootNodePointer: string,
+    type: NormalizedNodeType,
+    refFollowers: Array<() => void>
+  ) {
     const rootNodeDocAbsoluteRef = rootNodeDocument.source.absoluteRef;
-    const anchorRefsMap: Map<string, { node: unknown; pointer: string }> = new Map();
 
     walk(rootNode, type, rootNodeDocAbsoluteRef + rootNodePointer);
 
@@ -365,9 +443,19 @@ export async function resolveDocument(opts: {
         return;
       }
 
+      // A schema with an `$id` is resolved as a document of its own, unless this walk already does that.
+      if (
+        hasSchemaId(node, type) &&
+        !(isSchemaResource(rootNodeDocument) && rootNodeDocument.parsed === node)
+      ) {
+        const schemaResource = addSchemaResource(node, nodeAbsoluteRef);
+        collectRefs(node, schemaResource, schemaResource.pointer, type, refFollowers);
+        return;
+      }
+
       const anchor = node.$anchor;
       if (anchor) {
-        anchorRefsMap.set(`#${anchor}`, {
+        anchoredSchemas.set(`${rootNodeDocAbsoluteRef}#${anchor}`, {
           node,
           pointer: nodeAbsoluteRef.slice(rootNodeDocAbsoluteRef.length),
         });
@@ -414,29 +502,31 @@ export async function resolveDocument(opts: {
       }
 
       if (isRef(node)) {
-        const promise = followRef(rootNodeDocument, node, {
-          prev: null,
-          node,
-        }).then((resolvedRef) => {
-          if (resolvedRef.resolved) {
-            resolveRefsInParallel(
-              resolvedRef.node,
-              resolvedRef.document,
-              resolvedRef.nodePointer!,
-              type
-            );
-            // chain hops carry sibling keys that can contain refs of their own
-            for (const chainHop of resolvedRef.chain ?? []) {
+        refFollowers.push(() => {
+          const promise = followRef(rootNodeDocument, node, {
+            prev: null,
+            node,
+          }).then((resolvedRef) => {
+            if (resolvedRef.resolved) {
               resolveRefsInParallel(
-                chainHop.node,
-                chainHop.document,
-                chainHop.location.pointer,
+                resolvedRef.node,
+                resolvedRef.document,
+                resolvedRef.nodePointer!,
                 type
               );
+              // chain hops carry sibling keys that can contain refs of their own
+              for (const chainHop of resolvedRef.chain ?? []) {
+                resolveRefsInParallel(
+                  chainHop.node,
+                  chainHop.document,
+                  chainHop.location.pointer,
+                  type
+                );
+              }
             }
-          }
+          });
+          resolvePromises.push(promise);
         });
-        resolvePromises.push(promise);
       }
 
       // handle example.externalValue as reference
@@ -460,6 +550,57 @@ export async function resolveDocument(opts: {
       }
     }
 
+    function addSchemaResource(
+      node: Record<string, unknown> & { $id: string },
+      nodeAbsoluteRef: string
+    ): SchemaResource {
+      const schemaId = externalRefResolver.resolveExternalRef(rootNodeDocAbsoluteRef, node.$id);
+      const file = getFile(rootNodeDocument);
+      const schemaResource = {
+        source: new Source(schemaId, file.source.body, file.source.mimeType),
+        parsed: node,
+        file,
+        pointer: nodeAbsoluteRef.slice(rootNodeDocAbsoluteRef.length),
+      };
+      // A URI can identify one schema of a file only, so the first schema with an `$id` keeps it.
+      const fileSchemaId = makeRefId(file.source.absoluteRef, schemaId);
+      if (!schemaResources.has(fileSchemaId)) {
+        schemaResources.set(fileSchemaId, schemaResource);
+      }
+      // The walker finds the URI of the schema under its place, which is the id of no `$ref`.
+      const { absolutePointer } = toFileLocation(schemaResource, schemaResource.pointer);
+      resolvedRefMap.set(makeRefId(absolutePointer, '$id'), {
+        resolved: true,
+        isRemote: false,
+        node,
+        document: file,
+        nodePointer: schemaResource.pointer,
+        schemaId,
+      });
+      return schemaResource;
+    }
+
+    // The URI of a `$ref` can be the `$id` of a schema of the same file. In a schema with an `$id`,
+    // any other target is loaded as a `$ref` of the file, so that an `$id` does not let a remote
+    // document read a local file.
+    function loadDocument(
+      document: Document,
+      uri: string,
+      targetUri: string,
+      isDescription: boolean
+    ) {
+      const file = getFile(document);
+      const schemaResource = schemaResources.get(makeRefId(file.source.absoluteRef, targetUri));
+      if (schemaResource) {
+        return schemaResource;
+      }
+      return externalRefResolver.resolveDocument(
+        file.source.absoluteRef,
+        file === document ? uri : targetUri,
+        isDescription
+      );
+    }
+
     async function followRef(
       document: Document,
       ref: OasRef,
@@ -471,9 +612,7 @@ export async function resolveDocument(opts: {
       }
 
       if (isAnchor(ref.$ref)) {
-        // Wait for all anchors in the document to be collected firstly.
-        await nextTick();
-        const anchor = anchorRefsMap.get(ref.$ref);
+        const anchor = anchoredSchemas.get(document.source.absoluteRef + ref.$ref);
         const resolvedRef: ResolvedRef = {
           resolved: true,
           isRemote: false,
@@ -482,25 +621,22 @@ export async function resolveDocument(opts: {
           nodePointer: anchor?.pointer ?? ref.$ref,
         };
         const refId = makeRefId(document.source.absoluteRef, ref.$ref);
-        resolvedRefMap.set(refId, resolvedRef);
+        resolvedRefMap.set(refId, toFileRef(resolvedRef));
         return resolvedRef;
       }
 
       const { uri, pointer } = parseRef(ref.$ref);
 
-      const isRemote =
-        uri !== null &&
-        externalRefResolver.resolveExternalRef(document.source.absoluteRef, uri) !==
-          document.source.absoluteRef;
+      const targetUri =
+        uri === null
+          ? document.source.absoluteRef
+          : externalRefResolver.resolveExternalRef(document.source.absoluteRef, uri);
+      const isRemote = targetUri !== document.source.absoluteRef;
 
       let targetDoc: Document;
       try {
         targetDoc = isRemote
-          ? ((await externalRefResolver.resolveDocument(
-              document.source.absoluteRef,
-              uri!,
-              isDescription
-            )) as Document)
+          ? ((await loadDocument(document, uri!, targetUri, isDescription)) as Document)
           : document;
       } catch (error) {
         if (!(error instanceof Error)) throw error;
@@ -528,7 +664,7 @@ export async function resolveDocument(opts: {
         document: targetDoc,
         isRemote,
         node: document.parsed,
-        nodePointer: '#/',
+        nodePointer: getRootPointer(targetDoc),
       };
 
       let target = targetDoc.parsed;
@@ -547,7 +683,9 @@ export async function resolveDocument(opts: {
             resolvedRef.nodePointer!,
             escapePointerFragment(segment)
           );
-        } else if (isRef(target)) {
+        } else if (isRef(target) && target !== ref) {
+          // The pointer goes on in the target of another `$ref` on its way. It can meet the `$ref` that is
+          // followed, because a pointer in a schema with an `$id` starts at that schema, and then it has no target.
           resolvedRef = await followRef(targetDoc, target, pushRef(refStack, target));
           // a chain collected while traversing into a ref does not belong to the outer ref
           resolvedRef.chain = undefined;
@@ -582,6 +720,7 @@ export async function resolveDocument(opts: {
           );
           break;
         }
+        targetDoc = enterSchemaResource(targetDoc, target);
       }
 
       resolvedRef.node = target;
@@ -593,7 +732,7 @@ export async function resolveDocument(opts: {
           ? {
               node: target,
               document: resolvedRef.document,
-              location: new Location(resolvedRef.document.source, resolvedRef.nodePointer!),
+              location: toFileLocation(resolvedRef.document, resolvedRef.nodePointer!),
             }
           : undefined;
         resolvedRef = await followRef(resolvedRef.document, target, pushRef(refStack, target));
@@ -602,7 +741,7 @@ export async function resolveDocument(opts: {
           resolvedRef = { ...resolvedRef, chain: [chainHop, ...(resolvedRef.chain ?? [])] };
         }
       }
-      resolvedRefMap.set(refId, resolvedRef);
+      resolvedRefMap.set(refId, toFileRef(resolvedRef));
       return { ...resolvedRef };
     }
   }

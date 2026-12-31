@@ -1,0 +1,94 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /menu:
+    get:
+      operationId: listMenuItems
+      responses:
+        '200':
+          description: The menu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Menu'
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/order'
+  /receipts:
+    get:
+      operationId: listReceipts
+      responses:
+        '200':
+          description: The receipts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Receipt'
+  /specials:
+    get:
+      operationId: listSpecials
+      responses:
+        '200':
+          description: The specials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItem'
+components:
+  schemas:
+    Menu:
+      type: array
+      items:
+        $ref: '#/components/schemas/MenuItem'
+    MenuItem:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          $ref: '#/components/schemas/MenuItem/$defs/Price'
+      $defs:
+        Price:
+          type: number
+    Special:
+      $ref: '#/components/schemas/MenuItem'
+    Receipt:
+      type: object
+      properties:
+        customer:
+          $ref: '#/components/schemas/customer'
+    Amount:
+      type: number
+    order:
+      type: object
+      properties:
+        id:
+          type: string
+        total:
+          $ref: '#/components/schemas/Amount'
+      $defs:
+        Amount:
+          type: number
+    customer:
+      type: object
+      properties:
+        name:
+          type: string
+
+bundling openapi.yaml using configuration for api 'main'...
+📦 Created a bundle for openapi.yaml at stdout <test>ms.
+
+Exit code: 0
