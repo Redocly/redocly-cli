@@ -128,6 +128,55 @@ schemas:
         example: doggie
 ```
 
+The rule also looks for a required property in the schemas around the `required` list, such as the other items of an `allOf`.
+The following schema is **correct**, because `PetBase` defines `name`:
+
+```yaml
+schemas:
+  Pet:
+    allOf:
+      - $ref: '#/components/schemas/PetBase'
+      - required:
+          - name
+```
+
+A `required` list of a property is also **correct** when an `allOf` item of the parent schema defines the names for that property:
+
+```yaml
+schemas:
+  Pet:
+    allOf:
+      - $ref: '#/components/schemas/PetBase'
+    properties:
+      owner:
+        required:
+          - phone
+  PetBase:
+    type: object
+    properties:
+      owner:
+        type: object
+        properties:
+          phone:
+            type: string
+```
+
+The rule checks the target of a `$ref` on its own.
+The following `Named` schema is **incorrect**, even though `Pet` defines `name` through `PetBase`:
+
+```yaml
+schemas:
+  Pet:
+    allOf:
+      - $ref: '#/components/schemas/PetBase'
+      - $ref: '#/components/schemas/Named'
+  Named:
+    required:
+      - name
+```
+
+The rule skips a `required` list under `not`, because there it names the properties that must be absent.
+
 ## Related rules
 
 - [no-schema-type-mismatch](./no-schema-type-mismatch.md)
