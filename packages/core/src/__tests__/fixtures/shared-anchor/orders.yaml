@@ -1,0 +1,17 @@
+openapi: 3.2.0
+info:
+  title: Redocly Cafe
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          description: The identifiers of the orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: ./schemas/order.yaml#/$defs/OrderId

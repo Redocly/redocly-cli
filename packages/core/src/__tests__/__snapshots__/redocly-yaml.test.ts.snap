@@ -4619,11 +4619,16 @@ exports[`createConfigTypes > matches snapshot for the default config schema 1`] 
   },
   "RbacFeatures": {
     "additionalProperties": undefined,
-    "deprecatedProperties": undefined,
+    "deprecatedProperties": {
+      "aiSearch": {
+        "replacement": "aiAssistant",
+      },
+    },
     "description": undefined,
     "documentationLink": undefined,
     "items": undefined,
     "properties": {
+      "aiAssistant": "RbacScopeItems",
       "aiSearch": "RbacScopeItems",
       "mcp": "RbacScopeItems",
     },

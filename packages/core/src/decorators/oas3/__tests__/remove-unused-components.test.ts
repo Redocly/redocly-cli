@@ -683,4 +683,90 @@ describe('oas3 remove-unused-components', () => {
       }
     `);
   });
+
+  it('should keep a component that a $ref uses by its $anchor', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  description: The orders.
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          size:
+                            $ref: '#size'
+        components:
+          schemas:
+            Size:
+              $anchor: size
+              type: string
+            Unused:
+              type: string
+        `,
+      'foobar.yaml'
+    );
+
+    const results = await bundleDocument({
+      externalRefResolver: new BaseResolver(),
+      document,
+      config: await createConfig({}),
+      removeUnusedComponents: true,
+      types: Oas3_2Types,
+    });
+
+    expect(results.bundle.parsed).toMatchObject({
+      components: { schemas: { Size: expect.anything() } },
+    });
+    expect(results.bundle.parsed).not.toHaveProperty('components.schemas.Unused');
+  });
+
+  it('should remove a component that only a kept URL $ref names', async () => {
+    const document = parseYamlToDocument(
+      outdent`
+        openapi: 3.2.0
+        paths:
+          /orders:
+            get:
+              responses:
+                '200':
+                  description: The orders.
+                  content:
+                    application/json:
+                      schema:
+                        $ref: https://cafe.example.com/openapi.yaml#/components/schemas/Order
+        components:
+          schemas:
+            Order:
+              type: object
+        `,
+      'foobar.yaml'
+    );
+
+    const results = await bundleDocument({
+      externalRefResolver: new BaseResolver({
+        http: {
+          customFetch: () =>
+            Promise.resolve({
+              ok: true,
+              text: () => 'components:\n  schemas:\n    Order:\n      type: string\n',
+              headers: { get: () => '' },
+            }),
+          headers: [],
+        },
+      }),
+      document,
+      config: await createConfig({}),
+      removeUnusedComponents: true,
+      keepUrlRefs: true,
+      types: Oas3_2Types,
+    });
+
+    expect(results.bundle.parsed).not.toHaveProperty('components');
+  });
 });

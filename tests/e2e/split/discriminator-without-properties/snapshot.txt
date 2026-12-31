@@ -1,0 +1,45 @@
+
+type: object
+discriminator:
+  propertyName: category
+  mapping:
+    Beverage: ./Beverage.yaml
+required:
+  - category
+allOf:
+  - $ref: ./MenuItem.yaml
+  - type: object
+    properties:
+      category:
+        type: string
+        const: Beverage
+      volume:
+        type: number
+get:
+  summary: List menu items
+  operationId: listMenuItems
+  responses:
+    '200':
+      description: Menu items.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/MenuItem'
+openapi: 3.1.0
+info:
+  title: Redocly Cafe API
+  version: 1.0.0
+servers:
+  - url: https://api.cafe.redocly.com
+paths:
+  /menu:
+    $ref: paths/menu.yaml
+🪓 Document: openapi.yaml is successfully split
+    and all related files are saved to the directory: output 
+
+openapi.yaml: split processed in <test>ms
+
+
+Exit code: 0

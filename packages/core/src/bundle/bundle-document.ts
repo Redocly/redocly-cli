@@ -107,6 +107,7 @@ export async function bundleDocument(opts: {
     });
   }
 
+  const identifiedSchemas = new Set<Record<string, unknown>>();
   const makeBundler = (refMap: ResolvedRefMap, dereferenceRefs: boolean) => ({
     severity: 'error' as const,
     ruleId: 'bundler',
@@ -116,6 +117,7 @@ export async function bundleDocument(opts: {
       rootDocument: document,
       resolvedRefMap: refMap,
       keepUrlRefs,
+      identifiedSchemas,
       componentRenamingConflicts,
       componentNamesStrategy,
     }),
@@ -214,11 +216,29 @@ export async function bundleDocument(opts: {
   }
 
   return {
-    bundle: document,
+    bundle: omitSchemaIdentifiers(document, identifiedSchemas),
     problems: ctx.problems.map((problem) => config.addProblemToIgnore(problem)),
     fileDependencies: externalRefResolver.getFiles(),
     rootType: normalizedTypes.Root,
     refTypes: ctx.refTypes,
     visitorsData: ctx.visitorsData,
   };
+}
+
+// Each `$ref` of a dereferenced bundle gets a copy of its target, and the copies share the schemas inside
+// the target, so every `$id` and `$anchor` would repeat. They are removed from a copy of the bundle,
+// because the resolver keeps the parsed files and can use them for another description.
+function omitSchemaIdentifiers(
+  document: Document,
+  identifiedSchemas: Set<Record<string, unknown>>
+): Document {
+  if (identifiedSchemas.size === 0) {
+    return document;
+  }
+  const copy = structuredClone({ parsed: document.parsed, schemas: [...identifiedSchemas] });
+  for (const schema of copy.schemas) {
+    delete schema.$id;
+    delete schema.$anchor;
+  }
+  return { ...document, parsed: copy.parsed };
 }

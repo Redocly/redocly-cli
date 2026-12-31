@@ -113,6 +113,8 @@ redocly bundle --dereferenced --output dist --ext json openapi/openapi.yaml open
 JSON output only works when there are no circular references.
 {% /admonition %}
 
+The schemas of a dereferenced bundle have no `$id` and no `$anchor`, because each copy of a schema would repeat them.
+
 ### Apply overlays
 
 An [Overlay](https://spec.openapis.org/overlay/latest.html) describes changes to an API description in a separate file, for example to hide internal operations or add details for a public version of an API.

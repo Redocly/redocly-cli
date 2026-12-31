@@ -532,4 +532,16 @@ describe('format', () => {
       "
     `);
   });
+
+  it('should not count ignored problems as hidden by the max problems limit', () => {
+    const withIgnored = [...problems, { ...problems[0], ignored: true }];
+
+    formatProblems(withIgnored, {
+      format: 'summary',
+      maxProblems: 2,
+      totals: getTotals(withIgnored),
+    });
+
+    expect(output).toContain('< ... 1 more problems hidden >');
+  });
 });
