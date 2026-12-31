@@ -298,7 +298,7 @@ export function makeBundleVisitor({
     visitor.Discriminator = {
       leave(discriminator: Oas3Discriminator, ctx: UserContext) {
         if (
-          typeof discriminator.defaultMapping !== 'string' ||
+          typeof discriminator?.defaultMapping !== 'string' ||
           !isMappingRef(discriminator.defaultMapping)
         ) {
           return;
@@ -318,7 +318,7 @@ export function makeBundleVisitor({
       },
       DiscriminatorMapping: {
         leave(mapping, ctx) {
-          for (const name of Object.keys(mapping)) {
+          for (const name of Object.keys(mapping ?? {})) {
             const $ref = mapping[name];
             if (!isMappingRef($ref)) {
               continue;

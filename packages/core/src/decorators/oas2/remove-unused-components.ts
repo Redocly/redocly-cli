@@ -86,7 +86,7 @@ export const RemoveUnusedComponents: Oas2Decorator = () => {
     },
     NamedSchemas: {
       Schema(schema, { key }) {
-        if (!schema.allOf) {
+        if (!schema?.allOf) {
           registerComponent('definitions', key.toString());
         }
       },
@@ -107,7 +107,7 @@ export const RemoveUnusedComponents: Oas2Decorator = () => {
       },
     },
     SecurityRequirement(requirements) {
-      for (const schemeName of Object.keys(requirements)) {
+      for (const schemeName of Object.keys(requirements ?? {})) {
         // Security requirements reference schemes by name, so we know that this security definition is used in a SecurityRequirement.
         const key = `securityDefinitions/${schemeName}`;
         const registered = components.get(key);
