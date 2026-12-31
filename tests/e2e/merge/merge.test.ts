@@ -37,6 +37,64 @@ describe('merge', () => {
     );
   });
 
+  test('decodes recorded JSON for nullable object and array schemas in OpenAPI 3.1', () => {
+    const base = join(directory, 'base.yaml');
+    const supplement = join(directory, 'tests.yaml');
+    const output = join(directory, 'merged.json');
+    const header = outdent`
+      openapi: 3.1.0
+      info: { title: Cafe, version: 1.0.0 }
+    `;
+    writeFileSync(base, header + '\npaths: {}');
+    writeFileSync(
+      supplement,
+      outdent`
+      ${header}
+      paths:
+        /orders:
+          get:
+            responses:
+              '200':
+                description: Orders
+                content:
+                  application/json:
+                    schema: { type: ['null', array], items: { type: integer } }
+                    examples:
+                      recorded: { value: '[1, 2]' }
+                      mismatch: { value: '{}' }
+              '400':
+                description: Invalid order
+                content:
+                  application/json:
+                    schema: { type: [object, string] }
+                    example: '{}'
+              '404':
+                description: Missing order
+                content:
+                  application/json:
+                    schema: { $ref: '#/components/schemas/Problem' }
+                    example: '{"message":"Order not found"}'
+      components:
+        schemas:
+          Problem: { type: [object, 'null'] }
+    `
+    );
+
+    const result = runCommandResult('node', [cli, 'merge', base, supplement, '-o', output], {
+      testPath,
+    });
+    expect(result.status).toBe(0);
+    const { paths } = JSON.parse(readFileSync(output, 'utf8'));
+    const responses = paths['/orders'].get.responses;
+    const { examples } = responses['200'].content['application/json'];
+    expect(examples.recorded.value).toEqual([1, 2]);
+    expect(examples.mismatch.value).toBe('{}');
+    expect(responses['400'].content['application/json'].example).toBe('{}');
+    expect(responses['404'].content['application/json'].example).toEqual({
+      message: 'Order not found',
+    });
+  });
+
   test('adds schema documentation through references with siblings and keeps inherited values', () => {
     const base = join(directory, 'base.yaml');
     const supplement = join(directory, 'tests.yaml');

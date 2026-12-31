@@ -211,11 +211,16 @@ function checkOutputFile(output: string, inputs: Set<string>) {
 // Some test generators serialize the recorded JSON body into a string.
 function decodeJsonExamples(media: Oas3MediaType, { key, resolve }: UserContext) {
   const type = media.schema && resolve(media.schema).node?.type;
-  if (type !== 'object' && type !== 'array') return;
+  const types = Array.isArray(type) ? type : [type];
+  const allowsObject = types.includes('object');
+  const allowsArray = types.includes('array');
+  if ((!allowsObject && !allowsArray) || types.includes('string')) return;
 
   function decode(value: string) {
     const parsed = parseJsonBodyIfPresent(String(key), value);
-    return (type === 'object' ? isPlainObject(parsed) : Array.isArray(parsed)) ? parsed : value;
+    if (allowsObject && isPlainObject(parsed)) return parsed;
+    if (allowsArray && Array.isArray(parsed)) return parsed;
+    return value;
   }
 
   if (typeof media.example === 'string') media.example = decode(media.example);

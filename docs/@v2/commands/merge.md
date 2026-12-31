@@ -108,7 +108,8 @@ The command stops before writing the file if the result would repeat an operatio
 - The supplement takes precedence for a single example or a named example with the same name.
   If one input uses `example` and the other uses `examples`, the result keeps both under `examples`.
   Some test generators serialize JSON examples as strings.
-  For JSON media types, the command decodes objects and arrays when they match the declared schema type.
+  For JSON media types, the command decodes objects and arrays when they match the declared schema type, including nullable types such as `type: [object, "null"]`.
+  If the schema also permits strings, the command keeps the original string.
 
 The command bundles referenced files and renames conflicting components.
 References and discriminator mappings from the supplement follow the new names.
