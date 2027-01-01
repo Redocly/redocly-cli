@@ -1,0 +1,51 @@
+
+type: object
+properties:
+  id:
+    type: string
+  status:
+    type: string
+    enum:
+      - placed
+      - completed
+  customer:
+    type: string
+    description: Name of the customer.
+type: object
+properties:
+  status:
+    $ref: ./Order.yaml#/properties/status
+  customer:
+    $ref: ./Order.yaml#/properties/customer
+type: object
+properties:
+  email:
+    type: string
+get:
+  summary: List orders
+  operationId: listOrders
+  responses:
+    '200':
+      description: Orders.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/Order'
+openapi: 3.1.0
+info:
+  title: Redocly Cafe API
+  version: 1.0.0
+servers:
+  - url: https://api.cafe.redocly.com
+paths:
+  /orders:
+    $ref: paths/orders.yaml
+🪓 Document: openapi.yaml is successfully split
+    and all related files are saved to the directory: output 
+
+openapi.yaml: split processed in <test>ms
+
+
+Exit code: 0

@@ -25,14 +25,15 @@ export function replace$Refs(
   });
 
   function replace(node: RefObject, key: string) {
-    const splittedNode = node[key].split('/');
-    const name = splittedNode.pop();
-    const groupName = splittedNode[2];
+    const [, , groupName, name, ...rest] = node[key].split('/');
     const filesGroupName = componentFiles[groupName];
-    if (!filesGroupName || !filesGroupName[name!]) return;
-    let filename = slash(path.relative(relativeFrom, filesGroupName[name!].filename));
+    if (!filesGroupName || !filesGroupName[name]) return;
+    let filename = slash(path.relative(relativeFrom, filesGroupName[name].filename));
     if (!filename.startsWith('.')) {
       filename = './' + filename;
+    }
+    if (rest.length) {
+      filename += '#/' + rest.join('/');
     }
     node[key] = filename;
   }

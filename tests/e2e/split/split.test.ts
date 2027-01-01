@@ -145,6 +145,15 @@ describe('split', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('openapi with references to a part of a component', async () => {
+    const testPath = join(__dirname, `deep-component-refs`);
+
+    const args = getParams(indexEntryPoint, ['split', 'openapi.yaml', '--outDir=output']);
+
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   test('root endpoint correctly split', async () => {
     const testPath = join(__dirname, `root-endpoint`);
 
