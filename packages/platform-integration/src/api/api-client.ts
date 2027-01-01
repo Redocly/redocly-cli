@@ -38,7 +38,9 @@ export type PlatformApiErrorDetails = {
   // From the `Retry-After` header.
   retryAfterSeconds?: number;
   organizationId?: string;
+  organizationSlug?: string;
   projectId?: string;
+  projectSlug?: string;
 };
 
 export class PlatformApiError extends Error {
@@ -201,7 +203,9 @@ abstract class ResourceApi {
       code: responseBody.code,
       retryAfterSeconds,
       organizationId: responseBody.organizationId,
+      organizationSlug: responseBody.organizationSlug,
       projectId: responseBody.projectId,
+      projectSlug: responseBody.projectSlug,
     });
   }
 }

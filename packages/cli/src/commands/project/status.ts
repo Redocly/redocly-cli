@@ -51,7 +51,7 @@ type StatusOutput = {
   input?: { path: string; kind: PublishInput['kind'] };
   project?: ProjectField | null;
   canPublishProd?: boolean;
-  publishState?: ProjectStatusResponse['publishState'];
+  publishState?: ProjectStatusResponse['publishState'] | 'claimed' | 'expired';
   siteUrl?: string;
   claimUrl?: string;
   expiresAt?: string;
@@ -131,13 +131,19 @@ async function readStatus(
       return lease;
     }
     if (lease.state === 'claimed') {
-      const publishCommand = ['redocly project publish', argv.path, '--prod']
-        .filter(Boolean)
-        .join(' ');
-      return failure(
-        'PROJECT_CLAIMED',
-        `Someone claimed the temporary project of this input. ${credentials ? '' : `Run \`redocly login --residency ${platformUrl}\` first. `}Run \`${publishCommand}${runOptions(argv)}\` to link the input to the claimed project.`
-      );
+      logger.info(claimedMessage(argv, platformUrl, login.loggedIn));
+      return {
+        ...localStatus,
+        project: {
+          id: lease.projectId,
+          slug: lease.projectSlug,
+          organizationId: lease.organizationId,
+          organizationSlug: lease.organizationSlug,
+          residency: platformUrl,
+          link: { kind: 'temporary' },
+        },
+        publishState: 'claimed',
+      };
     }
     if (lease.state === 'live') {
       const { status } = lease;
@@ -149,7 +155,10 @@ async function readStatus(
         expiresAt: temporary.expiresAt,
       };
     }
-    logger.info('The temporary project of this input expired.\n');
+    logger.info(
+      `The temporary project of this input expired.${credentials ? '' : ' The next publish creates a new one.'}\n`
+    );
+    return { ...localStatus, publishState: 'expired' };
   }
   if (!source) {
     return { ...localStatus, publishState: 'unpublished' };
@@ -189,6 +198,11 @@ async function readStatus(
     }
     return withLinkHint(apiFailure(error, credentials, platformUrl), source);
   }
+}
+
+function claimedMessage(argv: ProjectStatusArgv, platformUrl: string, isLoggedIn: boolean): string {
+  const publishCommand = ['redocly project publish', argv.path, '--prod'].filter(Boolean).join(' ');
+  return `Someone claimed the temporary project of this input. ${isLoggedIn ? '' : `Run \`redocly login --residency ${platformUrl}\` first. `}Run \`${publishCommand}${runOptions(argv)}\` to link the input to the claimed project.\n`;
 }
 
 function stateFields(status: ProjectStatusResponse) {

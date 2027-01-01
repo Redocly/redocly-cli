@@ -320,26 +320,57 @@ Publishing 1 files to docs-k7x2m9qd4p82.
 Exit code: 0"
 `;
 
-exports[`a publish with no account > project status reports no project after the expiry, and a claimed project as an error 1`] = `
-"{"ok":true,"login":{"loggedIn":false},"mode":"folder","input":{"path":"docs","kind":"folder"},"project":null,"canPublishProd":false,"publishState":"unpublished"}
+exports[`a publish with no account > project status reports a claimed project, logged out and logged in 1`] = `
+"{"ok":true,"login":{"loggedIn":false},"mode":"folder","input":{"path":"docs","kind":"folder"},"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"}},"canPublishProd":false,"publishState":"claimed"}
 
-The temporary project of this input expired.
+Someone claimed the temporary project of this input. Run \`redocly login --residency http://127.0.0.1:<port>\` first. Run \`redocly project publish docs --prod\` to link the input to the claimed project.
 
 Exit code: 0"
 `;
 
-exports[`a publish with no account > project status reports no project after the expiry, and a claimed project as an error 2`] = `
-"{"ok":false,"error":{"code":"PROJECT_CLAIMED","message":"Someone claimed the temporary project of this input. Run \`redocly login --residency http://127.0.0.1:<port>\` first. Run \`redocly project publish docs --prod\` to link the input to the claimed project."}}
+exports[`a publish with no account > project status reports a claimed project, logged out and logged in 2`] = `
+"Logged in: no
+Project: cafe-api
+Link: temporary project
+State: claimed
 
+Someone claimed the temporary project of this input. Run \`redocly login --residency http://127.0.0.1:<port>\` first. Run \`redocly project publish docs --prod\` to link the input to the claimed project.
 
-Exit code: 1"
+Exit code: 0"
 `;
 
-exports[`a publish with no account > project status reports no project after the expiry, and a claimed project as an error 3`] = `
-"{"ok":false,"error":{"code":"PROJECT_CLAIMED","message":"Someone claimed the temporary project of this input. Run \`redocly project publish docs --prod\` to link the input to the claimed project."}}
+exports[`a publish with no account > project status reports a claimed project, logged out and logged in 3`] = `
+"{"ok":true,"login":{"loggedIn":true,"method":"session","residency":"http://127.0.0.1:<port>"},"mode":"folder","input":{"path":"docs","kind":"folder"},"project":{"id":"prj_01hh1t9sa6gwfv5naz04gr7ehn","slug":"cafe-api","organizationId":"org_01h1s5z6vf2mm1mz3hevnn9va7","organizationSlug":"acme","residency":"http://127.0.0.1:<port>","link":{"kind":"temporary"}},"canPublishProd":false,"publishState":"claimed"}
 
+Someone claimed the temporary project of this input. Run \`redocly project publish docs --prod\` to link the input to the claimed project.
 
-Exit code: 1"
+Exit code: 0"
+`;
+
+exports[`a publish with no account > project status reports an expired project, logged out and logged in 1`] = `
+"{"ok":true,"login":{"loggedIn":false},"mode":"folder","input":{"path":"docs","kind":"folder"},"project":null,"canPublishProd":false,"publishState":"expired"}
+
+The temporary project of this input expired. The next publish creates a new one.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > project status reports an expired project, logged out and logged in 2`] = `
+"Logged in: no
+Project: none
+State: expired
+
+The temporary project of this input expired. The next publish creates a new one.
+
+Exit code: 0"
+`;
+
+exports[`a publish with no account > project status reports an expired project, logged out and logged in 3`] = `
+"{"ok":true,"login":{"loggedIn":true,"method":"session","residency":"http://127.0.0.1:<port>"},"mode":"folder","input":{"path":"docs","kind":"folder"},"project":null,"canPublishProd":false,"publishState":"expired"}
+
+The temporary project of this input expired.
+
+Exit code: 0"
 `;
 
 exports[`a publish with no account > project status reports the temporary project, logged out and logged in 1`] = `
@@ -1423,10 +1454,14 @@ Exit code: 1"
 `;
 
 exports[`with --residency and --config > keeps both options in the commands that it suggests 2`] = `
-"
+"Logged in: no
+Project: cafe-api
+Link: temporary project
+State: claimed
+
 Someone claimed the temporary project of this input. Run \`redocly login --residency http://127.0.0.1:<port>\` first. Run \`redocly project publish docs --prod --residency http://127.0.0.1:<port> --config cafe.yaml\` to link the input to the claimed project.
 
-Exit code: 1"
+Exit code: 0"
 `;
 
 exports[`with --residency and --config > keeps both options in the commands that it suggests 3`] = `

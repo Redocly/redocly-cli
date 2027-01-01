@@ -93,7 +93,8 @@ export type ProjectField = {
   organizationSlug: string;
   residency: string;
   link: ProjectLink;
-  gitConnected: boolean;
+  // Absent for a claimed temporary project.
+  gitConnected?: boolean;
   repositoryUrl?: string;
 };
 
