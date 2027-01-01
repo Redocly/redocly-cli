@@ -571,6 +571,17 @@ func reencode(raw any, target any) error {
 
 type pageCall func(params url.Values) (any, *http.Response, error)
 
+func formatScalar(value any) string {
+	switch typed := value.(type) {
+	case string:
+		return typed
+	case float64:
+		return strconv.FormatFloat(typed, 'f', -1, 64)
+	default:
+		return fmt.Sprint(value)
+	}
+}
+
 // iterPages yields raw page JSON per the pagination spec — the same stop
 // conditions and infinite-loop guards as the TypeScript runtime. The returned
 // function is a range-over-func iterator (Go 1.23+) and plainly callable before that.
@@ -585,7 +596,7 @@ func iterPages(call pageCall, spec PaginationSpec, base url.Values) func(yield f
 			for {
 				params := cloneValues(base)
 				if cursor != nil {
-					params.Set(spec.Param, fmt.Sprint(cursor))
+					params.Set(spec.Param, formatScalar(cursor))
 				}
 				page, _, err := call(params)
 				if err != nil {
@@ -610,7 +621,7 @@ func iterPages(call pageCall, spec PaginationSpec, base url.Values) func(yield f
 					yield(nil, fmt.Errorf("pagination cursor at %s is not a string or number", spec.NextCursor))
 					return
 				}
-				if cursor != nil && fmt.Sprint(next) == fmt.Sprint(cursor) {
+				if cursor != nil && formatScalar(next) == formatScalar(cursor) {
 					yield(nil, errors.New("pagination did not advance: the operation returned the same cursor twice"))
 					return
 				}
@@ -902,7 +913,7 @@ func toMultipart(body any) (string, io.Reader, error) {
 				return "", nil, err
 			}
 		case float64, bool:
-			if err := writer.WriteField(key, fmt.Sprint(typed)); err != nil {
+			if err := writer.WriteField(key, formatScalar(typed)); err != nil {
 				return "", nil, err
 			}
 		default:
