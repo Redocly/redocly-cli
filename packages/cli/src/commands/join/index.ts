@@ -207,10 +207,10 @@ export async function handleJoin({
     collectExternalDocs({ joinedDef, openapi, context });
     collectPaths({ joinedDef, withoutXTagGroups, openapi, context, serversAreTheSame });
     collectComponents({ joinedDef, openapi, context });
-    collectWebhooks({ joinedDef, withoutXTagGroups, openapi, context });
     if (componentsPrefix) {
       replace$Refs(openapi, componentsPrefix);
     }
+    collectWebhooks({ joinedDef, withoutXTagGroups, openapi, context });
   }
 
   const potentialConflictsTotal = iteratePotentialConflicts({
