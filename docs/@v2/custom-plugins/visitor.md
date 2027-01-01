@@ -111,3 +111,15 @@ type string from getOp
 type object from getOp
 type number from putOp
 ```
+
+### Nested visitors in decorators and preprocessors
+
+Decorators and preprocessors use the same traversal as rules, so they can define nested visitors.
+Because they change the document during the traversal, keep the following in mind:
+
+- A nested visitor can run more than once on a shared node.
+  If two operations reference the same schema, or one operation references it twice, `Operation: { Schema: { enter() {} } }` runs twice on that schema.
+  Every run changes the one shared schema, so a change that is not safe to repeat, such as appending text, is made twice.
+- A nested visitor receives the children of the original parent node.
+  If the `enter()` function of the parent replaces the node, the nested visitor does not run on children that exist only in the new node.
+  Change the properties of the parent node instead of replacing it.
