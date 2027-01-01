@@ -15,6 +15,8 @@ paths:
                 title: Bad request
                 type: object
                 properties: &ref_0
+                  title: &ref_2
+                    type: string
                   status:
                     type: integer
                     minimum: 400
@@ -31,8 +33,7 @@ components:
     BaseProblem:
       type: object
       properties:
-        title:
-          type: string
+        title: *ref_2
 
 bundling openapi.yaml using configuration for api 'main'...
 📦 Created a bundle for openapi.yaml at stdout <test>ms.
