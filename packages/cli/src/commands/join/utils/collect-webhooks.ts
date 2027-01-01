@@ -32,7 +32,10 @@ export function collectWebhooks({
       joinedDef[webhooks] = {};
     }
     for (const webhook of Object.keys(openapiWebhooks)) {
-      joinedDef[webhooks][webhook] = openapiWebhooks[webhook];
+      joinedDef[webhooks][webhook] = {
+        ...joinedDef[webhooks][webhook],
+        ...openapiWebhooks[webhook],
+      };
 
       if (!potentialConflicts.webhooks.hasOwnProperty(webhook)) {
         potentialConflicts.webhooks[webhook] = {};
@@ -43,7 +46,7 @@ export function collectWebhooks({
           api,
         ];
       }
-      for (const operationKey of Object.keys(joinedDef[webhooks][webhook])) {
+      for (const operationKey of Object.keys(openapiWebhooks[webhook])) {
         const { tags } = joinedDef[webhooks][webhook][operationKey];
         if (tags) {
           joinedDef[webhooks][webhook][operationKey].tags = tags.map((tag: string) =>
