@@ -596,6 +596,38 @@ describe('handleJoin', () => {
       expect(joinedDef.webhooks.order.put.tags).toEqual(['ref-b_orders']);
     });
 
+    it('should prefix the $ref of each webhook with its own file prefix', async () => {
+      const hookDocument = (title: string, webhook: string) => ({
+        openapi: '3.1.0',
+        info: { title, version: '1.0.0' },
+        webhooks: { [webhook]: { $ref: '#/components/pathItems/Hook' } },
+        components: { pathItems: { Hook: { post: { summary: `${title} hook` } } } },
+      });
+      vi.mocked(detectSpec).mockReturnValue('oas3_1');
+      vi.spyOn(BaseResolver.prototype, 'resolveDocument')
+        .mockReset()
+        .mockResolvedValueOnce({
+          source: { absoluteRef: 'ref-a' },
+          parsed: hookDocument('First', 'orderPlaced'),
+        } as Document)
+        .mockResolvedValueOnce({
+          source: { absoluteRef: 'ref-b' },
+          parsed: hookDocument('Second', 'orderChanged'),
+        } as Document);
+
+      await handleJoin({
+        argv: { apis: ['a.yaml', 'b.yaml'], 'prefix-components-with-info-prop': 'title' },
+        config: configFixture,
+        version: 'cli-version',
+      });
+
+      const joinedDef = writeToFileByExtensionSpy.mock.calls[0][0];
+      expect(joinedDef.webhooks).toEqual({
+        orderPlaced: { $ref: '#/components/pathItems/First_Hook' },
+        orderChanged: { $ref: '#/components/pathItems/Second_Hook' },
+      });
+    });
+
     it('should report a conflict when both files have parameters on the same webhook', async () => {
       vi.mocked(red).mockImplementation((text) => text as string);
       vi.mocked(blue).mockImplementation((text) => text as string);
