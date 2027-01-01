@@ -83,8 +83,13 @@ def iter_sse(
                     )
                 failures = 0
                 buffer = ""
+                skip_lf = False
                 for chunk in response.iter_text():
-                    buffer += chunk
+                    # Normalize CRLF and CR to LF; a CRLF may be split across chunks.
+                    if skip_lf and chunk.startswith("\n"):
+                        chunk = chunk[1:]
+                    skip_lf = chunk.endswith("\r")
+                    buffer += chunk.replace("\r\n", "\n").replace("\r", "\n")
                     while _FRAME_DELIMITER in buffer:
                         raw, buffer = buffer.split(_FRAME_DELIMITER, 1)
                         parsed = parse_sse_frame(raw, data_kind)
@@ -135,8 +140,13 @@ async def aiter_sse(
                     )
                 failures = 0
                 buffer = ""
+                skip_lf = False
                 async for chunk in response.aiter_text():
-                    buffer += chunk
+                    # Normalize CRLF and CR to LF; a CRLF may be split across chunks.
+                    if skip_lf and chunk.startswith("\n"):
+                        chunk = chunk[1:]
+                    skip_lf = chunk.endswith("\r")
+                    buffer += chunk.replace("\r\n", "\n").replace("\r", "\n")
                     while _FRAME_DELIMITER in buffer:
                         raw, buffer = buffer.split(_FRAME_DELIMITER, 1)
                         parsed = parse_sse_frame(raw, data_kind)
