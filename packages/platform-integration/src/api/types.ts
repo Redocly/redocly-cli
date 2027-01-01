@@ -151,6 +151,8 @@ export type PublishResponse = {
   buildErrors?: BuildErrorResponse[];
   // The number of errors before `buildErrors` was cut to 100.
   buildErrorCount?: number;
+  skippedFiles?: string[];
+  skippedFileCount?: number;
 };
 
 export type ProjectStatusResponse = {
@@ -171,6 +173,7 @@ export type ProjectStatusResponse = {
   buildUrl?: string;
   buildErrors?: BuildErrorResponse[];
   buildErrorCount?: number;
+  contentRules?: string[];
 };
 
 export type TemporaryProjectResponse = {

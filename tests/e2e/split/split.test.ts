@@ -136,6 +136,15 @@ describe('split', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('openapi with a discriminator in a schema without properties', async () => {
+    const testPath = join(__dirname, `discriminator-without-properties`);
+
+    const args = getParams(indexEntryPoint, ['split', 'openapi.yaml', '--outDir=output']);
+
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   test('root endpoint correctly split', async () => {
     const testPath = join(__dirname, `root-endpoint`);
 

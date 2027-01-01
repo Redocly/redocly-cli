@@ -22,7 +22,7 @@ export function implicitlyReferenceDiscriminator(
   }
 
   if (isEmptyObject(implicitMapping)) return;
-  const discriminatorPropSchema = obj.properties[obj.discriminator.propertyName];
+  const discriminatorPropSchema = obj.properties?.[obj.discriminator.propertyName];
   const discriminatorEnum = discriminatorPropSchema && discriminatorPropSchema.enum;
   const mapping = (obj.discriminator.mapping = obj.discriminator.mapping || {});
   for (const name of Object.keys(implicitMapping)) {

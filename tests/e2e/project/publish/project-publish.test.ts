@@ -108,6 +108,8 @@ let temporaryProjectCount: number;
 let temporaryKeyAnswers: Record<number, Answer>;
 // The answers to the create call of a publish to a temporary project, by the number of the project.
 let temporaryPublishAnswers: Record<number, Answer>;
+// The `contentRules` in the status of a temporary project.
+let contentRules: string[] | undefined;
 
 // The temporary project that the test server creates as the `number`th one.
 function temporaryProject(number: number) {
@@ -141,6 +143,7 @@ function answerTemporaryProject(method: string, path: string, number: number): A
         commitSha: COMMIT_SHA,
         buildUrl: BUILD_URL,
         expiresAt: EXPIRES_AT,
+        contentRules,
       },
     };
   }
@@ -332,6 +335,7 @@ beforeEach(() => {
   temporaryProjectCount = 0;
   temporaryKeyAnswers = {};
   temporaryPublishAnswers = {};
+  contentRules = undefined;
   polledPublish = publish({ status: 'succeeded', buildUrl: BUILD_URL });
   home = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-home-')));
   workspace = realpathSync(mkdtempSync(join(tmpdir(), 'redocly-publish-')));
@@ -439,6 +443,7 @@ describe('project publish', () => {
       'docs/debug.log': '',
       'docs/.env': 'TOKEN=secret\n',
       'docs/drafts/menu.md': '',
+      'docs/drafts/redocly.yaml': '',
       'docs/guides/.gitignore': '/secret.md\n',
       'docs/guides/auth.md': '# Auth\n',
       'docs/guides/secret.md': '',
@@ -829,6 +834,18 @@ describe('the project link', () => {
     expect(
       await runCli(['project', 'publish', '--project', 'acme/docs', '--prod', '--format', 'json'])
     ).toMatchSnapshot();
+  });
+
+  test('names the redocly.yaml of the input when its residency is wrong, and accepts --project', async () => {
+    writeFiles(workspace, {
+      'docs/redocly.yaml': `residency: uss\n${CONFIG_LINK}\n`,
+      'docs/index.md': '# Cafe\n',
+    });
+    const statusOfDocs = ['project', 'status', 'docs', '--format', 'json'];
+
+    expect(await runCli(statusOfDocs)).toMatchSnapshot();
+    expect(requests).toEqual([]);
+    expect(await runCli([...statusOfDocs, '--project', 'acme/docs'])).toMatchSnapshot();
   });
 
   test('reads the redocly.yaml link of the input folder, also from another folder', async () => {
@@ -1423,6 +1440,85 @@ describe('a publish with no account', () => {
     expect(requests).toEqual([]);
   });
 
+  test('sends only the files that the content rules of the platform allow, and names the other files', async () => {
+    contentRules = ['*', '!*/', '!*.newtype', '!.env', '!*.log', '/drafts/', '**/@theme/**', '.*'];
+    execFileSync('git', ['init', '-q', workspace]);
+    writeFiles(workspace, {
+      '.gitignore': '*.log\n',
+      'docs/.env': 'TITLE=Cafe\n',
+      'docs/debug.log': '',
+      'docs/menu.newtype': 'menu\n',
+      'docs/@theme/menu.newtype': '',
+      'docs/drafts/menu.newtype': '',
+      'docs/guides/.hidden/menu.newtype': '',
+      'docs/guides/drafts/MENU.NEWTYPE': 'draft\n',
+      'docs/guides/index.md': '# Guides\n',
+    });
+
+    expect(await runCli(PUBLISH_DOCS, LOGGED_OUT)).toMatchSnapshot();
+    expect(await uploadedFiles()).toEqual({
+      'guides/drafts/MENU.NEWTYPE': 'draft\n',
+      'menu.newtype': 'menu\n',
+    });
+  });
+
+  test('sends all files when the platform gives no content rules', async () => {
+    writeFiles(workspace, { 'docs/@theme/plugin.js': 'export default () => ({});\n' });
+
+    await runCli(PUBLISH_DOCS, LOGGED_OUT);
+
+    expect(Object.keys(await uploadedFiles()).sort()).toEqual(['@theme/plugin.js', 'index.md']);
+  });
+
+  test('names also the files that the platform left out, with --wait too', async () => {
+    writeFiles(workspace, { 'docs/.env': 'TITLE=Cafe\n', 'docs/a.js': '', 'docs/b.js': '' });
+    contentRules = ['a.js'];
+    createAnswer = {
+      status: 201,
+      body: publish({ skippedFiles: ['b.js'], skippedFileCount: 5 }),
+    };
+
+    const started = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    const finished = await runCli([...PUBLISH_DOCS, '--wait'], LOGGED_OUT);
+
+    expect(started).toMatchSnapshot();
+    expect(finished).toMatchSnapshot();
+  });
+
+  test('uploads nothing when the content rules allow no file, and uses the project again', async () => {
+    contentRules = ['*'];
+    const refused = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    const uploads = sentRequests().filter((request) => request.includes('/publishes?'));
+    contentRules = ['*', '!*.md'];
+    const published = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+
+    expect(refused).toMatchSnapshot();
+    expect(uploads).toEqual([]);
+    expect(published).toMatchSnapshot();
+    expect(createdNames()).toHaveLength(1);
+  });
+
+  test('refuses a folder whose redocly.yaml is a symbolic link or is ignored by Git', async () => {
+    writeFiles(workspace, {
+      'shared.yaml': 'access:\n  requiresLogin: true\n',
+      'docs/guides/index.md': '# Guides\n',
+    });
+    symlinkSync(join(workspace, 'shared.yaml'), join(workspace, 'docs/redocly.yaml'));
+    const linked = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    rmSync(join(workspace, 'docs/redocly.yaml'));
+    writeFiles(workspace, {
+      'docs/.gitignore': 'redocly.yml\n',
+      'docs/guides/redocly.yml': 'access:\n  requiresLogin: true\n',
+    });
+    const ignored = await runCli(PUBLISH_DOCS, LOGGED_OUT);
+    const withKey = await runCli([...PUBLISH_DOCS, '--project', 'acme/docs', '--prod']);
+
+    expect(linked).toMatchSnapshot();
+    expect(ignored).toMatchSnapshot();
+    expect(withKey).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
   test('asks for a login with a project link, --project, --new or --prod, and uploads nothing', async () => {
     writeFiles(workspace, {
       'linked/index.md': '# Cafe\n',
@@ -1779,6 +1875,99 @@ describe('project status', () => {
     const output = await runCli(['project', 'status', 'main', '--format', 'json']);
 
     expect(output).toMatchSnapshot();
+  });
+});
+
+describe('with --residency and --config', () => {
+  const LOGGED_OUT = { REDOCLY_AUTHORIZATION: '', REDOCLY_TELEMETRY: 'off' };
+  const residencyOption = () => ['--residency', platformUrl];
+
+  beforeEach(() => {
+    rmSync(join(workspace, 'redocly.yaml'));
+    writeFiles(workspace, { 'docs/index.md': '# Cafe\n' });
+  });
+
+  test('publishes and reads the status with no residency in redocly.yaml', async () => {
+    const publishDocs = ['project', 'publish', 'docs', '--prod', '--format', 'json'];
+    const published = await runCli([
+      ...publishDocs,
+      '--project',
+      'acme/docs',
+      ...residencyOption(),
+    ]);
+    const status = await runCli(['project', 'status', 'docs', '-r', platformUrl]);
+
+    expect(published).toMatchSnapshot();
+    expect(status).toMatchSnapshot();
+  });
+
+  test('takes the residency and the API aliases from the file of --config', async () => {
+    writeFiles(workspace, {
+      'config/cafe.yaml': outdent`
+        residency: ${platformUrl}
+        apis:
+          main:
+            root: openapi.yaml
+      `,
+      'config/openapi.yaml': outdent`
+        openapi: 3.1.0
+        info:
+          title: Cafe
+          version: 1.0.0
+        paths: {}
+      `,
+    });
+    const options = ['--project', 'acme/docs', '--config', 'config/cafe.yaml'];
+
+    expect(await runCli(['project', 'publish', 'main', '--prod', ...options])).toMatchSnapshot();
+    expect(await runCli(['project', 'status', 'main', ...options])).toMatchSnapshot();
+  });
+
+  test('names the valid values when the residency is wrong', async () => {
+    const published = await runCli(['project', 'publish', 'docs', '--residency', 'uss']);
+    const status = await runCli(['project', 'status', 'docs', '--residency', 'uss']);
+    writeFiles(workspace, { 'redocly.yaml': 'residency: http://example.com\n' });
+    const fromConfig = await runCli(['project', 'status', 'docs', '--format', 'json']);
+
+    expect(published).toMatchSnapshot();
+    expect(status).toMatchSnapshot();
+    expect(fromConfig).toMatchSnapshot();
+    expect(requests).toEqual([]);
+  });
+
+  test.each(['publish', 'status'])('refuses --residency without a value in %s', async (command) => {
+    const output = await runCli(['project', command, 'docs', '--residency']);
+
+    expect(output).toContain('Not enough arguments following: residency');
+    expect(requests).toEqual([]);
+  });
+
+  test('keeps both options in the commands that it suggests', async () => {
+    writeFiles(workspace, { 'cafe.yaml': 'rules: {}\n' });
+    const options = [...residencyOption(), '--config', 'cafe.yaml'];
+    createAnswer = { status: 200, body: publish({ status: 'superseded' }) };
+
+    const superseded = await runCli(['project', 'publish', 'docs', ...options], LOGGED_OUT);
+    temporaryKeyAnswers[1] = {
+      status: 410,
+      body: {
+        title: 'Gone',
+        code: 'PROJECT_CLAIMED',
+        organizationId: ORGANIZATION_ID,
+        organizationSlug: 'acme',
+        projectId: API_PROJECT_ID,
+        projectSlug: 'cafe-api',
+      },
+    };
+    const claimed = await runCli(['project', 'status', 'docs', ...options], LOGGED_OUT);
+    const linked = await runCli(
+      ['project', 'status', '--project', 'acme/docs', ...options],
+      LOGGED_OUT
+    );
+
+    expect(superseded).toMatchSnapshot();
+    expect(claimed).toMatchSnapshot();
+    expect(linked).toMatchSnapshot();
   });
 });
 

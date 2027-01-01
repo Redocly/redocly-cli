@@ -19,7 +19,9 @@ import {
   formatBuildError,
   projectField,
   readMode,
+  residencyFailure,
   resolveInput,
+  runOptions,
   type OutputError,
   type ProjectField,
   type ProjectLink,
@@ -30,6 +32,8 @@ import { readLease, storagePathOf } from './temporary-project.js';
 export type ProjectStatusArgv = {
   path?: string;
   project?: string;
+  residency?: string;
+  config?: string;
   format: 'stylish' | 'json';
 };
 
@@ -63,9 +67,9 @@ export async function handleProjectStatus({
   config,
   version,
 }: CommandArgs<ProjectStatusArgv>) {
-  const output = await readStatus(argv, config, version);
+  const output = await readStatus(argv, config, version).catch(residencyFailure);
 
-  printOutput(output, argv.format);
+  printOutput(output, argv, config);
 
   if (!output.ok) {
     throw new AbortFlowError();
@@ -87,7 +91,7 @@ async function readStatus(
     return mode;
   }
 
-  const platformUrl = getPlatformUrl(config);
+  const platformUrl = getPlatformUrl(config, argv.residency);
   const source = await resolveProject(argv.project, input, platformUrl);
   if (source && 'ok' in source) {
     return { ok: false, error: source.error };
@@ -127,7 +131,7 @@ async function readStatus(
       return lease;
     }
     if (lease.state === 'claimed') {
-      logger.info(claimedMessage(argv.path, login.loggedIn));
+      logger.info(claimedMessage(argv, platformUrl, login.loggedIn));
       return {
         ...localStatus,
         project: {
@@ -196,9 +200,9 @@ async function readStatus(
   }
 }
 
-function claimedMessage(inputPath: string | undefined, isLoggedIn: boolean): string {
-  const publishCommand = ['redocly project publish', inputPath, '--prod'].filter(Boolean).join(' ');
-  return `Someone claimed the temporary project of this input. ${isLoggedIn ? '' : 'Run `redocly login` first. '}Run \`${publishCommand}\` to link the input to the claimed project.\n`;
+function claimedMessage(argv: ProjectStatusArgv, platformUrl: string, isLoggedIn: boolean): string {
+  const publishCommand = ['redocly project publish', argv.path, '--prod'].filter(Boolean).join(' ');
+  return `Someone claimed the temporary project of this input. ${isLoggedIn ? '' : `Run \`redocly login --residency ${platformUrl}\` first. `}Run \`${publishCommand}${runOptions(argv)}\` to link the input to the claimed project.\n`;
 }
 
 function stateFields(status: ProjectStatusResponse) {
@@ -212,8 +216,8 @@ function stateFields(status: ProjectStatusResponse) {
   };
 }
 
-function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) {
-  if (format === 'json') {
+function printOutput(output: StatusOutput, argv: ProjectStatusArgv, config: Config) {
+  if (argv.format === 'json') {
     logger.output(`${JSON.stringify(output)}\n`);
     return;
   }
@@ -229,7 +233,9 @@ function printOutput(output: StatusOutput, format: ProjectStatusArgv['format']) 
   if (project) {
     logger.output(`Link: ${describeLink(project.link)}\n`);
   }
-  logger.output(`State: ${publishState ?? 'unknown. Run `redocly login` to read it.'}\n`);
+  logger.output(
+    `State: ${publishState ?? `unknown. Run \`redocly login --residency ${getPlatformUrl(config, argv.residency)}\` to read it.`}\n`
+  );
   if (siteUrl) {
     logger.output(`Site: ${siteUrl}\n`);
   }
