@@ -109,6 +109,8 @@ describe('generate-client zod generator', () => {
       'warned:id',
       'warn-call-succeeded',
       'stripped:{"name":"s","quantity":1}',
+      'order-tree:saved:{"items":[{"name":"parent","children":[{"name":"child"}]},"note"]}',
+      'order-tree-response-rejected:true',
     ]);
   });
 });

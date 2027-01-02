@@ -3,7 +3,7 @@ import type { Oas3Operation, Oas3Parameter, Oas3RequestBody } from '@redocly/ope
 import { NotSupportedError } from '../errors.js';
 import { reportFinding } from '../findings.js';
 import type { CollectedApi } from './collect.js';
-import { stripDirectional } from './directional.js';
+import { createRequestBodyProjector } from './directional.js';
 import type {
   NamedSchemaModel,
   OperationModel,
@@ -35,6 +35,7 @@ export function shapeOperations(
 ): OperationModel[] {
   const { schemaModels } = collected;
   const schemasByName = new Map(namedSchemas.map(({ name, schema }) => [name, schema]));
+  const projectRequestBody = createRequestBodyProjector(namedSchemas, schemasByName);
   const sendableSchemes = new Set(securitySchemes.map((scheme) => scheme.key));
 
   const routes = collected.operations.flatMap((route) => {
@@ -79,7 +80,7 @@ export function shapeOperations(
       headerParams: parametersIn('header'),
       cookieParams: parametersIn('cookie'),
       requestBody:
-        route.requestBody && shapeRequestBody(route.requestBody, schemaModels, schemasByName),
+        route.requestBody && shapeRequestBody(route.requestBody, schemaModels, projectRequestBody),
       ...shapeResponses(route.responses, schemaModels, schemasByName),
       security: resolveOperationSecurity(operation.security ?? collected.security, sendableSchemes),
       tags: operation.tags ?? [],
@@ -166,7 +167,7 @@ function shapeParameter(
 function shapeRequestBody(
   requestBody: Oas3RequestBody,
   schemaModels: SchemaModels,
-  schemasByName: Map<string, SchemaModel>
+  project: (schema: SchemaModel) => SchemaModel
 ): RequestBodyModel | undefined {
   const { content } = requestBody;
   // JSON first, then the other types the client encodes, then the first one declared.
@@ -182,7 +183,7 @@ function shapeRequestBody(
   const schema = modelOf(schemaModels, content[contentType].schema);
   return {
     contentType,
-    schema: stripDirectional(schema, 'readOnly', schemasByName),
+    schema: project(schema),
     required: Boolean(requestBody.required),
     description: requestBody.description,
   };
