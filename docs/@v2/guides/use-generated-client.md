@@ -597,8 +597,9 @@ Because of this, a call with the wrong shape never drops data silently.
 
 The server manages a property marked `readOnly: true`.
 Because of this, the generated request body type leaves the property out.
-A body that references a named schema becomes `Omit<Order, 'id' | 'createdAt'>`.
-An inline object drops those properties.
+A body that references a named schema with only top-level read-only fields can use `Omit<Order, 'id' | 'createdAt'>`.
+When an affected schema is nested or used as a union member, the generator can emit a request type such as `OrderRequest`.
+This also applies to array items, map values, and recursive request types.
 Response types keep them.
 The zod schemas and the mock factories read the same flag, so the type, the runtime validation, and the fixtures agree.
 

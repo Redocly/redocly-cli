@@ -77,6 +77,7 @@ async function main() {
 
   // A discriminated union reports the failing field of the selected member only,
   // and an unknown discriminator value at the discriminator.
+  operationSchemas.orderDrink.request.parse({ category: 'coffee', volume: 240 });
   for (const body of [{ category: 'coffee', volume: 'big' }, { category: 'juice' }]) {
     try {
       await client.orderDrink({ body: body as never });
@@ -138,6 +139,16 @@ async function main() {
     body: { name: 's', quantity: 1, extraneous: 'server-would-400' } as never,
   });
   results.push('stripped:' + String(lastSentBody));
+
+  nextBody = '{"id":"saved","name":"parent"}';
+  const saved = await client.submitOrderTree({
+    body: { items: [{ name: 'parent', children: [{ name: 'child' }] }, 'note'] },
+  });
+  results.push('order-tree:' + saved.id + ':' + String(lastSentBody));
+  results.push(
+    'order-tree-response-rejected:' +
+      !operationSchemas.submitOrderTree.response.safeParse({ name: 'missing id' }).success
+  );
 
   console.log(JSON.stringify(results));
 }

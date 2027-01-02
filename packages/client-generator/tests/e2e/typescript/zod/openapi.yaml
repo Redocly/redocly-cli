@@ -55,6 +55,22 @@ paths:
       operationId: health
       responses:
         '204': { description: no content }
+  /order-tree:
+    post:
+      operationId: submitOrderTree
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderTreeInput'
+      responses:
+        '200':
+          description: The saved order tree
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderTree'
   /recursive:
     get:
       operationId: getRecursive
@@ -76,6 +92,26 @@ paths:
                   step: { $ref: '#/components/schemas/Step0' }
 components:
   schemas:
+    OrderTreeInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/OrderTree'
+              - type: string
+    OrderTree:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, readOnly: true }
+        name: { type: string }
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderTree'
     OrderBase:
       type: object
       properties:
@@ -101,10 +137,11 @@ components:
           tea: '#/components/schemas/Tea'
     Coffee:
       type: object
-      required: [category, volume]
+      required: [category, volume, id]
       properties:
         category: { type: string, enum: [coffee] }
         volume: { type: integer }
+        id: { type: string, readOnly: true }
     Tea:
       type: object
       required: [category, temperature]
