@@ -1,4 +1,4 @@
-import { isPlainObject, slash } from '@redocly/openapi-core';
+import { isPlainObject, slash, unescapePointerFragment } from '@redocly/openapi-core';
 import * as path from 'node:path';
 
 import type { ChannelsFiles } from '../types.js';
@@ -24,7 +24,7 @@ export function replaceChannelRefs(
       const slashIdx = afterChannels.indexOf('/');
       const channelName = slashIdx === -1 ? afterChannels : afterChannels.slice(0, slashIdx);
       const rest = slashIdx === -1 ? '' : afterChannels.slice(slashIdx);
-      const channelFile = channelsFiles[channelName];
+      const channelFile = channelsFiles[unescapePointerFragment(channelName)];
       if (channelFile) {
         const relative = slash(path.relative(fromDir, channelFile));
         obj[key] = rest ? `${relative}#${rest}` : relative;

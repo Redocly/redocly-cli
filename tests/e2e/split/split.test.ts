@@ -289,6 +289,16 @@ describe('split', () => {
     await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
   });
 
+  test('asyncapi channel names with slashes', async () => {
+    const testPath = join(__dirname, `asyncapi3-channel-names-with-slashes`);
+    const file = 'asyncapi.yaml';
+
+    const args = getParams(indexEntryPoint, ['split', file, '--outDir=output']);
+
+    const result = getCommandOutput(args, { testPath });
+    await expect(cleanupOutput(result)).toMatchFileSnapshot(join(testPath, 'snapshot.txt'));
+  });
+
   test('rebilly split and bundle again to the same content', () => {
     const { expected, actual } = splitAndBundleBack(
       join(__dirname, '../../smoke/rebilly'),

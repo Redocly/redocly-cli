@@ -1,0 +1,32 @@
+asyncapi: 3.0.0
+info:
+  title: Redocly Cafe events
+  version: 1.0.0
+channels:
+  orders/{orderId}/updated:
+    address: orders/{orderId}/updated
+    parameters:
+      orderId:
+        description: Order identifier
+    messages:
+      orderUpdated:
+        payload:
+          type: object
+operations:
+  sendOrderUpdated:
+    action: send
+    channel:
+      $ref: '#/channels/orders~1{orderId}~1updated'
+    messages:
+      - $ref: '#/channels/orders~1{orderId}~1updated/messages/orderUpdated'
+  receiveOrderUpdated:
+    action: receive
+    channel:
+      $ref: '#/channels/orders~1{orderId}~1updated'
+    reply:
+      $ref: '#/components/replies/orderUpdatedReply'
+components:
+  replies:
+    orderUpdatedReply:
+      channel:
+        $ref: '#/channels/orders~1{orderId}~1updated'

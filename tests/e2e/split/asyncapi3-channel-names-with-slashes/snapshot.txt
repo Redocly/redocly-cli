@@ -1,0 +1,40 @@
+
+address: orders/{orderId}/updated
+parameters:
+  orderId:
+    description: Order identifier
+messages:
+  orderUpdated:
+    payload:
+      type: object
+channel:
+  $ref: ../../channels/orders_{orderId}_updated.yaml
+action: send
+channel:
+  $ref: ../channels/orders_{orderId}_updated.yaml
+messages:
+  - $ref: ../channels/orders_{orderId}_updated.yaml#/messages/orderUpdated
+action: receive
+channel:
+  $ref: ../channels/orders_{orderId}_updated.yaml
+reply:
+  $ref: ../components/replies/orderUpdatedReply.yaml
+asyncapi: 3.0.0
+info:
+  title: Redocly Cafe events
+  version: 1.0.0
+channels:
+  orders/{orderId}/updated:
+    $ref: channels/orders_{orderId}_updated.yaml
+operations:
+  sendOrderUpdated:
+    $ref: operations/sendOrderUpdated.yaml
+  receiveOrderUpdated:
+    $ref: operations/receiveOrderUpdated.yaml
+🪓 Document: asyncapi.yaml is successfully split
+    and all related files are saved to the directory: output 
+
+asyncapi.yaml: split processed in <test>ms
+
+
+Exit code: 0
